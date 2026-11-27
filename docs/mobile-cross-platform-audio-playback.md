@@ -173,6 +173,7 @@ What the app shows (task 8.33 of `nocturne-visual-system-and-playback-shaping`):
 
 - The tapped item becomes the active item, and a started playlist or queue becomes the active session, **before** the download begins. The mini-player, the sheet, the loading row's `Loading…` control, and the queue controls (Up Next, previous / next, repeat, shuffle, `Play next` / `Add to queue`) appear at once.
 - The mini-player context line and the sheet read `Loading from Google Drive · 42%` (from `Content-Length`; no percentage when the response has none), then after 5 s `Slow connection · 42% downloaded`. The play / pause ring shows a spinner.
+- While a queue item plays, the next item's bytes are fetched in the background (`useNextQueueItemPrefetch`, `saved-track-next-item-prefetch.ts`, through the shared download cache), so a queue advance is a cache hit. An iOS PWA in Low Power Mode suspends a page that is silent during a long fetch, which stopped the queue after a song or two.
 - Starting another item, playlist, or queue position during the download supersedes it: the player resets, the old download is aborted, and nothing is reported as an error. Only the loading item's own control stays disabled.
 - In development builds, a download that passes 5 s logs one `console.warn` starting `[playback] Slow web media download:` with the Drive file id, elapsed time, and bytes received so far.
 
