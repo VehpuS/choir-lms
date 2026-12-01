@@ -5,7 +5,11 @@ import { describe, it } from 'node:test';
 
 import { createSavedTrackDownloadProgressStore } from './saved-track-download-progress.js';
 import { savedTrackAudioCache } from './saved-track-audio-cache.js';
-import { patchSavedTrackPlayerWebRuntime } from './saved-track-player-web-load.js';
+import { subscribeToSavedTrackPlayBlocked } from './saved-track-play-blocked.js';
+import {
+  holdSavedTrackPlayerWebElementSource,
+  patchSavedTrackPlayerWebRuntime,
+} from './saved-track-player-web-load.js';
 import { StoredCopyUnavailableError } from './stored-copy-unavailable-error.js';
 import { isSavedTrackDownloadAbortError } from './saved-track-web-download.js';
 
@@ -38,6 +42,12 @@ describe('patchSavedTrackPlayerWebRuntime', () => {
     let blobIndex = 0;
     const mediaElement = {
       loadCallCount: 0,
+      playError: null as Error | null,
+      async play(): Promise<void> {
+        if (mediaElement.playError) {
+          throw mediaElement.playError;
+        }
+      },
       src: '',
       load() {
         mediaElement.loadCallCount += 1;
@@ -333,5 +343,49 @@ describe('patchSavedTrackPlayerWebRuntime', () => {
     );
     assert.deepEqual(fetchCalls, []);
     assert.deepEqual(addCalls, []);
+  });
+  it('keeps the media source through a reset while it is held, then clears it again', async () => {
+    const { mediaElement, runtime } = createPatchedRuntime();
+
+    await runtime.setupPlayer();
+    mediaElement.src = 'blob:track-1';
+
+    const release = holdSavedTrackPlayerWebElementSource();
+
+    await runtime.reset();
+    release();
+
+    assert.equal(mediaElement.src, 'blob:track-1');
+    assert.equal(mediaElement.loadCallCount, 0);
+
+    await runtime.reset();
+
+    assert.equal(mediaElement.src, '');
+  });
+
+  it('reports a play the browser refuses and still rejects it', async () => {
+    const { mediaElement, runtime, trackPlayerWebPlayer } =
+      createPatchedRuntime();
+    let reports = 0;
+    const unsubscribe = subscribeToSavedTrackPlayBlocked(() => {
+      reports += 1;
+    });
+
+    await runtime.setupPlayer();
+    await trackPlayerWebPlayer.load('blob:track-1');
+
+    const refusal = new Error('refused');
+
+    refusal.name = 'NotAllowedError';
+    mediaElement.playError = refusal;
+
+    await assert.rejects(mediaElement.play(), refusal);
+    assert.equal(reports, 1);
+
+    mediaElement.playError = new Error('decode failed');
+    await assert.rejects(mediaElement.play());
+    assert.equal(reports, 1);
+
+    unsubscribe();
   });
 });
