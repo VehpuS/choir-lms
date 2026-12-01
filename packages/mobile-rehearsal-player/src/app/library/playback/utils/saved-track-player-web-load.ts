@@ -1,3 +1,7 @@
+import {
+  isSavedTrackPlayBlockedError,
+  reportSavedTrackPlayBlocked,
+} from './saved-track-play-blocked';
 import { readStoredSavedTrackBlob } from './saved-track-stored-copy';
 import {
   abortSavedTrackDownloads,
@@ -10,6 +14,25 @@ const SAVED_TRACK_PLAYER_WEB_PATCH = Symbol('saved-track-player-web-patch');
 const SAVED_TRACK_PLAYER_WEB_PLAYER_PATCH = Symbol(
   'saved-track-player-web-player-patch',
 );
+
+const SAVED_TRACK_PLAYER_WEB_PLAY_WATCH = Symbol(
+  'saved-track-player-web-play-watch',
+);
+
+// While held, the next reset keeps the audio element's source instead of
+// clearing it. A queue advance holds it: an element that keeps playing from one
+// item to the next stays allowed to play on iOS, while one that was emptied
+// and reloaded can have its next `play()` refused as an unattended start.
+let isElementSourceHeld = false;
+
+/** Keeps the element's source through the next reset; call the result to let go. */
+export const holdSavedTrackPlayerWebElementSource = () => {
+  isElementSourceHeld = true;
+
+  return () => {
+    isElementSourceHeld = false;
+  };
+};
 
 type SavedTrackPlayerWebTrack = {
   contentType?: string;
@@ -33,7 +56,9 @@ type SavedTrackPlayerWebRuntime = {
 };
 
 type SavedTrackPlayerWebMediaElement = {
+  [SAVED_TRACK_PLAYER_WEB_PLAY_WATCH]?: boolean;
   load(): void;
+  play?(): Promise<void>;
   removeAttribute?(name: string): void;
   src: string;
 };
@@ -197,6 +222,37 @@ const clearSavedTrackPlayerWebSource = (
   mediaElement.load();
 };
 
+/**
+ * Reports a `play()` the browser refuses, then rethrows so the track player's
+ * own handling is unchanged.
+ */
+const watchSavedTrackPlayerWebElementPlay = (
+  mediaElement: SavedTrackPlayerWebMediaElement | null,
+) => {
+  if (
+    !mediaElement ||
+    typeof mediaElement.play !== 'function' ||
+    mediaElement[SAVED_TRACK_PLAYER_WEB_PLAY_WATCH]
+  ) {
+    return;
+  }
+
+  const originalPlay = mediaElement.play.bind(mediaElement);
+
+  mediaElement.play = async () => {
+    try {
+      return await originalPlay();
+    } catch (error) {
+      if (isSavedTrackPlayBlockedError(error)) {
+        reportSavedTrackPlayBlocked();
+      }
+
+      throw error;
+    }
+  };
+  mediaElement[SAVED_TRACK_PLAYER_WEB_PLAY_WATCH] = true;
+};
+
 const patchSavedTrackPlayerBlobLoad = (
   dependencies: SavedTrackPlayerWebDependencies,
 ) => {
@@ -211,6 +267,10 @@ const patchSavedTrackPlayerBlobLoad = (
 
   const originalLoad = trackPlayerWebPlayer.load.bind(trackPlayerWebPlayer);
 
+  watchSavedTrackPlayerWebElementPlay(
+    trackPlayerWebPlayer.getMediaElement?.() ?? null,
+  );
+
   trackPlayerWebPlayer.load = async (url) => {
     if (!isSavedTrackPlayerBlobUrl(url)) {
       return originalLoad(url);
@@ -222,6 +282,7 @@ const patchSavedTrackPlayerBlobLoad = (
       return originalLoad(url);
     }
 
+    watchSavedTrackPlayerWebElementPlay(mediaElement);
     mediaElement.src = url;
     mediaElement.load();
 
@@ -324,7 +385,10 @@ export const patchSavedTrackPlayerWebRuntime = (
       try {
         return await originalReset();
       } finally {
-        clearSavedTrackPlayerWebSource(dependencies);
+        if (!isElementSourceHeld) {
+          clearSavedTrackPlayerWebSource(dependencies);
+        }
+
         revokeSavedTrackBlobUrls(activeBlobUrls, dependencies);
         activeBlobUrls = [];
       }

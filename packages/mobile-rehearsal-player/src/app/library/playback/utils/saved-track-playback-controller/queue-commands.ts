@@ -4,6 +4,7 @@ import {
 } from '../../../playlists/utils/saved-playlist-playback-view-model';
 import { createSavedTrackPlaybackRuntimeIssue } from '../saved-track-playback-view-model';
 import { getSavedTrackPlayer } from '../saved-track-player-interop';
+import { holdSavedTrackPlayerWebElementSource } from '../saved-track-player-web-load';
 import type { SavedTrackPlaybackRuntimeCommands } from './runtime-commands';
 import {
   isSameQueuePosition,
@@ -58,7 +59,17 @@ export const createSavedTrackPlaybackQueueCommands = (
       // it rather than being ignored.
       options.setActivePlaylistSession(nextSession);
       options.isAdvancingPlaylistRef.current = false;
-      await runtimeCommands.loadPlayableItem(nextPlayableItem);
+
+      // The web audio element keeps its source through the swap, so the next
+      // item starts on an element that was just playing (iOS refuses a
+      // `play()` that no tap started on one that was emptied).
+      const releaseElementSource = holdSavedTrackPlayerWebElementSource();
+
+      try {
+        await runtimeCommands.loadPlayableItem(nextPlayableItem);
+      } finally {
+        releaseElementSource();
+      }
     } catch (error) {
       options.setIssue(
         createSavedTrackPlaybackRuntimeIssue(currentPlayableItem, error),

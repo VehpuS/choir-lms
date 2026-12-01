@@ -23,6 +23,7 @@ import {
 import { usePlaybackShaping } from '../../shaping/use-playback-shaping';
 import { createSavedTrackPlaybackActions } from './actions';
 import { useSavedTrackPlaybackEffects } from './effects';
+import { useNextQueueItemPrefetch } from './use-next-queue-item-prefetch';
 import {
   DEFAULT_PLAYBACK_VOLUME_LEVEL,
   trackPlayerState,
@@ -189,6 +190,11 @@ export const useSavedTrackPlayback = (
   // native lock screen uses.
   const isPlaying = playbackState === trackPlayerState.Playing;
 
+  useNextQueueItemPrefetch({
+    accessToken: authState.accessToken ?? null,
+    isPlaying,
+    session: activePlaylistSession,
+  });
   useScreenWakeLock(isPlaying);
   useMediaSession({
     onCommand: (command) => {
