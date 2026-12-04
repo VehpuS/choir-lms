@@ -15,7 +15,10 @@ export const createSavedTrackPlaybackQueueCommands = (
   options: SavedTrackPlaybackControllerOptions,
   runtimeCommands: Pick<
     SavedTrackPlaybackRuntimeCommands,
-    'canLoadPlayableItem' | 'loadPlayableItem' | 'seekActivePlayableItemTo'
+    | 'canLoadPlayableItem'
+    | 'loadPlayableItem'
+    | 'seekActivePlayableItemTo'
+    | 'tryAdvanceInPlace'
   >,
 ) => {
   const advancePlaylistPlayback = async () => {
@@ -58,6 +61,13 @@ export const createSavedTrackPlaybackQueueCommands = (
       // choosing the next item: a further skip during the download supersedes
       // it rather than being ignored.
       options.setActivePlaylistSession(nextSession);
+
+      // Synchronous, before anything is awaited: with the screen locked the
+      // page runs only while audio plays, so the next item must start now.
+      if (runtimeCommands.tryAdvanceInPlace(nextPlayableItem)) {
+        return;
+      }
+
       options.isAdvancingPlaylistRef.current = false;
 
       // The web audio element keeps its source through the swap, so the next

@@ -3,6 +3,7 @@ import {
   type PlayableItem,
 } from '@org/audio-library-models';
 
+import { getActiveCompositeEngine } from '../../../composite/playback/active-composite';
 import { loadCompositeEngine } from '../../../composite/playback/composite-engine-loader';
 import { loadCompositeItemIntoPlayer } from '../../../composite/playback/load-composite-item';
 
@@ -19,6 +20,7 @@ import {
   getSavedTrackPlayer,
   getSavedTrackPlayerModule,
 } from '../saved-track-player-interop';
+import { trySwapSavedTrackPlayerWebSourceInPlace } from '../saved-track-player-web-load';
 import { ensureSavedTrackPlayerReady } from '../saved-track-player-runtime';
 import { getTrackGain } from '../../track-gain';
 import { isSavedTrackDownloadAbortError } from '../saved-track-web-download';
@@ -43,6 +45,13 @@ export type SavedTrackPlaybackRuntimeCore = {
   resumePlayableItem: (playableItem: PlayableItem) => Promise<void>;
   /** Runs `task` as a load: progress is hidden until it settles (8.35). */
   runAsLoad: <Result>(task: () => Promise<Result>) => Promise<Result>;
+  /**
+   * Starts the next queue item on the element that is already playing, with no
+   * reset or download first (see `trySwapSavedTrackPlayerWebSourceInPlace`).
+   * Only while the page is hidden, where a slower advance can be suspended;
+   * false means "use `loadPlayableItem`".
+   */
+  tryAdvanceInPlace: (playableItem: PlayableItem) => boolean;
   seekActivePlayableItemTo: (
     playableItem: PlayableItem,
     positionSeconds: number,
@@ -188,6 +197,61 @@ export const createSavedTrackPlaybackRuntimeCore = (
     return playbackRequest.playableItem;
   };
 
+  const isPageHidden = () => {
+    const pageScope = globalThis as unknown as {
+      document?: { visibilityState?: string };
+    };
+
+    return pageScope.document?.visibilityState === 'hidden';
+  };
+
+  const tryAdvanceInPlace = (playableItem: PlayableItem) => {
+    if (
+      !isPageHidden() ||
+      isCompositeSource(playableItem.source) ||
+      getActiveCompositeEngine()
+    ) {
+      return false;
+    }
+
+    const { playableItem: requestedItem, track } =
+      createSavedTrackPlaybackRequest({
+        accessToken: options.authState.accessToken ?? null,
+        playableItem,
+      });
+
+    if (
+      track.storedOnly ||
+      !trySwapSavedTrackPlayerWebSourceInPlace({
+        sourceVersion: track.sourceVersion,
+        url: track.url,
+      })
+    ) {
+      return false;
+    }
+
+    options.setActivePlayableItem(requestedItem);
+
+    // Audio is already playing; volume, shaping and a loop's start follow.
+    void runAsLoad(async () => {
+      const trackPlayer = getSavedTrackPlayer();
+      const startSeconds = requestedItem.range.startMs / 1000;
+
+      await trackPlayer.setVolume(
+        options.volumeLevelRef.current * getTrackGain(),
+      );
+      await applyAmbientShaping(requestedItem.transform);
+
+      if (startSeconds > 0) {
+        await trackPlayer.seekTo(startSeconds);
+      }
+    }).catch((error: unknown) => {
+      console.warn('Playback settings could not be applied.', error);
+    });
+
+    return true;
+  };
+
   const seekActivePlayableItemTo = async (
     playableItem: PlayableItem,
     positionSeconds: number,
@@ -298,5 +362,6 @@ export const createSavedTrackPlaybackRuntimeCore = (
     resumePlayableItem,
     runAsLoad,
     seekActivePlayableItemTo,
+    tryAdvanceInPlace,
   };
 };
