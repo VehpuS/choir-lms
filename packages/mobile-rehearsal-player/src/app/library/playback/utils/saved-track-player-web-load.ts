@@ -2,9 +2,11 @@ import {
   isSavedTrackPlayBlockedError,
   reportSavedTrackPlayBlocked,
 } from './saved-track-play-blocked';
+import { savedTrackAudioCache } from './saved-track-audio-cache';
 import { readStoredSavedTrackBlob } from './saved-track-stored-copy';
 import {
   abortSavedTrackDownloads,
+  parseDriveFileId,
   startSavedTrackDownload,
   type SavedTrackDownloadDependencies,
   type SavedTrackDownloadResponse,
@@ -32,6 +34,32 @@ export const holdSavedTrackPlayerWebElementSource = () => {
   return () => {
     isElementSourceHeld = false;
   };
+};
+
+type SavedTrackPlayerWebSwapRequest = {
+  /** The Drive media url of the next track. */
+  url: string;
+  /** Drive content version; the swap needs the bytes cached at this version. */
+  sourceVersion?: string;
+};
+
+// Set once the runtime is patched; null where there is no web player.
+let swapSourceInPlace:
+  | ((request: SavedTrackPlayerWebSwapRequest) => boolean)
+  | null = null;
+
+/**
+ * Points the playing audio element at the next track's cached bytes and starts
+ * it, all synchronously. A locked iOS page keeps running only while audio is
+ * playing, so a queue advance that waits on a reset and a download can be
+ * suspended before it reaches `play()`; this starts the next track inside the
+ * same task that saw the last one end. False when it cannot (no cached bytes,
+ * no element), and the normal load path runs instead.
+ */
+export const trySwapSavedTrackPlayerWebSourceInPlace = (
+  request: SavedTrackPlayerWebSwapRequest,
+) => {
+  return swapSourceInPlace?.(request) ?? false;
 };
 
 type SavedTrackPlayerWebTrack = {
@@ -305,6 +333,36 @@ export const patchSavedTrackPlayerWebRuntime = (
   patchedRuntime[SAVED_TRACK_PLAYER_WEB_PATCH] = true;
 
   let activeBlobUrls: string[] = [];
+
+  swapSourceInPlace = ({ sourceVersion, url }) => {
+    const mediaElement =
+      dependencies.windowApi.rntp?.getMediaElement?.() ?? null;
+    const driveFileId = parseDriveFileId(url);
+    const cachedBlob =
+      driveFileId !== null && sourceVersion !== undefined
+        ? savedTrackAudioCache.get(driveFileId, sourceVersion)
+        : null;
+
+    if (
+      !mediaElement ||
+      !cachedBlob ||
+      typeof mediaElement.play !== 'function'
+    ) {
+      return false;
+    }
+
+    const previousBlobUrls = activeBlobUrls;
+    const blobUrl = dependencies.urlApi.createObjectURL(cachedBlob);
+
+    watchSavedTrackPlayerWebElementPlay(mediaElement);
+    activeBlobUrls = [blobUrl];
+    mediaElement.src = blobUrl;
+    // A refusal is reported by the play watch; nothing else to do here.
+    mediaElement.play().catch(() => undefined);
+    revokeSavedTrackBlobUrls(previousBlobUrls, dependencies);
+
+    return true;
+  };
 
   const originalAdd = runtime.add?.bind(runtime);
   const originalLoad = runtime.load?.bind(runtime);
