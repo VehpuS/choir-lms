@@ -10,6 +10,7 @@ import type { DriveAuthorizationState } from '@org/google-drive';
 import type { Dispatch, MutableRefObject, SetStateAction } from 'react';
 
 import type { DriveLibrarySource } from '../../../drive/utils/drive-library-view-model';
+import { canPlayStoredCopies } from '../../../offline/stored-playback-support';
 import { type ActivePlaylistContext } from '../../../playlists/utils/playlist-session-mode';
 import {
   selectPlaylistPlaybackQueueItem,
@@ -62,7 +63,10 @@ export const createSavedTrackPlaybackActions = ({
   setPlaylistRepeatModeState,
 }: CreateSavedTrackPlaybackActionsOptions) => {
   const requestAuthorizationIfExpired = async () => {
-    if (authState.status !== 'expired') {
+    // Where audio is stored on the device, an expired session must not stand
+    // in the way: playback uses the stored copy, and a track without one
+    // reports that it needs Drive when its load finds that out.
+    if (canPlayStoredCopies || authState.status !== 'expired') {
       return false;
     }
 

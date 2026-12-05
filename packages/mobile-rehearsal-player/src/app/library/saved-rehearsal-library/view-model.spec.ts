@@ -43,6 +43,29 @@ describe('saved rehearsal library view-model', () => {
     );
   });
 
+  it('keeps a saved track with a stored copy available while the session is expired', () => {
+    const savedSources = resolveSavedRehearsalLibrarySources({
+      authState: { ...AUTHORIZED_STATE, status: 'expired' },
+      hasStoredCopy: (source) => source.id === PLAYABLE_SOURCE.id,
+      savedSources: [PLAYABLE_SOURCE, { ...PLAYABLE_SOURCE, id: 'other' }],
+      visibleSources: [],
+    });
+
+    assert.equal(savedSources[0]?.availability.status, 'available');
+    assert.equal(savedSources[1]?.availability.status, 'unavailable');
+  });
+
+  it('keeps a saved track with a stored copy available without any session', () => {
+    const savedSources = resolveSavedRehearsalLibrarySources({
+      authState: { ...AUTHORIZED_STATE, status: 'unconfigured' },
+      hasStoredCopy: () => true,
+      savedSources: [PLAYABLE_SOURCE],
+      visibleSources: [],
+    });
+
+    assert.equal(savedSources[0]?.availability.status, 'available');
+  });
+
   it('uses refreshed discovery metadata for saved tracks when Drive is authorized', () => {
     const refreshedSource = {
       ...PLAYABLE_SOURCE,
