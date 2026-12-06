@@ -76,5 +76,9 @@ export const getRecentRehearsalToRecord = (
     playedAt,
     playlistId: isOwnItem ? activePlaylistSession.playlistId : playlistId,
     playlistName,
+    // The session's latest shuffle and repeat state, so resume restores it.
+    // Items queued from another playlist take the running session's state.
+    queueMode: activePlaylistSession.queue.mode,
+    repeatMode: activePlaylistSession.queue.repeatMode,
   });
 };

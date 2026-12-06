@@ -50,6 +50,29 @@ describe('getRecentRehearsalToRecord', () => {
     );
   });
 
+  it("records the session's latest shuffle and repeat state", () => {
+    const first = entryItem('a', 'entry-1');
+    const session = sessionOf('playlist-1', [first]);
+
+    const recorded = getRecentRehearsalToRecord({
+      activePlayableItem: first,
+      activePlaylistSession: {
+        ...session,
+        queue: { ...session.queue, mode: 'shuffle', repeatMode: 'all' },
+      },
+      playedAt: PLAYED_AT,
+    });
+
+    assert.equal(
+      recorded?.kind === 'playlist' ? recorded.queueMode : null,
+      'shuffle',
+    );
+    assert.equal(
+      recorded?.kind === 'playlist' ? recorded.repeatMode : null,
+      'all',
+    );
+  });
+
   it('records a track started from the middle of a playlist as its last entry', () => {
     const first = entryItem('a', 'entry-1');
     const second = entryItem('b', 'entry-2');

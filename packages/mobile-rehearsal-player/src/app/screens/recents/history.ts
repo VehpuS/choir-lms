@@ -1,5 +1,9 @@
 import { isLoopPreviewItem } from '../../library/playback/utils/loop-preview-item';
-import type { PlayableItem } from '@org/audio-library-models';
+import type {
+  PlayableItem,
+  RehearsalQueueMode,
+  RepeatMode,
+} from '@org/audio-library-models';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export type RecentRehearsalKind = 'track' | 'loop' | 'composite' | 'playlist';
@@ -23,6 +27,10 @@ export type RecentPlaylistRehearsalItem = {
   lastEntryId: string;
   playedAt: string;
   playlistName: string;
+  /** Shuffle state the playlist was last played with, restored on resume. */
+  queueMode: RehearsalQueueMode;
+  /** Repeat state the playlist was last played with, restored on resume. */
+  repeatMode: RepeatMode;
   /** The playlist name, so row code that shows a title keeps working. */
   title: string;
 };
@@ -46,8 +54,16 @@ type BuildRecentPlaylistItemOptions = {
   playedAt: string;
   playlistId: string;
   playlistName: string;
+  /** Defaults to ordered. */
+  queueMode?: RehearsalQueueMode;
+  /** Defaults to off. */
+  repeatMode?: RepeatMode;
 };
 
+const DEFAULT_QUEUE_MODE: RehearsalQueueMode = 'ordered';
+const DEFAULT_REPEAT_MODE: RepeatMode = 'off';
+const QUEUE_MODES: readonly RehearsalQueueMode[] = ['ordered', 'shuffle'];
+const REPEAT_MODES: readonly RepeatMode[] = ['off', 'one', 'all'];
 const MAX_RECENT_REHEARSAL_ITEMS = 5;
 const RECENT_REHEARSAL_HISTORY_KEY = 'choirlms.recents.history';
 const MINUTE_IN_MS = 60 * 1000;
@@ -60,6 +76,15 @@ const isRecord = (value: unknown): value is Record<string, unknown> => {
 
 const readString = (value: unknown) => {
   return typeof value === 'string' && value.length > 0 ? value : null;
+};
+
+/** Rows stored before the modes were recorded fall back to the defaults. */
+const readOneOf = <T extends string>(
+  value: unknown,
+  allowed: readonly T[],
+  fallback: T,
+): T => {
+  return allowed.find((candidate) => candidate === value) ?? fallback;
 };
 
 const readPlayableItem = (value: unknown): PlayableItem | null => {
@@ -114,6 +139,8 @@ const parseRecentPlaylistItem = (
     lastEntryId,
     playedAt,
     playlistName,
+    queueMode: readOneOf(value.queueMode, QUEUE_MODES, DEFAULT_QUEUE_MODE),
+    repeatMode: readOneOf(value.repeatMode, REPEAT_MODES, DEFAULT_REPEAT_MODE),
     title: playlistName,
   };
 };
@@ -172,6 +199,8 @@ export const buildRecentPlaylistItem = (
     lastEntryId: options.lastEntryId,
     playedAt: options.playedAt,
     playlistName: options.playlistName,
+    queueMode: options.queueMode ?? DEFAULT_QUEUE_MODE,
+    repeatMode: options.repeatMode ?? DEFAULT_REPEAT_MODE,
     title: options.playlistName,
   };
 };

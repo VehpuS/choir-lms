@@ -159,10 +159,12 @@ export const AppRouterRecentsScreen = ({
           return;
         }
 
-        // Plays as a playlist session, at the last track when it still plays.
+        // Plays as a playlist session, at the last track when it still plays,
+        // with the shuffle and repeat state it was last played with.
         void playback.togglePlaylistPlayback({
           ...library,
-          mode: 'ordered',
+          mode: recentRehearsal.queueMode,
+          repeatMode: recentRehearsal.repeatMode,
           startEntryId: resolvePlaylistResumeEntryId(recentRehearsal, library),
         });
       }}

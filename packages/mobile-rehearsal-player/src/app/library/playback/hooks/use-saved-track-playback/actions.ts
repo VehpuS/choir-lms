@@ -210,11 +210,19 @@ export const createSavedTrackPlaybackActions = ({
       loops: NamedLoop[];
       mode: RehearsalQueueMode;
       playlist: Playlist;
+      /** Applied as the session's repeat state; defaults to the current one. */
+      repeatMode?: RepeatMode;
       sources: DriveLibrarySource[];
       startEntryId?: string;
     }) {
       if (await requestAuthorizationIfExpired()) {
         return;
+      }
+
+      const sessionRepeatMode = options.repeatMode ?? playlistRepeatMode;
+
+      if (sessionRepeatMode !== playlistRepeatMode) {
+        setPlaylistRepeatModeState(sessionRepeatMode);
       }
 
       await startPlaylistPlayback({
@@ -223,7 +231,7 @@ export const createSavedTrackPlaybackActions = ({
         mode: options.mode,
         playbackController,
         playlist: options.playlist,
-        playlistRepeatMode,
+        playlistRepeatMode: sessionRepeatMode,
         setActivePlaylistSession,
         setIsPreparing,
         setIssue,
