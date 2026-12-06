@@ -18,6 +18,11 @@ type SavedRehearsalLibraryStatusOptions = {
 
 type ResolveSavedRehearsalLibrarySourcesOptions = {
   authState: DriveAuthorizationState;
+  /**
+   * Whether this device holds the file's audio. Such a track stays playable
+   * without a Drive session, so it is not marked unavailable for one.
+   */
+  hasStoredCopy?: (source: DriveLibrarySource) => boolean;
   savedSources: DriveLibrarySource[];
   visibleSources: DriveLibrarySource[];
 };
@@ -79,23 +84,29 @@ export const getSavedRehearsalLibraryDependentLoops = <
 export const resolveSavedRehearsalLibrarySources = (
   options: ResolveSavedRehearsalLibrarySourcesOptions,
 ) => {
+  const hasStoredCopy = options.hasStoredCopy ?? (() => false);
+
   if (options.authState.status === 'expired') {
     return options.savedSources.map((source) => {
-      return markSavedSourceUnavailable(
-        source,
-        'authorization-required',
-        RECONNECT_SAVED_TRACK_MESSAGE,
-      );
+      return hasStoredCopy(source)
+        ? source
+        : markSavedSourceUnavailable(
+            source,
+            'authorization-required',
+            RECONNECT_SAVED_TRACK_MESSAGE,
+          );
     });
   }
 
   if (options.authState.status !== 'authorized') {
     return options.savedSources.map((source) => {
-      return markSavedSourceUnavailable(
-        source,
-        'access-revoked',
-        CONNECT_SAVED_TRACK_MESSAGE,
-      );
+      return hasStoredCopy(source)
+        ? source
+        : markSavedSourceUnavailable(
+            source,
+            'access-revoked',
+            CONNECT_SAVED_TRACK_MESSAGE,
+          );
     });
   }
 
