@@ -49,6 +49,7 @@ session that has the pre-installed browser.
 - `shell-navigation.scenario.ts` — tabs, Library chip and Files folder kept, reload, phone and desktop layout.
 - `library-files-organize.scenario.ts` / `library-files-bulk.scenario.ts` — Files search, create folder, move, delete with confirmation; selection bar, bulk Add to playlist, and the remembered "Include playlists?" choice.
 - `playlists.scenario.ts` — create, rename, reorder, remove with Undo, delete with confirmation, and finding a played playlist in Recents.
+- `recents-resume.scenario.ts` — shuffle and repeat a playing playlist, reload, resume it from Recents: the entry stores both, resuming restores them, and its row stays listed while it plays.
 - `media-probe.ts` — `mediaProbe: true` on the session records the media elements the app plays; `readMediaState(page)` returns the latest one's `currentTime`, `paused`, `playbackRate` and `duration` (the player's element is outside the DOM).
 - `loops.scenario.ts` — make a loop, trim it with the steppers, see it under its track and in Loops, edit it, and play it from its start (with a whole-track control).
 - `playback.scenario.ts` / `playback-long-track.scenario.ts` — play, pause, seek, the queue (next, previous, reorder, shuffle), speed and pitch (readout, player rate and audio clock agree), and a ten-minute track.
