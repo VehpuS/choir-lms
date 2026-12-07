@@ -1,0 +1,53 @@
+## 0. Mock
+
+- [x] 0.1 Mock of the folder browser's anatomy, its three modes on library and Drive sources, and quick move after adding (`mockups/folder-browser.html`, rendered as `mockups/folder-browser.png`)
+- [ ] 0.2 Mock approved, or revised from feedback (open questions in `design.md` answered)
+
+## 1. Shared model
+
+- [ ] 1.1 `isFolderInsideAny` and `getFolderAncestorPath` in `audio-library-models` (library tree), with specs. Replace `isInsideAny` in `files-bulk-destination-picker.ts`
+- [ ] 1.2 `folder-browser/model/navigation.ts`: stack reducer (`open`, `goBack`, `jumpTo`, `switchRoot`, `openAt`) and breadcrumb items, with specs
+- [ ] 1.3 `folder-browser/model/listing-state.ts`: loading / ready / paging / failed / empty per mode, with abort on navigation, with specs
+- [ ] 1.4 `folder-browser/model/destination-rules.ts`: `canChoose` results, `(current folder)` labeling, row dimming, `blockMoveIntoSelection`, `blockDriveRoot`, with specs
+- [ ] 1.5 `folder-browser/model/recent-destinations-store.ts`: per-purpose recent list (5, most recent first, pruned), with specs. Migrate `save-folder-storage.ts` to the `drive-save` key
+
+## 2. Sources
+
+- [ ] 2.1 `createLibraryFolderSource` over the library tree (list, search with path meta, `pathTo`, `createFolder` with conflict suggestion), with specs
+- [ ] 2.2 `createDriveFolderSource` over `@org/google-drive` (roots, paging, scoped search, `pathTo`, failure classification), with specs against a fake client
+
+## 3. Component
+
+- [ ] 3.1 `useFolderBrowser` hook wiring source, navigation, listing and search (controlled or uncontrolled location)
+- [ ] 3.2 `FolderBrowser` chrome: root switcher, navigation bar, breadcrumb, search bar with scope, recent search terms, states. Built on the `explorer/` primitives, with component specs
+- [ ] 3.3 `pick-folder` footer, recent destination chips, `New folder`, inline conflict card; `FolderPickerSheet`
+- [ ] 3.4 `pick-item` mode with accept/refuse and the hidden-types note
+- [ ] 3.5 `embedded` variant; small-height collapse of chips and search
+- [ ] 3.6 `folder-browser` browser scenario over the mock library and mock Drive: navigate, breadcrumb jump, scoped and widened search, blocked target, new folder, recent chip
+
+## 4. Migrate call sites (one per task; delete the old helper with its last caller)
+
+- [ ] 4.1 Files row `Move` / `Copy` → `FolderPickerSheet` (retire `buildLibraryFilesDestinationPicker`'s menu actions; keep conflict recovery)
+- [ ] 4.2 Bulk `Move` / `Copy` → `FolderPickerSheet` (retire `buildBulkDestinationPicker`)
+- [ ] 4.3 Drive import review destination → embedded browser (retire `DestinationPickerSection`, `sortDriveImportDestinationFolders`)
+- [ ] 4.4 Bundle import / restore destination → `FolderPickerSheet` with `Add here` (retire `buildFolderChoices`)
+- [ ] 4.5 Save to Drive folder (sheet music, recording export, recording auto-export, composite export) → `FolderPickerSheet` over Drive (retire `DriveFolderPickerSheet`'s browsing UI)
+- [ ] 4.6 Sheet music file from Drive → `FolderPickerSheet` `pick-item` (retire `DriveSheetMusicPickerSheet`'s browsing UI and `DrivePickerNavigation`)
+- [ ] 4.7 Add from Drive → `FolderBrowser` `browse` with Drive source, keeping the Save pill, basket selection and search restore (retire `buildDriveFolderNavigationStack`)
+- [ ] 4.8 Library Files → `FolderBrowser` `browse` with library source, keeping rows, sort, filters, the floating `+` and reveal flows
+- [ ] 4.9 Update affected browser scenarios and labels (`Up`, `Back to …`); run `browser-test` and `browser-test-matrix` once
+
+## 5. Quick move after adding from Drive
+
+- [ ] 5.1 Success toast in Add after a single save, with `Move…` and `Open` (reuse the Library success toast pattern)
+- [ ] 5.2 `Move…` opens the library picker (`library-move` purpose) and moves the new file link; confirmation toast `Moved to <folder>`
+- [ ] 5.3 `Save to…` from the Save pill's long press and the row menu, saving straight into the chosen folder through `fileLink.parentFolderId`
+- [ ] 5.4 `Move N items…` on Drive import completion, using the bulk move plan
+- [ ] 5.5 Browser scenario: save a mock Drive file, move it with `Move…`, then save another and move it in two taps
+
+## 6. Docs
+
+- [ ] 6.1 README and `CLAUDE.md` architecture notes name the folder browser; `ui-consistency` skill lists it as the only folder-browsing surface
+- [ ] 6.2 Sync specs (`folder-browser`, `mobile-library-organization`) and archive
+
+## Follow-ups
