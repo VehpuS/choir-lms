@@ -214,6 +214,8 @@ describe('recent rehearsal persistence', () => {
       playedAt: '2026-06-01T09:00:00.000Z',
       playlistId: 'playlist-1',
       playlistName: 'Warmups',
+      queueMode: 'shuffle',
+      repeatMode: 'all',
     });
 
     const restoredHistory = await restoreRecentRehearsalHistory(
@@ -221,6 +223,33 @@ describe('recent rehearsal persistence', () => {
     );
 
     assert.deepEqual(restoredHistory, [playlist]);
+  });
+
+  it('restores a playlist row stored without modes as ordered, repeat off', async () => {
+    const { queueMode, repeatMode, ...legacyRow } = buildRecentPlaylistItem({
+      lastEntryId: 'entry-2',
+      playedAt: '2026-06-01T09:00:00.000Z',
+      playlistId: 'playlist-1',
+      playlistName: 'Warmups',
+      queueMode: 'shuffle',
+      repeatMode: 'one',
+    });
+
+    assert.equal(queueMode, 'shuffle');
+    assert.equal(repeatMode, 'one');
+
+    const [restored] = await restoreRecentRehearsalHistory(
+      storageReturning(JSON.stringify([legacyRow])),
+    );
+
+    assert.equal(
+      restored?.kind === 'playlist' ? restored.queueMode : null,
+      'ordered',
+    );
+    assert.equal(
+      restored?.kind === 'playlist' ? restored.repeatMode : null,
+      'off',
+    );
   });
 
   it('drops per-track playlist rows stored before playlists were entries', async () => {
