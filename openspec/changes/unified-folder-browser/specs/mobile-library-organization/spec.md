@@ -22,7 +22,7 @@ Moving or copying Files items (one row or a bulk selection), and choosing the de
 
 ### Requirement: Items added from Drive can be moved straight away
 
-After adding Drive files to the library, the system SHALL offer to move them to a library folder without leaving Add. It SHALL also let the user choose the destination before saving.
+After adding Drive tracks to the library from Add, the system SHALL offer to move them to a library folder without leaving Add. It SHALL also let the user choose the destination before saving. This SHALL NOT apply to sheet music added to a track from Drive, which is not a library file.
 
 #### Scenario: Move after a single save
 
@@ -42,6 +42,11 @@ After adding Drive files to the library, the system SHALL offer to move them to 
 - **WHEN** a Drive import finishes and created items at the destination's top level
 - **THEN** the completion offers `Move N items…`
 - **AND** moving them keeps folders with their contents and reports conflicts as a Files bulk move does
+
+#### Scenario: Sheet music is not offered a move
+
+- **WHEN** a user adds sheet music to a track from Google Drive
+- **THEN** no `Saved to Library` toast, `Move…` or `Save to…` is offered, because sheet music belongs to the track and is not a Files item
 
 #### Scenario: Two-tap repeat
 

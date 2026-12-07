@@ -138,6 +138,11 @@ The folder picker SHALL open at the folder the caller names. Otherwise it SHALL 
 - **WHEN** a user moved a track into `Choir 2026 / Spring` and then moves another track
 - **THEN** the picker opens at `Spring`, and `Spring` is the first recent chip
 
+#### Scenario: Move and Copy share recent destinations
+
+- **WHEN** a user copied an item into `Warm-ups` and then moves another item
+- **THEN** `Warm-ups` is offered as a recent destination in the move picker
+
 #### Scenario: Deleted folder
 
 - **WHEN** a recent destination has been deleted

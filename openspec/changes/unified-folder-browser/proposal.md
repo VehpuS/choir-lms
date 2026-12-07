@@ -31,7 +31,9 @@ The same person sees `Up` in one sheet, a breadcrumb in another, `Back to Choir`
   - The Save pill gains `Save to…` (long press, or its menu) to choose the destination before saving.
   - Recent destinations make a repeated move two taps.
 
-Not included: dragging rows between folders, a split-pane or desktop tree layout, browsing other cloud providers, and changing the Files sort and filter model.
+Mock: `mockups/folder-browser.html`, rendered as `mockups/folder-browser.png`. Approved on 2026-12-07 with picker sheets at a fixed height and actions pinned to the bottom.
+
+Not included: quick move for sheet music, which is attached to a track and is not a library file; dragging rows between folders, a split-pane or desktop tree layout, browsing other cloud providers, and changing the Files sort and filter model.
 
 ## Capabilities
 

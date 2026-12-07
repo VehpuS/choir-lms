@@ -1834,7 +1834,9 @@
       Built on the folder picker with no new browsing UI. Single saves get a
       toast with <code>Move…</code>. Saves can choose the folder up front with
       <code>Save to…</code>. Bulk imports end with <code>Move N items…</code>.
-      Recent destinations make a repeat move two taps.
+      Recent destinations make a repeat move two taps. Tracks only: sheet music
+      is attached to a track and is not a library file, so it gets no quick
+      move.
     </p>
     <div class="grid">
       <div class="col">
@@ -1928,9 +1930,9 @@
       <div class="col">
         <h3>2 · Picker opens at the last move</h3>
         <p class="caption">
-          Library source, <code>library-move</code> purpose. It opens where the
-          last move went, so Move here finishes it. The other recent chips are
-          one tap away.
+          Library source, <code>library-move</code> purpose (shared by Move and
+          Copy). It opens where the last move went, so Move here finishes it.
+          The other recent chips are one tap away.
         </p>
         <div class="phone dim">
           <div class="status"></div>

@@ -1,7 +1,7 @@
 ## 0. Mock
 
 - [x] 0.1 Mock of the folder browser's anatomy, its three modes on library and Drive sources, and quick move after adding (`mockups/folder-browser.html`, rendered as `mockups/folder-browser.png`)
-- [x] 0.2 Mock approved. Revised from feedback: picker sheets keep one fixed height, with actions pinned to the bottom. Open questions in `design.md` still to answer
+- [x] 0.2 Mock approved. Revised from feedback: picker sheets keep one fixed height, with actions pinned to the bottom. Open questions resolved in `design.md`: Move and Copy share `library-move` recents; sheet music gets no quick move
 
 ## 1. Shared model
 
@@ -9,7 +9,7 @@
 - [ ] 1.2 `folder-browser/model/navigation.ts`: stack reducer (`open`, `goBack`, `jumpTo`, `switchRoot`, `openAt`) and breadcrumb items, with specs
 - [ ] 1.3 `folder-browser/model/listing-state.ts`: loading / ready / paging / failed / empty per mode, with abort on navigation, with specs
 - [ ] 1.4 `folder-browser/model/destination-rules.ts`: `canChoose` results, `(current folder)` labeling, row dimming, `blockMoveIntoSelection`, `blockDriveRoot`, with specs
-- [ ] 1.5 `folder-browser/model/recent-destinations-store.ts`: per-purpose recent list (5, most recent first, pruned), with specs. Migrate `save-folder-storage.ts` to the `drive-save` key
+- [ ] 1.5 `folder-browser/model/recent-destinations-store.ts`: per-purpose recent list (5, most recent first, pruned; `library-move` shared by Move, Copy and quick move), with specs. Migrate `save-folder-storage.ts` to the `drive-save` key
 
 ## 2. Sources
 
@@ -43,7 +43,7 @@
 - [ ] 5.2 `Move…` opens the library picker (`library-move` purpose) and moves the new file link; confirmation toast `Moved to <folder>`
 - [ ] 5.3 `Save to…` from the Save pill's long press and the row menu, saving straight into the chosen folder through `fileLink.parentFolderId`
 - [ ] 5.4 `Move N items…` on Drive import completion, using the bulk move plan
-- [ ] 5.5 Browser scenario: save a mock Drive file, move it with `Move…`, then save another and move it in two taps
+- [ ] 5.5 Browser scenario: save a mock Drive file, move it with `Move…`, then save another and move it in two taps; adding sheet music from Drive shows no `Move…`
 
 ## 6. Docs
 

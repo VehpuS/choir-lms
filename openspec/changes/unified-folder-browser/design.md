@@ -9,7 +9,14 @@ The navigation state differs too:
 - The Drive pickers keep a `DrivePickerNavigation { stack }`.
 - The options-menu pickers keep a single `pickerFolderId`.
 
-See `mockups/folder-browser.html` (rendered as `mockups/folder-browser.png`) for the target UI.
+See `mockups/folder-browser.html` (rendered as `mockups/folder-browser.png`) for the target UI. It was approved at review on 2026-12-07 with one revision: picker sheets keep a fixed height with actions pinned to the bottom. It covers:
+
+- the eight surfaces it replaces
+- the component's anatomy and its shared states
+- browse mode (Files, and Add while searching and selecting)
+- the pickers (bulk move, Save to Drive, sheet music, import review)
+- the quick-move flow
+- a feature matrix
 
 ## Goals / Non-Goals
 
@@ -97,7 +104,7 @@ Name conflicts are reported by the caller's `onChoose` returning `{ issue, recov
 
 ### 6. Where a picker opens and what it remembers
 
-`initialLocation` is chosen by the caller, in this order: an explicit folder (the item's own folder for `Move`, the current Files folder for bulk), then the last destination for that `memoryKey`, then the first root. `recentDestinations` is a small device store keyed by `memoryKey` (`library-move`, `library-import`, `drive-save`), with five entries, most recent first, and entries pruned when a folder no longer exists. It generalizes `save-folder-storage.ts`, which becomes the `drive-save` key with a one-time migration of the stored value. Chips sit under the breadcrumb. A chip navigates to that folder; it does not commit, so `<Verb> here` is always the single commit point and is always labeled with the folder name.
+`initialLocation` is chosen by the caller, in this order: an explicit folder (the item's own folder for `Move`, the current Files folder for bulk), then the last destination for that `memoryKey`, then the first root. `recentDestinations` is a small device store keyed by `memoryKey`: `library-move`, shared by `Move` and `Copy` (and by quick move); `library-import`; and `drive-save`, with five entries, most recent first, and entries pruned when a folder no longer exists. It generalizes `save-folder-storage.ts`, which becomes the `drive-save` key with a one-time migration of the stored value. Chips sit under the breadcrumb. A chip navigates to that folder; it does not commit, so `<Verb> here` is always the single commit point and is always labeled with the folder name.
 
 ### 7. Best-of matrix (what each surface contributes)
 
@@ -120,6 +127,7 @@ Name conflicts are reported by the caller's `onChoose` returning `{ issue, recov
 
 ### 8. Quick move after adding from Drive
 
+- **Scope.** Quick move is for tracks added to the library from Add (single saves and bulk imports). It does not apply to sheet music chosen from Drive, which is attached to a track rather than placed in Files (see Resolved Questions).
 - **Single save.** When `saveSource` succeeds from Add, a success toast (`Saved to Library` · `Move…` · `Open`) appears. It uses the dwell and screen-reader timing of the existing scoped success acknowledgment. `Move…` opens `FolderPickerSheet` over the library source, verb `Move`, `memoryKey: 'library-move'`, opening at the last destination. Choosing moves the new file link with the existing `moveFileLink`.
 - **Save to….** The Save pill's long press and the row's overflow menu offer `Save to…`. The same picker is labeled `Save here`, and the folder is passed into `saveSource` as the new `fileLink.parentFolderId` that `save-source.ts` already supports.
 - **Bulk import.** The completion section adds `Move N items…` when the import created top-level nodes. It moves those nodes (folders keep their contents) with the bulk move plan, so conflicts and blocked targets behave exactly as in Files.
@@ -171,7 +179,8 @@ Build the model and the component behind no call site first, then migrate one su
 
 Old helpers are deleted in the same task that removes their last caller. Rollback is per task.
 
-## Open Questions
+## Resolved Questions
 
-- Should a picker's recent destinations be shared between `Move` and `Copy` (one `library-move` key), or kept apart? This proposal shares them.
-- Should the single-save snackbar also appear when saving from Drive search results inside the sheet music picker's Drive flow? This proposal says no: that flow saves sheet music, not library tracks.
+- **Move and Copy share recent destinations.** Both use the one `library-move` purpose, so a folder chosen to copy into is offered next time for a move too, and the other way round. Decided at mock review, 2026-12-07.
+- **Sheet music gets no quick move.** Sheet music is not a library file: it is attached to a track and has no place in the Files tree. So adding sheet music from Drive shows no `Saved to Library` toast and no `Move…`, and `Save to…` is not offered there. Quick move applies only to tracks added to the library from Add. Saving sheet music _to_ Drive keeps its own `drive-save` recent destinations. Decided at mock review, 2026-12-07.
+- **Picker sheets keep a fixed height with actions pinned to the bottom** (Decision 4). Decided at mock review, 2026-12-07.
