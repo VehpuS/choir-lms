@@ -1,34 +1,13 @@
 import type { PlacementMode } from '@org/audio-library-runtime';
-import type { RehearsalLibraryFolderNode } from '@org/audio-library-models';
+import {
+  indexRehearsalLibraryFolders,
+  isFolderInsideAny,
+  type RehearsalLibraryFolderNode,
+} from '@org/audio-library-models';
 
 import type { OptionsMenuAction } from '../components/options-menu-sheet/model';
 
 type DestinationFolder = { folder: RehearsalLibraryFolderNode };
-
-// Whether a folder is one of the selected folders or inside one: a move there
-// would put a folder inside itself, so the picker disables it up front. The
-// plan reports the same case for anything that still gets through.
-const isInsideAny = (
-  folderId: string,
-  selectedFolderIds: ReadonlySet<string>,
-  foldersById: ReadonlyMap<string, RehearsalLibraryFolderNode>,
-) => {
-  const visited = new Set<string>();
-  let current = foldersById.get(folderId);
-
-  while (current && !visited.has(current.id)) {
-    if (selectedFolderIds.has(current.id)) {
-      return true;
-    }
-
-    visited.add(current.id);
-    current = current.parentFolderId
-      ? foldersById.get(current.parentFolderId)
-      : undefined;
-  }
-
-  return false;
-};
 
 /**
  * The folder picker for a bulk copy or move: `Copy here` / `Move here` for the
@@ -44,8 +23,8 @@ export const buildBulkDestinationPicker = (options: {
   pickerFolderId: string | null;
   selectedFolderIds: ReadonlySet<string>;
 }): { actions: OptionsMenuAction[]; title: string } => {
-  const foldersById = new Map(
-    options.destinationFolders.map(({ folder }) => [folder.id, folder]),
+  const foldersById = indexRehearsalLibraryFolders(
+    options.destinationFolders.map(({ folder }) => folder),
   );
   const current =
     (options.pickerFolderId
@@ -57,9 +36,12 @@ export const buildBulkDestinationPicker = (options: {
     return { actions: [], title: 'Choose folder' };
   }
 
+  // A move into a selected folder, or a folder inside one, would put a
+  // folder inside itself, so the picker disables it up front. The plan
+  // reports the same case for anything that still gets through.
   const isBlocked = (folderId: string) =>
     options.mode === 'move' &&
-    isInsideAny(folderId, options.selectedFolderIds, foldersById);
+    isFolderInsideAny(folderId, options.selectedFolderIds, foldersById);
   const parent = current.parentFolderId
     ? foldersById.get(current.parentFolderId)
     : undefined;

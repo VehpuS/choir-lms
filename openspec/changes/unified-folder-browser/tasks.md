@@ -5,7 +5,7 @@
 
 ## 1. Shared model
 
-- [ ] 1.1 `isFolderInsideAny` and `getFolderAncestorPath` in `audio-library-models` (library tree), with specs. Replace `isInsideAny` in `files-bulk-destination-picker.ts`
+- [x] 1.1 `isFolderInsideAny` and `getFolderAncestorPath` in `audio-library-models` (library tree), with specs. Replace `isInsideAny` in `files-bulk-destination-picker.ts`
 - [ ] 1.2 `folder-browser/model/navigation.ts`: stack reducer (`open`, `goBack`, `jumpTo`, `switchRoot`, `openAt`) and breadcrumb items, with specs
 - [ ] 1.3 `folder-browser/model/listing-state.ts`: loading / ready / paging / failed / empty per mode, with abort on navigation, with specs
 - [ ] 1.4 `folder-browser/model/destination-rules.ts`: `canChoose` results, `(current folder)` labeling, row dimming, `blockMoveIntoSelection`, `blockDriveRoot`, with specs
@@ -51,3 +51,6 @@
 - [ ] 6.2 Sync specs (`folder-browser`, `mobile-library-organization`) and archive
 
 ## Follow-ups
+
+- [ ] F.1 `collectDescendantFolderIds` in `audio-library-runtime/src/lib/rehearsal-library-file-guards.ts` repeats the parent walk now in `getFolderAncestorPath` / `isFolderInsideAny`; consider reusing the models helper there (seen while doing 1.1)
+- [ ] F.2 `getAncestorFolderIds` in `mobile-rehearsal-player/src/app/library/saved-rehearsal-library/files-selection.ts` walks a node-id parent map (folders and file links) by hand; check whether it can build on `getFolderAncestorPath` (seen while doing 1.1)

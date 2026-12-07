@@ -10,6 +10,7 @@ export * from './lib/sung-pitch.ts';
 export * from './lib/playback-shaping.ts';
 export * from './lib/playlist-entries.ts';
 export * from './lib/rehearsal-domain.ts';
+export * from './lib/rehearsal-library-folders.ts';
 export * from './lib/rehearsal-playlists.ts';
 export * from './lib/rehearsal-tags.ts';
 export * from './lib/score-bars.ts';
