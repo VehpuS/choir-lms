@@ -1,6 +1,6 @@
 import type { NamedLoop, Playlist } from '@org/audio-library-models';
 import type { RehearsalLibraryTagUsage } from '@org/audio-library-runtime';
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import type { DriveSessionMenuController } from '../../auth/google-drive/components/drive-session-menu/drive-session-menu-controller';
 import type { DriveLibrarySource } from '../../library/drive/utils/drive-library-view-model';
@@ -17,7 +17,11 @@ import {
   resolvePlaylistResumeEntryId,
   resolveRecentPlaylistItems,
 } from './recent-playlist';
-import { excludeCurrentRecents } from './row-model';
+import {
+  excludeCurrentRecents,
+  isRecentRowPlaying,
+  type RecentRowKey,
+} from './row-model';
 
 type AppRouterRecentsPlayback = Pick<
   ReturnType<typeof useSavedTrackPlayback>,
@@ -71,6 +75,30 @@ export const AppRouterRecentsScreen = ({
     ? null
     : (playback.activePlaylistSession?.playlistId ?? null);
   const activePlayableItemId = playback.activePlayableItem?.id ?? null;
+  // The row the user resumed from this list stays listed while it is current.
+  const [resumedRow, setResumedRow] = useState<RecentRowKey | null>(null);
+
+  // Playing something else ends the pin, so that row follows the usual rule.
+  // Only a change of what is current is checked, because right after the press
+  // the player still reports the previous item.
+  useEffect(() => {
+    setResumedRow((current) => {
+      const resumed = recentRehearsalHistory.find(
+        (item) => item.kind === current?.kind && item.id === current.id,
+      );
+
+      return resumed &&
+        isRecentRowPlaying({
+          activePlayableItemId,
+          activePlaylistId,
+          isPlaybackActive: activePlayableItemId !== null,
+          recentRehearsal: resumed,
+        })
+        ? current
+        : null;
+    });
+    // Deliberately not re-run when the history changes.
+  }, [activePlayableItemId, activePlaylistId]);
 
   // A playlist that was deleted leaves a stale row; hide it (it ages out). The
   // item that is current in the player is not listed either: the mini-player
@@ -85,11 +113,13 @@ export const AppRouterRecentsScreen = ({
     return excludeCurrentRecents(existing, {
       activePlayableItemId,
       activePlaylistId,
+      resumedRow,
     });
   }, [
     activePlayableItemId,
     activePlaylistId,
     recentRehearsalHistory,
+    resumedRow,
     savedPlaylists,
   ]);
 
@@ -148,6 +178,8 @@ export const AppRouterRecentsScreen = ({
         }
       }}
       onResumeRecentPlayback={(recentRehearsal) => {
+        setResumedRow({ id: recentRehearsal.id, kind: recentRehearsal.kind });
+
         if (recentRehearsal.kind !== 'playlist') {
           void playback.playPlayableItem(recentRehearsal.playableItem);
           return;

@@ -241,6 +241,28 @@ describe('excludeCurrentRecents', () => {
     );
   });
 
+  it('keeps a row resumed from Recents listed while it is current', () => {
+    assert.deepEqual(
+      excludeCurrentRecents(history, {
+        activePlayableItemId: track.id,
+        activePlaylistId: null,
+        resumedRow: { id: track.id, kind: 'track' },
+      }),
+      history,
+    );
+  });
+
+  it('does not keep a resumed row that is not the current one', () => {
+    assert.deepEqual(
+      excludeCurrentRecents(history, {
+        activePlayableItemId: track.id,
+        activePlaylistId: null,
+        resumedRow: { id: playlist.id, kind: 'playlist' },
+      }),
+      [playlist],
+    );
+  });
+
   it('keeps everything when nothing is current, as after the app is reopened', () => {
     assert.deepEqual(
       excludeCurrentRecents(history, {
