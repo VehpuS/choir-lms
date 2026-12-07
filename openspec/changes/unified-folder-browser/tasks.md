@@ -1,7 +1,7 @@
 ## 0. Mock
 
 - [x] 0.1 Mock of the folder browser's anatomy, its three modes on library and Drive sources, and quick move after adding (`mockups/folder-browser.html`, rendered as `mockups/folder-browser.png`)
-- [ ] 0.2 Mock approved, or revised from feedback (open questions in `design.md` answered)
+- [x] 0.2 Mock approved. Revised from feedback: picker sheets keep one fixed height, with actions pinned to the bottom. Open questions in `design.md` still to answer
 
 ## 1. Shared model
 
@@ -20,10 +20,10 @@
 
 - [ ] 3.1 `useFolderBrowser` hook wiring source, navigation, listing and search (controlled or uncontrolled location)
 - [ ] 3.2 `FolderBrowser` chrome: root switcher, navigation bar, breadcrumb, search bar with scope, recent search terms, states. Built on the `explorer/` primitives, with component specs
-- [ ] 3.3 `pick-folder` footer, recent destination chips, `New folder`, inline conflict card; `FolderPickerSheet`
+- [ ] 3.3 `pick-folder` footer, recent destination chips, `New folder`, inline conflict card; `FolderPickerSheet` at a fixed height with the footer pinned to the bottom (add a fixed-height `size="tall"` option to `BottomSheetSurface`: header, a flexible scrolling body, a pinned footer)
 - [ ] 3.4 `pick-item` mode with accept/refuse and the hidden-types note
 - [ ] 3.5 `embedded` variant; small-height collapse of chips and search
-- [ ] 3.6 `folder-browser` browser scenario over the mock library and mock Drive: navigate, breadcrumb jump, scoped and widened search, blocked target, new folder, recent chip
+- [ ] 3.6 `folder-browser` browser scenario over the mock library and mock Drive: navigate, breadcrumb jump, scoped and widened search, blocked target, new folder, recent chip; the footer's position is the same in a short and a long folder
 
 ## 4. Migrate call sites (one per task; delete the old helper with its last caller)
 

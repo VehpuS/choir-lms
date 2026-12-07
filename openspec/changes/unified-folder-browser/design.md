@@ -81,7 +81,9 @@ Item rows in `browse` mode go through `renderRow(entry, defaultRowProps)`. Files
 
 - `<FolderBrowser>`: inline, grows with the screen scroll (Files, Add).
 - `<FolderBrowser variant="embedded">`: a fixed-height list inside a screen section, with breadcrumb and footerless selection of the shown folder (import review).
-- `<FolderPickerSheet>`: `BottomSheetSurface` + `FolderBrowser` in `pick-folder` or `pick-item` mode, list capped at 55% of the window height, footer pinned.
+- `<FolderPickerSheet>`: `BottomSheetSurface` + `FolderBrowser` in `pick-folder` or `pick-item` mode, at one **fixed height** whatever it holds. The sheet takes the tall detent: the window height less the top inset and a fixed gap (96 pt in the mock), capped by the existing landscape panel rule. The header and chrome sit at the top, the footer is **pinned to the bottom** (above the bottom safe area), and the list fills the space between them and scrolls. A short folder leaves empty list space above the footer, never whitespace under the buttons, and navigating never moves or resizes the sheet or its buttons.
+  - `BottomSheetSurface` gains a fixed-height option (`size="tall"`), so the sheet fills its height and lays out header, a flexible body and a footer. Today it sizes to its content. Other sheets keep today's content sizing.
+  - In a screen (import review), the primary action sits in a footer pinned to the screen's bottom in the same way.
 
 ### 5. Destination rules are declared, not built into menus
 
@@ -151,7 +153,8 @@ The `explorer/` primitives stay where they are and are used only by `folder-brow
 
 - **Files regressions.** Files is the most feature-dense surface. Mitigation: migrate it last among browse surfaces, keep `renderRow` so its rows do not change, and run the existing Files browser scenarios before and after.
 - **One component growing too many props.** Mitigation: modes are a discriminated union, so `pick-item` cannot take selection props, and each mode's footer lives in its own small component.
-- **Sheet height on small phones.** A picker with root switcher, search, breadcrumb, chips and footer leaves little room for rows. Mitigation: chips and search collapse into the header (`Search` icon) below 640 pt window height, and the list keeps at least 4 rows visible.
+- **Sheet height on small phones.** A fixed-height picker with root switcher, search, breadcrumb, chips and a pinned footer leaves little room for rows. Mitigation: chips and search collapse into the header (`Search` icon) below 640 pt window height, so the list keeps at least 4 rows visible. The sheet's height and the footer's position still stay fixed.
+- **Empty space in a short folder.** A fixed height means a folder with one subfolder shows blank list space. This is chosen on purpose, so the buttons stay in one place while the user moves between folders.
 - **Behavior differences retired.** The import review and restore flows lose their show-everything list. The breadcrumb plus search covers deep trees better, and the selected folder's full path stays visible above the footer.
 
 ## Migration Plan

@@ -86,6 +86,25 @@ In `pick-folder` mode, the folder browser SHALL offer one primary action, labele
 - **WHEN** the picker shows the folder the item is already in
 - **THEN** the primary action reads `Move here (current folder)`
 
+### Requirement: Picker sheets keep a fixed height with their actions pinned to the bottom
+
+A folder or item picker shown as a sheet SHALL open at one fixed height for every picker and every folder. Its actions (`<Verb> here`, `New folder`, `Cancel`) SHALL be pinned to the bottom of the sheet, above the bottom safe area. The list SHALL fill the space between the chrome and the actions and scroll inside it. Opening a folder, going back, switching roots, searching or showing a state SHALL NOT change the sheet's height or the position of its actions.
+
+#### Scenario: Short folder
+
+- **WHEN** the picker shows a folder with one subfolder
+- **THEN** the actions stay at the bottom of the sheet, and the empty space is in the list area above them, not below the actions
+
+#### Scenario: Navigating keeps the buttons in place
+
+- **WHEN** a user opens a folder with 30 subfolders and then goes back to one with 2
+- **THEN** the sheet's height and the `Move here` button's position are the same in both
+
+#### Scenario: Primary action in a screen
+
+- **WHEN** the folder browser is embedded in a screen with a primary action, as in import review
+- **THEN** that action is pinned to the bottom of the screen in the same way
+
 ### Requirement: The folder picker disables destinations that cannot be chosen and says why
 
 The folder picker SHALL disable the primary action for a folder the caller's rule refuses and SHALL show the reason. It SHALL dim a folder row when neither that folder nor anything inside it can be chosen, showing the reason as the row's meta line.

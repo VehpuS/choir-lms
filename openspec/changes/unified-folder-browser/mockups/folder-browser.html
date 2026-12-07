@@ -509,10 +509,13 @@
       }
 
       /* Sheet */
+      /* Picker sheets use one fixed height (the tall detent), whatever they
+         hold: the list fills and scrolls, the footer is pinned to the bottom. */
       .sheet {
         position: absolute;
         left: 0;
         right: 0;
+        top: 96px;
         bottom: 0;
         z-index: 2;
         background: var(--surface);
@@ -542,6 +545,13 @@
       }
       .sheet .list {
         background: transparent;
+        flex: 1;
+        min-height: 0;
+        overflow: hidden;
+      }
+      .sheet .footer {
+        margin-top: auto;
+        padding-bottom: 6px;
       }
       .footer {
         display: flex;
@@ -902,7 +912,7 @@
       <div class="col wide anatomy">
         <div class="phone">
           <div class="status"></div>
-          <div class="sheet" style="top: 40px">
+          <div class="sheet">
             <div class="grabber"></div>
             <div class="sheet-head">
               <div>
@@ -1004,35 +1014,36 @@
             </div>
           </div>
         </div>
-        <div class="callout" style="top: 62px">
+        <div class="callout" style="top: 118px">
           <b>Sheet header</b>Purpose as eyebrow (“Move 1 track”), one title,
           close.
         </div>
-        <div class="callout" style="top: 114px">
+        <div class="callout" style="top: 170px">
           <b>Root switcher</b>Only for 2+ roots (My Drive · Shared with me);
           hidden for the library.
         </div>
-        <div class="callout" style="top: 166px">
+        <div class="callout" style="top: 222px">
           <b>Navigation bar</b>Back to parent, parent as eyebrow, folder as
           title, search toggle.
         </div>
-        <div class="callout" style="top: 218px">
+        <div class="callout" style="top: 274px">
           <b>Breadcrumb</b>Tappable, scrolls sideways. Replaces “Up”, text
           paths, “Back to …”.
         </div>
-        <div class="callout" style="top: 270px">
+        <div class="callout" style="top: 326px">
           <b>Recent destinations</b>Up to 5 per purpose. A chip navigates; it
           never commits.
         </div>
-        <div class="callout" style="top: 360px">
+        <div class="callout" style="top: 416px">
           <b>Rows</b><code>ExplorerListRow</code>: glyph, name, meta, chevron. A
           blocked folder dims and its meta line gives the reason.
         </div>
-        <div class="callout" style="top: 530px">
+        <div class="callout" style="top: 660px">
           <b>Footer</b>Full target path, one labeled commit (<code
             >Move here</code
           >), <code>New folder</code> when the source can create. A disabled
-          commit shows its reason above it.
+          commit shows its reason above it. Pinned to the bottom of a
+          fixed-height sheet, so the buttons never move.
         </div>
       </div>
       <div class="col">
@@ -1478,7 +1489,7 @@
         <div class="phone dim">
           <div class="status"></div>
           <div class="screen-title">Library</div>
-          <div class="sheet" style="top: 150px">
+          <div class="sheet">
             <div class="grabber"></div>
             <div class="sheet-head">
               <div>
@@ -1567,7 +1578,7 @@
         <div class="phone dim">
           <div class="status"></div>
           <div class="screen-title">Sheet music</div>
-          <div class="sheet" style="top: 150px">
+          <div class="sheet">
             <div class="grabber"></div>
             <div class="sheet-head">
               <div>
@@ -1655,7 +1666,7 @@
         <div class="phone dim">
           <div class="status"></div>
           <div class="screen-title">Ave verum</div>
-          <div class="sheet" style="top: 120px">
+          <div class="sheet">
             <div class="grabber"></div>
             <div class="sheet-head">
               <div>
@@ -1924,7 +1935,7 @@
         <div class="phone dim">
           <div class="status"></div>
           <div class="screen-title">Add</div>
-          <div class="sheet" style="top: 170px">
+          <div class="sheet">
             <div class="grabber"></div>
             <div class="sheet-head">
               <div>
