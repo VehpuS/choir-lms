@@ -193,3 +193,31 @@ export const excludeCurrentRecents = (
         recentRehearsal,
       }),
   );
+
+/**
+ * The resumed row to keep pinned after what is current changed: still the
+ * pinned row when it is what plays now, otherwise null so the row follows the
+ * usual rule again.
+ */
+export const keepResumedRowWhileCurrent = (
+  resumedRow: RecentRowKey | null,
+  history: readonly RecentRehearsalItem[],
+  current: {
+    activePlayableItemId: string | null;
+    activePlaylistId: string | null;
+  },
+): RecentRowKey | null => {
+  const resumed = history.find((item) => isSameRecentRow(item, resumedRow));
+
+  if (!resumed) {
+    return null;
+  }
+
+  const isCurrent = isRecentRowPlaying({
+    ...current,
+    isPlaybackActive: current.activePlayableItemId !== null,
+    recentRehearsal: resumed,
+  });
+
+  return isCurrent ? resumedRow : null;
+};

@@ -19,7 +19,7 @@ import {
 } from './recent-playlist';
 import {
   excludeCurrentRecents,
-  isRecentRowPlaying,
+  keepResumedRowWhileCurrent,
   type RecentRowKey,
 } from './row-model';
 
@@ -82,21 +82,12 @@ export const AppRouterRecentsScreen = ({
   // Only a change of what is current is checked, because right after the press
   // the player still reports the previous item.
   useEffect(() => {
-    setResumedRow((current) => {
-      const resumed = recentRehearsalHistory.find(
-        (item) => item.kind === current?.kind && item.id === current.id,
-      );
-
-      return resumed &&
-        isRecentRowPlaying({
-          activePlayableItemId,
-          activePlaylistId,
-          isPlaybackActive: activePlayableItemId !== null,
-          recentRehearsal: resumed,
-        })
-        ? current
-        : null;
-    });
+    setResumedRow((current) =>
+      keepResumedRowWhileCurrent(current, recentRehearsalHistory, {
+        activePlayableItemId,
+        activePlaylistId,
+      }),
+    );
     // Deliberately not re-run when the history changes.
   }, [activePlayableItemId, activePlaylistId]);
 

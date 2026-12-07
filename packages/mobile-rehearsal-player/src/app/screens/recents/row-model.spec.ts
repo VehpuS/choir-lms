@@ -13,6 +13,7 @@ import {
 } from './history.js';
 import {
   excludeCurrentRecents,
+  keepResumedRowWhileCurrent,
   getRecentItemCountLabel,
   getRecentRowMeta,
   getRecentRowPresentation,
@@ -270,6 +271,53 @@ describe('excludeCurrentRecents', () => {
         activePlaylistId: null,
       }),
       history,
+    );
+  });
+});
+
+describe('keepResumedRowWhileCurrent', () => {
+  const track = buildRecent('track');
+  const playlist = buildRecent('playlist');
+  const history = [playlist, track];
+  const trackKey = { id: track.id, kind: 'track' } as const;
+
+  it('keeps the pin while the resumed row is what plays', () => {
+    assert.deepEqual(
+      keepResumedRowWhileCurrent(trackKey, history, {
+        activePlayableItemId: track.id,
+        activePlaylistId: null,
+      }),
+      trackKey,
+    );
+  });
+
+  it('drops the pin once something else is current', () => {
+    assert.equal(
+      keepResumedRowWhileCurrent(trackKey, history, {
+        activePlayableItemId: 'another-track',
+        activePlaylistId: null,
+      }),
+      null,
+    );
+  });
+
+  it('drops the pin when the row is no longer in the history', () => {
+    assert.equal(
+      keepResumedRowWhileCurrent(trackKey, [playlist], {
+        activePlayableItemId: track.id,
+        activePlaylistId: null,
+      }),
+      null,
+    );
+  });
+
+  it('has nothing to keep without a pin', () => {
+    assert.equal(
+      keepResumedRowWhileCurrent(null, history, {
+        activePlayableItemId: track.id,
+        activePlaylistId: null,
+      }),
+      null,
     );
   });
 });

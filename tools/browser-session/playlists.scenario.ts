@@ -234,6 +234,22 @@ void runScenario({
     }
     pass('After a reload Recents lists the playlist once, not its tracks');
 
+    // Resuming it from Recents keeps its row listed while it plays.
+    // Library stays mounted behind Recents, so pick the visible Play button.
+    await page
+      .getByRole('button', { name: 'Play Sunday Set' })
+      .locator('visible=true')
+      .click();
+    await page
+      .getByText(/Playing · Sunday Set/)
+      .first()
+      .waitFor({ timeout: 10_000 });
+    await page
+      .getByLabel('More actions for Sunday Set')
+      .waitFor({ timeout: WAIT_MS });
+    await shot('5b-recents-resumed-row-stays');
+    pass('A playlist resumed from Recents stays listed while it plays');
+
     // View in library opens the playlist itself.
     await page.getByLabel('More actions for Sunday Set').click();
     await page.getByText('View in library', { exact: true }).click();
