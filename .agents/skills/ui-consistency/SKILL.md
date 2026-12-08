@@ -64,6 +64,12 @@ Do not change business logic unless required to make inconsistent controls equiv
 - Pressed feedback should be the same interaction style for similar controls.
 - Selected/toggled states must be explicit and not color-only when possible.
 
+### 6. Folder browsing
+
+- `library/components/folder-browser/` is the only folder-browsing surface, for library and Drive folders alike. Build pickers on `FolderPickerSheet` (or `FolderItemPickerSheet` for picking a file) and browsing views on its chrome, rather than a new list, breadcrumb or picker.
+- The commit button is the verb and the folder (`Move here, Concerts`, `Save here, Scores`); refused destinations stay visible with the reason.
+- Recent destinations are shared by purpose: `library-move` (Move, Copy, quick move, Save to…), `library-import`, `drive-save`, `drive-export`. Reuse a purpose before adding one.
+
 ## Execution Protocol
 
 1. Discover comparable surfaces first.
@@ -103,6 +109,7 @@ Useful grep patterns:
 
 - `Play next|Add to queue|Play after current|View in library`
 - `dots-vertical|ellipsis|overflow|OptionsMenuSheet`
+- `FolderPickerSheet|FolderItemPickerSheet|recentPurpose|here, `
 - `disabled|Pressed|accessibilityLabel|accessibilityState`
 
 ## Done Criteria

@@ -83,7 +83,8 @@
 
 ## 6. Docs
 
-- [ ] 6.1 README and `CLAUDE.md` architecture notes name the folder browser; `ui-consistency` skill lists it as the only folder-browsing surface
+- [x] 6.1 README and `CLAUDE.md` architecture notes name the folder browser; `ui-consistency` skill lists it as the only folder-browsing surface
+  - Done: README `Folders and moving` (the browser, recents by purpose, and quick move after adding from Drive); `CLAUDE.md` names `library/components/folder-browser/` in the app structure; `ui-consistency` gains `6. Folder browsing` (one surface, verb-and-folder commit, shared recent purposes), mirrored to `.agents/skills/`.
 - [ ] 6.2 Sync specs (`folder-browser`, `mobile-library-organization`) and archive
 
 ## Follow-ups
