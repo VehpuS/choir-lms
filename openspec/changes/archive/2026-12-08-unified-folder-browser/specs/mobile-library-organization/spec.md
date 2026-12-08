@@ -42,6 +42,8 @@ After adding Drive tracks to the library from Add, the system SHALL offer to mov
 - **WHEN** a Drive import finishes and created items at the destination's top level
 - **THEN** the completion offers `Move N items…`
 - **AND** moving them keeps folders with their contents and reports conflicts as a Files bulk move does
+- **AND** after `Retry failed` or `Resume import`, the offer covers what every run of the import created there, until the review is dismissed
+- **AND** the completion confirms the move as Files does, with `Undo` and `Open <folder>`
 
 #### Scenario: Sheet music is not offered a move
 

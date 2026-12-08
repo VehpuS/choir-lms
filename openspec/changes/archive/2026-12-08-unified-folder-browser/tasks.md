@@ -86,7 +86,8 @@
 
 - [x] 6.1 README and `CLAUDE.md` architecture notes name the folder browser; `ui-consistency` skill lists it as the only folder-browsing surface
   - Done: README `Folders and moving` (the browser, recents by purpose, and quick move after adding from Drive); `CLAUDE.md` names `library/components/folder-browser/` in the app structure; `ui-consistency` gains `6. Folder browsing` (one surface, verb-and-folder commit, shared recent purposes), mirrored to `.agents/skills/`.
-- [ ] 6.2 (after every follow-up is done, decided 2026-12-08) Sync specs (`folder-browser`, `mobile-library-organization`) and archive
+- [x] 6.2 (after every follow-up is done, decided 2026-12-08) Sync specs (`folder-browser`, `mobile-library-organization`) and archive
+  - Done: `folder-browser` is a new main spec (its Purpose written at archive); the two added `mobile-library-organization` requirements are appended to the main spec, with the import move scenario updated for F.6 (every run's items, `Undo` and `Open <folder>`). The change is archived as `archive/2026-12-08-unified-folder-browser`.
 
 ## Follow-ups
 
