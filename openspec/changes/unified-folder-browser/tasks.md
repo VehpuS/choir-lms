@@ -9,7 +9,7 @@
 - [x] 1.2 `folder-browser/model/navigation.ts`: stack reducer (`open`, `goBack`, `jumpTo`, `switchRoot`, `openAt`) and breadcrumb items, with specs
 - [x] 1.3 `folder-browser/model/listing-state.ts`: loading / ready / paging / failed / empty per mode, with abort on navigation, with specs
 - [x] 1.4 `folder-browser/model/destination-rules.ts`: `canChoose` results, `(current folder)` labeling, row dimming, `blockMoveIntoSelection`, `blockDriveRoot`, with specs
-- [ ] 1.5 `folder-browser/model/recent-destinations-store.ts`: per-purpose recent list (5, most recent first, pruned; `library-move` shared by Move, Copy and quick move), with specs. Migrate `save-folder-storage.ts` to the `drive-save` key
+- [x] 1.5 `folder-browser/model/recent-destinations-store.ts`: per-purpose recent list (5, most recent first, pruned; `library-move` shared by Move, Copy and quick move), with specs. Old `save-folder-storage.ts` keys migrate on first read: sheet music to `drive-save`, recording and composite exports to `drive-export` (kept apart, decided 2026-12-08)
 
 ## 2. Sources
 
@@ -31,7 +31,7 @@
 - [ ] 4.2 Bulk `Move` / `Copy` → `FolderPickerSheet` (retire `buildBulkDestinationPicker`)
 - [ ] 4.3 Drive import review destination → embedded browser (retire `DestinationPickerSection`, `sortDriveImportDestinationFolders`)
 - [ ] 4.4 Bundle import / restore destination → `FolderPickerSheet` with `Add here` (retire `buildFolderChoices`)
-- [ ] 4.5 Save to Drive folder (sheet music, recording export, recording auto-export, composite export) → `FolderPickerSheet` over Drive (retire `DriveFolderPickerSheet`'s browsing UI)
+- [ ] 4.5 Save to Drive folder (sheet music, recording export, recording auto-export, composite export) → `FolderPickerSheet` over Drive (retire `DriveFolderPickerSheet`'s browsing UI; switch the four callers from `save-folder-storage.ts` to `drive-save` / `drive-export` recents and delete it)
 - [ ] 4.6 Sheet music file from Drive → `FolderPickerSheet` `pick-item` (retire `DriveSheetMusicPickerSheet`'s browsing UI and `DrivePickerNavigation`)
 - [ ] 4.7 Add from Drive → `FolderBrowser` `browse` with Drive source, keeping the Save pill, basket selection and search restore (retire `buildDriveFolderNavigationStack`)
 - [ ] 4.8 Library Files → `FolderBrowser` `browse` with library source, keeping rows, sort, filters, the floating `+` and reveal flows
