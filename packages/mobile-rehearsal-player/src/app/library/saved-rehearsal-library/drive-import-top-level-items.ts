@@ -23,61 +23,96 @@ const LINKED_TRACK_STATUSES = new Set<DriveImportOutcome['status']>([
 const isDestination = (target: DriveImportFolderTarget, folderId: string) =>
   target.kind === 'library-folder' && target.folderId === folderId;
 
+/** The nodes one or more runs of an import put at its destination's top level. */
+export type DriveImportTopLevelIds = {
+  destinationFolderId: string;
+  folderIds: ReadonlySet<string>;
+  linkIds: ReadonlySet<string>;
+};
+
 /**
- * What a finished Drive import put at the top level of its destination, for
+ * What one run of a Drive import put at the top level of its destination, for
  * `Move N items…` (unified-folder-browser 5.4): the folders it created there
- * (with their contents) and the links it added there. Items already moved
- * away, or never written, are left out, so the count follows the tree.
+ * (with their contents) and the links it added there.
  */
-export const getDriveImportTopLevelItems = ({
+export const getDriveImportTopLevelIds = ({
   outcomes,
   plan,
-  tree,
-}: TopLevelImportOptions): PlacementItem[] => {
-  if (!tree) {
-    return [];
-  }
-
+}: Omit<TopLevelImportOptions, 'tree'>): DriveImportTopLevelIds => {
   const { destinationFolderId } = plan;
   const statusOf = (itemKind: string, itemId: string) =>
     outcomes.find(
       (outcome) => outcome.itemKind === itemKind && outcome.itemId === itemId,
     )?.status;
-  const createdFolderIds = new Set(
-    plan.folders
-      .filter(
-        (intent) =>
-          isDestination(intent.parent, destinationFolderId) &&
-          statusOf('folder', intent.libraryFolderId) === 'created',
-      )
-      .map(({ libraryFolderId }) => libraryFolderId),
-  );
-  const linkIds = new Set(
-    plan.tracks
-      .filter((intent) => {
-        const status = statusOf('source', intent.canonicalSourceId);
+  const isLinkedTrack = (status: DriveImportOutcome['status'] | undefined) =>
+    status !== undefined && LINKED_TRACK_STATUSES.has(status);
 
-        return (
-          isDestination(intent.targetFolder, destinationFolderId) &&
-          status !== undefined &&
-          LINKED_TRACK_STATUSES.has(status)
-        );
-      })
-      .map(({ libraryFileLinkId }) => libraryFileLinkId),
-  );
+  return {
+    destinationFolderId,
+    folderIds: new Set(
+      plan.folders
+        .filter(
+          (intent) =>
+            isDestination(intent.parent, destinationFolderId) &&
+            statusOf('folder', intent.libraryFolderId) === 'created',
+        )
+        .map(({ libraryFolderId }) => libraryFolderId),
+    ),
+    linkIds: new Set(
+      plan.tracks
+        .filter(
+          (intent) =>
+            isDestination(intent.targetFolder, destinationFolderId) &&
+            isLinkedTrack(statusOf('source', intent.canonicalSourceId)),
+        )
+        .map(({ libraryFileLinkId }) => libraryFileLinkId),
+    ),
+  };
+};
+
+/**
+ * Every run's top-level nodes together (unified-folder-browser F.6): a retry
+ * adds what it created to what the first run did. A run into another
+ * destination starts over.
+ */
+export const mergeDriveImportTopLevelIds = (
+  earlier: DriveImportTopLevelIds | null,
+  next: DriveImportTopLevelIds,
+): DriveImportTopLevelIds =>
+  earlier && earlier.destinationFolderId === next.destinationFolderId
+    ? {
+        destinationFolderId: next.destinationFolderId,
+        folderIds: new Set([...earlier.folderIds, ...next.folderIds]),
+        linkIds: new Set([...earlier.linkIds, ...next.linkIds]),
+      }
+    : next;
+
+/**
+ * Those nodes as they stand in the tree. Items already moved away, or never
+ * written, are left out, so the count follows the tree.
+ */
+export const selectDriveImportTopLevelItems = (
+  ids: DriveImportTopLevelIds | null,
+  tree: RehearsalLibraryFileTree | null,
+): PlacementItem[] => {
+  if (!ids || !tree) {
+    return [];
+  }
+
+  const { destinationFolderId } = ids;
 
   return [
     ...tree.folders
       .filter(
         (folder) =>
-          createdFolderIds.has(folder.id) &&
+          ids.folderIds.has(folder.id) &&
           folder.parentFolderId === destinationFolderId,
       )
       .map((folder): PlacementItem => ({ folder, kind: 'folder' })),
     ...tree.fileLinks
       .filter(
         (fileLink) =>
-          linkIds.has(fileLink.id) &&
+          ids.linkIds.has(fileLink.id) &&
           fileLink.parentFolderId === destinationFolderId,
       )
       .map((fileLink): PlacementItem => ({ fileLink, kind: 'link' })),

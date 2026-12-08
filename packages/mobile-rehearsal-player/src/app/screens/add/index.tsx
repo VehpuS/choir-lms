@@ -165,6 +165,7 @@ export const AddScreen = ({
         <DriveImportReviewScreen
           authorization={authorization}
           controller={libraryController}
+          onOpenLibraryFolder={onOpenLibraryFolder}
         />
       </View>
     );

@@ -27,11 +27,14 @@ import { scrollGutterStyles } from '../../components/scroll-gutter';
 type DriveImportReviewScreenProps = {
   authorization: DriveSessionMenuController;
   controller: ReturnType<typeof useRehearsalLibraryController>;
+  /** Shows a library folder in Files (`Open <folder>` after a move). */
+  onOpenLibraryFolder: (folderId: string) => void;
 };
 
 export const DriveImportReviewScreen = ({
   authorization,
   controller,
+  onOpenLibraryFolder,
 }: DriveImportReviewScreenProps) => {
   const [isSessionMenuVisible, setIsSessionMenuVisible] = useState(false);
   const headerCopy = getDriveImportReviewHeaderCopy();
@@ -133,6 +136,7 @@ export const DriveImportReviewScreen = ({
         ) : null}
         <SummaryCountsSection
           driveImportState={driveImportState}
+          onOpenFolder={onOpenLibraryFolder}
           onRetryFailed={() => controller.driveImport.retry()}
           quickMove={quickMove}
         />

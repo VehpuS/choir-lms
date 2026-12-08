@@ -9,8 +9,8 @@ import { runScenario } from './scenario-runner';
 // a track and review the import (what will be created, what is already in the
 // library), flatten or keep the folder structure, browse to the library
 // folder to import into, and confirm, then move what the import created with
-// `Move N items…` (unified-folder-browser 5.4). Each step is checked on screen
-// and in what the app saved.
+// `Move N items…` (unified-folder-browser 5.4), undo it, move again and open
+// the folder (F.6). Each step is checked on screen and in what the app saved.
 const OWNER = 'local-device-user';
 const SOURCES_KEY = `choirlms:practice:sources:${OWNER}`;
 const TREE_KEY = `choirlms:practice:library-tree:${OWNER}`;
@@ -218,5 +218,44 @@ void runScenario({
 
     await shot('6-moved');
     pass('Move N items… moves what the import created into another folder');
+
+    // Undo puts them back, and the move is offered again; Open shows the
+    // folder they went to (unified-folder-browser F.6).
+    const parentOfCreated = async () =>
+      (await session.readStored<Tree>(TREE_KEY))?.folders.find(
+        ({ id }) => id === created.id,
+      )?.parentFolderId;
+
+    await page.getByLabel('Undo', { exact: true }).click();
+    await page
+      .getByText('The change was reversed.', { exact: true })
+      .waitFor({ timeout: WAIT_MS });
+    await waitUntil(
+      async () => (await parentOfCreated()) === concerts.id,
+      'Undo did not put the imported folder back in Concerts',
+    );
+    await moveImported.waitFor({ timeout: WAIT_MS });
+    pass('Undo puts the moved items back and offers the move again');
+
+    await moveImported.click();
+    await page
+      .getByLabel('Open folder Archive')
+      .filter({ visible: true })
+      .last()
+      .click();
+    await page.getByLabel('Move here, Archive').click();
+    await waitUntil(
+      async () => (await parentOfCreated()) === archive.id,
+      'the second move did not reach Archive',
+    );
+    await page.getByLabel('Open Archive', { exact: true }).click();
+    await page
+      .getByRole('navigation', { name: 'Folder path' })
+      .filter({ visible: true })
+      .first()
+      .locator('[aria-current="location"]', { hasText: 'Archive' })
+      .waitFor({ timeout: WAIT_MS });
+    await shot('7-opened');
+    pass('Open shows the folder the imported items went to in Files');
   },
 });

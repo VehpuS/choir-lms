@@ -5,12 +5,10 @@ import {
   toPlacementItems,
   type FilesSelectionItem,
 } from '../saved-rehearsal-library/files-selection';
-import { type BulkOperationResult } from '../saved-rehearsal-library/library-files-bulk-operations';
 import type { UseLibraryFilesResult } from '../saved-rehearsal-library/use-library-files';
 import type { BulkActionHandlers } from './bulk-action-assembly';
-import type { BulkAcknowledgment } from './bulk-playback-run';
 import { useLibrarySelectionServices } from './library-selection-services';
-import { getBulkPlacementAcknowledgment } from './files-bulk-copy';
+import { buildBulkPlacementAcknowledgment } from './files-bulk-placement-acknowledgment';
 import { useFilesBulkPlacement } from './use-files-bulk-placement';
 import { useLibraryFilesBulkRemovalActions } from './use-library-files-bulk-removal-actions';
 
@@ -26,8 +24,6 @@ type UseLibraryFilesBulkNodeActionsOptions = {
   /** Called once an action finished, so the view can leave selection mode. */
   onCompleted: () => void;
 };
-
-const UNDO_LABEL = 'Undo';
 
 /**
  * The Files bulk actions that act on the selected nodes themselves (design
@@ -45,50 +41,19 @@ export const useLibraryFilesBulkNodeActions = ({
   const services = useLibrarySelectionServices();
   const { tree } = files;
 
-  const acknowledgeUndo = useCallback(
-    (result: BulkOperationResult): BulkAcknowledgment =>
-      result.didComplete
-        ? { message: 'The change was reversed.', title: 'Undone' }
-        : {
-            message:
-              result.issue?.message ?? 'Some items may not have been changed.',
-            title: result.issue?.title ?? 'Could not undo',
-          },
-    [],
-  );
-
   const placement = useFilesBulkPlacement({
     files,
-    onPlaced: ({ destinationFolderId, destinationName, mode, result }) => {
-      const { placed } = result;
-
-      services.acknowledge({
-        ...getBulkPlacementAcknowledgment({
-          destinationName,
-          mode,
-          placedCount: result.placedCount,
-          skippedCount: result.skippedCount,
+    onPlaced: (outcome) => {
+      services.acknowledge(
+        buildBulkPlacementAcknowledgment({
+          onUndone: services.acknowledge,
+          outcome,
+          // The view already shows the destination when it is the current folder.
+          showOpen:
+            outcome.destinationFolderId !== files.explorer?.currentFolder.id,
+          undoPlacement: files.bulk.undoPlacement,
         }),
-        // The view already shows the destination when it is the current folder.
-        action:
-          destinationFolderId === files.explorer?.currentFolder.id
-            ? undefined
-            : {
-                folderId: destinationFolderId,
-                label: `Open ${destinationName}`,
-              },
-        undo:
-          placed && result.placedCount > 0
-            ? {
-                label: UNDO_LABEL,
-                run: async () => {
-                  services.acknowledge(
-                    acknowledgeUndo(await files.bulk.undoPlacement(placed)),
-                  );
-                },
-              }
-            : undefined,
-      });
+      );
       onCompleted();
     },
   });

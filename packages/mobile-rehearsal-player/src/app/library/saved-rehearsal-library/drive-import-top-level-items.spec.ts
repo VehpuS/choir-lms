@@ -15,7 +15,11 @@ import type {
 } from './drive-import-plan-classification.js';
 import type { DriveImportFolderTarget } from './drive-import-planner.js';
 import type { DriveImportOutcome } from './drive-import-status.js';
-import { getDriveImportTopLevelItems } from './drive-import-top-level-items.js';
+import {
+  getDriveImportTopLevelIds,
+  mergeDriveImportTopLevelIds,
+  selectDriveImportTopLevelItems,
+} from './drive-import-top-level-items.js';
 
 const DESTINATION = 'destination';
 const AT_DESTINATION: DriveImportFolderTarget = {
@@ -109,9 +113,16 @@ const TREE = buildTree(
   ],
 );
 
+const nodeIds = (items: ReturnType<typeof selectDriveImportTopLevelItems>) =>
+  items.map((item) =>
+    item.kind === 'folder' ? item.folder.id : item.fileLink.id,
+  );
 const idsOf = (tree: RehearsalLibraryFileTree) =>
-  getDriveImportTopLevelItems({ outcomes: OUTCOMES, plan: PLAN, tree }).map(
-    (item) => (item.kind === 'folder' ? item.folder.id : item.fileLink.id),
+  nodeIds(
+    selectDriveImportTopLevelItems(
+      getDriveImportTopLevelIds({ outcomes: OUTCOMES, plan: PLAN }),
+      tree,
+    ),
   );
 
 describe('getDriveImportTopLevelItems', () => {
@@ -130,12 +141,45 @@ describe('getDriveImportTopLevelItems', () => {
 
   it('lists nothing before the tree has loaded', () => {
     assert.deepEqual(
-      getDriveImportTopLevelItems({
-        outcomes: OUTCOMES,
-        plan: PLAN,
-        tree: null,
-      }),
+      selectDriveImportTopLevelItems(
+        getDriveImportTopLevelIds({ outcomes: OUTCOMES, plan: PLAN }),
+        null,
+      ),
       [],
     );
+  });
+
+  it('keeps what an earlier run created when a retry adds more', () => {
+    const firstRun = getDriveImportTopLevelIds({
+      outcomes: [outcome('source', 'source-alto', 'created')],
+      plan: PLAN,
+    });
+    const retry = getDriveImportTopLevelIds({
+      outcomes: [outcome('source', 'source-bass', 'reused')],
+      plan: PLAN,
+    });
+
+    assert.deepEqual(
+      nodeIds(
+        selectDriveImportTopLevelItems(
+          mergeDriveImportTopLevelIds(firstRun, retry),
+          TREE,
+        ),
+      ),
+      ['link-alto', 'link-bass'],
+    );
+  });
+
+  it('starts over for a run into another destination', () => {
+    const firstRun = getDriveImportTopLevelIds({
+      outcomes: OUTCOMES,
+      plan: PLAN,
+    });
+    const elsewhere = getDriveImportTopLevelIds({
+      outcomes: [],
+      plan: { ...PLAN, destinationFolderId: 'elsewhere' },
+    });
+
+    assert.equal(mergeDriveImportTopLevelIds(firstRun, elsewhere), elsewhere);
   });
 });

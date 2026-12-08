@@ -8,6 +8,7 @@ import {
   screen,
 } from '@testing-library/react-native/pure';
 
+import { createLibraryFilesSuccessFeedback } from '../../library/components/saved-rehearsal-library-section/library-files-success-feedback';
 import { createDriveImportCompletionSummary } from '../../library/saved-rehearsal-library/drive-import-status';
 import { hasRenderedText } from '../../../test-support/rendered-text';
 import { ImportCompletionSection } from './import-completion-section';
@@ -37,20 +38,29 @@ describe('ImportCompletionSection', () => {
     assert.equal(moves, 1);
   });
 
-  it('says where the items went once they were moved', () => {
+  it('says where the items went, with Open and Undo', () => {
+    const pressed: string[] = [];
+
     render(
       <ImportCompletionSection
-        moveAcknowledgment={{
-          message: '2 items moved to Concerts.',
+        moveFeedback={createLibraryFilesSuccessFeedback({
+          action: { folderId: 'archive', label: 'Open Archive' },
+          message: '2 items moved to Archive.',
           title: 'Moved to folder',
-        }}
+          undo: { label: 'Undo', run: () => void pressed.push('undo') },
+        })}
+        onDismissMoveFeedback={() => pressed.push('dismiss')}
+        onOpenFolder={(folderId) => pressed.push(`open ${folderId}`)}
         onRetryFailed={noop}
         outcomes={[]}
         summary={SUMMARY}
       />,
     );
 
-    assert.ok(hasRenderedText('2 items moved to Concerts.'));
+    assert.ok(hasRenderedText('2 items moved to Archive.'));
     assert.equal(screen.queryByLabelText(MOVE_LABEL), null);
+    fireEvent.press(screen.getByLabelText('Open Archive'));
+    fireEvent.press(screen.getByLabelText('Undo'));
+    assert.deepEqual(pressed, ['open archive', 'dismiss', 'undo']);
   });
 });

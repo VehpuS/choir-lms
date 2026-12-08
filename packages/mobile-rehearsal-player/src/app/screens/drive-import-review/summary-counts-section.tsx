@@ -15,15 +15,17 @@ const SUMMARY_TITLE = 'Import summary';
 
 type SummaryCountsSectionProps = {
   driveImportState: DriveImportControllerState;
+  onOpenFolder: (folderId: string) => void;
   onRetryFailed: () => void;
   quickMove: Pick<
     ReturnType<typeof useImportQuickMove>,
-    'acknowledgment' | 'moveAction'
+    'dismissFeedback' | 'feedback' | 'moveAction'
   >;
 };
 
 export const SummaryCountsSection = ({
   driveImportState,
+  onOpenFolder,
   onRetryFailed,
   quickMove,
 }: SummaryCountsSectionProps) => {
@@ -59,8 +61,10 @@ export const SummaryCountsSection = ({
     case 'completed':
       return (
         <ImportCompletionSection
-          moveAcknowledgment={quickMove.acknowledgment}
           moveAction={quickMove.moveAction}
+          moveFeedback={quickMove.feedback}
+          onDismissMoveFeedback={quickMove.dismissFeedback}
+          onOpenFolder={onOpenFolder}
           onRetryFailed={onRetryFailed}
           outcomes={driveImportState.result.outcomes}
           summary={driveImportState.result.summary}
