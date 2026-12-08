@@ -1,16 +1,7 @@
 import { getRecordingLevelDb, type Recording } from '@org/audio-library-models';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import {
-  createFolderPickerNavigation,
-  toSaveFolder,
-  type DriveSaveFolder,
-} from '../../sheet-music/drive-picker/folder-mode-model';
-import type { DrivePickerNavigation } from '../../sheet-music/drive-picker/model';
-import {
-  rememberSaveFolder,
-  restoreSaveFolder,
-} from '../../sheet-music/drive-picker/save-folder-storage';
+import { restoreLastDriveExportFolder } from '../../drive/save-folder-picker/last-drive-export-folder';
 import {
   createExportRun,
   defaultExportFileName,
@@ -28,8 +19,6 @@ import {
   type ExportPlan,
   type ExportRunnerDependencies,
 } from './recording-export-runner';
-
-export const EXPORT_FOLDER_KEY = 'choirlms.recording-export.folder';
 
 export type ExportFolder = { folderId: string; folderName: string };
 
@@ -64,12 +53,10 @@ export const useRecordingExport = ({
   );
   const [typedName, setTypedName] = useState<string | null>(null);
   const [folder, setFolder] = useState<ExportFolder>();
-  const [remembered, setRemembered] = useState<DriveSaveFolder>();
   const [availability, setAvailability] = useState<MixAvailabilityMap>({});
   const [run, setRun] = useState<ExportRun | null>(null);
   const controllerRef = useRef<AbortController | null>(null);
   const isMountedRef = useRef(true);
-  const chosenNavigation = useRef<DrivePickerNavigation | null>(null);
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -83,20 +70,11 @@ export const useRecordingExport = ({
   useEffect(() => {
     let isCurrent = true;
 
-    void restoreSaveFolder(undefined, EXPORT_FOLDER_KEY).then((stored) => {
-      if (isCurrent) {
-        setRemembered(stored);
-
-        // Start on the folder used last, so a repeat export is one tap; nothing
-        // is written until the user confirms.
-        const last = stored?.path.at(-1);
-
-        if (last) {
-          setFolder(
-            (current) =>
-              current ?? { folderId: last.id, folderName: last.name },
-          );
-        }
+    // Start on the folder used last, so a repeat export is one tap; nothing
+    // is written until the user confirms.
+    void restoreLastDriveExportFolder().then((last) => {
+      if (isCurrent && last) {
+        setFolder((current) => current ?? last);
       }
     });
 
@@ -207,16 +185,8 @@ export const useRecordingExport = ({
       ),
     );
 
-    if (destination === 'drive' && chosenNavigation.current) {
-      void rememberSaveFolder(
-        toSaveFolder(chosenNavigation.current),
-        undefined,
-        EXPORT_FOLDER_KEY,
-      );
-    }
-
     await execute(items);
-  }, [destination, execute, fileNameFor, recordings]);
+  }, [execute, fileNameFor, recordings]);
 
   const retry = useCallback(async () => {
     if (!run) {
@@ -246,13 +216,9 @@ export const useRecordingExport = ({
     controllerRef.current?.abort();
   }, []);
 
-  const chooseFolder = useCallback(
-    (target: ExportFolder & { navigation: DrivePickerNavigation }) => {
-      chosenNavigation.current = target.navigation;
-      setFolder({ folderId: target.folderId, folderName: target.folderName });
-    },
-    [],
-  );
+  const chooseFolder = useCallback((target: ExportFolder) => {
+    setFolder({ folderId: target.folderId, folderName: target.folderName });
+  }, []);
 
   return {
     availability,
@@ -266,7 +232,6 @@ export const useRecordingExport = ({
       : '',
     destination,
     folder,
-    folderPickerStart: createFolderPickerNavigation({ remembered }),
     isSingle,
     kind,
     levelDb,

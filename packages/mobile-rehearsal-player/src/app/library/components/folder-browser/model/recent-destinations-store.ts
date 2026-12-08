@@ -99,7 +99,7 @@ export const parseRecentDestinations = (
 };
 
 /**
- * The single remembered Drive folder that `save-folder-storage.ts` kept before
+ * The single remembered Drive folder that the old `save-folder-storage.ts` kept
  * (`{ rootKind, path: [{ id, name }] }`, path below the root), as a recent
  * destination with its root in front.
  */

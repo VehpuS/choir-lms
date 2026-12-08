@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 
 import type { useGoogleDriveAuthorization } from '../../../auth/google-drive/hooks/use-authorization';
 import type { DriveLibrarySource } from '../../drive/utils/drive-library-view-model';
-import { DriveFolderPickerSheet } from '../../sheet-music/drive-picker/drive-folder-picker-sheet';
+import { DriveSaveFolderPickerSheet } from '../../drive/save-folder-picker/drive-save-folder-picker-sheet';
 import { createRecordingExportDependencies } from '../export/create-export-dependencies';
 import { subscribeToRecordingExport } from '../export/recording-export-request';
 import { useRecordingExport } from '../export/use-recording-export';
@@ -55,15 +55,16 @@ const ExportDialog = ({
 
   if (isPickingFolder) {
     return (
-      <DriveFolderPickerSheet
+      <DriveSaveFolderPickerSheet
         accessToken={accessToken}
-        initialNavigation={state.folderPickerStart}
+        eyebrow="Export to Drive"
+        onCancel={() => setIsPickingFolder(false)}
         onChoose={(target) => {
           state.chooseFolder(target);
           setIsPickingFolder(false);
         }}
-        onClose={() => setIsPickingFolder(false)}
         onReconnectDrive={authorization.startAuthorization}
+        recentPurpose="drive-export"
       />
     );
   }

@@ -175,6 +175,10 @@ export const createDriveFolderSource = <Item = never>(
   const createFolder = client.createFolder;
 
   return {
+    // Shared with you is a list of folders, not a place to make one.
+    canCreateFolderIn: createFolder
+      ? (folder) => folder.id !== shared.id
+      : undefined,
     classifyFailure: classifyDriveFolderSourceFailure,
     createFolder: createFolder
       ? async (parent, name) => {

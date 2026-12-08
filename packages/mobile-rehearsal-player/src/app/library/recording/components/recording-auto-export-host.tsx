@@ -2,16 +2,7 @@ import { ensureDriveFolder } from '@org/google-drive';
 import { useEffect, useRef, useState } from 'react';
 
 import type { useGoogleDriveAuthorization } from '../../../auth/google-drive/hooks/use-authorization';
-import { DriveFolderPickerSheet } from '../../sheet-music/drive-picker/drive-folder-picker-sheet';
-import {
-  createFolderPickerNavigation,
-  toSaveFolder,
-  type DriveSaveFolder,
-} from '../../sheet-music/drive-picker/folder-mode-model';
-import {
-  rememberSaveFolder,
-  restoreSaveFolder,
-} from '../../sheet-music/drive-picker/save-folder-storage';
+import { DriveSaveFolderPickerSheet } from '../../drive/save-folder-picker/drive-save-folder-picker-sheet';
 import type { DriveLibrarySource } from '../../drive/utils/drive-library-view-model';
 import {
   attachAutoExportRetry,
@@ -31,7 +22,6 @@ import {
   registerDriveWriteAccessRequest,
   registerExportFolderChoice,
 } from '../export/drive-session-bridge';
-import { EXPORT_FOLDER_KEY } from '../export/use-recording-export';
 import type { ExportRunnerDependencies } from '../export/recording-export-runner';
 import { recordingsStorageSupported } from '../recording-capabilities';
 import {
@@ -68,7 +58,6 @@ export const RecordingAutoExportHost = ({
   const queueRef = useRef<Queue | null>(null);
   const isEnsuringFolder = useRef(false);
   const [isPickingFolder, setIsPickingFolder] = useState(false);
-  const [rememberedFolder, setRememberedFolder] = useState<DriveSaveFolder>();
   const settings = useAutoExportSettings();
   const { accessToken } = authorization.authState;
   const { hasWriteAccess, isBusy, startAuthorization } = authorization;
@@ -183,10 +172,7 @@ export const RecordingAutoExportHost = ({
   useEffect(
     () =>
       registerExportFolderChoice(() => {
-        void restoreSaveFolder(undefined, EXPORT_FOLDER_KEY).then((folder) => {
-          setRememberedFolder(folder);
-          setIsPickingFolder(true);
-        });
+        setIsPickingFolder(true);
       }),
     [],
   );
@@ -196,25 +182,16 @@ export const RecordingAutoExportHost = ({
   }
 
   return (
-    <DriveFolderPickerSheet
+    <DriveSaveFolderPickerSheet
       accessToken={accessToken}
-      initialNavigation={createFolderPickerNavigation({
-        remembered: rememberedFolder,
-      })}
-      onChoose={({ navigation, folderId, folderName }) => {
-        void rememberSaveFolder(
-          toSaveFolder(navigation),
-          undefined,
-          EXPORT_FOLDER_KEY,
-        );
-        void autoExportSettingsStore.change({
-          folder: { folderId, folderName },
-          type: 'set-folder',
-        });
+      eyebrow="Automatic export"
+      onCancel={() => setIsPickingFolder(false)}
+      onChoose={(folder) => {
+        void autoExportSettingsStore.change({ folder, type: 'set-folder' });
         setIsPickingFolder(false);
       }}
-      onClose={() => setIsPickingFolder(false)}
       onReconnectDrive={startAuthorization}
+      recentPurpose="drive-export"
     />
   );
 };

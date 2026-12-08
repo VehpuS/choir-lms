@@ -134,7 +134,10 @@ const LoadedFolderPickerPanel = <Item,>({
   const { flow } = actions;
   const isBusy = isFolderPickerBusy(flow);
   const { location } = browser;
-  const canCreate = canCreateFolder && source.createFolder !== undefined;
+  const canCreate =
+    canCreateFolder &&
+    source.createFolder !== undefined &&
+    (source.canCreateFolderIn?.(location) ?? true);
   const commit = resolveFolderPickerCommit({
     isBusy,
     location,

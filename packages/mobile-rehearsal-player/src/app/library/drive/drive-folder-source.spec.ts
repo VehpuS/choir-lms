@@ -193,6 +193,23 @@ describe('createDriveFolderSource', () => {
     );
   });
 
+  it('offers New folder in My Drive and shared folders, not at the shared root', () => {
+    const { client } = createFakeClient();
+    const source = createDriveFolderSource({ accessToken: TOKEN, client });
+    const [myDrive, shared] = source.roots;
+
+    assert.equal(source.canCreateFolderIn?.(myDrive), true);
+    assert.equal(source.canCreateFolderIn?.(shared), false);
+    assert.equal(
+      source.canCreateFolderIn?.({
+        id: 'team',
+        name: 'Team',
+        rootId: shared.id,
+      }),
+      true,
+    );
+  });
+
   it('reports a failed create as an issue', async () => {
     const { client } = createFakeClient();
     const source = createDriveFolderSource({

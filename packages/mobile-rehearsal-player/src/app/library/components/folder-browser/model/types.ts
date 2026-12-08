@@ -74,5 +74,7 @@ export type FolderBrowserSource<Item> = {
     parent: FolderBrowserLocation,
     name: string,
   ): Promise<FolderBrowserCreateFolderResult>;
+  /** Where `New folder` is offered, when not everywhere (Drive's shared root). */
+  canCreateFolderIn?(folder: FolderBrowserLocation): boolean;
   classifyFailure(error: unknown): FolderBrowserFailure;
 };

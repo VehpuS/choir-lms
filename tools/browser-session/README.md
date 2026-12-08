@@ -49,6 +49,7 @@ session that has the pre-installed browser.
 - `shell-navigation.scenario.ts` — tabs, Library chip and Files folder kept, reload, phone and desktop layout.
 - `library-files-organize.scenario.ts` / `library-files-bulk.scenario.ts` — Files search, create folder, move, delete with confirmation; selection bar, bulk Add to playlist, and the remembered "Include playlists?" choice.
 - `folder-browser.scenario.ts` — the shared folder picker from a Files row's `Move to folder`: New folder, breadcrumb jump, search in the folder shown then the whole library, moving from a result, the recent destination chip, a refused folder with its reason, and a footer that keeps its place between a full and an empty folder.
+- `drive-save-folder.scenario.ts` — the same picker over the mock Drive, from a composite's Export…: New folder in Drive, the Shared with you root refusing `Save here` with no New folder, the chosen folder returned to the export sheet, and the picker reopening there.
 - `playlists.scenario.ts` — create, rename, reorder, remove with Undo, delete with confirmation, and finding a played playlist in Recents.
 - `recents-resume.scenario.ts` — shuffle and repeat a playing playlist, reload, resume it from Recents: the entry stores both, resuming restores them, and its row stays listed while it plays.
 - `media-probe.ts` — `mediaProbe: true` on the session records the media elements the app plays; `readMediaState(page)` returns the latest one's `currentTime`, `paused`, `playbackRate` and `duration` (the player's element is outside the DOM).
