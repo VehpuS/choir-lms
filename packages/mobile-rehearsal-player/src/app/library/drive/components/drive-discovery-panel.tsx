@@ -8,7 +8,7 @@ import {
 import type { useRehearsalLibraryController } from '../../saved-rehearsal-library/use-rehearsal-library-controller';
 import { buildDriveDiscoveryPanelViewModel } from './drive-discovery-panel-view-model';
 import { DriveExplorerList } from './drive-explorer-list';
-import { DriveExplorerLoadingRows } from './drive-explorer-loading-rows';
+import { ExplorerLoadingRows } from '../../components/explorer/explorer-loading-rows';
 import { buildDriveRowSelection } from './drive-discovery-panel-selection';
 import { DriveLibraryRootSelector } from './drive-library-root-selector';
 import { DriveLibrarySearchPanel } from './drive-library-search-panel';
@@ -187,7 +187,7 @@ export const DriveDiscoveryPanel = ({
           accessibilityState={{ busy: true }}
           {...ariaStateProps({ busy: true })}
         >
-          <DriveExplorerLoadingRows />
+          <ExplorerLoadingRows />
         </View>
       ) : (
         <DriveExplorerList

@@ -4,13 +4,17 @@ import { recordRecentSearchTerm } from '../utils/search-history';
 import {
   persistRecentSearchHistory,
   restoreRecentSearchHistory,
+  type SearchHistoryStorage,
 } from '../utils/search-history-storage';
 
 type UseRecentSearchHistoryOptions = {
+  /** Device storage by default; specs pass an in-memory store. */
+  storage?: SearchHistoryStorage;
   storageKey: string;
 };
 
 export const useRecentSearchHistory = ({
+  storage,
   storageKey,
 }: UseRecentSearchHistoryOptions) => {
   const [recentSearchTerms, setRecentSearchTerms] = useState<string[]>([]);
@@ -20,7 +24,7 @@ export const useRecentSearchHistory = ({
   useEffect(() => {
     let isDisposed = false;
 
-    void restoreRecentSearchHistory(storageKey)
+    void restoreRecentSearchHistory(storageKey, storage)
       .then((restoredRecentSearchTerms) => {
         if (isDisposed) {
           return;
@@ -39,15 +43,15 @@ export const useRecentSearchHistory = ({
     return () => {
       isDisposed = true;
     };
-  }, [storageKey]);
+  }, [storage, storageKey]);
 
   useEffect(() => {
     if (!hasLoadedRecentSearchTerms) {
       return;
     }
 
-    void persistRecentSearchHistory(storageKey, recentSearchTerms);
-  }, [hasLoadedRecentSearchTerms, recentSearchTerms, storageKey]);
+    void persistRecentSearchHistory(storageKey, recentSearchTerms, storage);
+  }, [hasLoadedRecentSearchTerms, recentSearchTerms, storage, storageKey]);
 
   const recordSearchTerm = useCallback((query: string) => {
     setRecentSearchTerms((currentSearchTerms) => {

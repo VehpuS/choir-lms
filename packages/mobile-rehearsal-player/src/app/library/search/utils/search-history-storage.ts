@@ -5,7 +5,7 @@ import {
   normalizeRecentSearchTerm,
 } from './search-history';
 
-type SearchHistoryStorage = Pick<
+export type SearchHistoryStorage = Pick<
   typeof AsyncStorage,
   'getItem' | 'removeItem' | 'setItem'
 >;

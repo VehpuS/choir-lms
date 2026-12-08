@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 
-import { ExplorerListSurface } from '../../components/explorer/index';
+import { ExplorerListSurface } from './index';
 import { appTheme } from '../../../utils/theme';
 
 const SKELETON_ROW_COUNT = 4;
@@ -15,13 +15,13 @@ const META_HEIGHT = 10;
 const META_WIDTH = '34%';
 
 /**
- * Placeholder rows shown inside the list region while a Drive location loads
- * (design Decision 13). Static on purpose: it takes the place of the rows that
+ * Placeholder rows shown inside the list region while a folder or search loads
+ * (Add's design Decision 13, now every folder browser). Static on purpose: it takes the place of the rows that
  * are coming, so nothing above or below it moves, and it needs no motion
  * preference handling. Hidden from assistive tech; the list region announces
  * the busy state instead.
  */
-export const DriveExplorerLoadingRows = () => {
+export const ExplorerLoadingRows = () => {
   return (
     <ExplorerListSurface>
       {SKELETON_ROW_KEYS.map((key, index) => (
