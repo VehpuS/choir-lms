@@ -98,6 +98,9 @@ Item rows in `browse` mode go through `renderRow(entry, defaultRowProps)`. Files
 
 - `blockMoveIntoSelection(selectedFolderIds)`: no move into a selected folder or its descendants. Uses a new `isFolderInsideAny` in `audio-library-models`, which replaces `isInsideAny`.
 - `blockDriveRoot('shared')`: you cannot save at `Shared with me` itself.
+- `blockMoveToOrigin(originFolderId)`: a move into the folder the selection already sits in is refused with `The selection is already here.` (as in the approved bulk-move mock). Copy callers leave it out, since copying there is valid. With no single origin (a selection from several folders), it allows everything.
+- A refusal is `{ reason, includesContents }`. Only a refusal that also covers the folder's contents (`blockMoveIntoSelection`) dims the row. A refusal of the folder alone (`blockMoveToOrigin`, `blockDriveRoot`) keeps the row openable, since a folder inside it may be allowed.
+- Rules combine with `combineDestinationRules`; the first refusal wins.
 - The `(current folder)` suffix is computed by the picker from an optional `originFolderId`.
 
 Name conflicts are reported by the caller's `onChoose` returning `{ issue, recovery? }`. The picker shows it as a feedback card above the footer, with the recovery action (`Use "Name (2)"`, `Rename first`). This carries over today's Files row recovery.
