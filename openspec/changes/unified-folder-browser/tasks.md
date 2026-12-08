@@ -7,7 +7,7 @@
 
 - [x] 1.1 `isFolderInsideAny` and `getFolderAncestorPath` in `audio-library-models` (library tree), with specs. Replace `isInsideAny` in `files-bulk-destination-picker.ts`
 - [x] 1.2 `folder-browser/model/navigation.ts`: stack reducer (`open`, `goBack`, `jumpTo`, `switchRoot`, `openAt`) and breadcrumb items, with specs
-- [ ] 1.3 `folder-browser/model/listing-state.ts`: loading / ready / paging / failed / empty per mode, with abort on navigation, with specs
+- [x] 1.3 `folder-browser/model/listing-state.ts`: loading / ready / paging / failed / empty per mode, with abort on navigation, with specs
 - [ ] 1.4 `folder-browser/model/destination-rules.ts`: `canChoose` results, `(current folder)` labeling, row dimming, `blockMoveIntoSelection`, `blockDriveRoot`, with specs
 - [ ] 1.5 `folder-browser/model/recent-destinations-store.ts`: per-purpose recent list (5, most recent first, pruned; `library-move` shared by Move, Copy and quick move), with specs. Migrate `save-folder-storage.ts` to the `drive-save` key
 
