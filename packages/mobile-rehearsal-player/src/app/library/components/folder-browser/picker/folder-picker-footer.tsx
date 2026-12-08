@@ -8,6 +8,8 @@ type FolderPickerFooterProps = {
   /** Omitted in `pick-item`, which commits by choosing a row. */
   commit?: FolderPickerCommit;
   isBusy?: boolean;
+  /** What choosing does, shown over the actions unless a refusal says why not. */
+  note?: string;
   onCancel: () => void;
   onCommit?: () => void;
   /** Shown when the source can make folders. */
@@ -22,6 +24,7 @@ type FolderPickerFooterProps = {
 export const FolderPickerFooter = ({
   commit,
   isBusy = false,
+  note,
   onCancel,
   onCommit,
   onNewFolder,
@@ -32,6 +35,8 @@ export const FolderPickerFooter = ({
         <Text accessibilityLiveRegion="polite" style={styles.reason}>
           {commit.reason}
         </Text>
+      ) : note ? (
+        <Text style={styles.reason}>{note}</Text>
       ) : null}
       {onNewFolder ? (
         <OutlinedActionButton

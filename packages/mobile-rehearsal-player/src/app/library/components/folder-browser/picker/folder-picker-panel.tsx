@@ -40,6 +40,8 @@ export type FolderPickerPanelProps<Item> = {
   folderExists?: (folderId: string) => boolean;
   /** Where to open; the last recent destination, then the first root, when absent. */
   initialPath?: readonly FolderBrowserLocation[];
+  /** What choosing does, shown over the actions (the footer's `note`). */
+  footerNote?: string;
   onCancel: () => void;
   /** Commits the folder shown; a conflict comes back as an issue. */
   onChoose: FolderPickerChoose;
@@ -99,6 +101,7 @@ export const FolderPickerPanel = <Item,>(
 
 const LoadedFolderPickerPanel = <Item,>({
   canCreateFolder = true,
+  footerNote,
   initialPath,
   onCancel,
   onChoose,
@@ -199,6 +202,7 @@ const LoadedFolderPickerPanel = <Item,>({
       <FolderPickerFooter
         commit={commit}
         isBusy={isBusy}
+        note={footerNote}
         onCancel={onCancel}
         onCommit={() => void actions.choose()}
         onNewFolder={

@@ -5,7 +5,6 @@ import {
   describeRecordingRestoreOutcome,
   sumRecordingUploadBytes,
 } from './bundle-flow-model';
-import { buildFolderChoices } from './folder-choices';
 import { buildImportPreview, runImport } from './import-bundle';
 import { listBundleChoices, readBundle } from './read-bundle';
 import { replaceLibraryFromBundle } from './replace-library';
@@ -179,65 +178,70 @@ export const useRestoreImportFlow = ({
     }
 
     const input = await deps.library.load();
-    const folders = buildFolderChoices(input.tree);
 
     setState({
       step: 'destination',
       read: state.read,
       preview: state.preview,
-      folders,
-      destinationId: input.tree.rootFolderId,
+      tree: input.tree,
       restoreRecordings: state.restoreRecordings,
     });
   }, [deps, state]);
 
-  const selectDestination = useCallback((destinationId: string) => {
+  const startImport = useCallback(
+    async (destinationId: string) => {
+      if (state.step !== 'destination' || !deps) {
+        return;
+      }
+
+      const { preview, restoreRecordings } = state;
+
+      setState({ step: 'running', kind: 'import', phase: null });
+
+      const run = await task.run((signal) =>
+        runImport(deps, {
+          preview,
+          destinationFolderId: destinationId,
+          restoreRecordings,
+          signal,
+          onPhase: (phase) =>
+            setState((current) =>
+              current.step === 'running' ? { ...current, phase } : current,
+            ),
+        }),
+      );
+
+      if (run.status === 'cancelled') {
+        setState({ step: 'closed' });
+
+        return;
+      }
+
+      const failed = run.result.outcomes.find(
+        ({ status }) => status === 'failed',
+      );
+
+      setState({
+        step: 'import-done',
+        needsAccessCount: run.plan.summary.needsAccessTracks,
+        folderName: run.plan.rootFolder.name,
+        failedMessage: failed?.error ?? null,
+        wasCancelled: run.result.status === 'cancelled',
+        recordingsLine: describeRecordingRestoreOutcome(run.recordings),
+      });
+    },
+    [deps, state, task],
+  );
+
+  /**
+   * The picker closes itself after `Add here`, by which time the import is
+   * running; only a picker still open closes the flow (nothing runs yet).
+   */
+  const closeDestination = useCallback(() => {
     setState((current) =>
-      current.step === 'destination' ? { ...current, destinationId } : current,
+      current.step === 'destination' ? { step: 'closed' } : current,
     );
   }, []);
-
-  const startImport = useCallback(async () => {
-    if (state.step !== 'destination' || !deps) {
-      return;
-    }
-
-    const { preview, destinationId, restoreRecordings } = state;
-
-    setState({ step: 'running', kind: 'import', phase: null });
-
-    const run = await task.run((signal) =>
-      runImport(deps, {
-        preview,
-        destinationFolderId: destinationId,
-        restoreRecordings,
-        signal,
-        onPhase: (phase) =>
-          setState((current) =>
-            current.step === 'running' ? { ...current, phase } : current,
-          ),
-      }),
-    );
-
-    if (run.status === 'cancelled') {
-      setState({ step: 'closed' });
-
-      return;
-    }
-
-    const failed = run.result.outcomes.find(
-      ({ status }) => status === 'failed',
-    );
-
-    setState({
-      step: 'import-done',
-      needsAccessCount: run.plan.summary.needsAccessTracks,
-      folderName: run.plan.rootFolder.name,
-      failedMessage: failed?.error ?? null,
-      wasCancelled: run.result.status === 'cancelled',
-      recordingsLine: describeRecordingRestoreOutcome(run.recordings),
-    });
-  }, [deps, state, task]);
 
   const startReplace = useCallback(
     async (read: ReadOk, restoreRecordings: boolean) => {
@@ -311,7 +315,7 @@ export const useRestoreImportFlow = ({
     choose,
     continueChoice,
     chooseDestination,
-    selectDestination,
+    closeDestination,
     toggleRestoreRecordings,
     recordingsSupported: deps?.library.recordingsSupported() ?? false,
     startImport,

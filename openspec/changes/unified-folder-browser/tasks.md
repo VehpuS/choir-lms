@@ -34,7 +34,10 @@
 - [x] 4.3 Drive import review destination → embedded browser (retire `DestinationPickerSection`, `sortDriveImportDestinationFolders`)
   - `DestinationPickerSection` keeps its name but now wraps `EmbeddedFolderPicker` over the library source (no `New folder`, as designed). The folder shown is the destination; `Confirm import` records it under `library-import`, and the review opens at the last import destination. The flat path list, `sortDriveImportDestinationFolders` and `DriveImportDestinationFolderOption` are gone.
   - The list is 240 px here rather than the default 320, so the mode toggle and summary stay near the fold. `drive-import` scenario extended: import into a subfolder, and the destination is remembered.
-- [ ] 4.4 Bundle import / restore destination → `FolderPickerSheet` with `Add here` (retire `buildFolderChoices`)
+- [x] 4.4 Bundle import / restore destination → `FolderPickerSheet` with `Add here` (retire `buildFolderChoices`)
+  - `bundle/bundle-destination-picker-sheet.tsx` browses the library as loaded when the step opens (no `New folder`: the import makes its own folder). It shares `library-import` recents with the Drive import review, and the eyebrow is `Add “<folder>”` or `Add a library`.
+  - `A new folder is created here…` moved to a new optional `footerNote` on the picker panel, shown over the actions unless a refusal takes its place (spec added). The `destination` state now holds the tree; `selectDestination` is gone; `startImport(folderId)` and `closeDestination` replace them (the picker closes itself after `Add here`, so closing must not cancel the running import).
+  - `restore-import` scenario now adds the backup into a subfolder.
 - [ ] 4.5 Save to Drive folder (sheet music, recording export, recording auto-export, composite export) → `FolderPickerSheet` over Drive (retire `DriveFolderPickerSheet`'s browsing UI; switch the four callers from `save-folder-storage.ts` to `drive-save` / `drive-export` recents and delete it)
 - [ ] 4.6 Sheet music file from Drive → `FolderPickerSheet` `pick-item` (retire `DriveSheetMusicPickerSheet`'s browsing UI and `DrivePickerNavigation`)
 - [ ] 4.7 Add from Drive → `FolderBrowser` `browse` with Drive source, keeping the Save pill, basket selection and search restore (retire `buildDriveFolderNavigationStack`)

@@ -9,11 +9,23 @@ import {
   describeReplaceConfirmation,
   pluralize,
 } from './bundle-flow-model';
+import { BundleDestinationPickerSheet } from './bundle-destination-picker-sheet';
 import { ChoiceRow, CountTiles, SheetText } from './bundle-sheet-parts';
 import { countBundleContents } from './read-bundle';
 import type { useRestoreImportFlow } from './use-restore-import-flow';
 
 type Flow = ReturnType<typeof useRestoreImportFlow>;
+type ReadOk = Extract<Flow['state'], { step: 'choose' }>['read'];
+
+/** The picker's eyebrow: `Add “Spring concert”`, or `Add a library`. */
+const describeBundleDestinationEyebrow = (read: ReadOk) =>
+  read.bundle.scope.kind === 'folder'
+    ? `Add “${read.bundle.scope.name}”`
+    : 'Add a library';
+
+/** A bundle's own name: its folder's, or `Library` for a whole library. */
+const describeBundleLabel = (read: ReadOk) =>
+  read.bundle.scope.kind === 'folder' ? read.bundle.scope.name : 'Library';
 
 /** The recordings line of a preview or a Replace confirmation: a checkbox, a note, or nothing. */
 const RecordingChoice = ({
@@ -22,7 +34,7 @@ const RecordingChoice = ({
   restoreRecordings,
 }: {
   flow: Flow;
-  read: Extract<Flow['state'], { step: 'choose' }>['read'];
+  read: ReadOk;
   restoreRecordings: boolean;
 }) => {
   const choice = describeRecordingRestoreChoice({
@@ -90,11 +102,7 @@ export const RestoreImportPreviewSteps = ({
           isVisible
           onClose={flow.close}
           scrollable
-          title={
-            state.read.bundle.scope.kind === 'folder'
-              ? state.read.bundle.scope.name
-              : 'Library'
-          }
+          title={describeBundleLabel(state.read)}
         >
           <SheetText>{`From ${state.read.bundle.author.name}. Nothing is added until you confirm.`}</SheetText>
           <CountTiles tiles={tiles} />
@@ -122,37 +130,12 @@ export const RestoreImportPreviewSteps = ({
     }
     case 'destination':
       return (
-        <BottomSheetSurface
-          footer={
-            <Footer>
-              <OutlinedActionButton
-                label="Add here"
-                onPress={() => void flow.startImport()}
-                variant="accent"
-              />
-              {closeButton('Cancel')}
-            </Footer>
-          }
-          isVisible
-          onClose={flow.close}
-          scrollable
-          title="Add to…"
-        >
-          <SheetText>
-            A new folder is created here. Your existing folders and tracks are
-            not changed.
-          </SheetText>
-          {state.folders.map((folder) => (
-            <View key={folder.id} style={{ paddingLeft: folder.depth * 12 }}>
-              <ChoiceRow
-                checked={state.destinationId === folder.id}
-                kind="radio"
-                onPress={() => flow.selectDestination(folder.id)}
-                title={folder.name}
-              />
-            </View>
-          ))}
-        </BottomSheetSurface>
+        <BundleDestinationPickerSheet
+          eyebrow={describeBundleDestinationEyebrow(state.read)}
+          onAdd={(folderId) => void flow.startImport(folderId)}
+          onClose={flow.closeDestination}
+          tree={state.tree}
+        />
       );
     case 'confirm-replace': {
       const counts = {

@@ -68,6 +68,7 @@ const createMemoryStorage = (initial: Record<string, string> = {}) => {
 };
 
 type HarnessProps = {
+  footerNote?: string;
   onChoose?: (
     folder: FolderBrowserLocation,
   ) => Promise<FolderPickerChooseResult> | FolderPickerChooseResult;
@@ -78,6 +79,7 @@ type HarnessProps = {
 
 /** The library tree in state, so a created folder rebuilds the source as Files does. */
 const Harness = ({
+  footerNote,
   onChoose = () => ({ status: 'done' }),
   onChosen,
   selectedFolderIds = new Set(),
@@ -110,6 +112,7 @@ const Harness = ({
   return (
     <FolderPickerPanel
       folderExists={(id) => foldersById.has(id)}
+      footerNote={footerNote}
       onCancel={() => undefined}
       onChoose={onChoose}
       onChosen={onChosen}
@@ -238,6 +241,20 @@ describe('FolderPickerPanel', () => {
     assert.ok(hasRenderedText('Could not move'));
     fireEvent.press(screen.getByLabelText('Use "Altos (2)"'));
     await waitFor(() => assert.deepEqual(chosen, ['recovered', 'chosen']));
+  });
+
+  it('shows what choosing does, and why not where the folder is refused', async () => {
+    const NOTE = 'A new folder is created here.';
+
+    render(<Harness footerNote={NOTE} />);
+    await waitFor(() => screen.getByLabelText('Open folder Choir'));
+    assert.ok(hasRenderedText(NOTE));
+
+    fireEvent.press(screen.getByLabelText('Open folder Choir'));
+    await waitFor(() =>
+      assert.ok(hasRenderedText('The selection is already here.')),
+    );
+    assert.equal(hasRenderedText(NOTE), false);
   });
 
   it('makes a new folder in the one shown and opens it', async () => {
