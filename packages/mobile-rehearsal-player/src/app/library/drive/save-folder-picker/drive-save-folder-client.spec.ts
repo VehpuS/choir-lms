@@ -38,6 +38,7 @@ describe('createDriveSaveFolderClient', () => {
         return LISTING;
       },
       ensureFolder: async () => ({ status: 'aborted' }),
+      searchFolders: async () => ({ folders: [] }),
     });
 
     const listing = await client.browse({
@@ -49,6 +50,31 @@ describe('createDriveSaveFolderClient', () => {
 
     assert.deepEqual(listing, { folders: LISTING.folders, items: [] });
     assert.deepEqual(partials, [['Choir']]);
+  });
+
+  it('searches folders only, inside the folder shown or everywhere', async () => {
+    const scopes: (string | undefined)[] = [];
+    const client = createDriveSaveFolderClient({
+      browse: async () => LISTING,
+      ensureFolder: async () => ({ status: 'aborted' }),
+      searchFolders: async ({ location }) => {
+        scopes.push(location?.id);
+        return { folders: [folder('spring', 'Spring')], isIncomplete: true };
+      },
+    });
+
+    const listing = await client.search?.({
+      accessToken: 'token',
+      location: MY_DRIVE_ROOT_LOCATION,
+      query: 'spr',
+    });
+
+    assert.deepEqual(listing, {
+      folders: [folder('spring', 'Spring')],
+      isIncomplete: true,
+      items: [],
+    });
+    assert.deepEqual(scopes, [MY_DRIVE_ROOT_LOCATION.id]);
   });
 
   it('finds or makes a folder in the folder shown', async () => {
@@ -63,6 +89,7 @@ describe('createDriveSaveFolderClient', () => {
           status: 'ready',
         };
       },
+      searchFolders: async () => ({ folders: [] }),
     });
 
     const created = await client.createFolder?.({
@@ -79,6 +106,7 @@ describe('createDriveSaveFolderClient', () => {
     const client = createDriveSaveFolderClient({
       browse: async () => LISTING,
       ensureFolder: async () => ({ reason: 'offline', status: 'failed' }),
+      searchFolders: async () => ({ folders: [] }),
     });
 
     await assert.rejects(

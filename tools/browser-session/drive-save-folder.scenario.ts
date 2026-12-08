@@ -6,7 +6,7 @@ import { runScenario } from './scenario-runner';
 
 // The shared folder picker over Google Drive, opened from a composite's
 // Export… sheet: it lists Drive folders, makes a new one inside the folder
-// shown, refuses the Shared with you root itself, and the chosen folder comes
+// shown, refuses the Shared with you root itself, finds a folder by name, and the chosen folder comes
 // back to the export, and the picker reopens there next time.
 const RECENT_EXPORTS_KEY = 'choirlms.folder-browser.recent.drive-export';
 const FOLDER_MIME = 'application/vnd.google-apps.folder';
@@ -88,10 +88,21 @@ void runScenario({
     await shot('2-shared-root');
     pass('The Shared with you root refuses Save here and offers no New folder');
 
-    // Back to the new folder, and save there.
+    // Search finds the new folder by name and opens it where it lives.
     await roots.getByText('My Drive', { exact: true }).click();
-    await page.getByLabel('Open folder Choir').click();
+    const search = page.getByLabel('Search all of Drive');
+    await search.fill('expo');
+    await search.press('Enter');
     await page.getByLabel('Open folder Exports').click();
+    await page.getByLabel('Save here, Exports').waitFor({ timeout: WAIT_MS });
+    await page
+      .getByRole('navigation', { name: 'Folder path' })
+      .getByText('Choir', { exact: true })
+      .waitFor({ timeout: WAIT_MS });
+    await shot('3-searched');
+    pass('Search finds a Drive folder by name and opens it under its parents');
+
+    // Save there.
     await page.getByLabel('Save here, Exports').click();
     await page.getByLabel('Change').waitFor({ timeout: WAIT_MS });
     await page.getByText('Exports', { exact: true }).waitFor({
@@ -111,7 +122,7 @@ void runScenario({
     // The next time, the picker opens at the last export folder.
     await openFolderPicker();
     await page.getByLabel('Save here, Exports').waitFor({ timeout: WAIT_MS });
-    await shot('3-reopened-at-last-folder');
+    await shot('4-reopened-at-last-folder');
     pass('The picker reopens at the last export folder');
   },
 });

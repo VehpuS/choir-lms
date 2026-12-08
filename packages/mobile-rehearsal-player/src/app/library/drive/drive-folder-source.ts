@@ -172,6 +172,27 @@ export const createDriveFolderSource = <Item = never>(
     }
   };
 
+  // A search result that carries its path from its root (Drive folder
+  // search does) opens where it lives, not below the folder searched.
+  const learnResultPaths = (folders: readonly DriveFolder[]) => {
+    for (const folder of folders) {
+      if (!folder.path) {
+        continue;
+      }
+
+      const root = folder.rootKind === 'shared' ? shared : myDrive;
+
+      knownPaths.set(folder.id, [
+        root,
+        ...[...folder.path, folder].map(({ id, name }) => ({
+          id,
+          name,
+          rootId: root.id,
+        })),
+      ]);
+    }
+  };
+
   const createFolder = client.createFolder;
 
   return {
@@ -239,10 +260,16 @@ export const createDriveFolderSource = <Item = never>(
             location:
               scope === 'everywhere' ? undefined : toDriveLocation(scope),
             onProgress:
-              onProgress && ((partial) => onProgress(toEntries(partial))),
+              onProgress &&
+              ((partial) => {
+                learnResultPaths(partial.folders);
+                onProgress(toEntries(partial));
+              }),
             query,
             signal,
           });
+
+          learnResultPaths(listing.folders);
 
           return {
             entries: toEntries(listing),

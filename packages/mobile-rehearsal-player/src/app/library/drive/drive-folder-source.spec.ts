@@ -177,6 +177,32 @@ describe('createDriveFolderSource', () => {
     });
   });
 
+  it('opens a search result at the path Drive gave it', async () => {
+    const { client } = createFakeClient();
+    const source = createDriveFolderSource({
+      accessToken: TOKEN,
+      client: {
+        ...client,
+        search: async () => ({
+          folders: [
+            {
+              ...driveFolder('spring', 'Spring'),
+              path: [{ id: 'choir', name: 'Choir' }],
+            },
+          ],
+          items: [],
+        }),
+      },
+    });
+
+    await source.search?.('spr', 'everywhere', signal);
+
+    assert.deepEqual(
+      (await source.pathTo('spring')).map(({ name }) => name),
+      ['My Drive', 'Choir', 'Spring'],
+    );
+  });
+
   it('creates a folder in the shown folder and learns its path', async () => {
     const { client } = createFakeClient();
     const source = createDriveFolderSource({ accessToken: TOKEN, client });
