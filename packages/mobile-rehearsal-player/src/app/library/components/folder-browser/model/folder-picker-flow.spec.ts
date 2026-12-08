@@ -77,7 +77,7 @@ describe('folderPickerFlowReducer', () => {
 
   it('closes the name card once the folder is made', () => {
     assert.deepEqual(
-      reduce({ kind: 'naming', name: 'x' }, { type: 'create-finished' }),
+      reduce({ kind: 'creating', name: 'x' }, { type: 'create-finished' }),
       INITIAL_FOLDER_PICKER_FLOW,
     );
   });

@@ -82,6 +82,7 @@ export const folderPickerFlowReducer = (
         ? { issue: action.issue, kind: 'naming', name: state.name }
         : state;
     case 'create-finished':
+      return INITIAL_FOLDER_PICKER_FLOW;
     case 'dismissed':
       return state.kind === 'choosing' || state.kind === 'creating'
         ? state

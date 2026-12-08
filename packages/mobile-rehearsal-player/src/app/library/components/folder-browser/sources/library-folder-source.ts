@@ -107,35 +107,37 @@ export const createLibraryFolderSource = <Item = never>(
         ({ id }) => id === scopeId && id !== folder.id,
       ));
 
-  const createFolder = options.createFolder;
+  const createFolderOption = options.createFolder;
+  const createFolder = async (
+    parent: FolderBrowserLocation,
+    name: string,
+  ): Promise<FolderBrowserCreateFolderResult> => {
+    const outcome = await createFolderOption?.(parent.id, name);
+
+    if (outcome?.didComplete && outcome.createdFolderId) {
+      return {
+        location: {
+          id: outcome.createdFolderId,
+          name: name.trim(),
+          rootId: root.id,
+        },
+        status: 'created',
+      };
+    }
+
+    return {
+      issue: {
+        message: outcome?.issue?.message ?? 'The folder was not created.',
+        suggestedName: outcome?.issue?.recovery?.suggestedName,
+        title: outcome?.issue?.title ?? 'Could not create folder',
+      },
+      status: 'failed',
+    };
+  };
 
   return {
     classifyFailure: () => 'unavailable',
-    createFolder: createFolder
-      ? async (parent, name): Promise<FolderBrowserCreateFolderResult> => {
-          const outcome = await createFolder(parent.id, name);
-
-          if (outcome.didComplete && outcome.createdFolderId) {
-            return {
-              location: {
-                id: outcome.createdFolderId,
-                name: name.trim(),
-                rootId: root.id,
-              },
-              status: 'created',
-            };
-          }
-
-          return {
-            issue: {
-              message: outcome.issue?.message ?? 'The folder was not created.',
-              suggestedName: outcome.issue?.recovery?.suggestedName,
-              title: outcome.issue?.title ?? 'Could not create folder',
-            },
-            status: 'failed',
-          };
-        }
-      : undefined,
+    createFolder: createFolderOption ? createFolder : undefined,
     async list(folder) {
       if (!foldersById.has(folder.id)) {
         throw new Error(FOLDER_NOT_FOUND);

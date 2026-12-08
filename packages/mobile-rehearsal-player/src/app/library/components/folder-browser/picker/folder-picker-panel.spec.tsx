@@ -248,6 +248,12 @@ describe('FolderPickerPanel', () => {
     fireEvent.changeText(screen.getByLabelText('Folder name'), 'Concert');
     fireEvent.press(screen.getByLabelText('Create'));
 
-    await waitFor(() => screen.getByLabelText('Move here, Concert'));
+    const commit = await waitFor(() =>
+      screen.getByLabelText('Move here, Concert'),
+    );
+
+    // Making the folder is done: the picker is not left busy.
+    await waitFor(() => assert.notEqual(commit.props['aria-busy'], true));
+    assert.notEqual(commit.props['aria-disabled'], true);
   });
 });

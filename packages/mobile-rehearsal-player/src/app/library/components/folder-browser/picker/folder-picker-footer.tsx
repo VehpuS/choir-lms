@@ -42,9 +42,10 @@ export const FolderPickerFooter = ({
         />
       ) : null}
       <View style={styles.row}>
+        {/* Cancel keeps its own width so `Move here (current folder)` fits. */}
         <OutlinedActionButton
           disabled={isBusy}
-          fill
+          fill={!commit}
           label="Cancel"
           onPress={onCancel}
         />

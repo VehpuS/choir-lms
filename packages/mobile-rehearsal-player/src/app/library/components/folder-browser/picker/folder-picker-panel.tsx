@@ -12,6 +12,7 @@ import {
   type FolderPickerVerb,
 } from '../model/destination-rules';
 import { isFolderPickerBusy } from '../model/folder-picker-flow';
+import { getFolderBrowserEmptyMessage } from '../model/listing-copy';
 import type { FolderBrowserLocation } from '../model/navigation';
 import type {
   RecentDestinationPurpose,
@@ -131,6 +132,13 @@ const LoadedFolderPickerPanel = <Item,>({
   const isBusy = isFolderPickerBusy(flow);
   const { location } = browser;
   const canCreate = canCreateFolder && source.createFolder !== undefined;
+  const commit = resolveFolderPickerCommit({
+    isBusy,
+    location,
+    originFolderId,
+    rule,
+    verb,
+  });
 
   return (
     <View style={styles.panel}>
@@ -156,6 +164,11 @@ const LoadedFolderPickerPanel = <Item,>({
       >
         <FolderBrowserList
           browser={browser}
+          emptyMessage={getFolderBrowserEmptyMessage('pick-folder', {
+            canCreateFolder: canCreate,
+            // Only suggest the commit where it is allowed.
+            verb: commit.reason ? undefined : verb,
+          })}
           getFolderRowState={(entry) =>
             resolveFolderPickerRow(entry, location, rule)
           }
@@ -184,13 +197,7 @@ const LoadedFolderPickerPanel = <Item,>({
         />
       ) : null}
       <FolderPickerFooter
-        commit={resolveFolderPickerCommit({
-          isBusy,
-          location,
-          originFolderId,
-          rule,
-          verb,
-        })}
+        commit={commit}
         isBusy={isBusy}
         onCancel={onCancel}
         onCommit={() => void actions.choose()}

@@ -63,11 +63,16 @@ void runScenario({
     // Move Soprano Part into it.
     await openTrackMenu(page, 'Soprano Part');
     await page.getByText('Move to folder', { exact: true }).click();
-    await page.getByText('Move to Library').waitFor({ timeout: WAIT_MS });
-    // The picker walks the folders: open one, then move here.
-    await page.getByText('Concert', { exact: true }).last().click();
-    await page.getByText('Move to Concert').waitFor({ timeout: WAIT_MS });
-    await page.getByText('Move here', { exact: true }).click();
+    // The folder picker opens where the track is, where it cannot move to.
+    await page.getByText('Move “Soprano Part”').waitFor({ timeout: WAIT_MS });
+    await page
+      .getByText('The selection is already here.')
+      .waitFor({ timeout: WAIT_MS });
+    // It walks the folders: open one, then move here.
+    await page.getByLabel('Open folder Concert').last().click();
+    await page.getByLabel('Move here, Concert').waitFor({ timeout: WAIT_MS });
+    await shot('3a-move-picker');
+    await page.getByLabel('Move here, Concert').click();
     // The app follows the track into the folder it was moved to.
     await page
       .getByText('Library / Concert')
