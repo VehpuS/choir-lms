@@ -59,8 +59,9 @@
   - 4.8b One eyebrow rule for every navigation bar (approved mock: parent as eyebrow, folder as title): `describeFolderNavigationEyebrow(parentName, rootEyebrow)`. Files shows its parent folder, or `Library` at the root, instead of `Current folder`; Add's browse shows the parent, or `Google Drive` at a root, instead of `Current location` (its search keeps `Current search scope`).
   - Specs: the breadcrumb landmark and current segment in `explorer/index.spec.tsx`; the eyebrow in the Files and Add view model specs. Scenario: `library-files-organize` checks the landmark (current segment `Concert`) and that `Current folder` is gone, after the move opens the folder.
   - Done. Files keeps its own loading, empty-folder and no-results states (they carry Files-specific guidance and the floating `+`).
-- [ ] 4.9 Update affected browser scenarios and labels (`Up`, `Back to …`); run `browser-test` and `browser-test-matrix` once
+- [x] 4.9 Update affected browser scenarios and labels (`Up`, `Back to …`); run `browser-test` and `browser-test-matrix` once
   - No scenario used `Up` or `Back to …` for folders. The default lane ran after 4.8: 407 checks passed, and `shell-navigation` (waiting for `Current folder`) was fixed to wait for the `Folder path` landmark. The matrix lane runs once quick move (5.x) is in, so its export carries the finished feature.
+  - Done: after 5.5 the default lane passed 86/86 and the matrix lane 4/4.
 
 ## 5. Quick move after adding from Drive
 
