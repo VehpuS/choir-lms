@@ -49,14 +49,24 @@ export type FolderBrowserCreateFolderResult =
 export type FolderBrowserSource<Item> = {
   /** One root (the library) or several (My Drive and Shared with me). */
   roots: readonly [FolderBrowserLocation, ...FolderBrowserLocation[]];
+  /**
+   * A page of a folder. A source that reads a whole folder in one call (Drive
+   * pages internally) may report the rows read so far through `onProgress`,
+   * so the first rows show before the last page arrives.
+   */
   list(
     folder: FolderBrowserLocation,
-    page: { signal: AbortSignal; token?: string },
+    page: {
+      onProgress?: (entries: FolderBrowserEntry<Item>[]) => void;
+      signal: AbortSignal;
+      token?: string;
+    },
   ): Promise<FolderBrowserPage<Item>>;
   search?(
     query: string,
     scope: FolderBrowserLocation | 'everywhere',
     signal: AbortSignal,
+    onProgress?: (entries: FolderBrowserEntry<Item>[]) => void,
   ): Promise<FolderBrowserSearchResult<Item>>;
   /** A folder's path from its root, to reopen it; empty when unknown. */
   pathTo(folderId: string): Promise<FolderBrowserLocation[]>;

@@ -14,7 +14,7 @@
 ## 2. Sources
 
 - [x] 2.1 `createLibraryFolderSource` over the library tree (list, search with path meta, `pathTo`, `createFolder` with conflict suggestion), with specs
-- [ ] 2.2 `createDriveFolderSource` over `@org/google-drive` (roots, paging, scoped search, `pathTo`, failure classification), with specs against a fake client
+- [x] 2.2 `createDriveFolderSource` over `@org/google-drive` (roots, paging, scoped search, `pathTo`, failure classification), with specs against a fake client. The Drive calls read a whole folder, so `list` returns no next page and reports rows as they arrive through a new optional `onProgress` on `list` and `search` (the hook handles it in 3.1). The source takes a `DriveFolderSourceClient` already narrowed to its files (sheet music, audio or folders only); each migration builds its client. `pathTo` answers for folders listed this session; recents keep their own path. `New folder` uses the client's `createFolder` (find-or-create, `ensureDriveFolder`)
 
 ## 3. Component
 
