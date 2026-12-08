@@ -10,7 +10,8 @@ import { runScenario } from './scenario-runner';
 // Adding sheet music from Google Drive through the shared item picker: Drive
 // folders open, only score files are listed (the note says which), a search
 // finds a score by name, picking it adds it to the track, and picking the same
-// file again is refused with why.
+// file again is refused with why. A search typed while the stacked picker still
+// fades in keeps the picker open, and an opened sheet starts focus inside it.
 const OWNER = 'local-device-user';
 const SOURCES_KEY = `choirlms:practice:sources:${OWNER}`;
 const FOLDER_MIME = 'application/vnd.google-apps.folder';
@@ -57,13 +58,42 @@ void runScenario({
       await page
         .getByText('Choose from Google Drive', { exact: true })
         .waitFor({ timeout: WAIT_MS });
-      await waitForAnimationsToFinish(page);
     };
 
     await waitForTrack(page, TRACK_NAME);
     await openTrackMenu(page, TRACK_NAME);
     await page.getByText('Sheet music', { exact: true }).last().click();
     await openDrivePicker();
+
+    // Typing a search and Enter while the picker still fades in: the search
+    // runs and the picker stays open, with focus in its field, not on its
+    // backdrop's Dismiss (unified-folder-browser F.5).
+    const driveSearch = page.getByLabel('Search all of Drive');
+    const focusedLabel = () =>
+      page.evaluate(() => document.activeElement?.getAttribute('aria-label'));
+
+    await driveSearch.fill('kyr');
+    await driveSearch.press('Enter');
+    await page
+      .getByText('Results for “kyr” in all of Drive')
+      .waitFor({ timeout: WAIT_MS });
+    await waitForAnimationsToFinish(page);
+
+    if ((await focusedLabel()) !== 'Search all of Drive') {
+      throw new Error(
+        `a search during the fade left focus on ${await focusedLabel()}`,
+      );
+    }
+
+    // Clear it and leave the field, whose focus shows recent searches.
+    await driveSearch.fill('');
+    await driveSearch.blur();
+    await page
+      .getByText('Results for “kyr” in all of Drive')
+      .waitFor({ state: 'detached', timeout: WAIT_MS });
+    pass(
+      'A search typed while a stacked picker opens keeps the picker and focus',
+    );
 
     // A folder lists its scores, not the other files.
     await page.getByLabel('Open folder Scores').click();
@@ -122,8 +152,15 @@ void runScenario({
 
     pass('Adding sheet music from Drive offers no Saved card or Move…');
 
-    // The same file again is refused, with why.
+    // The same file again is refused, with why. On opening, focus is in the
+    // sheet, not on its backdrop's Dismiss.
     await openDrivePicker();
+    await waitForAnimationsToFinish(page);
+
+    if ((await focusedLabel()) === 'Dismiss') {
+      throw new Error('opening the picker put focus on its backdrop');
+    }
+
     await page.getByLabel('Open folder Scores').click();
     await page.getByText('Kyrie.pdf', { exact: true }).click();
     await page.getByText(/^Already added as /).waitFor({ timeout: WAIT_MS });

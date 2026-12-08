@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { StyleSheet, TextInput, View } from 'react-native';
+import { Platform, StyleSheet, TextInput, View } from 'react-native';
 
 import { OverflowMenuTrigger } from '../../../../components/overflow-menu-trigger';
 import { appTheme } from '../../../../utils/theme';
@@ -23,6 +23,11 @@ type FolderBrowserSearchBarProps = {
 };
 
 const SCOPES: readonly FolderBrowserSearchScope[] = ['folder', 'everywhere'];
+// Native closes the keyboard on Enter so the results show. On the web the
+// field keeps focus, as web search fields do: a blur drops focus to the page,
+// and a sheet still fading in would then put it on its first control, where
+// the next Enter presses it (unified-folder-browser F.5).
+const BLURS_ON_SUBMIT = Platform.OS !== 'web';
 
 /**
  * The search field. Inside a folder, a menu beside it chooses where the search
@@ -49,6 +54,7 @@ export const FolderBrowserSearchBar = ({
         accessibilityLabel={placeholder}
         autoCapitalize="none"
         autoCorrect={false}
+        blurOnSubmit={BLURS_ON_SUBMIT}
         onBlur={onBlur}
         onChangeText={onChangeDraft}
         onFocus={onFocus}
