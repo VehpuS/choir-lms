@@ -47,3 +47,6 @@ export type { FolderBrowserState } from './use-folder-browser';
 export { FolderPickerSheet } from './folder-picker-sheet';
 export type { FolderPickerSheetProps } from './folder-picker-sheet';
 export { FolderPickerPanel } from './picker/folder-picker-panel';
+export { FolderItemPickerSheet } from './item-picker-sheet';
+export type { FolderItemPickerSheetProps } from './item-picker-sheet';
+export { FolderItemPickerPanel } from './picker/item-picker-panel';
