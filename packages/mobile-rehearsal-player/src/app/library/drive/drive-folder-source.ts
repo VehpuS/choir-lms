@@ -1,9 +1,4 @@
-import {
-  MY_DRIVE_ROOT_LOCATION,
-  SHARED_FOLDERS_ROOT_LOCATION,
-  type DriveBrowseLocation,
-  type DriveFolder,
-} from '@org/google-drive';
+import type { DriveBrowseLocation, DriveFolder } from '@org/google-drive';
 
 import type { FolderBrowserLocation } from '../components/folder-browser/model/navigation';
 import type {
@@ -11,6 +6,11 @@ import type {
   FolderBrowserFailure,
   FolderBrowserSource,
 } from '../components/folder-browser/model/types';
+import {
+  DRIVE_BROWSER_ROOTS,
+  getDriveFolderBrowserPath,
+  toDriveBrowseLocation,
+} from './drive-browser-location';
 
 /** An item a Drive listing shows next to folders (a sheet music file, say). */
 export type DriveFolderSourceItem<Item> = {
@@ -65,10 +65,6 @@ export type DriveFolderSourceOptions<Item> = {
   client: DriveFolderSourceClient<Item>;
 };
 
-const DRIVE_ROOTS: readonly DriveBrowseLocation[] = [
-  MY_DRIVE_ROOT_LOCATION,
-  SHARED_FOLDERS_ROOT_LOCATION,
-];
 const UNAUTHORIZED_PATTERN = /\b(401|403)\b/;
 const NO_ACCESS_MESSAGE = 'Drive access is needed (401).';
 const CREATE_FOLDER_FAILED_TITLE = 'Could not create folder';
@@ -82,35 +78,6 @@ export const classifyDriveFolderSourceFailure = (
   return error instanceof Error && UNAUTHORIZED_PATTERN.test(error.message)
     ? 'needs-drive-access'
     : 'unavailable';
-};
-
-const toBrowserLocation = (
-  location: DriveBrowseLocation,
-): FolderBrowserLocation => {
-  const root = DRIVE_ROOTS.find(
-    ({ rootKind }) => rootKind === location.rootKind,
-  );
-
-  return {
-    id: location.id,
-    name: location.name,
-    rootId: root?.id ?? location.id,
-  };
-};
-
-const toDriveLocation = (
-  location: FolderBrowserLocation,
-): DriveBrowseLocation => {
-  const root =
-    DRIVE_ROOTS.find(({ id }) => id === location.rootId) ??
-    MY_DRIVE_ROOT_LOCATION;
-
-  return {
-    id: location.id,
-    kind: location.id === root.id ? 'root' : 'folder',
-    name: location.name,
-    rootKind: root.rootKind,
-  };
 };
 
 const toEntries = <Item>(
@@ -140,7 +107,7 @@ export const createDriveFolderSource = <Item = never>(
   options: DriveFolderSourceOptions<Item>,
 ): FolderBrowserSource<Item> => {
   const { accessToken, client } = options;
-  const [myDrive, shared] = DRIVE_ROOTS.map(toBrowserLocation) as [
+  const [myDrive, shared] = DRIVE_BROWSER_ROOTS as [
     FolderBrowserLocation,
     FolderBrowserLocation,
   ];
@@ -180,16 +147,10 @@ export const createDriveFolderSource = <Item = never>(
         continue;
       }
 
-      const root = folder.rootKind === 'shared' ? shared : myDrive;
-
-      knownPaths.set(folder.id, [
-        root,
-        ...[...folder.path, folder].map(({ id, name }) => ({
-          id,
-          name,
-          rootId: root.id,
-        })),
-      ]);
+      knownPaths.set(
+        folder.id,
+        getDriveFolderBrowserPath({ ...folder, path: folder.path }),
+      );
     }
   };
 
@@ -209,7 +170,7 @@ export const createDriveFolderSource = <Item = never>(
             const created = await createFolder({
               accessToken: requireToken(),
               name: trimmedName,
-              parent: toDriveLocation(parent),
+              parent: toDriveBrowseLocation(parent),
             });
             const location = {
               id: created.id,
@@ -234,7 +195,7 @@ export const createDriveFolderSource = <Item = never>(
     async list(folder, { onProgress, signal }) {
       const listing = await client.browse({
         accessToken: requireToken(),
-        location: toDriveLocation(folder),
+        location: toDriveBrowseLocation(folder),
         onProgress: onProgress && ((partial) => onProgress(toEntries(partial))),
         signal,
       });
@@ -258,7 +219,7 @@ export const createDriveFolderSource = <Item = never>(
           const listing = await search({
             accessToken: requireToken(),
             location:
-              scope === 'everywhere' ? undefined : toDriveLocation(scope),
+              scope === 'everywhere' ? undefined : toDriveBrowseLocation(scope),
             onProgress:
               onProgress &&
               ((partial) => {
