@@ -9,6 +9,7 @@ import type { UseLibraryFilesResult } from '../../saved-rehearsal-library/use-li
 import type { SavedTrackPlaybackIssue } from '../../playback/utils/saved-track-playback-presentation';
 import type { AppIconName } from '../../../components/app-icon/model';
 import type { ExplorerBreadcrumbItem } from '../explorer/model';
+import { describeFolderNavigationEyebrow } from '../folder-browser/model/navigation';
 import { getFilesRowPlaybackIssue } from './files-row-playback-issue';
 import {
   formatFilesRowMeta,
@@ -43,12 +44,16 @@ type FilesPlaylistAddAction = {
 };
 
 const FILES_PLAYLIST_ADD_ACTION_LABEL = 'Add';
+/** What the Files root belongs to, as every library folder browser says it. */
+const LIBRARY_ROOT_EYEBROW = 'Library';
 const FILES_PLAYLIST_ADD_ACTION_PENDING_LABEL = 'Adding…';
 
 export type SavedRehearsalLibraryFilesViewModel = {
   breadcrumbs: ExplorerBreadcrumbItem[];
   canGoBack: boolean;
   currentFolderName: string;
+  /** The parent folder's name, or `Library` at the root. */
+  navigationEyebrow: string;
   rows: Array<{
     addAction?: FilesPlaylistAddAction;
     disabled: boolean;
@@ -170,6 +175,15 @@ const isRowActive = (
  * segment (screen 1b). At the Library root it would only repeat the folder
  * title above it, so it is empty there.
  */
+/** The navigation bar's eyebrow: the parent folder, or `Library` at the root. */
+export const getFilesNavigationEyebrow = (
+  explorer: Pick<LibraryFilesExplorerState, 'breadcrumbs'>,
+): string =>
+  describeFolderNavigationEyebrow(
+    explorer.breadcrumbs.at(-2)?.label,
+    LIBRARY_ROOT_EYEBROW,
+  );
+
 export const buildFilesBreadcrumbs = (
   explorer: Pick<LibraryFilesExplorerState, 'breadcrumbs'>,
   files: Pick<LibraryFilesControllerLike, 'goToFolder'>,
@@ -253,6 +267,7 @@ export const buildSavedRehearsalLibraryFilesViewModel = (options: {
     breadcrumbs: buildFilesBreadcrumbs(explorer, options.files),
     canGoBack: Boolean(explorer.currentFolder.parentFolderId),
     currentFolderName: explorer.currentFolder.name,
+    navigationEyebrow: getFilesNavigationEyebrow(explorer),
     rows: explorer.rows.map((row) => {
       const disabled =
         (row.kind === 'track' && !row.isPlayable) ||

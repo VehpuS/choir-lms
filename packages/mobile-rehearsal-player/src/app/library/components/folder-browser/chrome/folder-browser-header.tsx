@@ -127,9 +127,7 @@ export const FolderBrowserHeader = <Item,>({
         }
       />
       {browser.canGoBack ? (
-        <View aria-label="Folder path" role="navigation">
-          <ExplorerBreadcrumbBar items={browser.breadcrumbs} />
-        </View>
+        <ExplorerBreadcrumbBar items={browser.breadcrumbs} />
       ) : null}
       {layout.showSearch ? (
         <FolderBrowserSearchBar

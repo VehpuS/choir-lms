@@ -106,6 +106,7 @@ describe('DriveDiscoveryPanel', () => {
       shared: false,
     });
 
+    assert.equal(viewModel.navigationEyebrow, 'Warmups Root');
     assert.deepEqual(goToLocationCalls, [0, 0]);
     assert.deepEqual(openedFolderIds, ['folder-2']);
     assert.equal(returnToSearchResultsCallCount, 1);
@@ -177,6 +178,10 @@ describe('DriveDiscoveryPanel', () => {
     });
 
     assert.equal(activeQueryViewModel.selectionResultCount, 1);
+    assert.equal(
+      activeQueryViewModel.navigationEyebrow,
+      'Current search scope',
+    );
 
     const staleQueryController = {
       ...baseController,

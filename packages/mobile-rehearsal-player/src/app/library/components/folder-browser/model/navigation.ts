@@ -131,6 +131,15 @@ export type FolderBrowserNavigationCopy = {
 };
 
 /** The navigation bar's text: the shown folder, under its parent's name. */
+/**
+ * Every folder navigation bar's eyebrow (approved mock): the parent folder's
+ * name, or at a root what the root belongs to (`Library`, `Google Drive`).
+ */
+export const describeFolderNavigationEyebrow = (
+  parentName: string | undefined,
+  rootEyebrow: string,
+): string => parentName ?? rootEyebrow;
+
 export const getFolderBrowserNavigationCopy = (
   navigation: FolderBrowserNavigation,
   rootEyebrow: string,
@@ -138,7 +147,7 @@ export const getFolderBrowserNavigationCopy = (
   const parent = navigation.stack[navigation.stack.length - 2];
 
   return {
-    eyebrow: parent?.name ?? rootEyebrow,
+    eyebrow: describeFolderNavigationEyebrow(parent?.name, rootEyebrow),
     title: getCurrentFolderBrowserLocation(navigation).name,
   };
 };

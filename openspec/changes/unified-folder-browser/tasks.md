@@ -53,7 +53,12 @@
   - 4.7c Add's root chips become the shared `FolderBrowserRootSwitcher` (the `My Drive` / `Shared with you` tabs the pickers show); delete `DriveLibraryRootSelector`. `drive-add-browse-search` scenario switches roots through the tab list.
   - Stays Add's own: its screen-level search panel (search toggle, `Browse folders`, recent terms), the progressive status card, the selection bar and the rich source rows (Save pill, menu, highlight).
   - Done: `drive-browser-location.ts` (+ spec) also backs the Drive folder source; `drive-add-browse-search` now opens a folder found by search (at `My Drive / Rehearsal Audio`) and returns with `Search results`.
-- [ ] 4.8 Library Files → `FolderBrowser` `browse` with library source, keeping rows, sort, filters, the floating `+` and reveal flows
+- [x] 4.8 Library Files → `FolderBrowser` `browse` with library source, keeping rows, sort, filters, the floating `+` and reveal flows
+  - Same approach as 4.7: Files keeps `useLibraryFiles` (folder-id navigation derived from the tree, sort, filters, search, selection, reveal) and its rows; it takes the folder browser's navigation chrome.
+  - 4.8a `ExplorerBreadcrumbBar` is itself the `Folder path` navigation landmark, and marks the shown segment with `aria-current` (spec: accessibility). The folder browser header drops its own wrapper, so Files and Add get the landmark too.
+  - 4.8b One eyebrow rule for every navigation bar (approved mock: parent as eyebrow, folder as title): `describeFolderNavigationEyebrow(parentName, rootEyebrow)`. Files shows its parent folder, or `Library` at the root, instead of `Current folder`; Add's browse shows the parent, or `Google Drive` at a root, instead of `Current location` (its search keeps `Current search scope`).
+  - Specs: the breadcrumb landmark and current segment in `explorer/index.spec.tsx`; the eyebrow in the Files and Add view model specs. Scenario: `library-files-organize` checks the landmark (current segment `Concert`) and that `Current folder` is gone, after the move opens the folder.
+  - Done. Files keeps its own loading, empty-folder and no-results states (they carry Files-specific guidance and the floating `+`).
 - [ ] 4.9 Update affected browser scenarios and labels (`Up`, `Back to …`); run `browser-test` and `browser-test-matrix` once
 
 ## 5. Quick move after adding from Drive

@@ -96,6 +96,30 @@ void runScenario({
     await shot('3-moved');
     pass('Move to folder saves the track in the new folder and opens it');
 
+    // Inside a folder, Files reads like every folder browser: the parent as
+    // the eyebrow, and the breadcrumb as the `Folder path` landmark that marks
+    // the folder shown.
+    const path = page
+      .getByRole('navigation', { name: 'Folder path' })
+      .filter({ visible: true })
+      .first();
+
+    await path.waitFor({ timeout: WAIT_MS });
+    await path
+      .locator('[aria-current="location"]', { hasText: 'Concert' })
+      .waitFor({ timeout: WAIT_MS });
+    // `Library` also heads the breadcrumb, so check the old eyebrow is gone.
+    if (
+      await page
+        .getByText('Current folder', { exact: true })
+        .filter({ visible: true })
+        .count()
+    ) {
+      throw new Error('Files still labels its navigation bar Current folder');
+    }
+
+    pass('Files shows the parent as the eyebrow and the folder path landmark');
+
     // Deleting the track's last link asks first.
     await openTrackMenu(page, 'Soprano Part');
     await page.getByText('Delete from folder', { exact: true }).click();
