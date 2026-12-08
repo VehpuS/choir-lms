@@ -1,14 +1,10 @@
-import {
-  indexRehearsalLibraryFolders,
-  type RehearsalLibraryFileLinkNode,
-} from '@org/audio-library-models';
-import { useMemo } from 'react';
+import type { RehearsalLibraryFileLinkNode } from '@org/audio-library-models';
 
 import { FolderPickerSheet } from '../../library/components/folder-browser';
 import { blockMoveToOrigin } from '../../library/components/folder-browser/model/destination-rules';
 import type { FolderPickerChooseResult } from '../../library/components/folder-browser/model/folder-picker-flow';
-import { createLibraryFolderSource } from '../../library/components/folder-browser/sources/library-folder-source';
 import type { UseLibraryFilesResult } from '../../library/saved-rehearsal-library/use-library-files';
+import { useLibraryPickerSource } from './use-library-picker-source';
 
 const QUICK_MOVE_FAILED = {
   message: 'The track could not be moved to that folder.',
@@ -36,29 +32,7 @@ export const QuickMoveSheet = ({
   onMoved,
   trackName,
 }: QuickMoveSheetProps) => {
-  const { tree } = files;
-  const source = useMemo(
-    () =>
-      tree
-        ? createLibraryFolderSource({
-            createFolder: async (parentFolderId, name) => {
-              const result = await files.createFolder(name, { parentFolderId });
-
-              // The picker shows the issue itself, not the Files banner.
-              files.clearIssue();
-
-              return result;
-            },
-            tree,
-          })
-        : null,
-    // `files` is a fresh object each render; the tree is what the source reads.
-    [tree],
-  );
-  const foldersById = useMemo(
-    () => indexRehearsalLibraryFolders(tree?.folders ?? []),
-    [tree],
-  );
+  const { folderExists, source } = useLibraryPickerSource(files);
 
   if (!source) {
     return null;
@@ -94,7 +68,7 @@ export const QuickMoveSheet = ({
   return (
     <FolderPickerSheet
       eyebrow={`Move “${trackName}”`}
-      folderExists={(folderId) => foldersById.has(folderId)}
+      folderExists={folderExists}
       isVisible
       onChoose={(folder) => choose(folder)}
       onClose={onClose}

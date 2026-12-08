@@ -1,9 +1,14 @@
 import { StyleSheet, View } from 'react-native';
 
 import type { useScopedSuccessAcknowledgment } from '../../components/scoped-success-acknowledgment/use-scoped-success-acknowledgment';
+import type { DriveSaveTo } from '../../library/saved-rehearsal-library/use-drive-save-to';
 import type { UseLibraryFilesResult } from '../../library/saved-rehearsal-library/use-library-files';
 import { DriveTrackSavedFeedbackCard } from './drive-track-saved-feedback-card';
-import type { DriveTrackSavedFeedback } from './drive-track-saved-feedback';
+import {
+  createDriveTrackSavedToFolderFeedback,
+  type DriveTrackSavedFeedback,
+} from './drive-track-saved-feedback';
+import { SaveToSheet } from './save-to-sheet';
 import { useAddQuickMove } from './use-add-quick-move';
 
 type AddSavedFeedbackProps = {
@@ -12,13 +17,15 @@ type AddSavedFeedbackProps = {
   >;
   files: UseLibraryFilesResult;
   onOpenLibraryFolder: (folderId: string) => void;
+  saveTo: DriveSaveTo;
 };
 
-/** Add's `Saved to library` card and the quick move it opens. */
+/** Add's `Saved to library` card, the quick move it opens, and `Save to…`. */
 export const AddSavedFeedback = ({
   acknowledgment,
   files,
   onOpenLibraryFolder,
+  saveTo,
 }: AddSavedFeedbackProps) => {
   const quickMove = useAddQuickMove({
     files,
@@ -42,6 +49,20 @@ export const AddSavedFeedback = ({
         </View>
       ) : null}
       {quickMove.sheet}
+      <SaveToSheet
+        files={files}
+        onSaved={(folder, track) => {
+          // Shown after the save's own `Saved to library`, so it names the folder.
+          acknowledgment.show(
+            createDriveTrackSavedToFolderFeedback({
+              folder,
+              trackId: track.id,
+              trackName: track.name,
+            }),
+          );
+        }}
+        saveTo={saveTo}
+      />
     </>
   );
 };

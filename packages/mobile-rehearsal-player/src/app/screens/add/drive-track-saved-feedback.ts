@@ -18,17 +18,25 @@ export const createDriveTrackSavedFeedback = (options: {
   };
 };
 
+const createPlacedFeedback =
+  (verb: string) =>
+  (options: {
+    folder: { id: string; name: string };
+    trackId: string;
+    trackName: string;
+  }): DriveTrackSavedFeedback => ({
+    folderId: options.folder.id,
+    id: options.trackId,
+    message: options.trackName,
+    title: `${verb} to ${options.folder.name}`,
+  });
+
 /** After `Move…`: the card says where the track went, and `Open` goes there. */
-export const createDriveTrackMovedFeedback = (options: {
-  folder: { id: string; name: string };
-  trackId: string;
-  trackName: string;
-}): DriveTrackSavedFeedback => ({
-  folderId: options.folder.id,
-  id: options.trackId,
-  message: options.trackName,
-  title: `Moved to ${options.folder.name}`,
-});
+export const createDriveTrackMovedFeedback = createPlacedFeedback('Moved');
+
+/** After `Save to…`: the card names the folder the track was saved into. */
+export const createDriveTrackSavedToFolderFeedback =
+  createPlacedFeedback('Saved');
 
 // The row's own "Save" -> management-icon swap already reacts to
 // `savedLibrarySources`, so this reuses that same reactive list to detect a

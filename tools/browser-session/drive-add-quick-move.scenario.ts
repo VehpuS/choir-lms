@@ -5,7 +5,8 @@ import { runScenario } from './scenario-runner';
 // Quick move after adding from Drive (unified-folder-browser 5.1, 5.2): save a
 // track from Add, move it with the card's `Move…`, show it with `Open`, then
 // save another and move it in two taps, since the picker opens at the folder
-// chosen last. Checked on screen and in the saved library tree.
+// chosen last. Then `Save to…` from a row's menu saves a third track straight
+// into a folder (5.3). Checked on screen and in the saved library tree.
 const OWNER = 'local-device-user';
 const SOURCES_KEY = `choirlms:practice:sources:${OWNER}`;
 const TREE_KEY = `choirlms:practice:library-tree:${OWNER}`;
@@ -32,22 +33,27 @@ void runScenario({
     files: [
       mp3('file-alto', 'Alto Part.mp3'),
       mp3('file-bass', 'Bass Part.mp3'),
+      mp3('file-tenor', 'Tenor Part.mp3'),
     ],
     state: 'authorized',
   },
   library: { folders: [concerts], playlists: [], sources: [] },
   steps: async ({ page, pass, session, shot }) => {
     // The folder a saved Drive file's track sits in, once both are stored.
-    const folderOf = async (driveFileId: string) => {
+    const foldersOf = async (driveFileId: string) => {
       const source = (
         (await session.readStored<StoredSource[]>(SOURCES_KEY)) ?? []
       ).find((stored) => stored.driveFileId === driveFileId);
       const tree = await session.readStored<Tree>(TREE_KEY);
 
-      return tree?.fileLinks.find(
-        (link) => link.entityKind === 'track' && link.entityId === source?.id,
-      )?.parentFolderId;
+      return (tree?.fileLinks ?? [])
+        .filter(
+          (link) => link.entityKind === 'track' && link.entityId === source?.id,
+        )
+        .map((link) => link.parentFolderId);
     };
+    const folderOf = async (driveFileId: string) =>
+      (await foldersOf(driveFileId))[0];
     const save = async (name: string) => {
       await page.getByLabel(`Save ${name} to library`).click();
       await page
@@ -99,5 +105,19 @@ void runScenario({
     );
     await shot('4-second-move');
     pass('A second quick move opens at the last folder and takes two taps');
+
+    // Save to… from the row menu saves into the folder, and only there.
+    await page.getByLabel('Tenor Part.mp3 options').click();
+    await page.getByText('Save to…', { exact: true }).click();
+    await page.getByLabel('Save here, Concerts').click();
+    await page
+      .getByText('Saved to Concerts', { exact: true })
+      .waitFor({ timeout: WAIT_MS });
+    await waitUntil(
+      async () => (await foldersOf('file-tenor')).join() === concerts.id,
+      'the track saved with Save to… is not only in Concerts',
+    );
+    await shot('5-saved-to');
+    pass('Save to… saves a Drive track straight into the chosen folder');
   },
 });

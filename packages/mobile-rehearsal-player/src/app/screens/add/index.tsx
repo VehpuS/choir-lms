@@ -239,6 +239,7 @@ export const AddScreen = ({
         acknowledgment={trackSavedFeedback}
         files={libraryController.savedLibrary.files}
         onOpenLibraryFolder={onOpenLibraryFolder}
+        saveTo={libraryController.saveTo}
       />
       <ScrollView
         contentContainerStyle={[styles.content, scrollGutterStyles.content]}

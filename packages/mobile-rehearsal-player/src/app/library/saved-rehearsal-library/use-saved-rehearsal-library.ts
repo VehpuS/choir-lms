@@ -4,6 +4,7 @@ import { omit } from 'es-toolkit/compat';
 import { useEffect, useState } from 'react';
 
 import type { DriveLibrarySource } from '../drive/utils/drive-library-view-model';
+import { buildTrackFileLink } from './track-file-link';
 import {
   LOCAL_REHEARSAL_LIBRARY_OWNER_ID,
   verifyLocalLibraryStorage,
@@ -185,6 +186,8 @@ export const useSavedRehearsalLibrary = () => {
     source: DriveLibrarySource,
     options?: {
       clearIssue?: boolean;
+      /** Saves the track into this folder only, not the library root. */
+      parentFolderId?: string;
       trackPending?: boolean;
     },
   ) => {
@@ -205,6 +208,11 @@ export const useSavedRehearsalLibrary = () => {
         practiceRepository.saveSource(
           LOCAL_REHEARSAL_LIBRARY_OWNER_ID,
           prepareDriveSourceForPersistence(source),
+          options?.parentFolderId
+            ? {
+                fileLink: buildTrackFileLink(source.id, options.parentFolderId),
+              }
+            : undefined,
         ),
       );
 
@@ -311,9 +319,10 @@ export const useSavedRehearsalLibrary = () => {
         return false;
       }
     },
-    async saveSource(source: DriveLibrarySource) {
+    async saveSource(source: DriveLibrarySource, parentFolderId?: string) {
       return persistSource(source, {
         clearIssue: true,
+        parentFolderId,
         trackPending: true,
       });
     },
