@@ -6,7 +6,6 @@ import type {
 } from '@org/audio-library-runtime';
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 
-import {} from '../saved-rehearsal-library/files-bulk-node-plans';
 import {
   toPlacementItems,
   type FilesSelectionItem,
@@ -17,11 +16,10 @@ import type { UseLibraryFilesResult } from '../saved-rehearsal-library/use-libra
 import type { BulkActionHandlers } from './bulk-action-assembly';
 import type { BulkAcknowledgment } from './bulk-playback-run';
 import { useLibrarySelectionServices } from './library-selection-services';
-import { OptionsMenuSheet } from '../components/options-menu-sheet';
+import type { FolderPickerChooseResult } from '../components/folder-browser/model/folder-picker-flow';
 import { getBulkPlacementAcknowledgment } from './files-bulk-copy';
-import { buildBulkDestinationPicker } from './files-bulk-destination-picker';
+import { FilesBulkDestinationPickerSheet } from './files-bulk-destination-picker-sheet';
 import { FilesBulkPlacementReview } from './files-bulk-placement-review';
-import { FeedbackCard } from '../components/feedback-card';
 import { useLibraryFilesBulkRemovalActions } from './use-library-files-bulk-removal-actions';
 
 type PlacementState = {
@@ -31,8 +29,9 @@ type PlacementState = {
     entries: PlacementPlanEntry[];
     resolutions: Record<string, PlacementResolution>;
   } | null;
+  /** The nodes acted on, read once when the action starts. */
+  items: PlacementItem[];
   mode: PlacementMode;
-  pickerFolderId: string | null;
 };
 
 type UseLibraryFilesBulkNodeActionsOptions = {
@@ -49,6 +48,10 @@ type UseLibraryFilesBulkNodeActionsOptions = {
 };
 
 const UNDO_LABEL = 'Undo';
+const FALLBACK_PLACEMENT_ISSUE: LibraryFilesIssue = {
+  message: 'Some items may not have been placed.',
+  title: 'Could not place the items',
+};
 
 /**
  * The Files bulk actions that act on the selected nodes themselves (design
@@ -92,7 +95,7 @@ export const useLibraryFilesBulkNodeActions = ({
       entries: PlacementPlanEntry[];
       mode: PlacementMode;
       resolutions: Record<string, PlacementResolution>;
-    }) => {
+    }): Promise<LibraryFilesIssue | null> => {
       setIsMutating(true);
       const result = await files.bulk.applyPlacement({
         destinationFolderId: options.destinationFolderId,
@@ -105,7 +108,7 @@ export const useLibraryFilesBulkNodeActions = ({
 
       if (!result.didComplete) {
         setIssue(result.issue);
-        return;
+        return result.issue ?? FALLBACK_PLACEMENT_ISSUE;
       }
 
       const destination = files.destinationFolders.find(
@@ -142,33 +145,41 @@ export const useLibraryFilesBulkNodeActions = ({
             : undefined,
       });
       onCompleted();
+      return null;
     },
     [acknowledgeUndo, closePlacement, files, onCompleted, services],
   );
 
   const submitDestination = useCallback(
-    (destinationFolderId: string) => {
-      if (!placement || !tree) {
-        return;
+    async (destinationFolderId: string): Promise<FolderPickerChooseResult> => {
+      if (!placement) {
+        return { status: 'done' };
       }
 
-      const placementItems =
-        getPlacementItems?.() ?? toPlacementItems(items, tree).placementItems;
       const entries = files.bulk.planPlacement({
         destinationFolderId,
-        items: placementItems,
+        items: placement.items,
         mode: placement.mode,
       });
 
       // Nothing to decide: place straight away rather than ask an empty question.
       if (entries.every(({ status }) => status === 'ready')) {
-        void applyPlacement({
+        const failure = await applyPlacement({
           destinationFolderId,
           entries,
           mode: placement.mode,
           resolutions: {},
         });
-        return;
+
+        // The picker shows the failure in place, not the review's card.
+        setIssue(null);
+
+        return failure
+          ? {
+              issue: { message: failure.message, title: failure.title },
+              status: 'issue',
+            }
+          : { status: 'done' };
       }
 
       setIssue(null);
@@ -185,20 +196,33 @@ export const useLibraryFilesBulkNodeActions = ({
           ),
         },
       });
+
+      // The picker's work is done; the review takes over from here.
+      return { status: 'done' };
     },
-    [applyPlacement, files.bulk, getPlacementItems, items, placement, tree],
+    [applyPlacement, files.bulk, placement],
   );
+
+  // The picker closes itself after a choice; a review it handed over stays.
+  const closePicker = useCallback(() => {
+    setPlacement((current) => (current?.review ? current : null));
+  }, []);
 
   const startPlacement = useCallback(
     (mode: PlacementMode) => {
+      if (!tree) {
+        return;
+      }
+
       setIssue(null);
       setPlacement({
+        items:
+          getPlacementItems?.() ?? toPlacementItems(items, tree).placementItems,
         mode,
-        pickerFolderId: files.explorer?.currentFolder.id ?? null,
         review: null,
       });
     },
-    [files.explorer],
+    [getPlacementItems, items, tree],
   );
 
   const removal = useLibraryFilesBulkRemovalActions({
@@ -221,25 +245,6 @@ export const useLibraryFilesBulkNodeActions = ({
     [removal.deleteFromFolder, removal.removeFromLibrary, startPlacement],
   );
 
-  const picker = placement
-    ? buildBulkDestinationPicker({
-        currentFilesFolderId: files.explorer?.currentFolder.id ?? null,
-        destinationFolders: files.destinationFolders,
-        isMutating,
-        mode: placement.mode,
-        onOpenFolder: (folderId) => {
-          setIssue(null);
-          setPlacement({ ...placement, pickerFolderId: folderId });
-        },
-        onSelectFolder: submitDestination,
-        pickerFolderId: placement.pickerFolderId,
-        selectedFolderIds: new Set(
-          items.flatMap((item) =>
-            item.kind === 'folder' ? [item.folderId] : [],
-          ),
-        ),
-      })
-    : null;
   const review = placement?.review ?? null;
   const reviewDestinationName =
     files.destinationFolders.find(
@@ -247,25 +252,13 @@ export const useLibraryFilesBulkNodeActions = ({
     )?.folder.name ?? 'the folder';
   const nodes: ReactNode = (
     <>
-      {picker && placement && !review ? (
-        <OptionsMenuSheet
-          actions={picker.actions}
-          isSecondaryDisabled={isMutating}
-          isVisible
-          onClose={closePlacement}
-          secondaryActionLabel="Cancel"
-          title={picker.title}
-        >
-          {issue ? (
-            <FeedbackCard
-              message={issue.message}
-              size="compact"
-              title={issue.title}
-              tone="error"
-            />
-          ) : null}
-        </OptionsMenuSheet>
-      ) : null}
+      <FilesBulkDestinationPickerSheet
+        files={files}
+        items={placement?.items ?? []}
+        mode={placement && !review ? placement.mode : null}
+        onChoose={submitDestination}
+        onClose={closePicker}
+      />
       {placement && review ? (
         <FilesBulkPlacementReview
           destinationName={reviewDestinationName}
