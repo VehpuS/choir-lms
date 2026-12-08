@@ -7,6 +7,7 @@ import type {
   DriveImportCompletionSummary,
   DriveImportOutcome,
 } from '../../library/saved-rehearsal-library/drive-import-status';
+import type { BulkAcknowledgment } from '../../library/selection/bulk-playback-run';
 import { appTheme } from '../../utils/theme';
 import {
   buildDriveImportCompletionSummaryRows,
@@ -17,10 +18,15 @@ import {
   getFailedDriveImportOutcomes,
 } from './drive-import-progress-model';
 import { ImportCountRows } from './import-count-rows';
+import type { ImportQuickMoveAction } from './use-import-quick-move';
 
 const { colors, space } = appTheme;
 
 type ImportCompletionSectionProps = {
+  /** Where `Move N items…` sent the imported items, once it has. */
+  moveAcknowledgment?: BulkAcknowledgment | null;
+  /** `Move N items…` while the import's top-level items are still in place. */
+  moveAction?: ImportQuickMoveAction;
   onRetryFailed: () => void;
   outcomes: readonly DriveImportOutcome[];
   summary: DriveImportCompletionSummary;
@@ -30,6 +36,8 @@ type ImportCompletionSectionProps = {
 // save acknowledgment, per-outcome counts, an expandable list of failed items
 // with their reasons, and `Retry failed` (`Resume import` after a cancel) as the accent-outlined primary.
 export const ImportCompletionSection = ({
+  moveAcknowledgment,
+  moveAction,
   onRetryFailed,
   outcomes,
   summary,
@@ -46,6 +54,20 @@ export const ImportCompletionSection = ({
         tone={getDriveImportCompletionTone(summary.status)}
       />
       <ImportCountRows rows={buildDriveImportCompletionSummaryRows(summary)} />
+      {moveAcknowledgment ? (
+        <FeedbackCard
+          message={moveAcknowledgment.message}
+          title={moveAcknowledgment.title}
+          tone="ready"
+        />
+      ) : null}
+      {moveAction ? (
+        <OutlinedActionButton
+          label={moveAction.label}
+          onPress={moveAction.onPress}
+          style={styles.moveAction}
+        />
+      ) : null}
       {failedOutcomes.length > 0 ? (
         <View style={styles.failedSection}>
           <OutlinedActionButton
@@ -105,6 +127,9 @@ const styles = StyleSheet.create({
     gap: space.xs,
   },
   failedToggle: {
+    alignSelf: 'flex-start',
+  },
+  moveAction: {
     alignSelf: 'flex-start',
   },
   section: {

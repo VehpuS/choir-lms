@@ -108,6 +108,20 @@ void runScenario({
     await shot('2-added');
     pass('Search finds a score by name and picking it adds it to the track');
 
+    // Sheet music belongs to its track, not to Files: no quick move is offered
+    // (unified-folder-browser 5.5).
+    for (const label of ['Saved to library', 'Move…']) {
+      if (await page.getByText(label, { exact: true }).isVisible()) {
+        throw new Error(`adding sheet music offered ${label}`);
+      }
+    }
+
+    if ((await page.getByLabel(/to another folder$/).count()) > 0) {
+      throw new Error('adding sheet music offered a move');
+    }
+
+    pass('Adding sheet music from Drive offers no Saved card or Move…');
+
     // The same file again is refused, with why.
     await openDrivePicker();
     await page.getByLabel('Open folder Scores').click();

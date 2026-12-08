@@ -21,6 +21,7 @@ import { getDriveImportReviewHeaderCopy } from './screen-copy';
 import { ModePickerSection } from './mode-picker-section';
 import { SummaryCountsSection } from './summary-counts-section';
 import { useDriveImportReviewState } from './use-drive-import-review-state';
+import { useImportQuickMove } from './use-import-quick-move';
 import { scrollGutterStyles } from '../../components/scroll-gutter';
 
 type DriveImportReviewScreenProps = {
@@ -55,6 +56,10 @@ export const DriveImportReviewScreen = ({
     [controller.search.selection.selectedResults],
   );
   const driveImportState = controller.driveImport.state;
+  const quickMove = useImportQuickMove({
+    driveImportState,
+    files: controller.savedLibrary.files,
+  });
   const headerMode = resolveDriveImportReviewHeaderMode(
     driveImportState.status,
   );
@@ -129,6 +134,7 @@ export const DriveImportReviewScreen = ({
         <SummaryCountsSection
           driveImportState={driveImportState}
           onRetryFailed={() => controller.driveImport.retry()}
+          quickMove={quickMove}
         />
       </ScrollView>
       <View style={styles.footer}>
@@ -172,6 +178,7 @@ export const DriveImportReviewScreen = ({
           />
         ) : null}
       </View>
+      {quickMove.nodes}
     </View>
   );
 };

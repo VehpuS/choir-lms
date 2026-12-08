@@ -8,8 +8,9 @@ import { runScenario } from './scenario-runner';
 // Adding from Drive: save one track from the Add tab, then select a folder and
 // a track and review the import (what will be created, what is already in the
 // library), flatten or keep the folder structure, browse to the library
-// folder to import into, and confirm. Each step is checked on screen and in
-// what the app saved.
+// folder to import into, and confirm, then move what the import created with
+// `Move N items…` (unified-folder-browser 5.4). Each step is checked on screen
+// and in what the app saved.
 const OWNER = 'local-device-user';
 const SOURCES_KEY = `choirlms:practice:sources:${OWNER}`;
 const TREE_KEY = `choirlms:practice:library-tree:${OWNER}`;
@@ -44,14 +45,20 @@ const savedAlto = buildMockSource('Alto Part.mp3', {
 
 type StoredSource = { driveFileId: string; name: string };
 const concerts = buildMockFolder('Concerts');
+const archive = buildMockFolder('Archive');
 
 type Tree = {
+  fileLinks: { entityId: string; parentFolderId: string }[];
   folders: { id: string; name: string; parentFolderId: string | null }[];
 };
 
 void runScenario({
   drive: { files, state: 'authorized' },
-  library: { folders: [concerts], playlists: [], sources: [savedAlto] },
+  library: {
+    folders: [concerts, archive],
+    playlists: [],
+    sources: [savedAlto],
+  },
   steps: async ({ page, pass, session, shot }) => {
     const savedDriveIds = async () =>
       ((await session.readStored<StoredSource[]>(SOURCES_KEY)) ?? [])
@@ -177,5 +184,39 @@ void runScenario({
     }
 
     pass('A track that is already in the library is not added twice');
+
+    // Move what the import created at Concerts: its folder and Alto's link.
+    const moveImported = page.getByLabel('Move 2 items…');
+
+    await moveImported.click();
+    await page
+      .getByLabel('Open folder Archive')
+      .filter({ visible: true })
+      .last()
+      .click();
+    await page.getByLabel('Move here, Archive').click();
+    await page
+      .getByText('2 items moved to Archive.', { exact: true })
+      .waitFor({ timeout: WAIT_MS });
+    await waitUntil(async () => {
+      const moved = await session.readStored<Tree>(TREE_KEY);
+      const folder = moved?.folders.find(({ id }) => id === created.id);
+      const altoLinks = (moved?.fileLinks ?? []).filter(
+        ({ entityId }) => entityId === savedAlto.id,
+      );
+
+      return (
+        folder?.parentFolderId === archive.id &&
+        altoLinks.some(({ parentFolderId }) => parentFolderId === archive.id) &&
+        !altoLinks.some(({ parentFolderId }) => parentFolderId === concerts.id)
+      );
+    }, 'the imported folder and track were not moved to Archive');
+
+    if (await moveImported.isVisible()) {
+      throw new Error('Move 2 items… is still offered after the move');
+    }
+
+    await shot('6-moved');
+    pass('Move N items… moves what the import created into another folder');
   },
 });

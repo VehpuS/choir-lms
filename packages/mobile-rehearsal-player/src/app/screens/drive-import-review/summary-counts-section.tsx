@@ -9,17 +9,23 @@ import { ImportCompletionSection } from './import-completion-section';
 import { ImportCountRows } from './import-count-rows';
 import { ImportProgressSection } from './import-progress-section';
 import { getDriveImportReviewSummaryStatusCopy } from './screen-copy';
+import type { useImportQuickMove } from './use-import-quick-move';
 
 const SUMMARY_TITLE = 'Import summary';
 
 type SummaryCountsSectionProps = {
   driveImportState: DriveImportControllerState;
   onRetryFailed: () => void;
+  quickMove: Pick<
+    ReturnType<typeof useImportQuickMove>,
+    'acknowledgment' | 'moveAction'
+  >;
 };
 
 export const SummaryCountsSection = ({
   driveImportState,
   onRetryFailed,
+  quickMove,
 }: SummaryCountsSectionProps) => {
   switch (driveImportState.status) {
     case 'idle':
@@ -53,6 +59,8 @@ export const SummaryCountsSection = ({
     case 'completed':
       return (
         <ImportCompletionSection
+          moveAcknowledgment={quickMove.acknowledgment}
+          moveAction={quickMove.moveAction}
           onRetryFailed={onRetryFailed}
           outcomes={driveImportState.result.outcomes}
           summary={driveImportState.result.summary}

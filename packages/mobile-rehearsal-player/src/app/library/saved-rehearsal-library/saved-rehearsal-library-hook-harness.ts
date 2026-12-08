@@ -7,8 +7,8 @@ import AsyncStorage, {
 import { createElement } from 'react';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 
-import type { DriveLibrarySource } from '../drive/utils/drive-library-view-model.js';
-import { useSavedRehearsalLibrary } from './use-saved-rehearsal-library.js';
+import type { DriveLibrarySource } from '../drive/utils/drive-library-view-model';
+import { useSavedRehearsalLibrary } from './use-saved-rehearsal-library';
 
 // Tells React this environment intentionally drives updates through
 // act(...), since nothing else here (no Jest) sets this for us.
