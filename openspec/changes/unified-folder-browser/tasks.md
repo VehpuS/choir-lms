@@ -43,7 +43,9 @@
   - Sheet music opens at the track's own Drive folder, then the last `drive-save` destination. Exports start on the last `drive-export` folder (`restoreLastDriveExportFolder`, which also carries the old key over).
   - Behavior change: a folder is now remembered when chosen in the picker, not after a successful save or export. Confirmed 2026-12-08: remember it when picked for an operation.
   - The sheet only cancels the flow on a close without a choice (the picker closes itself after `Save here`). Deleted: `DriveFolderPickerSheet`, `folder-mode-model.ts`, `save-folder-storage.ts` and their specs. New `drive-save-folder` scenario (Drive steps of 3.6).
-- [ ] 4.6 Sheet music file from Drive → `FolderPickerSheet` `pick-item` (retire `DriveSheetMusicPickerSheet`'s browsing UI and `DrivePickerNavigation`)
+- [x] 4.6 Sheet music file from Drive → `FolderPickerSheet` `pick-item` (retire `DriveSheetMusicPickerSheet`'s browsing UI and `DrivePickerNavigation`)
+  - `DriveSheetMusicPickerSheet` keeps its name and props, now a `FolderItemPickerSheet` over the Drive source with a sheet music client (`drive-sheet-music-client.ts`: folders plus score files, each row with its format, and the name search). A duplicate is refused through `accept` with `Already added as …`; the format note is the `hiddenItemsNote`.
+  - Deleted: `use-drive-sheet-music-picker.ts` (and its two specs), `drive-picker-search-bar.tsx`, and the navigation, search-scope and failure copy in `drive-picker/model.ts` (only the two copy constants and `createDriveAddition` remain). New `sheet-music-drive-pick` scenario.
 - [ ] 4.7 Add from Drive → `FolderBrowser` `browse` with Drive source, keeping the Save pill, basket selection and search restore (retire `buildDriveFolderNavigationStack`)
 - [ ] 4.8 Library Files → `FolderBrowser` `browse` with library source, keeping rows, sort, filters, the floating `+` and reveal flows
 - [ ] 4.9 Update affected browser scenarios and labels (`Up`, `Back to …`); run `browser-test` and `browser-test-matrix` once
