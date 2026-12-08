@@ -1,4 +1,6 @@
 export type DriveTrackSavedFeedback = {
+  /** The folder `Open` shows once known (after a move); otherwise the track's own. */
+  folderId?: string;
   id: string;
   message: string;
   title: string;
@@ -15,6 +17,18 @@ export const createDriveTrackSavedFeedback = (options: {
     title: 'Saved to library',
   };
 };
+
+/** After `Move…`: the card says where the track went, and `Open` goes there. */
+export const createDriveTrackMovedFeedback = (options: {
+  folder: { id: string; name: string };
+  trackId: string;
+  trackName: string;
+}): DriveTrackSavedFeedback => ({
+  folderId: options.folder.id,
+  id: options.trackId,
+  message: options.trackName,
+  title: `Moved to ${options.folder.name}`,
+});
 
 // The row's own "Save" -> management-icon swap already reacts to
 // `savedLibrarySources`, so this reuses that same reactive list to detect a

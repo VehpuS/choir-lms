@@ -60,11 +60,17 @@
   - Specs: the breadcrumb landmark and current segment in `explorer/index.spec.tsx`; the eyebrow in the Files and Add view model specs. Scenario: `library-files-organize` checks the landmark (current segment `Concert`) and that `Current folder` is gone, after the move opens the folder.
   - Done. Files keeps its own loading, empty-folder and no-results states (they carry Files-specific guidance and the floating `+`).
 - [ ] 4.9 Update affected browser scenarios and labels (`Up`, `Back to …`); run `browser-test` and `browser-test-matrix` once
+  - No scenario used `Up` or `Back to …` for folders. The default lane ran after 4.8: 407 checks passed, and `shell-navigation` (waiting for `Current folder`) was fixed to wait for the `Folder path` landmark. The matrix lane runs once quick move (5.x) is in, so its export carries the finished feature.
 
 ## 5. Quick move after adding from Drive
 
-- [ ] 5.1 Success toast in Add after a single save, with `Move…` and `Open` (reuse the Library success toast pattern)
-- [ ] 5.2 `Move…` opens the library picker (`library-move` purpose) and moves the new file link; confirmation toast `Moved to <folder>`
+- [x] 5.1 Success toast in Add after a single save, with `Move…` and `Open` (reuse the Library success toast pattern)
+- [x] 5.2 `Move…` opens the library picker (`library-move` purpose) and moves the new file link; confirmation toast `Moved to <folder>`
+  - Plan for 5.1 and 5.2 together (one slice: `Move…` needs the picker to be useful). Add already has its own `Saved to library` card (screen 1e, `drive-track-saved-feedback-card.tsx`) on the scoped success acknowledgment, so that card gains the actions instead of a second toast host: `Move…`, `Open`, `Dismiss`.
+  - The feedback carries the new track's file link folder. `Move…` opens `screens/add/quick-move-sheet.tsx`: `FolderPickerSheet` over the library tree, verb `Move`, `library-move` recents (so it opens at the last destination and a second move is two taps), `blockMoveToOrigin` for the folder the track sits in, `New folder` allowed. Choosing calls `files.moveFileLink`; a name conflict shows in the picker as in Files.
+  - After a move the card reads `Moved to <folder>` over the track name, with `Open`. `Open` shows that folder in Library Files: the router's new `onOpenLibraryFolder` opens the folder, the Files view and the Library destination.
+  - Specs: the feedback model (saved and moved copy, folder carried) and the card's actions; scenario in 5.5.
+  - Done: `add-saved-feedback.tsx` hosts the card and `use-add-quick-move.tsx` (+ spec) the picker; the card's actions sit on a second line under the copy so the track name keeps its width. New `drive-add-quick-move` scenario covers Move…, Open and the two-tap second move; 5.5 adds the Save to… and sheet music checks.
 - [ ] 5.3 `Save to…` from the Save pill's long press and the row menu, saving straight into the chosen folder through `fileLink.parentFolderId`
 - [ ] 5.4 `Move N items…` on Drive import completion, using the bulk move plan
 - [ ] 5.5 Browser scenario: save a mock Drive file, move it with `Move…`, then save another and move it in two taps; adding sheet music from Drive shows no `Move…`

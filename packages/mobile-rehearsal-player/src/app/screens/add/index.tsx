@@ -22,13 +22,13 @@ import {
   ACTION_BUTTON_SIZE,
   DriveDiscoveryActionButton,
 } from './drive-discovery-action-button';
-import { DriveTrackSavedFeedbackCard } from './drive-track-saved-feedback-card';
 import {
   createDriveTrackSavedFeedback,
   isAcknowledgedTrackStillSaved,
   resolveTrackSaveDetection,
 } from './drive-track-saved-feedback';
 import { scrollGutterStyles } from '../../components/scroll-gutter';
+import { AddSavedFeedback } from './add-saved-feedback';
 
 const DISMISS_LABEL = 'Dismiss';
 
@@ -44,12 +44,15 @@ type AddScreenProps = {
   authorization: DriveSessionMenuController;
   isActive: boolean;
   libraryController: ReturnType<typeof useRehearsalLibraryController>;
+  /** Shows a library folder in Files (the saved card's `Open`). */
+  onOpenLibraryFolder: (folderId: string) => void;
 };
 
 export const AddScreen = ({
   authorization,
   isActive,
   libraryController,
+  onOpenLibraryFolder,
 }: AddScreenProps) => {
   const headerModel = getDestinationHeaderModel('add');
   const isOfflineFilesOpen = useIsOfflineFilesOpen();
@@ -232,16 +235,11 @@ export const AddScreen = ({
           </View>
         }
       />
-      {trackSavedFeedback.acknowledgment ? (
-        <View style={styles.trackSavedFeedback}>
-          <DriveTrackSavedFeedbackCard
-            feedback={trackSavedFeedback.acknowledgment}
-            onBlur={trackSavedFeedback.onBlur}
-            onDismiss={trackSavedFeedback.dismiss}
-            onFocus={trackSavedFeedback.onFocus}
-          />
-        </View>
-      ) : null}
+      <AddSavedFeedback
+        acknowledgment={trackSavedFeedback}
+        files={libraryController.savedLibrary.files}
+        onOpenLibraryFolder={onOpenLibraryFolder}
+      />
       <ScrollView
         contentContainerStyle={[styles.content, scrollGutterStyles.content]}
         showsVerticalScrollIndicator={false}
@@ -283,9 +281,6 @@ const styles = StyleSheet.create({
     backgroundColor: appTheme.colors.pageBackground,
   },
   destinationHeader: {
-    marginTop: 12,
-  },
-  trackSavedFeedback: {
     marginTop: 12,
   },
   content: {
