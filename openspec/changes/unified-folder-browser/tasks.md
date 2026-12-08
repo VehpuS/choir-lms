@@ -31,7 +31,9 @@
 - [x] 4.2 Bulk `Move` / `Copy` → `FolderPickerSheet` (retire `buildBulkDestinationPicker`)
   - `selection/files-bulk-destination-picker-sheet.tsx` over the library source, eyebrow `Move N items`, recents shared with `library-move`. The model (`files-bulk-destination-picker-model.ts`) adds the origin refusal the old menu lacked: a move back into the one folder every selected item sits in is refused; a selection spanning folders (Loops, Playlists views) has no origin.
   - A clean plan places from the picker and shows a failure in place; a plan with conflicts closes the picker and opens the existing conflict review. `library-files-bulk` scenario extended with a bulk move.
-- [ ] 4.3 Drive import review destination → embedded browser (retire `DestinationPickerSection`, `sortDriveImportDestinationFolders`)
+- [x] 4.3 Drive import review destination → embedded browser (retire `DestinationPickerSection`, `sortDriveImportDestinationFolders`)
+  - `DestinationPickerSection` keeps its name but now wraps `EmbeddedFolderPicker` over the library source (no `New folder`, as designed). The folder shown is the destination; `Confirm import` records it under `library-import`, and the review opens at the last import destination. The flat path list, `sortDriveImportDestinationFolders` and `DriveImportDestinationFolderOption` are gone.
+  - The list is 240 px here rather than the default 320, so the mode toggle and summary stay near the fold. `drive-import` scenario extended: import into a subfolder, and the destination is remembered.
 - [ ] 4.4 Bundle import / restore destination → `FolderPickerSheet` with `Add here` (retire `buildFolderChoices`)
 - [ ] 4.5 Save to Drive folder (sheet music, recording export, recording auto-export, composite export) → `FolderPickerSheet` over Drive (retire `DriveFolderPickerSheet`'s browsing UI; switch the four callers from `save-folder-storage.ts` to `drive-save` / `drive-export` recents and delete it)
 - [ ] 4.6 Sheet music file from Drive → `FolderPickerSheet` `pick-item` (retire `DriveSheetMusicPickerSheet`'s browsing UI and `DrivePickerNavigation`)

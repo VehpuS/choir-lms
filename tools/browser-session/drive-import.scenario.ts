@@ -1,17 +1,22 @@
-import { buildMockSource } from '../../packages/mobile-rehearsal-player/src/test-support/mock-library/mock-library-fixtures';
+import {
+  buildMockFolder,
+  buildMockSource,
+} from '../../packages/mobile-rehearsal-player/src/test-support/mock-library/mock-library-fixtures';
 import { openTab, visibleText, waitUntil } from './page-helpers';
 import { runScenario } from './scenario-runner';
 
 // Adding from Drive: save one track from the Add tab, then select a folder and
 // a track and review the import (what will be created, what is already in the
-// library), flatten or keep the folder structure, and confirm. Each step is
-// checked on screen and in what the app saved.
+// library), flatten or keep the folder structure, browse to the library
+// folder to import into, and confirm. Each step is checked on screen and in
+// what the app saved.
 const OWNER = 'local-device-user';
 const SOURCES_KEY = `choirlms:practice:sources:${OWNER}`;
 const TREE_KEY = `choirlms:practice:library-tree:${OWNER}`;
 const WAIT_MS = 5000;
 const FOLDER_MIME = 'application/vnd.google-apps.folder';
 const FOLDER_ID = 'folder-rehearsal';
+const RECENT_IMPORTS_KEY = 'choirlms.folder-browser.recent.library-import';
 
 const mp3 = (id: string, name: string, parents?: string[]) => ({
   fileExtension: 'mp3',
@@ -38,11 +43,15 @@ const savedAlto = buildMockSource('Alto Part.mp3', {
 });
 
 type StoredSource = { driveFileId: string; name: string };
-type Tree = { folders: { name: string }[] };
+const concerts = buildMockFolder('Concerts');
+
+type Tree = {
+  folders: { id: string; name: string; parentFolderId: string | null }[];
+};
 
 void runScenario({
   drive: { files, state: 'authorized' },
-  library: { playlists: [], sources: [savedAlto] },
+  library: { folders: [concerts], playlists: [], sources: [savedAlto] },
   steps: async ({ page, pass, session, shot }) => {
     const savedDriveIds = async () =>
       ((await session.readStored<StoredSource[]>(SOURCES_KEY)) ?? [])
@@ -115,6 +124,19 @@ void runScenario({
       'Preserve structure did not bring the folder back',
     );
 
+    // The destination is the library folder shown; Concerts holds no Alto.
+    await page.getByLabel('Open folder Concerts').click();
+    await page
+      .getByRole('navigation', { name: 'Folder path' })
+      .waitFor({ timeout: WAIT_MS });
+    await waitUntil(
+      async () =>
+        (await summary('Already in destination').textContent()) === '0',
+      'the review did not replan for the Concerts folder',
+    );
+    await shot('4b-destination');
+    pass('Opening a library folder makes it the import destination');
+
     // Confirm: the tracks and the folder are saved.
     await page.getByText('Confirm import', { exact: true }).click();
     await waitUntil(async () => {
@@ -125,12 +147,27 @@ void runScenario({
 
     const tree = await session.readStored<Tree>(TREE_KEY);
 
-    if (!tree?.folders.some(({ name }) => name === 'Rehearsal Audio')) {
-      throw new Error('the Rehearsal Audio folder was not created');
+    const created = tree?.folders.find(
+      ({ name }) => name === 'Rehearsal Audio',
+    );
+
+    if (created?.parentFolderId !== concerts.id) {
+      throw new Error('the Rehearsal Audio folder was not created in Concerts');
     }
 
     await shot('5-imported');
     pass('Confirm import saves the new tracks and creates the folder');
+
+    const recents =
+      (await session.readStored<{ path: { id: string }[] }[]>(
+        RECENT_IMPORTS_KEY,
+      )) ?? [];
+
+    if (recents[0]?.path.at(-1)?.id !== concerts.id) {
+      throw new Error('the import destination was not remembered');
+    }
+
+    pass('The import destination is remembered for next time');
 
     // Alto was not added a second time.
     const ids = await savedDriveIds();

@@ -52,3 +52,4 @@ export type { FolderItemPickerSheetProps } from './item-picker-sheet';
 export { FolderItemPickerPanel } from './picker/item-picker-panel';
 export { EmbeddedFolderPicker } from './picker/embedded-folder-picker';
 export type { EmbeddedFolderPickerSelection } from './picker/embedded-folder-picker';
+export { useRecentDestinations } from './picker/use-recent-destinations';

@@ -7,7 +7,6 @@ import { createElement } from 'react';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 
 import type { DriveImportController } from '../../library/saved-rehearsal-library/use-drive-import-controller';
-import type { DriveImportDestinationFolderOption } from './drive-import-review-model.js';
 import { useDriveImportReviewState } from './use-drive-import-review-state.js';
 
 const FOLDER_RESULT: DriveDiscoveryResult = {
@@ -30,27 +29,6 @@ const AUDIO_RESULT: DriveDiscoveryResult = {
   rootKind: 'my-drive',
 };
 
-const DESTINATION_FOLDERS: DriveImportDestinationFolderOption[] = [
-  {
-    folder: {
-      createdAt: '2026-01-01T00:00:00.000Z',
-      id: 'library-root',
-      name: 'Library',
-      parentFolderId: null,
-    },
-    label: 'Library',
-  },
-  {
-    folder: {
-      createdAt: '2026-01-01T00:00:00.000Z',
-      id: 'library-sopranos',
-      name: 'Sopranos',
-      parentFolderId: 'library-root',
-    },
-    label: 'Library / Sopranos',
-  },
-];
-
 const createFakeDriveImportController = (
   planCalls: Array<Parameters<DriveImportController['plan']>[0]>,
 ): DriveImportController => ({
@@ -66,7 +44,6 @@ const createFakeDriveImportController = (
 });
 
 type HarnessProps = {
-  destinationFolders: readonly DriveImportDestinationFolderOption[];
   driveImport: DriveImportController;
   rootFolderId: string | null;
   selectedResults: readonly DriveDiscoveryResult[];
@@ -91,7 +68,6 @@ describe('useDriveImportReviewState', () => {
     await act(async () => {
       create(
         createElement(Harness, {
-          destinationFolders: DESTINATION_FOLDERS,
           driveImport,
           rootFolderId: 'library-root',
           selectedResults: [AUDIO_RESULT],
@@ -124,7 +100,6 @@ describe('useDriveImportReviewState', () => {
     await act(async () => {
       renderer = create(
         createElement(Harness, {
-          destinationFolders: DESTINATION_FOLDERS,
           driveImport,
           rootFolderId: 'library-root',
           selectedResults: [FOLDER_RESULT],
@@ -139,7 +114,6 @@ describe('useDriveImportReviewState', () => {
     await act(async () => {
       renderer.update(
         createElement(Harness, {
-          destinationFolders: DESTINATION_FOLDERS,
           driveImport,
           rootFolderId: 'library-root',
           selectedResults: [FOLDER_RESULT],
@@ -151,7 +125,6 @@ describe('useDriveImportReviewState', () => {
     await act(async () => {
       renderer.update(
         createElement(Harness, {
-          destinationFolders: DESTINATION_FOLDERS,
           driveImport,
           rootFolderId: 'library-root',
           selectedResults: [FOLDER_RESULT],
@@ -178,31 +151,5 @@ describe('useDriveImportReviewState', () => {
     ]);
 
     act(() => renderer.unmount());
-  });
-
-  it('sorts destination folders by their readable path label', async () => {
-    const driveImport = createFakeDriveImportController([]);
-    const hookResult: { current: ReviewStateHook | null } = { current: null };
-    const Harness = (props: HarnessProps) => {
-      hookResult.current = useDriveImportReviewState(props);
-      return null;
-    };
-
-    await act(async () => {
-      create(
-        createElement(Harness, {
-          destinationFolders: [...DESTINATION_FOLDERS].reverse(),
-          driveImport,
-          rootFolderId: null,
-          selectedResults: [AUDIO_RESULT],
-        }),
-      );
-    });
-
-    assert.deepEqual(
-      hookResult.current?.destinationFolders.map(({ label }) => label),
-      ['Library', 'Library / Sopranos'],
-    );
-    assert.equal(hookResult.current?.destinationFolderId, null);
   });
 });
