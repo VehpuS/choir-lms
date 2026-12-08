@@ -20,6 +20,8 @@ export type FolderBrowserListingState<Item> =
       isLoadingMore: boolean;
       /** A later page failed; the rows loaded so far stay. */
       pageFailure?: FolderBrowserFailure;
+      /** Rows of the page still arriving, shown after `entries` (Drive streams a folder). */
+      streamedEntries?: readonly FolderBrowserEntry<Item>[];
     }
   | { status: 'failed'; requestId: number; reason: FolderBrowserFailure };
 
@@ -31,6 +33,12 @@ export type FolderBrowserListingAction<Item> =
       requestId: number;
       entries: readonly FolderBrowserEntry<Item>[];
       nextToken?: string;
+    }
+  /** The rows of the page in flight read so far; replaced by `page-loaded`. */
+  | {
+      type: 'page-progress';
+      requestId: number;
+      entries: readonly FolderBrowserEntry<Item>[];
     }
   | { type: 'load-failed'; requestId: number; reason: FolderBrowserFailure };
 
@@ -60,6 +68,21 @@ export const folderBrowserListingReducer = <Item>(
             requestId: action.requestId,
           }
         : state;
+    case 'page-progress':
+      if (state.status === 'loading') {
+        // The first rows of a folder: show them while the rest arrive.
+        return {
+          status: 'ready',
+          requestId: action.requestId,
+          entries: [],
+          isLoadingMore: true,
+          streamedEntries: action.entries,
+        };
+      }
+
+      return state.status === 'ready' && state.isLoadingMore
+        ? { ...state, streamedEntries: action.entries }
+        : state;
     case 'page-loaded':
       return {
         status: 'ready',
@@ -78,6 +101,7 @@ export const folderBrowserListingReducer = <Item>(
             isLoadingMore: false,
             pageFailure: action.reason,
             requestId: action.requestId,
+            streamedEntries: undefined,
           }
         : {
             status: 'failed',
@@ -152,7 +176,12 @@ export const getFolderBrowserListingView = <Item>(
       : { kind: 'failed', reason: state.reason };
   }
 
-  const rows = selectFolderBrowserListedEntries(state.entries, mode);
+  const rows = selectFolderBrowserListedEntries(
+    state.streamedEntries
+      ? [...state.entries, ...state.streamedEntries]
+      : state.entries,
+    mode,
+  );
   const pageStatus = getPageStatus(state);
 
   if (rows.length === 0 && pageStatus === 'complete') {
@@ -209,50 +238,4 @@ export const createFolderBrowserListingRequests = () => {
       return requestId === latestId;
     },
   };
-};
-
-export type FolderBrowserFailureCopy = {
-  action: 'reconnect' | 'retry';
-  actionLabel: string;
-  message: string;
-  title: string;
-};
-
-const FAILURE_COPY: Record<FolderBrowserFailure, FolderBrowserFailureCopy> = {
-  'needs-drive-access': {
-    action: 'reconnect',
-    actionLabel: 'Reconnect Drive',
-    message: 'Reconnect, then this folder loads again.',
-    title: 'Drive access is needed',
-  },
-  unavailable: {
-    action: 'retry',
-    actionLabel: 'Try again',
-    message: 'Check your connection and try again.',
-    title: 'This folder could not be loaded',
-  },
-};
-
-export const getFolderBrowserFailureCopy = (
-  reason: FolderBrowserFailure,
-): FolderBrowserFailureCopy => FAILURE_COPY[reason];
-
-/** The empty-folder line. `pick-item` callers pass their own (`No sheet music…`). */
-export const getFolderBrowserEmptyMessage = (
-  mode: FolderBrowserListingMode<unknown>['kind'],
-  options: { canCreateFolder?: boolean; verb?: string } = {},
-): string => {
-  if (mode === 'browse') {
-    return 'This folder is empty.';
-  }
-
-  if (mode === 'pick-item') {
-    return 'Nothing to choose here. Open a folder or search by name.';
-  }
-
-  const commit = options.verb ? `${options.verb} here` : null;
-  const create = options.canCreateFolder ? 'make a new folder' : null;
-  const hint = [commit, create].filter((part) => part !== null).join(', or ');
-
-  return hint ? `No folders here. ${hint}.` : 'No folders here.';
 };

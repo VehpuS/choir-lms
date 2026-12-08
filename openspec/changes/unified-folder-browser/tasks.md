@@ -18,7 +18,7 @@
 
 ## 3. Component
 
-- [ ] 3.1 `useFolderBrowser` hook wiring source, navigation, listing and search (controlled or uncontrolled location)
+- [x] 3.1 `useFolderBrowser` hook wiring source, navigation, listing and search (controlled or uncontrolled location). `useFolderBrowserListing` runs one listing (folder or search) through the reducer, which gained a `page-progress` action for streamed rows; the listing copy moved to `model/listing-copy.ts`. Moving folders clears the search; `setQuery` starts a search, so the search bar (3.2) calls it on submit; a folder found by search opens at its `pathTo` path; a page with nothing listed in the mode pages on by itself
 - [ ] 3.2 `FolderBrowser` chrome: root switcher, navigation bar, breadcrumb, search bar with scope, recent search terms, states. Built on the `explorer/` primitives, with component specs
 - [ ] 3.3 `pick-folder` footer, recent destination chips, `New folder`, inline conflict card; `FolderPickerSheet` at a fixed height with the footer pinned to the bottom (add a fixed-height `size="tall"` option to `BottomSheetSurface`: header, a flexible scrolling body, a pinned footer)
 - [ ] 3.4 `pick-item` mode with accept/refuse and the hidden-types note

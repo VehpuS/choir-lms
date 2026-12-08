@@ -4,8 +4,6 @@ import { describe, it } from 'node:test';
 import {
   createFolderBrowserListingRequests,
   folderBrowserListingReducer as reduce,
-  getFolderBrowserEmptyMessage,
-  getFolderBrowserFailureCopy,
   getFolderBrowserListingView,
   selectFolderBrowserListedEntries,
   shouldAutoLoadMoreFolderBrowserListing,
@@ -126,6 +124,47 @@ describe('folderBrowserListingReducer', () => {
       requestId: 1,
       status: 'failed',
     });
+  });
+
+  it('shows streamed rows while a folder pages, then replaces them with the full page', () => {
+    const loading: FolderBrowserListingState<Item> = {
+      requestId: 1,
+      status: 'loading',
+    };
+    const streaming = reduce(loading, {
+      entries: [folderEntry('a')],
+      requestId: 1,
+      type: 'page-progress',
+    });
+    const view = getFolderBrowserListingView(streaming, BROWSE);
+
+    assert.equal(view.kind === 'entries' && view.pageStatus, 'loading-more');
+    assert.deepEqual(
+      view.kind === 'entries' && view.rows.map(({ entry }) => entry.id),
+      ['a'],
+    );
+
+    const done = reduce(streaming, {
+      entries: [folderEntry('a'), folderEntry('b')],
+      requestId: 1,
+      type: 'page-loaded',
+    });
+
+    assert.deepEqual(ids(done), ['a', 'b']);
+    assert.equal(done.status === 'ready' && done.streamedEntries, undefined);
+  });
+
+  it('ignores progress for a stale request or a finished page', () => {
+    const complete = ready([folderEntry('a')], undefined, 2);
+
+    assert.equal(
+      reduce(complete, { entries: [], requestId: 1, type: 'page-progress' }),
+      complete,
+    );
+    assert.equal(
+      reduce(complete, { entries: [], requestId: 2, type: 'page-progress' }),
+      complete,
+    );
   });
 });
 
@@ -251,29 +290,5 @@ describe('createFolderBrowserListingRequests', () => {
     requests.cancel();
 
     assert.equal(request.signal.aborted, true);
-  });
-});
-
-describe('listing copy', () => {
-  it('offers Reconnect Drive for missing access and Try again otherwise', () => {
-    assert.equal(
-      getFolderBrowserFailureCopy('needs-drive-access').actionLabel,
-      'Reconnect Drive',
-    );
-    assert.equal(getFolderBrowserFailureCopy('unavailable').action, 'retry');
-  });
-
-  it('says No folders here in a folder picker, with what can still be done', () => {
-    assert.equal(
-      getFolderBrowserEmptyMessage('pick-folder'),
-      'No folders here.',
-    );
-    assert.equal(
-      getFolderBrowserEmptyMessage('pick-folder', {
-        canCreateFolder: true,
-        verb: 'Move',
-      }),
-      'No folders here. Move here, or make a new folder.',
-    );
   });
 });
