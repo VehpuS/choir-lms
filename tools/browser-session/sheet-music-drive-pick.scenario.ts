@@ -1,5 +1,10 @@
 import { buildMockSource } from '../../packages/mobile-rehearsal-player/src/test-support/mock-library/mock-library-fixtures';
-import { openTrackMenu, waitForTrack, waitUntil } from './page-helpers';
+import {
+  openTrackMenu,
+  waitForAnimationsToFinish,
+  waitForTrack,
+  waitUntil,
+} from './page-helpers';
 import { runScenario } from './scenario-runner';
 
 // Adding sheet music from Google Drive through the shared item picker: Drive
@@ -52,6 +57,7 @@ void runScenario({
       await page
         .getByText('Choose from Google Drive', { exact: true })
         .waitFor({ timeout: WAIT_MS });
+      await waitForAnimationsToFinish(page);
     };
 
     await waitForTrack(page, TRACK_NAME);
@@ -80,6 +86,9 @@ void runScenario({
     const search = page.getByLabel('Search all of Drive');
     await search.fill('kyr');
     await search.press('Enter');
+    await page
+      .getByText('Results for “kyr” in all of Drive')
+      .waitFor({ timeout: WAIT_MS });
     await page.getByText('Kyrie.pdf', { exact: true }).click();
     await waitUntil(async () => {
       const track = (
@@ -92,6 +101,10 @@ void runScenario({
         ) ?? false
       );
     }, 'the picked score was not saved with the track');
+    // The picker closes after a pick; reopening it mid-close would miss.
+    await page
+      .getByText('Choose from Google Drive', { exact: true })
+      .waitFor({ state: 'detached', timeout: WAIT_MS });
     await shot('2-added');
     pass('Search finds a score by name and picking it adds it to the track');
 

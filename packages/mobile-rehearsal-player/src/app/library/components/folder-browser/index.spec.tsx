@@ -144,6 +144,22 @@ describe('FolderBrowser', () => {
     fireEvent(
       screen.getByLabelText('Search the whole library'),
       'submitEditing',
+      { nativeEvent: { text: 'spr' } },
+    );
+
+    await waitFor(() => screen.getByLabelText('Open folder Spring'));
+    assert.ok(hasRenderedText('Results for “spr” in the whole library'));
+  });
+
+  it('searches for the text in the field even before its draft has rendered', async () => {
+    render(<Harness />);
+    await waitFor(() => screen.getByLabelText('Open folder Choir'));
+
+    // Enter right after typing: the field holds the text, the draft not yet.
+    fireEvent(
+      screen.getByLabelText('Search the whole library'),
+      'submitEditing',
+      { nativeEvent: { text: 'spr' } },
     );
 
     await waitFor(() => screen.getByLabelText('Open folder Spring'));

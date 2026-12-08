@@ -52,7 +52,9 @@ export const FolderBrowserSearchBar = ({
         onBlur={onBlur}
         onChangeText={onChangeDraft}
         onFocus={onFocus}
-        onSubmitEditing={() => onSubmit(draftQuery)}
+        // Submit the field's own text: a quick type-then-Enter can arrive
+        // before the draft state from the last keystroke has rendered.
+        onSubmitEditing={({ nativeEvent }) => onSubmit(nativeEvent.text)}
         placeholder={placeholder}
         placeholderTextColor={appTheme.colors.textFaint}
         returnKeyType="search"
