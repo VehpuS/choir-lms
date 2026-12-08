@@ -44,3 +44,6 @@ export type {
 } from './chrome/folder-browser-rows';
 export { useFolderBrowser } from './use-folder-browser';
 export type { FolderBrowserState } from './use-folder-browser';
+export { FolderPickerSheet } from './folder-picker-sheet';
+export type { FolderPickerSheetProps } from './folder-picker-sheet';
+export { FolderPickerPanel } from './picker/folder-picker-panel';

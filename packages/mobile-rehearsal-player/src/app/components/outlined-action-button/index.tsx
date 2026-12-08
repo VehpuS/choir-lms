@@ -24,6 +24,8 @@ import {
 import { ariaStateProps } from '../aria-state';
 
 type OutlinedActionButtonProps = {
+  /** Why a disabled action cannot run, read after its name. */
+  accessibilityHint?: string;
   accessibilityLabel?: string;
   disabled?: boolean;
   /** Stretch to share a row equally with sibling actions (half-width pairs). */
@@ -40,6 +42,7 @@ type OutlinedActionButtonProps = {
 };
 
 export const OutlinedActionButton = ({
+  accessibilityHint,
   accessibilityLabel,
   disabled = false,
   fill = false,
@@ -57,6 +60,7 @@ export const OutlinedActionButton = ({
 
   return (
     <Pressable
+      accessibilityHint={accessibilityHint}
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityRole="button"
       accessibilityState={{ busy: isBusy, disabled: isDisabled, selected }}

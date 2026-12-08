@@ -138,7 +138,7 @@ export const convertLegacyDriveSaveFolder = (
   };
 };
 
-type RecentDestinationsStorage = Pick<
+export type RecentDestinationsStorage = Pick<
   typeof AsyncStorage,
   'getItem' | 'removeItem' | 'setItem'
 >;
