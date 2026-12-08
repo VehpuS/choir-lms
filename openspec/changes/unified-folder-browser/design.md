@@ -59,12 +59,18 @@ type FolderBrowserSource<Item> = {
   createFolder?(
     parent: FolderBrowserLocation,
     name: string,
-  ): Promise<FolderBrowserLocation>;
+  ): Promise<
+    | { status: 'created'; location: FolderBrowserLocation }
+    | {
+        status: 'failed';
+        issue: { title: string; message: string; suggestedName?: string };
+      }
+  >;
   classifyFailure(error: unknown): 'needs-drive-access' | 'unavailable';
 };
 ```
 
-`createLibraryFolderSource(tree, repository)` answers synchronously from the in-memory tree, so it has no loading state in practice. `createDriveFolderSource(client, token)` wraps the existing `@org/google-drive` browse, search and paging calls and `classifyDrivePickerFailure`.
+`createLibraryFolderSource({ tree, listItems?, createFolder? })` answers from the in-memory tree, so it has no loading state in practice. The caller rebuilds it when the tree changes. `listItems` lets a surface list its own items (Files rows); without it, only folders are listed. `createFolder` wraps the Files operation, which now takes an optional parent folder and returns the new folder's id. `createDriveFolderSource(client, token)` wraps the existing `@org/google-drive` browse, search and paging calls and `classifyDrivePickerFailure`.
 
 Alternative: separate `LibraryFolderBrowser` and `DriveFolderBrowser` components that share primitives. That is what we have now, and it is what drifted.
 

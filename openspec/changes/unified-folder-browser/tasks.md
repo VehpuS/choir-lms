@@ -13,7 +13,7 @@
 
 ## 2. Sources
 
-- [ ] 2.1 `createLibraryFolderSource` over the library tree (list, search with path meta, `pathTo`, `createFolder` with conflict suggestion), with specs
+- [x] 2.1 `createLibraryFolderSource` over the library tree (list, search with path meta, `pathTo`, `createFolder` with conflict suggestion), with specs
 - [ ] 2.2 `createDriveFolderSource` over `@org/google-drive` (roots, paging, scoped search, `pathTo`, failure classification), with specs against a fake client
 
 ## 3. Component

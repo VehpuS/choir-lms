@@ -1,3 +1,5 @@
+import type { FolderBrowserLocation } from './navigation';
+
 /** One row of a folder listing or search result (design Decision 1). */
 export type FolderBrowserEntry<Item> =
   | { kind: 'folder'; id: string; name: string; meta?: string[] }
@@ -15,3 +17,52 @@ export type FolderBrowserListingMode<Item> =
   | { kind: 'browse' }
   | { kind: 'pick-folder'; showItems?: 'dimmed' | 'hidden' }
   | { kind: 'pick-item'; isListed: (item: Item) => boolean };
+
+/** A page of a folder's listing; `nextToken` is set while more pages remain. */
+export type FolderBrowserPage<Item> = {
+  entries: FolderBrowserEntry<Item>[];
+  nextToken?: string;
+};
+
+export type FolderBrowserSearchResult<Item> = {
+  entries: FolderBrowserEntry<Item>[];
+  /** Some folders could not be searched, so results may be missing. */
+  isIncomplete: boolean;
+};
+
+/** A folder name clash or other refusal, with a name to try instead when there is one. */
+export type FolderBrowserCreateFolderIssue = {
+  message: string;
+  suggestedName?: string;
+  title: string;
+};
+
+export type FolderBrowserCreateFolderResult =
+  | { status: 'created'; location: FolderBrowserLocation }
+  | { status: 'failed'; issue: FolderBrowserCreateFolderIssue };
+
+/**
+ * A tree the folder browser can show (design Decision 1): the library or
+ * Google Drive. Folders are listed by location; search and folder creation are
+ * optional and turn their controls on.
+ */
+export type FolderBrowserSource<Item> = {
+  /** One root (the library) or several (My Drive and Shared with me). */
+  roots: readonly [FolderBrowserLocation, ...FolderBrowserLocation[]];
+  list(
+    folder: FolderBrowserLocation,
+    page: { signal: AbortSignal; token?: string },
+  ): Promise<FolderBrowserPage<Item>>;
+  search?(
+    query: string,
+    scope: FolderBrowserLocation | 'everywhere',
+    signal: AbortSignal,
+  ): Promise<FolderBrowserSearchResult<Item>>;
+  /** A folder's path from its root, to reopen it; empty when unknown. */
+  pathTo(folderId: string): Promise<FolderBrowserLocation[]>;
+  createFolder?(
+    parent: FolderBrowserLocation,
+    name: string,
+  ): Promise<FolderBrowserCreateFolderResult>;
+  classifyFailure(error: unknown): FolderBrowserFailure;
+};
