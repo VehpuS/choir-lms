@@ -63,11 +63,16 @@ void runScenario({
     // Move Soprano Part into it.
     await openTrackMenu(page, 'Soprano Part');
     await page.getByText('Move to folder', { exact: true }).click();
-    await page.getByText('Move to Library').waitFor({ timeout: WAIT_MS });
-    // The picker walks the folders: open one, then move here.
-    await page.getByText('Concert', { exact: true }).last().click();
-    await page.getByText('Move to Concert').waitFor({ timeout: WAIT_MS });
-    await page.getByText('Move here', { exact: true }).click();
+    // The folder picker opens where the track is, where it cannot move to.
+    await page.getByText('Move “Soprano Part”').waitFor({ timeout: WAIT_MS });
+    await page
+      .getByText('The selection is already here.')
+      .waitFor({ timeout: WAIT_MS });
+    // It walks the folders: open one, then move here.
+    await page.getByLabel('Open folder Concert').last().click();
+    await page.getByLabel('Move here, Concert').waitFor({ timeout: WAIT_MS });
+    await shot('3a-move-picker');
+    await page.getByLabel('Move here, Concert').click();
     // The app follows the track into the folder it was moved to.
     await page
       .getByText('Library / Concert')
@@ -90,6 +95,30 @@ void runScenario({
 
     await shot('3-moved');
     pass('Move to folder saves the track in the new folder and opens it');
+
+    // Inside a folder, Files reads like every folder browser: the parent as
+    // the eyebrow, and the breadcrumb as the `Folder path` landmark that marks
+    // the folder shown.
+    const path = page
+      .getByRole('navigation', { name: 'Folder path' })
+      .filter({ visible: true })
+      .first();
+
+    await path.waitFor({ timeout: WAIT_MS });
+    await path
+      .locator('[aria-current="location"]', { hasText: 'Concert' })
+      .waitFor({ timeout: WAIT_MS });
+    // `Library` also heads the breadcrumb, so check the old eyebrow is gone.
+    if (
+      await page
+        .getByText('Current folder', { exact: true })
+        .filter({ visible: true })
+        .count()
+    ) {
+      throw new Error('Files still labels its navigation bar Current folder');
+    }
+
+    pass('Files shows the parent as the eyebrow and the folder path landmark');
 
     // Deleting the track's last link asks first.
     await openTrackMenu(page, 'Soprano Part');

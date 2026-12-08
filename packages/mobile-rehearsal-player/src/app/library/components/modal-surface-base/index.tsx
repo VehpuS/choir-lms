@@ -72,16 +72,8 @@ export const ModalSurfaceBase = ({
         behavior={resolveKeyboardAvoidingBehavior(Platform.OS)}
         style={[styles.overlay, { backgroundColor: backdropColor }]}
       >
-        {dismissOnBackdropPress ? (
-          <Pressable
-            accessibilityLabel={BACKDROP_DISMISS_LABEL}
-            accessibilityRole="button"
-            onPress={onRequestClose}
-            style={styles.backdrop}
-          />
-        ) : null}
-        {/* The backdrop above reaches the screen edges; the surface keeps clear of the safe areas. */}
-        <SafeAreaFrame>
+        {/* The backdrop below reaches the screen edges; the surface keeps clear of the safe areas. */}
+        <SafeAreaFrame style={styles.frame}>
           {/* The layout's padding sits inside the frame: a padding on the frame itself would replace the inset. */}
           <View
             pointerEvents="box-none"
@@ -112,6 +104,17 @@ export const ModalSurfaceBase = ({
             </View>
           </View>
         </SafeAreaFrame>
+        {/* After the surface, so a modal's focus trap (on the web) starts in the
+            surface rather than on this button, where Enter would close it; it
+            stays underneath by its z-index. */}
+        {dismissOnBackdropPress ? (
+          <Pressable
+            accessibilityLabel={BACKDROP_DISMISS_LABEL}
+            accessibilityRole="button"
+            onPress={onRequestClose}
+            style={styles.backdrop}
+          />
+        ) : null}
       </KeyboardAvoidingView>
     </MotionModal>
   );
@@ -120,6 +123,10 @@ export const ModalSurfaceBase = ({
 const styles = StyleSheet.create({
   backdrop: {
     ...StyleSheet.absoluteFillObject,
+    zIndex: 0,
+  },
+  frame: {
+    zIndex: 1,
   },
   overlay: {
     flex: 1,

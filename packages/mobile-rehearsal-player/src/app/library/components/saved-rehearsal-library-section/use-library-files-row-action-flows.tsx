@@ -13,8 +13,6 @@ import type { UseLibraryFilesResult } from '../../saved-rehearsal-library/use-li
 import { CompositePlaylistPicker } from '../../composite/list/composite-playlist-picker';
 import { resolveCompositeOfflineMenuActions } from '../../composite/list/composite-offline-menu';
 import { useLibrarySelectionServices } from '../../selection/library-selection-services';
-import { FeedbackCard } from '../feedback-card';
-import { OptionsMenuSheet } from '../options-menu-sheet';
 import {
   useHasLyricsFor,
   useRecordingCountFor,
@@ -23,7 +21,7 @@ import { resolveFilesRowMenuActions } from './files-row-actions';
 import type { FileLinkLibraryFilesRow } from './files-row-actions-model';
 import { createTrackRemoveFromLibraryConfirmation } from './library-files-delete-copy';
 import { requestLibraryFilesDeleteConfirmation } from './library-files-delete-flow';
-import { buildLibraryFilesDestinationPicker } from './library-files-destination-actions';
+import { LibraryFilesDestinationPickerSheet } from './library-files-destination-picker-sheet';
 import { getRowSource, getTrackRowSource } from './files-row-identity';
 import { useLibraryFilesPlacementFlow } from './use-library-files-placement-flow';
 import { LibraryFilesRenameDialog } from './library-files-rename-dialog';
@@ -107,13 +105,13 @@ export const useLibraryFilesRowActionFlows = ({
     null;
   const hasLyricsFor = useHasLyricsFor();
   const recordingCountFor = useRecordingCountFor();
+  const placement = useLibraryFilesPlacementFlow({
+    files,
+    onShowSuccessFeedback,
+  });
   const {
     clearCopiesChoice,
-    clearDestinationIssue,
     clearRenameIssue,
-    currentDestinationPickerFolderId,
-    destinationIssue,
-    handleSubmitDestination,
     handleChooseCopies,
     handleSubmitRename,
     isFileActionMutating,
@@ -122,11 +120,10 @@ export const useLibraryFilesRowActionFlows = ({
     pendingRenameRow,
     renameDraftName,
     renameIssue,
-    setCurrentDestinationPickerFolderId,
     setPendingDestinationAction,
     setPendingRenameRow,
     setRenameDraftName,
-  } = useLibraryFilesPlacementFlow({ files, onShowSuccessFeedback });
+  } = placement;
 
   const handleDeleteFileNode = (row: LibraryFilesRow) => {
     requestLibraryFilesDeleteConfirmation({
@@ -136,29 +133,6 @@ export const useLibraryFilesRowActionFlows = ({
       row,
     });
   };
-
-  const destinationPicker = buildLibraryFilesDestinationPicker({
-    currentPickerFolderId: currentDestinationPickerFolderId,
-    files,
-    issue: destinationIssue,
-    isMutating: isFileActionMutating || confirmationFlow.isConfirming,
-    onOpenDestinationFolder(folderId) {
-      clearDestinationIssue();
-      setCurrentDestinationPickerFolderId(folderId);
-    },
-    onRenameBeforeRetry(suggestedName) {
-      clearDestinationIssue();
-      setPendingRenameRow(pendingDestinationAction?.row ?? null);
-      setRenameDraftName(suggestedName);
-    },
-    onRetryCopyWithSuggestedName(folderId, suggestedName) {
-      handleSubmitDestination(folderId, suggestedName);
-    },
-    onSubmitDestination(folderId) {
-      handleSubmitDestination(folderId);
-    },
-    pendingAction: pendingDestinationAction,
-  });
 
   return {
     createMenuActions(row: LibraryFilesRow) {
@@ -184,19 +158,11 @@ export const useLibraryFilesRowActionFlows = ({
         isSavedLibraryMutating,
         pendingLoopBuilderSourceId,
         onCreateFileLinkCopy(rowToCopy: FileLinkLibraryFilesRow) {
-          clearDestinationIssue();
           setPendingDestinationAction({ kind: 'copy', row: rowToCopy });
-          setCurrentDestinationPickerFolderId(
-            files.explorer?.currentFolder.id ?? null,
-          );
         },
         onDeleteFileNode: handleDeleteFileNode,
         onMoveFileNode(rowToMove) {
-          clearDestinationIssue();
           setPendingDestinationAction({ kind: 'move', row: rowToMove });
-          setCurrentDestinationPickerFolderId(
-            files.explorer?.currentFolder.id ?? null,
-          );
         },
         onOpenCompositePlaylistSelector: setCompositePlaylistId,
         onOpenFolder(folderId) {
@@ -276,31 +242,14 @@ export const useLibraryFilesRowActionFlows = ({
       });
     },
     destinationPicker: (
-      <OptionsMenuSheet
-        actions={destinationPicker.actions}
-        isSecondaryDisabled={isFileActionMutating}
+      <LibraryFilesDestinationPickerSheet
+        action={pendingDestinationAction}
+        files={files}
         isVisible={
           pendingDestinationAction !== null && pendingRenameRow === null
         }
-        onClose={() => {
-          if (!isFileActionMutating) {
-            clearDestinationIssue();
-            setPendingDestinationAction(null);
-            setCurrentDestinationPickerFolderId(null);
-          }
-        }}
-        secondaryActionLabel="Cancel"
-        title={destinationPicker.title}
-      >
-        {destinationPicker.issue ? (
-          <FeedbackCard
-            message={destinationPicker.issue.message}
-            size="compact"
-            title={destinationPicker.issue.title}
-            tone="error"
-          />
-        ) : null}
-      </OptionsMenuSheet>
+        placement={placement}
+      />
     ),
     compositePlaylistPicker: compositeForPlaylist ? (
       <CompositePlaylistPicker

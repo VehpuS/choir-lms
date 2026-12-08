@@ -1,3 +1,4 @@
+import { indexRehearsalLibraryFolders } from '@org/audio-library-models';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
@@ -6,30 +7,49 @@ import type { DriveSessionMenuController } from '../../auth/google-drive/compone
 import { DestinationHeader } from '../../components/destination-header';
 import { OutlinedActionButton } from '../../components/outlined-action-button';
 import type { useRehearsalLibraryController } from '../../library/saved-rehearsal-library/use-rehearsal-library-controller';
+import { useRecentDestinations } from '../../library/components/folder-browser';
+import type { FolderBrowserLocation } from '../../library/components/folder-browser/model/navigation';
 import { appTheme } from '../../utils/theme';
 import { BasketSection } from './basket-section';
 import { groupDriveBasket } from '../../library/drive/utils/drive-basket-model';
-import { DestinationPickerSection } from './destination-picker-section';
+import {
+  DestinationPickerSection,
+  DRIVE_IMPORT_RECENT_PURPOSE,
+} from './destination-picker-section';
 import { resolveDriveImportReviewHeaderMode } from './drive-import-progress-model';
 import { getDriveImportReviewHeaderCopy } from './screen-copy';
 import { ModePickerSection } from './mode-picker-section';
 import { SummaryCountsSection } from './summary-counts-section';
 import { useDriveImportReviewState } from './use-drive-import-review-state';
+import { useImportQuickMove } from './use-import-quick-move';
 import { scrollGutterStyles } from '../../components/scroll-gutter';
 
 type DriveImportReviewScreenProps = {
   authorization: DriveSessionMenuController;
   controller: ReturnType<typeof useRehearsalLibraryController>;
+  /** Shows a library folder in Files (`Open <folder>` after a move). */
+  onOpenLibraryFolder: (folderId: string) => void;
 };
 
 export const DriveImportReviewScreen = ({
   authorization,
   controller,
+  onOpenLibraryFolder,
 }: DriveImportReviewScreenProps) => {
   const [isSessionMenuVisible, setIsSessionMenuVisible] = useState(false);
   const headerCopy = getDriveImportReviewHeaderCopy();
+  const { tree } = controller.savedLibrary.files;
+  const foldersById = useMemo(
+    () => indexRehearsalLibraryFolders(tree?.folders ?? []),
+    [tree],
+  );
+  const [destinationPath, setDestinationPath] = useState<
+    readonly FolderBrowserLocation[]
+  >([]);
+  const recentDestinations = useRecentDestinations({
+    purpose: DRIVE_IMPORT_RECENT_PURPOSE,
+  });
   const reviewState = useDriveImportReviewState({
-    destinationFolders: controller.savedLibrary.files.destinationFolders,
     driveImport: controller.driveImport,
     rootFolderId: controller.savedLibrary.files.rootFolderId,
     selectedResults: controller.search.selection.selectedResults,
@@ -39,6 +59,10 @@ export const DriveImportReviewScreen = ({
     [controller.search.selection.selectedResults],
   );
   const driveImportState = controller.driveImport.state;
+  const quickMove = useImportQuickMove({
+    driveImportState,
+    files: controller.savedLibrary.files,
+  });
   const headerMode = resolveDriveImportReviewHeaderMode(
     driveImportState.status,
   );
@@ -95,9 +119,12 @@ export const DriveImportReviewScreen = ({
               onRemove={controller.search.selection.remove}
             />
             <DestinationPickerSection
-              destinationFolders={reviewState.destinationFolders}
-              onSelectDestination={reviewState.selectDestinationFolder}
-              selectedFolderId={reviewState.destinationFolderId}
+              folderExists={(folderId) => foldersById.has(folderId)}
+              onSelectionChange={({ path }) => {
+                setDestinationPath(path);
+                reviewState.selectDestinationFolder(path.at(-1)?.id ?? null);
+              }}
+              tree={tree}
             />
             {reviewState.hasFolderSelection ? (
               <ModePickerSection
@@ -109,7 +136,9 @@ export const DriveImportReviewScreen = ({
         ) : null}
         <SummaryCountsSection
           driveImportState={driveImportState}
+          onOpenFolder={onOpenLibraryFolder}
           onRetryFailed={() => controller.driveImport.retry()}
+          quickMove={quickMove}
         />
       </ScrollView>
       <View style={styles.footer}>
@@ -127,7 +156,10 @@ export const DriveImportReviewScreen = ({
               <OutlinedActionButton
                 fill
                 label="Confirm import"
-                onPress={() => controller.driveImport.execute()}
+                onPress={() => {
+                  void recentDestinations.remember(destinationPath);
+                  void controller.driveImport.execute();
+                }}
                 variant="accent"
               />
             ) : null}
@@ -150,6 +182,7 @@ export const DriveImportReviewScreen = ({
           />
         ) : null}
       </View>
+      {quickMove.nodes}
     </View>
   );
 };

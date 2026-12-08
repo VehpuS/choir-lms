@@ -1,18 +1,9 @@
 import type { SheetMusicSource } from '@org/audio-library-models';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 
 import { BottomSheetSurface } from '../../components/bottom-sheet-surface';
-import { DriveFolderPickerSheet } from '../drive-picker/drive-folder-picker-sheet';
-import {
-  createFolderPickerNavigation,
-  toSaveFolder,
-  type DriveSaveFolder,
-} from '../drive-picker/folder-mode-model';
-import type { DrivePickerNavigation } from '../drive-picker/model';
-import {
-  rememberSaveFolder,
-  restoreSaveFolder,
-} from '../drive-picker/save-folder-storage';
+import type { DriveSaveFolder } from '../../drive/save-folder-picker/drive-save-folder-path';
+import { DriveSaveFolderPickerSheet } from '../../drive/save-folder-picker/drive-save-folder-picker-sheet';
 import { resolveExternalUrl } from '../viewer/model';
 import { SaveFlowPanel } from './save-flow-panel';
 import type { SaveLinkOutcome } from './save-flow-model';
@@ -62,48 +53,22 @@ export const SaveToDriveSheet = ({
     accessToken,
     dependencies,
     mode: source ? 'link' : 'device',
-    onSaved: async (file) => {
-      const outcome = await onSaved(file);
-
-      if (outcome === 'linked' && chosenNavigation.current) {
-        void rememberSaveFolder(toSaveFolder(chosenNavigation.current));
-      }
-
-      return outcome;
-    },
+    onSaved,
   });
   const [hasAskedForPermission, setHasAskedForPermission] = useState(false);
-  const [remembered, setRemembered] = useState<DriveSaveFolder>();
-  const chosenNavigation = useRef<DrivePickerNavigation | null>(null);
-
-  useEffect(() => {
-    let isCurrent = true;
-
-    void restoreSaveFolder().then((folder) => {
-      if (isCurrent) {
-        setRemembered(folder);
-      }
-    });
-
-    return () => {
-      isCurrent = false;
-    };
-  }, []);
 
   if (flow.state.step === 'folder' && hasWriteAccess) {
+    // The track's own folder first (the likeliest home for its score), then
+    // the last folder saved to, then My Drive.
     return (
-      <DriveFolderPickerSheet
+      <DriveSaveFolderPickerSheet
         accessToken={accessToken}
-        initialNavigation={createFolderPickerNavigation({
-          remembered,
-          trackFolder,
-        })}
-        onChoose={({ navigation, ...target }) => {
-          chosenNavigation.current = navigation;
-          flow.chooseFolder(target);
-        }}
-        onClose={flow.changeFile}
+        eyebrow="Save to Drive"
+        initialFolder={trackFolder}
+        onCancel={flow.changeFile}
+        onChoose={flow.chooseFolder}
         onReconnectDrive={onReconnectDrive}
+        recentPurpose="drive-save"
       />
     );
   }

@@ -318,6 +318,11 @@ export const AppRouter = () => {
               authorization={authorization}
               isActive={isActive}
               libraryController={libraryController}
+              onOpenLibraryFolder={(folderId) => {
+                libraryController.savedLibrary.files.openFolder(folderId);
+                libraryViewRequest.request('files');
+                destinationRequest.request('library');
+              }}
             />
           )}
         />

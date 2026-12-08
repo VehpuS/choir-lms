@@ -80,6 +80,7 @@ const DriveRowSavePill = ({ action }: { action: DriveLibrarySourceAction }) => {
       accessibilityRole="button"
       {...interactionGuardProps}
       disabled={action.disabled}
+      onLongPress={action.onLongPress}
       onPress={action.onPress}
       style={[styles.pillHitBox, buttonInteractionGuardStyle]}
     >

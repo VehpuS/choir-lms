@@ -25,19 +25,23 @@ type ResolveDriveSearchSourceActionsOptions = {
   onPreviewPlayback: () => void;
   onRemoveSource: () => void;
   onSaveSource: () => void;
+  /** Saves into a chosen library folder (`Save to…`); absent where there is no picker. */
+  onSaveSourceTo?: () => void;
   playbackState: SavedTrackPlaybackState | undefined;
   source: DriveLibrarySource;
 };
 
 const OPEN_IN_GOOGLE_DRIVE_LABEL = 'Open in Google Drive';
 const PLAY_PREVIEW_LABEL = 'Play preview';
+const SAVE_TO_LABEL = 'Save to…';
 
 /**
  * Actions for an Add audio row (screen 1e). Inline: the preview ring, then an
  * accent `Save` pill or, once saved, a neutral `✓ Saved` toggle that starts
- * removal (behind the existing confirmation). Menu (on every
- * row): preview playback, `Save to library` / `Remove from library`, and
- * `Open in Google Drive` (the file's own Drive page). A file outside the
+ * removal (behind the existing confirmation); a long press on `Save` is
+ * `Save to…`. Menu (on every row): preview playback, `Save to library` and
+ * `Save to…` / `Remove from library`, and `Open in Google Drive` (the file's
+ * own Drive page). A file outside the
  * supported audio set only offers `Open in Google Drive`.
  */
 export const resolveDriveSourceActions = (
@@ -93,6 +97,7 @@ export const resolveDriveSourceActions = (
           accessibilityLabel: `Save ${source.name} to library`,
           disabled: !canMutateSource,
           label: options.isSavePending ? 'Saving…' : 'Save',
+          onLongPress: options.onSaveSourceTo,
           onPress: options.onSaveSource,
           placement: 'inline',
         },
@@ -119,6 +124,16 @@ export const resolveDriveSourceActions = (
           onPress: options.onSaveSource,
           placement: 'menu',
         },
+    ...(!options.isSaved && options.onSaveSourceTo
+      ? [
+          {
+            disabled: !canMutateSource,
+            label: SAVE_TO_LABEL,
+            onPress: options.onSaveSourceTo,
+            placement: 'menu' as const,
+          },
+        ]
+      : []),
     openInGoogleDriveAction,
   ];
 };

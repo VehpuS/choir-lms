@@ -3,9 +3,10 @@ import { openTab, visibleText, waitUntil } from './page-helpers';
 import { runScenario } from './scenario-runner';
 
 // The Add tab against the mock Drive: browse My Drive and a folder, search by
-// name (which looks in every folder), and switch to Shared with you. The mock
-// answers browse and name queries the way Drive does, and records the queries,
-// so what the app asked is checked as well as what it shows.
+// name (which looks in every folder), open a folder found by search and return
+// to the results, and switch to Shared with you. The mock answers browse and
+// name queries the way Drive does, and records the queries, so what the app
+// asked is checked as well as what it shows.
 const WAIT_MS = 5000;
 const FOLDER_MIME = 'application/vnd.google-apps.folder';
 const FOLDER_ID = 'folder-rehearsal';
@@ -83,7 +84,11 @@ void runScenario({
 
     // From My Drive, a name search looks in every folder.
     await page.getByLabel('Close search').click();
-    await page.getByLabel('Select My Drive').click();
+    await page
+      .getByRole('tablist')
+      .filter({ visible: true })
+      .getByText('My Drive', { exact: true })
+      .click();
     await visibleText(page, 'Alto Part.mp3').waitFor({ timeout: WAIT_MS });
     await page.getByLabel('Search Google Drive').click();
     await page.getByRole('textbox').first().fill('bass');
@@ -104,5 +109,28 @@ void runScenario({
     await visibleText(page, 'Tenor Part.mp3').waitFor({ timeout: WAIT_MS });
     await shot('5-search-tenor');
     pass('A name search from My Drive finds a file inside a folder');
+
+    // A folder found by search opens at its place in Drive, and `Search
+    // results` brings the finished search back.
+    await page.getByRole('textbox').first().fill('rehearsal');
+    await page.keyboard.press('Enter');
+    await visibleText(page, 'Rehearsal Audio').click();
+    await visibleText(page, 'Tenor Part.mp3').waitFor({ timeout: WAIT_MS });
+    await page
+      .getByRole('button', { name: 'My Drive' })
+      .filter({ visible: true })
+      .last()
+      .waitFor({ timeout: WAIT_MS });
+    await shot('6-search-folder-opened');
+    await page.getByText('Search results', { exact: true }).click();
+    await visibleText(page, 'Rehearsal Audio').waitFor({ timeout: WAIT_MS });
+    if (await visibleText(page, 'Tenor Part.mp3').count()) {
+      throw new Error('Search results did not leave the opened folder');
+    }
+
+    await shot('7-search-results-again');
+    pass(
+      'A folder found by search opens under My Drive, and Search results returns',
+    );
   },
 });

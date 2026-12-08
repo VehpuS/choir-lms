@@ -132,6 +132,17 @@ A composite plays several stems (one track per voice) together as one item, so a
 
 The mixing, offline render and mix logic are in `packages/audio-mixing`, the record and its rules in `packages/audio-library-models`, and the app side is `packages/mobile-rehearsal-player/src/app/library/composite/`. The engine and the player wrapper are described in `docs/mobile-cross-platform-audio-playback.md`.
 
+## Folders and moving
+
+Every place that browses folders, in the library or in Google Drive, uses one folder browser: the folder path (the current folder marked), a search inside the folder that can widen to everything, and, in a picker, recent destinations, `New folder` where it is allowed, and one commit button named for the action and the folder (`Move here, Concerts`). A picker opens where you chose last for that kind of action: library moves and copies share one list, imports have another, and saving sheet music to Drive and exporting recordings each keep their own. A folder an action cannot use (a folder into itself, the folder an item is already in) is shown and refused with why.
+
+After adding from Drive, the new item can be put away without leaving Add:
+
+- Saving a track shows `Saved to library` with `Move…` (the library picker, so a second move to the same folder is two taps) and `Open` (the folder in Files).
+- A long press on `Save`, or `Save to…` in the row menu, saves the track straight into a chosen folder.
+- A finished import offers `Move N items…` for the folders and tracks it put at the top of its destination; they move as a Files bulk move does, folders with their contents.
+- Sheet music added from Drive belongs to its track, not to Files, so it is not offered a move.
+
 ## Backup, restore and sharing
 
 The library lives on the device, so it can be saved to Drive and handed to others as a **bundle**: one JSON file of the organization (folders, tags, loops, playlists, composites, markers, lyrics, sheet music links), never the audio. Audio stays on Drive and is found again by its Drive file id.

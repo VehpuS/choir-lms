@@ -35,6 +35,19 @@ export default [
           depConstraints: [{ sourceTag: '*', onlyDependOnLibsWithTags: ['*'] }],
         },
       ],
+      // `tsc` accepts a typed arrow function as a ternary branch, but the
+      // Babel parser behind the Expo export does not, so the failure would
+      // only show in the web build. Name the function, or drop the
+      // annotation and type the variable instead.
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            'ConditionalExpression > ArrowFunctionExpression[returnType]',
+          message:
+            'Babel (the Expo export) cannot parse a return-typed arrow function inside a ternary. Move it to a named const.',
+        },
+      ],
       'max-lines': [
         'warn',
         {

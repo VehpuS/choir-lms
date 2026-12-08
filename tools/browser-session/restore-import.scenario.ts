@@ -3,6 +3,7 @@ import {
   withMockPlaylistItems,
 } from '../../packages/mobile-rehearsal-player/src/test-support/mock-library/mock-library-entities';
 import {
+  buildMockFolder,
   buildMockPlaylist,
   buildMockSource,
   type MockLibrary,
@@ -31,7 +32,12 @@ const soprano = buildMockSource('Soprano Part');
 const alto = buildMockSource('Alto Part');
 const tenor = buildMockSource('Tenor Part');
 const entrance = buildMockLoop(soprano, 'Entrance');
-const device: MockLibrary = { playlists: [], sources: [soprano, tenor] };
+const archive = buildMockFolder('Archive');
+const device: MockLibrary = {
+  folders: [archive],
+  playlists: [],
+  sources: [soprano, tenor],
+};
 const backedUp: MockLibrary = {
   loops: [entrance],
   playlists: [
@@ -67,7 +73,7 @@ const drive = {
 };
 
 type Named = { name: string };
-type Tree = { folders: Named[] };
+type Tree = { folders: (Named & { parentFolderId: string | null })[] };
 
 const startRestore = async (page: import('playwright').Page) => {
   await page
@@ -114,11 +120,14 @@ const runAdd = () =>
       );
 
       // Confirm: into a new folder; the track already in the library is reused.
+      // The shared folder picker: browse to Archive and add there.
       await page.getByText('Choose where to add it', { exact: true }).click();
       await page
-        .getByText('A new folder is created here.')
+        .getByText('A new folder is created here.', { exact: false })
         .waitFor({ timeout: WAIT_MS });
-      await page.getByRole('button', { name: 'Add here' }).click();
+      await shot('2b-destination');
+      await page.getByLabel('Open folder Archive').click();
+      await page.getByLabel('Add here, Archive').click();
       await page.getByText('Import finished').waitFor({ timeout: WAIT_MS });
       await shot('3-added');
 
@@ -138,12 +147,12 @@ const runAdd = () =>
 
       const tree = await session.readStored<Tree>(TREE_KEY);
 
-      if (
-        !tree?.folders.some(({ name }) =>
-          /^Imported library \d{4}-\d{2}-\d{2}$/.test(name),
-        )
-      ) {
-        throw new Error('the import did not make its own folder');
+      const imported = tree?.folders.find(({ name }) =>
+        /^Imported library \d{4}-\d{2}-\d{2}$/.test(name),
+      );
+
+      if (imported?.parentFolderId !== archive.id) {
+        throw new Error('the import did not make its own folder in Archive');
       }
 
       const alto = (

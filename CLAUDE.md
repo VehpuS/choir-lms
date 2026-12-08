@@ -99,6 +99,7 @@ Shared packages are kept framework-agnostic; app-facing/framework-specific code 
 - `src/app/App.tsx` + `src/app/routing/AppRouter.tsx` — a custom router; this app does **not** use Expo Router file-based routing.
 - `src/app/screens/` — screen composition (grows into a folder with `index.tsx` when a screen needs multiple files).
 - `src/app/library/` — the core domain surfaces, split by feature: `drive`, `loops`, `playlists`, `playback`, `recording`, `composite`, `search`, `saved-rehearsal-library`, `storage`, `bundle` (backup, restore, share, import and the access guide; a router-level host opens them from menu requests), plus shared `components`, `hooks`, `utils` for that domain.
+- `src/app/library/components/folder-browser/` — the one folder browser for library and Drive folders: navigation model, folder sources (library, Drive), chrome, `FolderPickerSheet` / `FolderItemPickerSheet`, destination rules and recent destinations. Every folder picker and folder-browsing surface builds on it; don't add another folder list or picker.
 - `src/app/components/` — cross-feature shared components only; feature-local UI stays with its owning feature.
 - `src/config/` — runtime/config-only files.
 - Platform divergence uses `.ios`/`.android`/`.native`/`.web` file siblings behind a shared API, rather than branching logic inline.

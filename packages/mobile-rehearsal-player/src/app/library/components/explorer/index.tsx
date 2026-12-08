@@ -110,6 +110,8 @@ export const ExplorerNavigationBar = ({
   );
 };
 
+export const FOLDER_PATH_LABEL = 'Folder path';
+
 export const ExplorerBreadcrumbBar = ({
   items,
 }: ExplorerBreadcrumbBarProps) => {
@@ -117,42 +119,47 @@ export const ExplorerBreadcrumbBar = ({
     return null;
   }
 
+  // One `Folder path` landmark wherever folders are browsed (Files, Add,
+  // every picker), with the shown folder marked as the current one.
   return (
-    <ScrollView
-      contentContainerStyle={styles.breadcrumbContent}
-      horizontal
-      showsHorizontalScrollIndicator={false}
-    >
-      {resolveExplorerBreadcrumbItems(items).map((item, index) => {
-        return (
-          <View key={item.key} style={styles.breadcrumbItem}>
-            {index > 0 ? (
-              <Text style={styles.breadcrumbSeparator}>/</Text>
-            ) : null}
-            <Pressable
-              accessibilityRole="button"
-              disabled={item.isDisabled}
-              onPress={item.onPress}
-              style={({ pressed }) => [
-                styles.breadcrumbSegment,
-                pressed && !item.isCurrent ? styles.rowPressed : undefined,
-              ]}
-            >
-              <Text
-                numberOfLines={1}
-                style={
-                  item.isCurrent
-                    ? styles.breadcrumbLabelCurrent
-                    : styles.breadcrumbLabel
-                }
+    <View aria-label={FOLDER_PATH_LABEL} role="navigation">
+      <ScrollView
+        contentContainerStyle={styles.breadcrumbContent}
+        horizontal
+        showsHorizontalScrollIndicator={false}
+      >
+        {resolveExplorerBreadcrumbItems(items).map((item, index) => {
+          return (
+            <View key={item.key} style={styles.breadcrumbItem}>
+              {index > 0 ? (
+                <Text style={styles.breadcrumbSeparator}>/</Text>
+              ) : null}
+              <Pressable
+                accessibilityRole="button"
+                aria-current={item.isCurrent ? 'location' : undefined}
+                disabled={item.isDisabled}
+                onPress={item.onPress}
+                style={({ pressed }) => [
+                  styles.breadcrumbSegment,
+                  pressed && !item.isCurrent ? styles.rowPressed : undefined,
+                ]}
               >
-                {item.label}
-              </Text>
-            </Pressable>
-          </View>
-        );
-      })}
-    </ScrollView>
+                <Text
+                  numberOfLines={1}
+                  style={
+                    item.isCurrent
+                      ? styles.breadcrumbLabelCurrent
+                      : styles.breadcrumbLabel
+                  }
+                >
+                  {item.label}
+                </Text>
+              </Pressable>
+            </View>
+          );
+        })}
+      </ScrollView>
+    </View>
   );
 };
 

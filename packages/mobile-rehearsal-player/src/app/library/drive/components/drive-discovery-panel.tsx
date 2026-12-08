@@ -8,13 +8,18 @@ import {
 import type { useRehearsalLibraryController } from '../../saved-rehearsal-library/use-rehearsal-library-controller';
 import { buildDriveDiscoveryPanelViewModel } from './drive-discovery-panel-view-model';
 import { DriveExplorerList } from './drive-explorer-list';
-import { DriveExplorerLoadingRows } from './drive-explorer-loading-rows';
+import { ExplorerLoadingRows } from '../../components/explorer/explorer-loading-rows';
 import { buildDriveRowSelection } from './drive-discovery-panel-selection';
-import { DriveLibraryRootSelector } from './drive-library-root-selector';
 import { DriveLibrarySearchPanel } from './drive-library-search-panel';
 import { DriveSearchSummaryLine } from './drive-search-summary-line';
 import { DriveLibraryStatusCard } from './drive-library-status-card';
 import { appTheme } from '../../../utils/theme';
+import { FolderBrowserRootSwitcher } from '../../components/folder-browser/chrome/root-switcher';
+import {
+  DRIVE_BROWSER_ROOTS,
+  toDriveBrowseLocation,
+  toDriveBrowserLocation,
+} from '../drive-browser-location';
 import type { BulkAction } from '../../selection/bulk-action-model';
 import {
   SELECTION_COPY,
@@ -124,9 +129,16 @@ export const DriveDiscoveryPanel = ({
 
   return (
     <View style={styles.section}>
-      <DriveLibraryRootSelector
-        currentRootKind={controller.discovery.currentLocation.rootKind}
-        onSelectRoot={controller.discovery.selectRoot}
+      {/* The same My Drive / Shared with you tabs as every Drive picker. */}
+      <FolderBrowserRootSwitcher
+        isActive
+        onSwitchRoot={(root) => {
+          controller.discovery.selectRoot(toDriveBrowseLocation(root).rootKind);
+        }}
+        roots={DRIVE_BROWSER_ROOTS}
+        selectedRootId={
+          toDriveBrowserLocation(controller.discovery.currentLocation).rootId
+        }
       />
       {/* Under the root switcher so the scope it searches is implied. */}
       {isSearchBarVisible ? searchPanel : null}
@@ -187,7 +199,7 @@ export const DriveDiscoveryPanel = ({
           accessibilityState={{ busy: true }}
           {...ariaStateProps({ busy: true })}
         >
-          <DriveExplorerLoadingRows />
+          <ExplorerLoadingRows />
         </View>
       ) : (
         <DriveExplorerList

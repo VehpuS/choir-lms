@@ -7,9 +7,20 @@ import {
   type DriveBrowseSnapshot,
   type DriveFolder,
 } from '@org/google-drive';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { isDriveAuthorizationFailure } from '../../../auth/google-drive/utils/authorization';
+import {
+  createFolderBrowserNavigation,
+  folderBrowserNavigationReducer,
+  type FolderBrowserNavigation,
+  type FolderBrowserNavigationAction,
+} from '../../components/folder-browser/model/navigation';
+import {
+  getDriveFolderOpenAction,
+  toDriveBrowserLocation,
+  toDriveNavigationStack,
+} from '../drive-browser-location';
 import { getBrowseFolderPath } from '../utils/drive-basket-model';
 import {
   createDriveBrowseCache,
@@ -23,7 +34,6 @@ import {
   resolveRestoredSearchToSkip,
   type SuspendedDriveSearch,
 } from '../utils/drive-search-restore';
-import { buildDriveFolderNavigationStack } from '../utils/drive-navigation-stack';
 import {
   EMPTY_DRIVE_SEARCH_SNAPSHOT,
   useDriveLibrarySearch,
@@ -45,11 +55,20 @@ export const useDriveLibrary = (
   onAuthorizationExpired?: () => void,
   onAuthorizationRequired?: () => Promise<void> | void,
 ) => {
-  const [navigationStack, setNavigationStack] = useState<DriveBrowseLocation[]>(
-    () => {
-      return [createRootLocation('my-drive')];
-    },
+  // The folder browser's navigation model (task 4.7); the Drive calls, the
+  // basket and the breadcrumb read it as Drive locations.
+  const [navigation, setNavigation] = useState<FolderBrowserNavigation>(() =>
+    createFolderBrowserNavigation(
+      toDriveBrowserLocation(createRootLocation('my-drive')),
+    ),
   );
+  const navigationStack = useMemo(
+    () => toDriveNavigationStack(navigation),
+    [navigation],
+  );
+  const navigate = useCallback((action: FolderBrowserNavigationAction) => {
+    setNavigation((current) => folderBrowserNavigationReducer(current, action));
+  }, []);
   const [loadedBrowseSnapshot, setLoadedBrowseSnapshot] =
     useState<DriveBrowseSnapshot>(() => {
       return createEmptyDriveBrowseSnapshot(createRootLocation('my-drive'));
@@ -62,7 +81,7 @@ export const useDriveLibrary = (
   const [issue, setIssue] = useState<string | null>(null);
   const [refreshCount, setRefreshCount] = useState(0);
   const [searchReturnNavigationStack, setSearchReturnNavigationStack] =
-    useState<DriveBrowseLocation[] | null>(null);
+    useState<FolderBrowserNavigation | null>(null);
   // The search left behind by opening a folder, and the query whose restored,
   // finished results the next discovery run must not replace (task 8.21).
   const suspendedSearchRef = useRef<SuspendedDriveSearch | null>(null);
@@ -230,9 +249,7 @@ export const useDriveLibrary = (
         deactivateSearch();
       }
 
-      setNavigationStack((currentStack) => {
-        return currentStack.slice(0, index + 1);
-      });
+      navigate({ index, type: 'jump-to' });
     },
     // Navigating flips this in the same render, before the effect starts the
     // request, so Add never paints a "nothing here" state for a new location.
@@ -246,13 +263,11 @@ export const useDriveLibrary = (
           isLoading,
           query: activeSearchQuery,
         });
-        setSearchReturnNavigationStack(navigationStack);
+        setSearchReturnNavigationStack(navigation);
         suspendSearch();
       }
 
-      setNavigationStack((currentStack) => {
-        return buildDriveFolderNavigationStack({ currentStack, folder });
-      });
+      navigate(getDriveFolderOpenAction(folder));
     },
     playableSources:
       activeSearchQuery === null
@@ -282,7 +297,7 @@ export const useDriveLibrary = (
         searchSnapshot.query || null,
       );
       suspendedSearchRef.current = null;
-      setNavigationStack(searchReturnNavigationStack);
+      setNavigation(searchReturnNavigationStack);
       setSearchReturnNavigationStack(null);
       restoreSearch();
     },
@@ -291,11 +306,11 @@ export const useDriveLibrary = (
     searchSelection,
     searchSnapshot,
     selectRoot(rootKind: DriveBrowseLocation['rootKind']) {
-      const rootLocation = createRootLocation(rootKind);
+      const root = toDriveBrowserLocation(createRootLocation(rootKind));
 
       setSearchReturnNavigationStack(null);
       deactivateSearch();
-      setNavigationStack([rootLocation]);
+      navigate({ root, type: 'switch-root' });
     },
     setSearchQuery(value: string) {
       setSearchReturnNavigationStack(null);

@@ -4,7 +4,11 @@ import { describe, it } from 'node:test';
 import { createLoopPlayableItem } from '@org/audio-library-models';
 
 import type { LibraryFilesRow } from '../../saved-rehearsal-library/library-files-model';
-import { buildFilesBreadcrumbs, isRowPreparingLoop } from './files-view-model';
+import {
+  buildFilesBreadcrumbs,
+  getFilesNavigationEyebrow,
+  isRowPreparingLoop,
+} from './files-view-model';
 import { LOOP, SOURCE } from './files-row-actions-test-helpers';
 
 describe('isRowPreparingLoop', () => {
@@ -114,5 +118,29 @@ describe('buildFilesBreadcrumbs', () => {
     breadcrumbs[1]?.onPress?.();
 
     assert.deepEqual(visitedFolderIds, ['folder-season']);
+  });
+});
+
+describe('getFilesNavigationEyebrow', () => {
+  it('names the library at the root', () => {
+    assert.equal(
+      getFilesNavigationEyebrow({
+        breadcrumbs: [{ folderId: 'folder:library-root', label: 'Library' }],
+      }),
+      'Library',
+    );
+  });
+
+  it('names the parent folder inside a folder', () => {
+    assert.equal(
+      getFilesNavigationEyebrow({
+        breadcrumbs: [
+          { folderId: 'folder:library-root', label: 'Library' },
+          { folderId: 'folder-season', label: 'Season' },
+          { folderId: 'folder-advent', label: 'Advent 2026' },
+        ],
+      }),
+      'Season',
+    );
   });
 });

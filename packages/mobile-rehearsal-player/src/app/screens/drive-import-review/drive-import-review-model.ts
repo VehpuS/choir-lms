@@ -1,15 +1,9 @@
-import type { RehearsalLibraryFolderNode } from '@org/audio-library-models';
 import type { DriveDiscoveryResult } from '@org/google-drive';
 
 import type { DriveImportMode } from '../../library/saved-rehearsal-library/drive-import-planner';
 import type { DriveImportReviewSummary } from '../../library/saved-rehearsal-library/drive-import-status';
 
 export const DEFAULT_DRIVE_IMPORT_MODE: DriveImportMode = 'preserve-structure';
-
-export type DriveImportDestinationFolderOption = {
-  folder: RehearsalLibraryFolderNode;
-  label: string;
-};
 
 export type DriveImportReviewSummaryRow = {
   key: keyof DriveImportReviewSummary;
@@ -31,13 +25,6 @@ export const resolveDriveImportReviewMode = (options: {
 
   return options.selectedMode ?? DEFAULT_DRIVE_IMPORT_MODE;
 };
-
-export const sortDriveImportDestinationFolders = (
-  destinationFolders: readonly DriveImportDestinationFolderOption[],
-) =>
-  [...destinationFolders].sort((first, second) =>
-    first.label.localeCompare(second.label),
-  );
 
 export const buildDriveImportReviewSummaryRows = (
   reviewSummary: DriveImportReviewSummary,

@@ -1,5 +1,9 @@
 import assert from 'node:assert/strict';
-import { describe, it } from 'node:test';
+import { afterEach, describe, it } from 'node:test';
+
+import { cleanup, render, screen } from '@testing-library/react-native/pure';
+
+import { ExplorerBreadcrumbBar, FOLDER_PATH_LABEL } from './index';
 
 import {
   getExplorerBackAccessibilityLabel,
@@ -11,6 +15,28 @@ import {
 } from './model';
 
 describe('explorer primitives', () => {
+  afterEach(cleanup);
+
+  it('labels the breadcrumb as the folder path and marks the shown folder', () => {
+    render(
+      <ExplorerBreadcrumbBar
+        items={[
+          { key: 'library', label: 'Library', onPress: () => undefined },
+          { isCurrent: true, key: 'warmups', label: 'Warmups' },
+        ]}
+      />,
+    );
+
+    assert.ok(screen.getByLabelText(FOLDER_PATH_LABEL));
+    assert.equal(
+      screen.UNSAFE_root.findAll(
+        (node) =>
+          typeof node.type !== 'string' &&
+          node.props['aria-current'] === 'location',
+      ).length > 0,
+      true,
+    );
+  });
   it('marks only ancestor breadcrumbs as pressable', () => {
     const breadcrumbs = resolveExplorerBreadcrumbItems([
       {

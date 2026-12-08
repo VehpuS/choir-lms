@@ -44,11 +44,12 @@ export const SHARED_FOLDERS_ROOT_LOCATION: DriveBrowseLocation = {
   rootKind: 'shared',
 };
 
-/** Which files a browse or search lists next to folders. */
-export type DriveFileKind = 'audio' | 'sheet-music';
+/** Which files a browse or search lists next to folders; `folder` lists folders only. */
+export type DriveFileKind = 'audio' | 'folder' | 'sheet-music';
 
 const FOLDER_OR_FILE_QUERIES: Record<DriveFileKind, string> = {
   audio: DRIVE_FOLDER_OR_AUDIO_QUERY,
+  folder: `mimeType = '${DRIVE_FOLDER_MIME_TYPE}'`,
   'sheet-music': DRIVE_FOLDER_OR_SHEET_MUSIC_QUERY,
 };
 

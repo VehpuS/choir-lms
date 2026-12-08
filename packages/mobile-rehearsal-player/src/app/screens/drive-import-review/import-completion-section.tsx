@@ -7,6 +7,8 @@ import type {
   DriveImportCompletionSummary,
   DriveImportOutcome,
 } from '../../library/saved-rehearsal-library/drive-import-status';
+import type { LibraryFilesSuccessFeedback } from '../../library/components/saved-rehearsal-library-section/library-files-success-feedback';
+import { LibraryFilesSuccessFeedbackCard } from '../../library/components/saved-rehearsal-library-section/library-files-success-feedback-card';
 import { appTheme } from '../../utils/theme';
 import {
   buildDriveImportCompletionSummaryRows,
@@ -17,10 +19,20 @@ import {
   getFailedDriveImportOutcomes,
 } from './drive-import-progress-model';
 import { ImportCountRows } from './import-count-rows';
+import type { ImportQuickMoveAction } from './use-import-quick-move';
 
 const { colors, space } = appTheme;
+// The completion stays until the review is left, so its move feedback has no
+// auto-dismiss timer to pause.
+const noop = () => undefined;
 
 type ImportCompletionSectionProps = {
+  /** Where `Move N items…` sent the imported items, with `Open` and `Undo`. */
+  moveFeedback?: LibraryFilesSuccessFeedback | null;
+  /** `Move N items…` while the import's top-level items are still in place. */
+  moveAction?: ImportQuickMoveAction;
+  onDismissMoveFeedback?: () => void;
+  onOpenFolder?: (folderId: string) => void;
   onRetryFailed: () => void;
   outcomes: readonly DriveImportOutcome[];
   summary: DriveImportCompletionSummary;
@@ -30,6 +42,10 @@ type ImportCompletionSectionProps = {
 // save acknowledgment, per-outcome counts, an expandable list of failed items
 // with their reasons, and `Retry failed` (`Resume import` after a cancel) as the accent-outlined primary.
 export const ImportCompletionSection = ({
+  moveAction,
+  moveFeedback,
+  onDismissMoveFeedback = noop,
+  onOpenFolder = noop,
   onRetryFailed,
   outcomes,
   summary,
@@ -46,6 +62,22 @@ export const ImportCompletionSection = ({
         tone={getDriveImportCompletionTone(summary.status)}
       />
       <ImportCountRows rows={buildDriveImportCompletionSummaryRows(summary)} />
+      {moveFeedback ? (
+        <LibraryFilesSuccessFeedbackCard
+          feedback={moveFeedback}
+          onBlur={noop}
+          onDismiss={onDismissMoveFeedback}
+          onFocus={noop}
+          onOpenFolder={onOpenFolder}
+        />
+      ) : null}
+      {moveAction ? (
+        <OutlinedActionButton
+          label={moveAction.label}
+          onPress={moveAction.onPress}
+          style={styles.moveAction}
+        />
+      ) : null}
       {failedOutcomes.length > 0 ? (
         <View style={styles.failedSection}>
           <OutlinedActionButton
@@ -105,6 +137,9 @@ const styles = StyleSheet.create({
     gap: space.xs,
   },
   failedToggle: {
+    alignSelf: 'flex-start',
+  },
+  moveAction: {
     alignSelf: 'flex-start',
   },
   section: {

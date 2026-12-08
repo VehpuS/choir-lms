@@ -161,7 +161,6 @@ describe('useRecordingExport', () => {
       result.current.chooseFolder({
         folderId: 'folder-1',
         folderName: 'Choir',
-        navigation: { stack: [] },
       });
     });
     await act(async () => {

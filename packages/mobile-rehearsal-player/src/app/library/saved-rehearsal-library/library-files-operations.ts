@@ -95,7 +95,14 @@ export const createLibraryFilesOperations = ({
         getCompositesSnapshot(),
       );
     },
-    async createFolder(name: string): Promise<LibraryFilesOperationResult> {
+    /**
+     * Creates a folder in the folder Files shows, or in `parentFolderId` (a
+     * folder picker's `New folder`), and reports the new folder's id.
+     */
+    async createFolder(
+      name: string,
+      createOptions: { parentFolderId?: string } = {},
+    ): Promise<LibraryFilesOperationResult & { createdFolderId?: string }> {
       if (!tree) {
         return {
           didComplete: false,
@@ -118,13 +125,19 @@ export const createLibraryFilesOperations = ({
         };
       }
 
+      const parentFolderId =
+        createOptions.parentFolderId ??
+        explorer?.currentFolder.id ??
+        tree.rootFolderId;
+      const folderId = createUniqueNodeId('folder');
+
       try {
         const nextTree = await practiceRepository.saveLibraryFolderNode(
           LOCAL_REHEARSAL_LIBRARY_OWNER_ID,
           {
-            id: createUniqueNodeId('folder'),
+            id: folderId,
             name: trimmedName,
-            parentFolderId: explorer?.currentFolder.id ?? tree.rootFolderId,
+            parentFolderId,
             createdAt: new Date().toISOString(),
           },
         );
@@ -132,6 +145,7 @@ export const createLibraryFilesOperations = ({
         setTree(nextTree);
         setIssue(null);
         return {
+          createdFolderId: folderId,
           didComplete: true,
           issue: null,
         };
@@ -142,7 +156,7 @@ export const createLibraryFilesOperations = ({
           fallbackTitle: 'Could not create folder',
           recovery(conflictingName) {
             const suggestedName = buildSuggestedName(
-              explorer?.currentFolder.id ?? tree.rootFolderId,
+              parentFolderId,
               conflictingName,
             );
 

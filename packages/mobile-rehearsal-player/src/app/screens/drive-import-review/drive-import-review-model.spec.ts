@@ -6,8 +6,6 @@ import {
   buildDriveImportReviewSummaryRows,
   hasFolderInSelection,
   resolveDriveImportReviewMode,
-  sortDriveImportDestinationFolders,
-  type DriveImportDestinationFolderOption,
 } from './drive-import-review-model.js';
 
 const buildFolder = (
@@ -81,36 +79,6 @@ describe('resolveDriveImportReviewMode', () => {
         selectedMode: 'flatten',
       }),
       'flatten',
-    );
-  });
-});
-
-describe('sortDriveImportDestinationFolders', () => {
-  it('orders destination folders by their readable path label', () => {
-    const folders: DriveImportDestinationFolderOption[] = [
-      {
-        folder: {
-          createdAt: '2026-01-01T00:00:00.000Z',
-          id: 'z',
-          name: 'Winter',
-          parentFolderId: null,
-        },
-        label: 'Winter',
-      },
-      {
-        folder: {
-          createdAt: '2026-01-01T00:00:00.000Z',
-          id: 'a',
-          name: 'Advent',
-          parentFolderId: null,
-        },
-        label: 'Advent',
-      },
-    ];
-
-    assert.deepEqual(
-      sortDriveImportDestinationFolders(folders).map(({ label }) => label),
-      ['Advent', 'Winter'],
     );
   });
 });
