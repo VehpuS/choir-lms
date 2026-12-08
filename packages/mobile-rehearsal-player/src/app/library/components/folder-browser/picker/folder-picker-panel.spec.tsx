@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { afterEach, describe, it } from 'node:test';
+import { afterEach, beforeEach, describe, it } from 'node:test';
 
 import {
   indexRehearsalLibraryFolders,
@@ -16,6 +16,10 @@ import {
 import { useMemo, useState } from 'react';
 
 import { hasRenderedText } from '../../../../../test-support/rendered-text';
+import {
+  setTestWindowSize,
+  TEST_TALL_WINDOW,
+} from '../../../../../test-support/window-size';
 import {
   blockMoveIntoSelection,
   blockMoveToOrigin,
@@ -126,6 +130,7 @@ const Harness = ({
 };
 
 describe('FolderPickerPanel', () => {
+  beforeEach(() => setTestWindowSize(TEST_TALL_WINDOW));
   afterEach(cleanup);
 
   it('moves into the folder shown and remembers it', async () => {

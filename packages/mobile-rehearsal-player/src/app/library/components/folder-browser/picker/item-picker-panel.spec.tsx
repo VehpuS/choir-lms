@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { afterEach, describe, it } from 'node:test';
+import { afterEach, beforeEach, describe, it } from 'node:test';
 
 import {
   cleanup,
@@ -11,6 +11,10 @@ import {
 import { useState } from 'react';
 
 import { hasRenderedText } from '../../../../../test-support/rendered-text';
+import {
+  setTestWindowSize,
+  TEST_TALL_WINDOW,
+} from '../../../../../test-support/window-size';
 import type { FolderBrowserSource } from '../model/types';
 import { FolderItemPickerPanel } from './item-picker-panel';
 
@@ -88,6 +92,7 @@ const Harness = ({ onPick }: { onPick: (file: File) => void }) => {
 };
 
 describe('FolderItemPickerPanel', () => {
+  beforeEach(() => setTestWindowSize(TEST_TALL_WINDOW));
   afterEach(cleanup);
 
   it('lists folders and usable items, and says which are hidden', async () => {

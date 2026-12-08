@@ -10,6 +10,7 @@ import {
   getFolderBrowserNavigationCopy,
   type FolderBrowserLocation,
   type FolderBrowserNavigation,
+  formatFolderBrowserPath,
 } from './navigation';
 
 const MY_DRIVE = { id: 'my-drive', name: 'My Drive', rootId: 'my-drive' };
@@ -153,6 +154,19 @@ describe('getFolderBrowserNavigationCopy', () => {
         'Drive',
       ),
       { eyebrow: 'Drive', title: 'Shared with me' },
+    );
+  });
+});
+
+describe('formatFolderBrowserPath', () => {
+  it('joins a path from its root with slashes', () => {
+    assert.equal(
+      formatFolderBrowserPath([
+        { name: 'Library' },
+        { name: 'Choir' },
+        { name: 'Spring' },
+      ]),
+      'Library / Choir / Spring',
     );
   });
 });

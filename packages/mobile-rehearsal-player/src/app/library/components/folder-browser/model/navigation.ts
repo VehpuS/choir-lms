@@ -142,3 +142,10 @@ export const getFolderBrowserNavigationCopy = (
     title: getCurrentFolderBrowserLocation(navigation).name,
   };
 };
+
+const PATH_SEPARATOR = ' / ';
+
+/** A folder's full path as one line (`Library / Choir / Spring`), for a screen's footer. */
+export const formatFolderBrowserPath = (
+  path: readonly Pick<FolderBrowserLocation, 'name'>[],
+): string => path.map(({ name }) => name).join(PATH_SEPARATOR);

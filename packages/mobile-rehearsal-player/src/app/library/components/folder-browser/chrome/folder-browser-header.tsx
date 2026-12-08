@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
+import { SurfaceIconButton } from '../../../../components/surface-icon-button';
 import { appTheme } from '../../../../utils/theme';
 import { useRecentSearchHistory } from '../../../search/hooks/use-recent-search-history';
 import type { SearchHistoryStorage } from '../../../search/utils/search-history-storage';
@@ -9,6 +10,7 @@ import {
   ExplorerBreadcrumbBar,
   ExplorerNavigationBar,
 } from '../../explorer/index';
+import { resolveFolderBrowserHeaderLayout } from '../model/header-layout';
 import { getFolderBrowserNavigationCopy } from '../model/navigation';
 import {
   describeFolderBrowserResultsLine,
@@ -23,8 +25,10 @@ const DEFAULT_SEARCH_HISTORY_KEY = 'choirlms.folder-browser.search-history';
 
 export type FolderBrowserHeaderProps<Item> = {
   browser: FolderBrowserState<Item>;
-  /** Under the breadcrumb: recent destination chips, a conflict card. */
+  /** Under the breadcrumb and search, always shown (a hidden-types note). */
   children?: ReactNode;
+  /** Under the breadcrumb, folded away with search on a short window (recent chips). */
+  extras?: ReactNode;
   /** The navigation eyebrow at a root (`Library`, `Google Drive`). */
   rootEyebrow: string;
   /** How everywhere reads after `Search` (`all of Drive`, `the whole library`). */
@@ -46,6 +50,7 @@ export type FolderBrowserHeaderProps<Item> = {
 export const FolderBrowserHeader = <Item,>({
   browser,
   children,
+  extras,
   rootEyebrow,
   searchEverywhereLabel,
   searchHistoryKey = DEFAULT_SEARCH_HISTORY_KEY,
@@ -61,7 +66,15 @@ export const FolderBrowserHeader = <Item,>({
     storage: searchHistoryStorage,
     storageKey: searchHistoryKey,
   });
+  const [isExpanded, setIsExpanded] = useState(false);
+  const { height: windowHeight } = useWindowDimensions();
   const { location, navigation } = browser;
+  const layout = resolveFolderBrowserHeaderLayout({
+    canSearch: source.search !== undefined,
+    isExpanded,
+    isSearching: browser.isSearching,
+    windowHeight,
+  });
   const copy = getFolderBrowserNavigationCopy(navigation, rootEyebrow);
   const searchCopy = {
     everywhereLabel: searchEverywhereLabel,
@@ -97,14 +110,28 @@ export const FolderBrowserHeader = <Item,>({
         eyebrow={copy.eyebrow}
         onGoBack={browser.goBack}
         title={copy.title}
-        trailingAction={trailingAction}
+        trailingAction={
+          layout.showToggle ? (
+            <View style={styles.trailing}>
+              {trailingAction}
+              <SurfaceIconButton
+                accessibilityLabel="Search"
+                expanded={layout.showSearch || layout.showExtras}
+                icon="magnify"
+                onPress={() => setIsExpanded((current) => !current)}
+              />
+            </View>
+          ) : (
+            trailingAction
+          )
+        }
       />
       {browser.canGoBack ? (
         <View aria-label="Folder path" role="navigation">
           <ExplorerBreadcrumbBar items={browser.breadcrumbs} />
         </View>
       ) : null}
-      {source.search ? (
+      {layout.showSearch ? (
         <FolderBrowserSearchBar
           copy={searchCopy}
           draftQuery={draftQuery}
@@ -122,7 +149,7 @@ export const FolderBrowserHeader = <Item,>({
           scope={browser.scope}
         />
       ) : null}
-      {source.search && isFocused && !draftQuery.trim() ? (
+      {layout.showSearch && isFocused && !draftQuery.trim() ? (
         <RecentSearchSuggestions
           onSelectRecentSearchTerm={(term) => {
             isPressingTerm.current = false;
@@ -149,6 +176,7 @@ export const FolderBrowserHeader = <Item,>({
           {FOLDER_BROWSER_INCOMPLETE_SEARCH_MESSAGE}
         </Text>
       ) : null}
+      {layout.showExtras ? extras : null}
       {children}
     </View>
   );
@@ -161,5 +189,10 @@ const styles = StyleSheet.create({
   },
   stack: {
     gap: appTheme.space.sm,
+  },
+  trailing: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: appTheme.space.xs,
   },
 });

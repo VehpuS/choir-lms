@@ -140,14 +140,15 @@ const LoadedFolderPickerPanel = <Item,>({
         searchEverywhereLabel={searchEverywhereLabel}
         searchHistoryKey={searchHistoryKey}
         searchHistoryStorage={searchHistoryStorage}
+        extras={
+          <RecentDestinationChips
+            currentFolderId={location.id}
+            destinations={recents.destinations}
+            onOpen={browser.openAt}
+          />
+        }
         source={source}
-      >
-        <RecentDestinationChips
-          currentFolderId={location.id}
-          destinations={recents.destinations}
-          onOpen={browser.openAt}
-        />
-      </FolderBrowserHeader>
+      />
       <ScrollView
         contentContainerStyle={styles.listContent}
         keyboardShouldPersistTaps="handled"

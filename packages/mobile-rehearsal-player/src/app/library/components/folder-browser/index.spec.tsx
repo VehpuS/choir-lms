@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { afterEach, describe, it } from 'node:test';
+import { afterEach, beforeEach, describe, it } from 'node:test';
 
 import type { RehearsalLibraryFileTree } from '@org/audio-library-models';
 import { useState } from 'react';
@@ -12,6 +12,10 @@ import {
 } from '@testing-library/react-native/pure';
 
 import { hasRenderedText } from '../../../../test-support/rendered-text';
+import {
+  setTestWindowSize,
+  TEST_TALL_WINDOW,
+} from '../../../../test-support/window-size';
 import { FolderBrowser, useFolderBrowser } from './index';
 import type {
   FolderBrowserListingMode,
@@ -91,6 +95,7 @@ const Harness = ({
 };
 
 describe('FolderBrowser', () => {
+  beforeEach(() => setTestWindowSize(TEST_TALL_WINDOW));
   afterEach(cleanup);
 
   it('lists the root, opens a folder, and goes back', async () => {
@@ -177,5 +182,15 @@ describe('FolderBrowser', () => {
     await waitFor(() => screen.getByLabelText('Open folder Choir'));
 
     assert.equal(hasRenderedText('Shared with you'), false);
+  });
+
+  it('folds search behind a Search button on a short window', async () => {
+    setTestWindowSize({ height: 600, width: 390 });
+    render(<Harness />);
+    await waitFor(() => screen.getByLabelText('Open folder Choir'));
+
+    assert.equal(screen.queryByLabelText('Search the whole library'), null);
+    fireEvent.press(screen.getByLabelText('Search'));
+    assert.ok(screen.getByLabelText('Search the whole library'));
   });
 });

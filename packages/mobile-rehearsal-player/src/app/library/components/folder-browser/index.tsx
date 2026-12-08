@@ -50,3 +50,5 @@ export { FolderPickerPanel } from './picker/folder-picker-panel';
 export { FolderItemPickerSheet } from './item-picker-sheet';
 export type { FolderItemPickerSheetProps } from './item-picker-sheet';
 export { FolderItemPickerPanel } from './picker/item-picker-panel';
+export { EmbeddedFolderPicker } from './picker/embedded-folder-picker';
+export type { EmbeddedFolderPickerSelection } from './picker/embedded-folder-picker';
