@@ -33,17 +33,37 @@ From the exploration on 2026-12-09:
 ```ts
 type ItemIntro = {
   leadIn?:
-    | { kind: 'silent'; seconds: number }                       // 0.5–30 s
-    | { kind: 'count'; unit: 'bars' | 'beats'; length: number;  // 1–8 bars or 1–32 beats
-        accentDownbeat: boolean; showVisualCount: boolean };
-  tempo?: { bpm: number; beatsPerBar: number; beatUnit: number;
-            pickupBeat?: number;            // the music starts on this beat (1-based)
-            source: 'manual' | 'tap' | 'midi' | 'musicxml' | 'analysis' | 'online';
-            onlineMatch?: { service: 'getsongbpm' | 'deezer'; id: string; title: string; artist: string } };
-  tone?: { midi: number; voice: 'organ' | 'piano';
-           sustain: { kind: 'first-beat' } | { kind: 'until-music' } | { kind: 'into-music'; beats: number } ;
-           source: 'piano' | 'score' };
-  trimStartMs?: number;                     // tracks only; a loop uses its own startMs
+    | { kind: 'silent'; seconds: number } // 0.5–30 s
+    | {
+        kind: 'count';
+        unit: 'bars' | 'beats';
+        length: number; // 1–8 bars or 1–32 beats
+        accentDownbeat: boolean;
+        showVisualCount: boolean;
+      };
+  tempo?: {
+    bpm: number;
+    beatsPerBar: number;
+    beatUnit: number;
+    pickupBeat?: number; // the music starts on this beat (1-based)
+    source: 'manual' | 'tap' | 'midi' | 'musicxml' | 'analysis' | 'online';
+    onlineMatch?: {
+      service: 'getsongbpm' | 'deezer';
+      id: string;
+      title: string;
+      artist: string;
+    };
+  };
+  tone?: {
+    midi: number;
+    voice: 'organ' | 'piano';
+    sustain:
+      | { kind: 'first-beat' }
+      | { kind: 'until-music' }
+      | { kind: 'into-music'; beats: number };
+    source: 'piano' | 'score';
+  };
+  trimStartMs?: number; // tracks only; a loop uses its own startMs
 };
 ```
 
