@@ -1,0 +1,125 @@
+## Context
+
+From the exploration on 2026-12-09:
+
+- `PlaybackShaping.tempoSource` already names `bpm` and `score` as future tempo sources (`audio-library-models/playback-shaping.ts`). The speed control keeps an inert slot for BPM entry.
+- The punch-in (`audio-mixing`: `punch-range`, `punch-machine`, `punch-controller`) has a 0–10 s pre-roll and a `3… 2… 1…` countdown, but the pre-roll is the track itself, and `getPlayFromMs` clamps to 0. The punch sheet has a waveform with draggable, marker-snapping handles.
+- The piano has a Web Audio engine with organ and sampled-piano voices. `score-notes` and `part-preferences` can find a part's notes and the user's preferred part. `midi-notation` reads meters, and MIDI files carry tempo.
+- Loops already have `startMs`. Adjusted tracks and loops store metadata (`adjustment`, `transform`), never rendered audio.
+- With the screen locked, an iOS page runs only while audio plays. Queue advances swap the source in place inside the same task (`tryAdvanceInPlace`). A gap with no audio would let the page be suspended.
+- Many of the choir's rehearsal tracks are based on commercial recordings, so an online BPM lookup is a useful source. Spotify audio features are closed to new apps. GetSongBPM (free key, attribution link required) and Deezer (`track.bpm`, no key, often 0 or off by ×2) are open. AcoustID identifies a whole recording from a Chromaprint fingerprint, and browser builds exist.
+
+## Goals / Non-Goals
+
+**Goals:**
+
+- A per-track and per-loop intro: lead-in, starting tone, trim. Each option is independent so every track can get what it needs.
+- A count that lands exactly on the music: tempo, meter, pickup and trim together.
+- Several tempo sources, cross-checked, always confirmed by the user, with the source stored.
+- One lead-in engine shared by item playback and the punch pre-roll.
+- Web: sample-accurate clicks, and no silent gap that a locked iOS page could be suspended in.
+
+**Non-Goals:**
+
+- Native iOS and Android (see `native-playback-follow-ups` 1.15).
+- A lead-in in the middle of an item (on seek or resume). A section gets one by being saved as a loop.
+- Tempo maps or tempo following through the track. Only the tempo at the item's start is used.
+- Driving the speed control from BPM (the `bpm` tempo source). The stored tempo makes it possible later, but it is not built here.
+
+## Decisions
+
+### 1. The intro is metadata on the item
+
+```ts
+type ItemIntro = {
+  leadIn?:
+    | { kind: 'silent'; seconds: number } // 0.5–30 s
+    | {
+        kind: 'count';
+        unit: 'bars' | 'beats';
+        length: number; // 1–8 bars or 1–32 beats
+        accentDownbeat: boolean;
+        showVisualCount: boolean;
+      };
+  tempo?: {
+    bpm: number;
+    beatsPerBar: number;
+    beatUnit: number;
+    pickupBeat?: number; // the music starts on this beat (1-based)
+    source: 'manual' | 'tap' | 'midi' | 'musicxml' | 'analysis' | 'online';
+    onlineMatch?: {
+      service: 'getsongbpm' | 'deezer';
+      id: string;
+      title: string;
+      artist: string;
+    };
+  };
+  tone?: {
+    midi: number;
+    voice: 'organ' | 'piano';
+    sustain:
+      | { kind: 'first-beat' }
+      | { kind: 'until-music' }
+      | { kind: 'into-music'; beats: number };
+    source: 'piano' | 'score';
+  };
+  trimStartMs?: number; // tracks only; a loop uses its own startMs
+};
+```
+
+It is stored on the saved track (`intro`) and on `NamedLoop` (`intro`), and carried in the library bundle with a parser and an upgrade step. An adjusted track uses its parent track's intro unless it has its own. Its speed and pitch apply to the intro as usual (Decision 4). A loop does not inherit the track's intro, because the tempo and the note at its start can differ. Its sheet can copy the track's tempo as a starting point.
+
+### 2. When the intro plays
+
+It plays when the item starts from its beginning: Play on a stopped item, a queue or playlist advance into it, and Play from the start. It does not play on resume after a pause, a seek, a scrub, a marker jump, or a loop's repeat. A `Skip` control during the lead-in starts the item at once. A global `Play intros` switch in Settings (on by default) turns every intro off without editing items.
+
+### 3. The lead-in is audio, joined to the item in Web Audio
+
+The lead-in is rendered by a Web Audio graph (clicks as short scheduled buffers, the tone through the piano's voices) on the context the pitch shifter already uses. The media element's `play()` is scheduled for the end of the lead-in, measured against `AudioContext.currentTime` with its output latency taken into account. A silent lead-in plays a near-silent buffer, so the page counts as playing audio. Spike 1.1 must show the join is tight (within about 20 ms) and that it survives a locked iOS screen during a queue advance. If the media element cannot start that precisely, the fallback is to start it early, at the trim point minus its measured start-up latency, muted, and unmute on the beat.
+
+### 4. One pure lead-in plan, shared with punch
+
+`planLeadIn({ intro, speedMultiplier, pitchSemitones, availableMs? })` in `@org/audio-mixing` returns beat times, accents, tone start and end with its fade, the item start offset and the total length. Beat length is `60 / (bpm × speed)`. The tone's MIDI note is shifted by `pitchSemitones`. With a pickup on beat k, the count's last bar stops before beat k, so a one-bar count in 4/4 with a pickup on beat 4 clicks beats 1 to 3 and the music enters on 4. Punch calls the same function with `availableMs` (the track time before `In`). When that is shorter than the pre-roll, the plan synthesizes the missing time before the track starts.
+
+### 5. Tempo sources and confidence
+
+All sources produce a candidate `{ bpm, beatsPerBar?, phaseMs?, source }`. The sheet shows the candidates and pre-fills the most confident one. Nothing is saved without the user confirming it.
+
+- **Manual:** a number field with ±1 steppers and `×2` / `÷2`.
+- **Tap tempo:** a tap pad that ignores the first tap's gap and uses the median interval of the last 4–12 taps. Tapping along while the track plays also gives the phase, so the trim can be suggested.
+- **MIDI / MusicXML:** the first tempo and time signature of an attached file.
+- **Local analysis:** onset detection plus autocorrelation over the first 30 s after the trim (or the loop start), in a worker. It gives tempo and the first-beat phase. Library choice (for example `realtime-bpm-analyzer`, MIT) is decided in spike 1.3. AGPL options such as essentia.js are excluded.
+- **Online:** an explicit `Look up tempo online` action. Matching uses the file's tags (ID3, Vorbis, MP4) and then the cleaned-up file name (part labels like `Alto 2`, `bars 1–40` and the extension are removed). The user picks from the matches. GetSongBPM is tried first and Deezer second. An optional `Identify from audio` uses an AcoustID fingerprint to get the MusicBrainz recording. GetSongBPM's attribution link is shown wherever its value is.
+- **Cross-check:** when online or file tempo and local analysis agree within 2% (allowing ×2 or ÷2), the value is marked confident. When they disagree, both are shown with a note that the file may be stretched, re-pitched, or a different arrangement. Online values are never confident by themselves.
+
+### 6. The starting tone
+
+A note picked on the piano, or suggested from the score: the first sounding note of the user's preferred part (`part-preferences`, `score-notes`), or of the top part if no preference matches. It uses the piano's organ or sampled-piano voice, at a level set relative to the track (a gain in the sheet, default −12 dB from full).
+
+### 7. Trim is a start offset
+
+`trimStartMs` moves where the track starts when its intro plays. It is clamped to 0 up to the track's duration minus 1 s, and the file is never changed. It applies only when the intro plays, so scrubbing to 0 still reaches the true start. Loops use their `startMs` instead. The sheet sets it with a waveform handle (the punch waveform with one handle), ±10 ms and ±100 ms nudges, a preview button that plays the last bar of the count into the music, and `Align to first beat` from the analysis phase.
+
+### 8. Online lookups need a network spike
+
+The web build is static on GitHub Pages with no backend. If GetSongBPM, Deezer or AcoustID do not send CORS headers, online lookup needs a small proxy, or it is native-only. Spike 1.2 decides this before any lookup UI is built. Keys ship in the client. Each lookup is an explicit user action, and the request sends only the title, the artist and, with `Identify from audio`, the fingerprint and duration. Browser scenarios declare these hosts and serve them from a mock.
+
+### 9. Punch-in benefits
+
+- The pre-roll gains `Count in` (click, at the track tempo if one is set, otherwise tap or typed) and `Starting tone` options, using the same plan and renderer.
+- A punch whose `In` is closer to the start than the pre-roll gets the missing time synthesized (Decision 4).
+- The intro's countdown readout reuses the punch strip's `countdown` presentation, showing beats instead of seconds.
+- The trim handle is built from `punch-waveform.tsx`, generalised to one or two handles.
+
+## Risks / Trade-offs
+
+- **Join precision on web** (Decision 3) is the main technical risk. If the spike fails, a lead-in still works, but the count can be up to tens of milliseconds off, and the trim is then used to compensate per device.
+- **Online values can be wrong for this file** (time-stretched, re-pitched, covers). The cross-check and the required confirmation keep that from being silent.
+- **Analysis on a cappella or rubato material** is unreliable. Tap tempo stays the fallback, and analysis is labelled as a suggestion.
+- **Third-party terms and availability** (GetSongBPM attribution, Deezer's undocumented limits) may change. The lookup is optional and fails gracefully.
+
+## Open Questions
+
+- Should a loop's repeat optionally replay the intro (`On every repeat`)? The current decision is no (Decision 2), but it is cheap to add as an option.
+- Does the starting tone want an arpeggio or chord option (for example the key's tonic triad) beside the single note?
+- Should the `bpm` tempo source in the speed control be built on top of the stored tempo in a follow-up change?
