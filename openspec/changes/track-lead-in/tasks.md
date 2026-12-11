@@ -3,8 +3,8 @@
 Web is the build and verification target. Native work is in `native-playback-follow-ups` 1.15; nothing here builds toward it.
 
 - [ ] 1.1 Lead-in join on web (design Decision 3): schedule clicks in the shared `AudioContext` and start the media element on the last beat. Measure the error against a recorded loopback on Chrome, Safari and Firefox, at 1×, 0.7× and 1.3×, with the track cached and not cached. Also check a playlist advance into an item with an intro on a locked iPhone. Decide between scheduled `play()` and the muted early start.
-- [ ] 1.2 Online lookup reachability (Decision 8): check CORS and terms for GetSongBPM, Deezer and AcoustID from the GitHub Pages origin; check the match rate on a sample of the choir's real track names and tags (ask the user for a list). Decide whether the web build needs a proxy or the online source waits for native.
-- [ ] 1.3 Local analysis (Decision 5): run one or two MIT-licensed beat trackers over 10–20 of the choir's real tracks (recordings with drums, piano-only parts, a cappella). Record tempo accuracy, octave errors and phase error, and pick a library, or decide analysis is phase-only once a tempo is known.
+- [ ] 1.2 Online lookup reachability (Decision 8): check CORS and terms for GetSongBPM, Deezer and AcoustID from the GitHub Pages origin; check the match rate on a sample of the choir's real track names and tags (the list is in `sample-tracks.md`). Decide whether the web build needs a proxy or the online source waits for native.
+- [ ] 1.3 Local analysis (Decision 5): run one or two MIT-licensed beat trackers over 10–20 of the choir's real tracks (recordings with drums, piano-only parts, a cappella; the 17 chosen tracks and where they are in Drive are in `sample-tracks.md`). Record tempo accuracy, octave errors and phase error, and pick a library, or decide analysis is phase-only once a tempo is known.
 - [ ] 1.4 Review a mock of the `Intro` sheet with the user: lead-in, tempo candidates and their sources, tap pad, tone, trim waveform and preview, attribution, and the punch pre-roll's new options. Record the approved layout in the design before UI tasks.
 
 ## 2. Models and pure logic
