@@ -59,4 +59,28 @@ Songs the choir works on, as title and original artist. The arrangements' part f
 - Stolas Sings (Helluva Boss)
 - Nothing Left to Lose (Tangled: The Series)
 
-Tags (ID3, MP4) were not read when this list was made. Read them from the files at the start of 1.2.
+## Tags in the 1.3 files
+
+Read with `ffprobe` on 2026-12-11. No file has a BPM tag, so every tempo has to come from analysis, a lookup or the user.
+
+| #   | Title tag                                                             | Artist tag            | Other tags                                              | Format, length       |
+| --- | --------------------------------------------------------------------- | --------------------- | ------------------------------------------------------- | -------------------- |
+| 1   | All Is One                                                            | Orphaned Land         | Album All Is One (Deluxe Edition), track 1, 2013, cover | MP3, 4:30            |
+| 2   | none                                                                  | none                  | Encoder only (downloaded video)                         | MP3, 4:57            |
+| 3   | none                                                                  | none                  | none                                                    | MP3, 0:33            |
+| 4   | Snow ((Hey Oh))                                                       | Red Hot Chili Peppers | Album Stadium Arcadium, track 2, 2006, lyrics, cover    | MP3, 5:35            |
+| 5   | none                                                                  | none                  | Encoder only (downloaded video)                         | MP3, 3:03            |
+| 6   | Ellington, Duke - Caravan (Ella Fitzgerald version) - backing track … | Eduard Timershin      | The artist is the uploader, not the performer           | MP3, 4:00            |
+| 7   | none                                                                  | none                  | none                                                    | MP3, 3:52            |
+| 8   | none                                                                  | none                  | none                                                    | MP3, 2:45            |
+| 9   | Ici-bas! - Fauré - accompaniment in F# minor                          | Classical Song Tracks | The artist is the uploader, not the composer            | MP3, 1:58            |
+| 10  | none                                                                  | none                  | none                                                    | MP3, 3:31            |
+| 11  | none                                                                  | none                  | GarageBand export                                       | MP3, 3:49            |
+| 12  | none                                                                  | none                  | none                                                    | MP3, 3:44            |
+| 13  | none                                                                  | none                  | none; an M4A file even though Drive lists it as MP3     | AAC in M4A, 2:48     |
+| 14  | none                                                                  | none                  | Android phone recording, mono                           | AAC in 3GP/M4A, 7:24 |
+| 15  | Radio video choir buildup                                             | none                  | iPhone Voice Memos recording, mono                      | AAC in M4A, 2:17     |
+| 16  | Moshe_Radio_Video_Click                                               | none                  | Year 2026, track 1                                      | MP3, 3:52            |
+| 17  | none                                                                  | none                  | GarageBand export                                       | MP3, 0:14            |
+
+What this means for 1.2: only 2 of the 17 files carry a usable title and artist (1 and 4). Two more name an uploader as the artist (6 and 9), so the lookup should not trust an artist tag on its own. For the rest, the query has to come from the file name or the folder name, so the file-name clean-up in Decision 5 carries most of the matching.
