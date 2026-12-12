@@ -4,23 +4,26 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { createAppSheetMusicLoader } from '../sheet-music/app-sheet-music-loader';
 import { restoreMyPartsPreferences } from '../sheet-music/my-parts/my-parts-storage';
 import {
-  findIntroScoreTone,
+  findIntroScoreFacts,
   partPreferencesOf,
-  type IntroScoreTone,
+  type IntroScoreFacts,
 } from './intro-score-tone';
 
+const NOTHING_READ: IntroScoreFacts = { tempos: [], tone: null };
+
 /**
- * Reads the starting note an open item's score suggests, while the `Intro`
- * sheet is open. Null until it is read, and when the track has no readable
- * score. A new list of sources starts a new read and drops the last one.
+ * Reads the starting note and opening tempo an open item's scores suggest,
+ * while the `Intro` sheet is open. Nothing until they are read, and when the
+ * track has no readable score. A new list of sources starts a new read and
+ * drops the last one.
  */
-export const useIntroScoreTone = ({
+export const useIntroScoreFacts = ({
   getDriveAccessToken,
   sources,
 }: {
   getDriveAccessToken: () => string | undefined;
   sources: readonly SheetMusicSource[] | null;
-}): IntroScoreTone | null => {
+}): IntroScoreFacts => {
   const tokenReader = useRef(getDriveAccessToken);
 
   tokenReader.current = getDriveAccessToken;
@@ -31,7 +34,7 @@ export const useIntroScoreTone = ({
   );
   const [found, setFound] = useState<{
     sources: readonly SheetMusicSource[];
-    tone: IntroScoreTone | null;
+    facts: IntroScoreFacts;
   } | null>(null);
 
   useEffect(() => {
@@ -43,16 +46,16 @@ export const useIntroScoreTone = ({
 
     void restoreMyPartsPreferences()
       .then((preferences) =>
-        findIntroScoreTone({
+        findIntroScoreFacts({
           loader,
           partPreferences: partPreferencesOf(preferences),
           signal: controller.signal,
           sources,
         }),
       )
-      .then((tone) => {
+      .then((facts) => {
         if (!controller.signal.aborted) {
-          setFound({ sources, tone });
+          setFound({ facts, sources });
         }
       });
 
@@ -62,5 +65,5 @@ export const useIntroScoreTone = ({
   }, [loader, sources]);
 
   // A read for an earlier item is never shown for this one.
-  return found && found.sources === sources ? found.tone : null;
+  return found && found.sources === sources ? found.facts : NOTHING_READ;
 };

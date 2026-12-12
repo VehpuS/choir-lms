@@ -12,6 +12,7 @@ import {
   MIN_TONE_INTO_MUSIC_BEATS,
   MIN_TONE_LEVEL_DB,
   type IntroTempo,
+  type IntroTempoCandidate,
   type IntroTone,
   type IntroToneSource,
   type IntroToneVoice,
@@ -19,6 +20,8 @@ import {
 } from '@org/audio-library-models';
 import { planLeadIn } from '@org/audio-mixing';
 import { clamp, isEqual } from 'es-toolkit';
+
+import { reduceIntroTempo, type IntroTempoAction } from './tempo-draft';
 
 /**
  * The `Intro` sheet's draft (track-lead-in task 4.1, design §10): the lead-in
@@ -47,6 +50,10 @@ export type IntroDraft = {
    * so a score suggestion that arrives after the sheet opens can still fill it.
    */
   takesSuggestedTone: boolean;
+  /** The same for a tempo read from the score, until the tempo is edited. */
+  takesSuggestedTempo: boolean;
+  /** Whether the user has changed anything; suggestions alone are not edits. */
+  isEdited: boolean;
   tempo?: IntroTempo;
   trimStartMs?: number;
 };
@@ -74,7 +81,12 @@ export type IntroDraftAction =
   | { type: 'tone-sustain-changed'; kind: IntroSustainKind }
   | { type: 'tone-into-beats-stepped'; direction: 1 | -1 }
   | { type: 'tone-level-changed'; levelDb: number }
-  | { type: 'tone-suggested'; suggestion: IntroToneSuggestion };
+  | IntroTempoAction;
+
+/** Values the sheet fills in for the user; they do not count as edits. */
+export type IntroSuggestionAction =
+  | { type: 'tone-suggested'; suggestion: IntroToneSuggestion }
+  | { type: 'tempo-suggested'; candidate: IntroTempoCandidate };
 
 const beatsPerBarOf = (draft: Pick<IntroDraft, 'tempo'>) => {
   return draft.tempo?.beatsPerBar ?? DEFAULT_BEATS_PER_BAR;
@@ -108,6 +120,8 @@ export const createIntroDraft = (options: {
     showVisualCount: leadIn?.kind === 'count' ? leadIn.showVisualCount : true,
     silentSeconds:
       leadIn?.kind === 'silent' ? leadIn.seconds : DEFAULT_SILENT_SECONDS,
+    isEdited: false,
+    takesSuggestedTempo: intro?.tempo === undefined,
     takesSuggestedTone: intro?.tone === undefined,
     tone,
     toneIntoBeats:
@@ -165,9 +179,9 @@ const reduceTone = (draft: IntroDraft, action: IntroDraftAction) => {
   }
 };
 
-export const introDraftReducer = (
+const reduceDraft = (
   draft: IntroDraft,
-  action: IntroDraftAction,
+  action: Exclude<IntroDraftAction, IntroTempoAction>,
 ): IntroDraft => {
   switch (action.type) {
     case 'mode-changed':
@@ -203,17 +217,6 @@ export const introDraftReducer = (
       return { ...draft, showVisualCount: action.value };
     case 'tone-changed':
       return { ...draft, toneOn: action.value };
-    case 'tone-suggested':
-      return draft.takesSuggestedTone
-        ? {
-            ...draft,
-            tone: {
-              ...draft.tone,
-              midi: action.suggestion.midi,
-              source: action.suggestion.source,
-            },
-          }
-        : draft;
     case 'tone-into-beats-stepped': {
       const toneIntoBeats = clamp(
         draft.toneIntoBeats + action.direction,
@@ -238,6 +241,51 @@ export const introDraftReducer = (
         tone: reduceTone(draft, action),
       };
   }
+};
+
+const isTempoAction = (action: IntroDraftAction): action is IntroTempoAction =>
+  action.type.startsWith('tempo-');
+
+const applySuggestion = (
+  draft: IntroDraft,
+  action: IntroSuggestionAction,
+): IntroDraft => {
+  if (action.type === 'tempo-suggested') {
+    return draft.takesSuggestedTempo
+      ? {
+          ...draft,
+          tempo: reduceIntroTempo(undefined, {
+            candidate: action.candidate,
+            type: 'tempo-candidate-used',
+          }),
+        }
+      : draft;
+  }
+
+  const { midi, source } = action.suggestion;
+
+  return draft.takesSuggestedTone
+    ? { ...draft, tone: { ...draft.tone, midi, source } }
+    : draft;
+};
+
+export const introDraftReducer = (
+  draft: IntroDraft,
+  action: IntroDraftAction | IntroSuggestionAction,
+): IntroDraft => {
+  if (action.type === 'tone-suggested' || action.type === 'tempo-suggested') {
+    return applySuggestion(draft, action);
+  }
+
+  const edited = isTempoAction(action)
+    ? {
+        ...draft,
+        takesSuggestedTempo: false,
+        tempo: reduceIntroTempo(draft.tempo, action),
+      }
+    : reduceDraft(draft, action);
+
+  return { ...edited, isEdited: true };
 };
 
 /** The intro to save, or `undefined` when nothing is left to store. */
@@ -270,7 +318,9 @@ export const hasUnsavedIntroEdits = (
   draft: IntroDraft,
   saved: ItemIntro | undefined,
 ) => {
-  return !isEqual(introFromDraft(draft) ?? null, saved ?? null);
+  return (
+    draft.isEdited && !isEqual(introFromDraft(draft) ?? null, saved ?? null)
+  );
 };
 
 const formatOneDecimal = (value: number) => {

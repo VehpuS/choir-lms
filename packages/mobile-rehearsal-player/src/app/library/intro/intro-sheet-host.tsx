@@ -10,7 +10,7 @@ import type { DriveLibrarySource } from '../drive/utils/drive-library-view-model
 import type { useSourceSheetMusic } from '../sheet-music/hooks/use-source-sheet-music';
 import { IntroSheet } from './intro-sheet';
 import type { IntroTarget, useItemIntros } from './use-item-intros';
-import { useIntroScoreTone } from './use-intro-score-tone';
+import { useIntroScoreFacts } from './use-intro-score-facts';
 
 type IntroSheetHostProps = {
   /** The current Drive token, read when a score request starts. */
@@ -71,7 +71,7 @@ export const IntroSheetHost = ({
   library,
 }: IntroSheetHostProps) => {
   const [open, setOpen] = useState<OpenIntro | null>(null);
-  const scoreTone = useIntroScoreTone({
+  const { tempos: scoreTempos, tone: scoreTone } = useIntroScoreFacts({
     getDriveAccessToken,
     sources: open?.scores ?? null,
   });
@@ -114,6 +114,7 @@ export const IntroSheetHost = ({
       onClose={close}
       onRemove={() => save(undefined)}
       onSave={save}
+      scoreTempos={scoreTempos}
       suggestedTone={suggestedTone}
       suggestedToneLabel={scoreTone?.label}
     />

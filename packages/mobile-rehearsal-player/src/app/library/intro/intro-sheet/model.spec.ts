@@ -11,6 +11,7 @@ import {
   introFromDraft,
   type IntroDraft,
   type IntroDraftAction,
+  type IntroSuggestionAction,
 } from './model';
 
 const TEMPO: IntroTempo = {
@@ -20,7 +21,10 @@ const TEMPO: IntroTempo = {
   source: 'manual',
 };
 
-const apply = (draft: IntroDraft, ...actions: IntroDraftAction[]) => {
+const apply = (
+  draft: IntroDraft,
+  ...actions: (IntroDraftAction | IntroSuggestionAction)[]
+) => {
   return actions.reduce(introDraftReducer, draft);
 };
 
@@ -228,5 +232,32 @@ describe('the Intro sheet draft', () => {
     );
 
     assert.equal(saved.tone.midi, 64);
+  });
+
+  it('fills a tempo from the score without counting it as an edit', () => {
+    const candidate = { bpm: 128, source: 'musicxml' as const };
+    const suggested = apply(createIntroDraft({ intro: undefined }), {
+      candidate,
+      type: 'tempo-suggested',
+    });
+
+    assert.equal(suggested.tempo?.bpm, 128);
+    assert.equal(hasUnsavedIntroEdits(suggested, undefined), false);
+
+    const typed = apply(
+      createIntroDraft({ intro: undefined }),
+      { bpm: 90, type: 'tempo-bpm-typed' },
+      { candidate, type: 'tempo-suggested' },
+    );
+
+    assert.equal(typed.tempo?.bpm, 90);
+    assert.equal(hasUnsavedIntroEdits(typed, undefined), true);
+    assert.equal(
+      apply(createIntroDraft({ intro: { tempo: TEMPO } }), {
+        candidate,
+        type: 'tempo-suggested',
+      }).tempo?.bpm,
+      139,
+    );
   });
 });

@@ -1,5 +1,9 @@
-import type { ItemIntro } from '@org/audio-library-models';
-import { useEffect, useReducer } from 'react';
+import {
+  rankIntroTempoCandidates,
+  type IntroTempoCandidate,
+  type ItemIntro,
+} from '@org/audio-library-models';
+import { useEffect, useMemo, useReducer } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { darkScrollbarStyle } from '../../../components/dark-scrollbar';
@@ -16,6 +20,9 @@ import {
   type IntroToneSuggestion,
 } from './model';
 import { StartingNoteSection } from './starting-note-section';
+import { TempoSection } from './tempo-section';
+
+const NO_TEMPOS: readonly IntroTempoCandidate[] = [];
 
 export type IntroSheetProps = {
   /** The item's own saved intro; an adjusted track without one starts empty. */
@@ -25,6 +32,8 @@ export type IntroSheetProps = {
   onRemove: () => Promise<void> | void;
   /** Saves the edited intro, or `undefined` when nothing is left to keep. */
   onSave: (intro: ItemIntro | undefined) => Promise<void> | void;
+  /** The opening tempos the track's score files give. */
+  scoreTempos?: readonly IntroTempoCandidate[];
   suggestedTone?: IntroToneSuggestion | null;
   /** Where a score suggestion came from: "Alto's first note in the score". */
   suggestedToneLabel?: string;
@@ -40,6 +49,7 @@ export const IntroSheet = ({
   onClose,
   onRemove,
   onSave,
+  scoreTempos = NO_TEMPOS,
   suggestedTone,
   suggestedToneLabel,
 }: IntroSheetProps) => {
@@ -61,6 +71,30 @@ export const IntroSheet = ({
     }
   }, [suggestedMidi, suggestedSource]);
 
+  const fromScores = useMemo(
+    () => rankIntroTempoCandidates(scoreTempos).suggested,
+    [scoreTempos],
+  );
+
+  // A tempo the scores agree on fills an item that has none (Decision 5).
+  useEffect(() => {
+    if (fromScores) {
+      dispatch({ candidate: fromScores, type: 'tempo-suggested' });
+    }
+  }, [fromScores]);
+
+  // Taps the user used are checked against the scores too.
+  const tappedBpm = draft.tempo?.source === 'tap' ? draft.tempo.bpm : undefined;
+  const candidates = useMemo(
+    () =>
+      rankIntroTempoCandidates([
+        ...scoreTempos,
+        ...(tappedBpm === undefined
+          ? []
+          : [{ bpm: tappedBpm, source: 'tap' as const }]),
+      ]),
+    [scoreTempos, tappedBpm],
+  );
   const confirmation = useLibraryFilesConfirmationFlow();
   // The label names the score's note, so it shows only while that note is chosen.
   const scoreLabel =
@@ -132,6 +166,11 @@ export const IntroSheet = ({
           {itemName}
         </Text>
         <LeadInSection dispatch={dispatch} draft={draft} />
+        <TempoSection
+          candidates={candidates}
+          dispatch={dispatch}
+          draft={draft}
+        />
         <StartingNoteSection
           dispatch={dispatch}
           draft={draft}
