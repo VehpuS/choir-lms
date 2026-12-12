@@ -95,7 +95,7 @@ All sources produce a candidate `{ bpm, beatsPerBar?, phaseMs?, source }`. The s
 
 ### 6. The starting tone
 
-A note picked on the piano, or suggested from the score: the first sounding note of the user's preferred part (`part-preferences`, `score-notes`), or of the top part if no preference matches. It uses the piano's organ or sampled-piano voice, at a level set relative to the track (a gain in the sheet, default −12 dB from full).
+A note picked on the piano, or suggested from the score: the first sounding note of the user's preferred part (`part-preferences`, `score-notes`), or of the top part if no preference matches. The top part is the first sung part in score order, or the first part when nothing is sung. When several notes start together (a chord, or two voices on one staff), the top one is suggested. It uses the piano's organ or sampled-piano voice, at a level set relative to the track (a gain in the sheet, default −12 dB from full).
 
 ### 7. Trim is a start offset
 
