@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lead-in join timing (spike 1.1)</title>
+<style>
+  body { font: 15px/1.4 system-ui, sans-serif; margin: 16px; max-width: 900px; }
+  fieldset { margin: 12px 0; }
+  button { font-size: 15px; padding: 8px 12px; margin: 4px 4px 4px 0; }
+  table { border-collapse: collapse; margin-top: 8px; font-size: 13px; }
+  td, th { border: 1px solid #999; padding: 3px 6px; text-align: right; }
+  th:first-child, td:first-child { text-align: left; }
+  .ok { background: #d8f5d8; } .bad { background: #f8d8d8; }
+  #log { white-space: pre-wrap; font: 12px ui-monospace, monospace; background: #f3f3f3; padding: 8px; max-height: 320px; overflow: auto; }
+  textarea { width: 100%; height: 120px; font: 11px ui-monospace, monospace; }
+</style>
+</head>
+<body>
+<h1>Lead-in join timing</h1>
+<p>Plays 4 high clicks (the lead-in, from Web Audio), then starts the test track so its first low click should land exactly one beat after the last high click. The page records what comes out and measures how far off the first low click is, in milliseconds. Keep the volume up and the room quiet.</p>
+
+<fieldset>
+  <legend>Setup</legend>
+  <label>Track format <select id="format"><option value="mp3">MP3</option><option value="m4a">M4A (AAC)</option></select></label>
+  <label><input type="checkbox" id="useMic" checked> Measure with the microphone (needed for the native path; works on localhost or https only)</label><br>
+  <label>Repeats per case <input id="reps" type="number" value="3" min="1" max="10" style="width:3em"></label>
+</fieldset>
+
+<fieldset>
+  <legend>Test A: the timing matrix</legend>
+  <p>Runs every combination of route (native media element, or routed through Web Audio as when pitch is used), join method (scheduled <code>play()</code>, or muted early start), speed (1×, 0.7×, 1.3×) and loading (already loaded, or a fresh element). About 5 minutes.</p>
+  <button id="runAll">Run all</button>
+  <button id="runOne">Run one case:</button>
+  <select id="oneRoute"><option>native</option><option>routed</option></select>
+  <select id="oneMethod"><option>scheduled</option><option>early-muted</option></select>
+  <select id="oneSpeed"><option>1</option><option>0.7</option><option>1.3</option></select>
+  <select id="oneLoad"><option>loaded</option><option>fresh</option></select>
+  <button id="stop">Stop</button>
+  <div id="table"></div>
+</fieldset>
+
+<fieldset>
+  <legend>Test B: playlist advance with the screen locked (iPhone)</legend>
+  <p>Plays a soft 12 s tone, then the lead-in and the click track, as a playlist moving to an item with an intro. Press Start, lock the phone straight away, and listen. You should hear 4 high clicks, then low clicks continuing on the same beat. Unlock afterwards to see the log.</p>
+  <select id="plRoute"><option>native</option><option>routed</option></select>
+  <select id="plMethod"><option>scheduled</option><option>early-muted</option></select>
+  <button id="playlist">Start playlist test</button>
+</fieldset>
+
+<fieldset>
+  <legend>Results</legend>
+  <button id="copy">Copy results</button>
+  <textarea id="out" readonly></textarea>
+  <div id="log"></div>
+</fieldset>
+
+<script>
+'use strict';
+const BPM = 120;          // tempo of the click track
+const TRIM = 2.0;         // first click in the track, in seconds
+const LEAD_BEATS = 4;
+const EARLY_S = 1.0;      // early-start lead for the muted method
+const LEAD_HZ = 2000, TRACK_HZ = 1000;
+
+const $ = (id) => document.getElementById(id);
+const logEl = $('log');
+const log = (...a) => { logEl.textContent += a.join(' ') + '\n'; logEl.scrollTop = 1e9; };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+let ctx, graphTap, micTap, silentLoop, stopFlag = false;
+const results = [];
+const blobs = {};
+const loadedEls = {};   // route -> element kept loaded at the trim point
+const routedSources = new WeakMap();
+
+// A tap records whatever reaches it, with the context time of each chunk.
+function makeTap(input) {
+  const node = ctx.createScriptProcessor(4096, 1, 1);
+  const tap = { node, chunks: [], recording: false };
+  node.onaudioprocess = (e) => {
+    if (tap.recording) tap.chunks.push({ t: e.playbackTime, d: new Float32Array(e.inputBuffer.getChannelData(0)) });
+    e.outputBuffer.getChannelData(0).fill(0);
+  };
+  input.connect(node);
+  node.connect(ctx.destination);
+  return tap;
+}
+
+async function setup() {
+  if (ctx) { if (ctx.state !== 'running') await ctx.resume(); return; }
+  ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
+  await ctx.resume();
+  const mix = ctx.createGain();
+  mix.connect(ctx.destination);
+  ctx.mix = mix;
+  graphTap = makeTap(mix);
+  if ($('useMic').checked && navigator.mediaDevices?.getUserMedia) {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+      micTap = makeTap(ctx.createMediaStreamSource(stream));
+    } catch (e) { log('Microphone not available:', e.message); }
+  } else if ($('useMic').checked) log('Microphone not available on this page (needs localhost or https).');
+  // Near-silent loop so the page counts as playing audio during the lead-in.
+  const b = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+  b.getChannelData(0).fill(1e-4);
+  silentLoop = ctx.createBufferSource(); silentLoop.buffer = b; silentLoop.loop = true;
+  const g = ctx.createGain(); g.gain.value = 1; silentLoop.connect(g); g.connect(mix); silentLoop.start();
+  log(`AudioContext ${ctx.sampleRate} Hz, baseLatency ${ms(ctx.baseLatency)}, outputLatency ${ms(ctx.outputLatency)}`);
+  log(navigator.userAgent);
+}
+const ms = (s) => (s == null ? 'n/a' : `${(s * 1000).toFixed(1)} ms`);
+
+async function blobUrl(name) {
+  if (!blobs[name]) {
+    const res = await fetch(`${name}?v=${Date.now()}`);
+    blobs[name] = await res.blob();
+  }
+  return URL.createObjectURL(blobs[name]);
+}
+
+function waitFor(el, ev) { return new Promise((r) => el.addEventListener(ev, r, { once: true })); }
+
+async function makeElement(route, name) {
+  const el = new Audio();
+  el.preload = 'auto';
+  el.preservesPitch = true; el.webkitPreservesPitch = true;
+  el.src = await blobUrl(name);
+  if (route === 'routed') {
+    const src = ctx.createMediaElementSource(el);
+    const gain = ctx.createGain();
+    src.connect(gain); gain.connect(ctx.mix);
+    routedSources.set(el, gain);
+  }
+  return el;
+}
+
+async function seek(el, t) {
+  if (el.readyState < 1) await waitFor(el, 'loadedmetadata');
+  el.currentTime = t;
+  if (el.seeking) await waitFor(el, 'seeked');
+}
+
+function click(t, hz) {
+  const o = ctx.createOscillator(), g = ctx.createGain();
+  o.frequency.value = hz;
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(0.6, t + 0.001);
+  g.gain.exponentialRampToValueAtTime(0.001, t + 0.015);
+  o.connect(g); g.connect(ctx.mix);
+  o.start(t); o.stop(t + 0.02);
+}
+
+// Map a context time to performance.now(), for timers.
+function perfAt(ctxTime) {
+  const ts = ctx.getOutputTimestamp ? ctx.getOutputTimestamp() : null;
+  if (ts && ts.performanceTime) return ts.performanceTime + (ctxTime - ts.contextTime) * 1000;
+  return performance.now() + (ctxTime - ctx.currentTime) * 1000;
+}
+async function waitUntil(ctxTime) {
+  const target = perfAt(ctxTime);
+  const coarse = target - performance.now() - 25;
+  if (coarse > 0) await sleep(coarse);
+  const late = performance.now() - target;
+  while (performance.now() < target) { /* spin the last few ms */ }
+  return late > 0 ? late : 0; // how late the timer woke, in ms
+}
+
+// One lead-in plus join. Returns the measured errors.
+async function joinOnce({ route, method, speed, load }, el, opts = {}) {
+  const beat = 60 / (BPM * speed);
+  el.playbackRate = speed;
+  const gain = routedSources.get(el);
+  const t0 = ctx.currentTime + 0.3;
+  const tJoin = t0 + LEAD_BEATS * beat;
+  for (const tap of [graphTap, micTap]) if (tap) { tap.chunks = []; tap.recording = true; }
+  for (let i = 0; i < LEAD_BEATS; i++) click(t0 + i * beat, LEAD_HZ);
+  const info = { timerLateMs: null, rateCorrectionMs: null };
+
+  if (method === 'scheduled') {
+    await seek(el, TRIM);
+    el.muted = false;
+    if (gain) { gain.gain.cancelScheduledValues(0); gain.gain.setValueAtTime(1, ctx.currentTime); }
+    info.timerLateMs = await waitUntil(tJoin);
+    el.play().catch((e) => log('play() failed:', e.message));
+  } else {
+    // Start early, muted, at a position that reaches TRIM at tJoin.
+    await seek(el, Math.max(0, TRIM - EARLY_S * speed));
+    if (gain) { gain.gain.cancelScheduledValues(0); gain.gain.setValueAtTime(0, ctx.currentTime); gain.gain.setValueAtTime(1, tJoin); }
+    else el.muted = true;
+    info.timerLateMs = await waitUntil(tJoin - EARLY_S);
+    el.play().catch((e) => log('play() failed:', e.message));
+    if (!el.paused && el.readyState < 3) await waitFor(el, 'playing');
+    await sleep(250);
+    // Predict where the element will be at tJoin and absorb the error with a short rate change while muted.
+    const reads = [];
+    for (let i = 0; i < 5; i++) { reads.push(el.currentTime + (tJoin - ctx.currentTime) * speed - TRIM); await sleep(20); }
+    reads.sort((a, b) => a - b);
+    const err = reads[2];
+    info.rateCorrectionMs = err * 1000;
+    const window = tJoin - 0.1 - ctx.currentTime;
+    if (window > 0.15 && Math.abs(err) > 0.003) {
+      el.playbackRate = Math.min(speed * 1.5, Math.max(speed * 0.5, speed - err / window));
+      await waitUntil(tJoin - 0.1);
+      el.playbackRate = speed;
+    }
+    if (!gain) { await waitUntil(tJoin); el.muted = false; }
+  }
+  await sleep((tJoin - ctx.currentTime + beat * 3) * 1000);
+  el.pause();
+  for (const tap of [graphTap, micTap]) if (tap) tap.recording = false;
+  const graph = route === 'routed' ? measure(graphTap, beat) : null;
+  const mic = micTap ? measure(micTap, beat) : null;
+  return { graphMs: graph?.errMs ?? null, micMs: mic?.errMs ?? null, graphNote: graph?.note, micNote: mic?.note, ...info };
+}
+
+// Finds the lead-in clicks and the first track click in a recording, fits the
+// beat grid to the lead-in, and returns how far the track click is from the
+// next beat (positive = late).
+function measure(tap, beat) {
+  if (!tap.chunks.length) return { errMs: null, note: 'nothing recorded' };
+  const sr = ctx.sampleRate;
+  const n = tap.chunks.reduce((s, c) => s + c.d.length, 0);
+  const x = new Float32Array(n); let o = 0;
+  for (const c of tap.chunks) { x.set(c.d, o); o += c.d.length; }
+  let peak = 0; for (let i = 0; i < n; i++) peak = Math.max(peak, Math.abs(x[i]));
+  const thr = peak * 0.25;
+  const onsets = []; let quietSince = 0;
+  for (let i = 0; i < n; i++) {
+    const a = Math.abs(x[i]);
+    if (a > thr) {
+      if (i - quietSince > 0.12 * sr) {
+        // zero crossings in the next 4 ms tell the two click pitches apart
+        let zc = 0; const w = Math.round(0.004 * sr);
+        for (let j = i + 1; j < Math.min(n, i + w); j++) if ((x[j - 1] < 0) !== (x[j] < 0)) zc++;
+        const hz = zc / 2 / 0.004;
+        onsets.push({ t: i / sr, kind: hz > 1500 ? 'lead' : 'track' });
+      }
+      quietSince = i;
+    }
+  }
+  const leads = onsets.filter((o) => o.kind === 'lead');
+  const firstTrack = onsets.find((o, k) => o.kind === 'track' && leads.length && o.t > leads[leads.length - 1].t);
+  if (leads.length < 2 || !firstTrack) return { errMs: null, note: `found ${leads.length} lead clicks, ${firstTrack ? 1 : 0} track click` };
+  // least-squares phase for the lead clicks on the known beat
+  const last = leads.slice(-LEAD_BEATS);
+  const phase = last.reduce((s, o, k) => s + (o.t - k * beat), 0) / last.length;
+  const expected = phase + last.length * beat;
+  return { errMs: (firstTrack.t - expected) * 1000, note: '' };
+}
+
+const CASES = [];
+for (const route of ['native', 'routed'])
+  for (const method of ['scheduled', 'early-muted'])
+    for (const speed of [1, 0.7, 1.3])
+      for (const load of ['loaded', 'fresh']) CASES.push({ route, method, speed, load });
+
+async function runCase(c) {
+  const name = `clicks-120.${$('format').value}`;
+  const reps = Math.max(1, Math.min(10, +$('reps').value || 3));
+  const runs = [];
+  for (let r = 0; r < reps && !stopFlag; r++) {
+    let el;
+    if (c.load === 'fresh') el = await makeElement(c.route, name);
+    else {
+      const key = `${c.route}:${name}`;
+      loadedEls[key] ??= await makeElement(c.route, name);
+      el = loadedEls[key];
+      if (el.readyState < 4) await Promise.race([waitFor(el, 'canplaythrough'), sleep(3000)]);
+    }
+    const res = await joinOnce(c, el);
+    runs.push(res);
+    log(`${label(c)} #${r + 1}: graph ${fmt(res.graphMs)} mic ${fmt(res.micMs)} timer late ${fmt(res.timerLateMs)}${res.rateCorrectionMs != null ? ` corrected ${fmt(res.rateCorrectionMs)}` : ''} ${res.graphNote || ''} ${res.micNote || ''}`);
+    await sleep(400);
+  }
+  results.push({ ...c, format: $('format').value, runs });
+  render();
+}
+const fmt = (v) => (v == null ? '–' : `${v.toFixed(1)} ms`);
+const label = (c) => `${c.route} / ${c.method} / ${c.speed}× / ${c.load}`;
+
+function stats(vals) {
+  const v = vals.filter((x) => x != null);
+  if (!v.length) return null;
+  const mean = v.reduce((a, b) => a + b, 0) / v.length;
+  return { mean, spread: Math.max(...v) - Math.min(...v), worst: Math.max(...v.map(Math.abs)) };
+}
+function render() {
+  const rows = results.map((r) => {
+    const g = stats(r.runs.map((x) => x.graphMs)), m = stats(r.runs.map((x) => x.micMs));
+    const cell = (s) => (s ? `<td class="${s.worst <= 20 ? 'ok' : 'bad'}">${s.mean.toFixed(1)} (±${(s.spread / 2).toFixed(1)})</td>` : '<td>–</td>');
+    return `<tr><td>${label(r)} ${r.format}</td>${cell(g)}${cell(m)}</tr>`;
+  });
+  $('table').innerHTML = `<table><tr><th>Case</th><th>Error in the graph, ms</th><th>Error at the mic, ms</th></tr>${rows.join('')}</table><p>Green: every repeat within 20 ms. A steady mean with a small ± can be corrected with a fixed offset; a large ± cannot.</p>`;
+  $('out').value = JSON.stringify({ userAgent: navigator.userAgent, sampleRate: ctx?.sampleRate, baseLatency: ctx?.baseLatency, outputLatency: ctx?.outputLatency, results }, null, 1);
+}
+
+async function playlistTest() {
+  const route = $('plRoute').value, method = $('plMethod').value;
+  const name = `clicks-120.${$('format').value}`;
+  const first = await makeElement(route, 'tone-12s.mp3');
+  const second = await makeElement(route, name);
+  await seek(second, TRIM);
+  const t = { start: Date.now() };
+  log(`Playlist test (${route}, ${method}) started. Lock the phone now.`);
+  await first.play();
+  await waitFor(first, 'ended');
+  t.ended = Date.now();
+  const state = ctx.state;
+  if (ctx.state !== 'running') { try { await ctx.resume(); } catch (e) { log('resume failed', e.message); } }
+  const res = await joinOnce({ route, method, speed: 1, load: 'loaded' }, second);
+  const entry = { route, method, contextStateAtEnd: state, contextStateAfter: ctx.state, endedAfterS: (t.ended - t.start) / 1000, documentHidden: document.hidden, ...res };
+  results.push({ playlist: true, ...entry, runs: [res] });
+  log('Playlist result: ' + JSON.stringify(entry));
+  render();
+}
+
+$('runAll').onclick = async () => {
+  stopFlag = false; await setup();
+  for (const c of CASES) { if (stopFlag) break; await runCase(c); }
+  log('Done.');
+};
+$('runOne').onclick = async () => {
+  stopFlag = false; await setup();
+  await runCase({ route: $('oneRoute').value, method: $('oneMethod').value, speed: +$('oneSpeed').value, load: $('oneLoad').value });
+};
+$('stop').onclick = () => { stopFlag = true; };
+$('playlist').onclick = async () => { stopFlag = false; await setup(); await playlistTest(); };
+$('copy').onclick = async () => {
+  try { await navigator.clipboard.writeText($('out').value); log('Copied.'); }
+  catch { $('out').select(); document.execCommand('copy'); log('Copied (fallback).'); }
+};
+</script>
+</body>
+</html>
