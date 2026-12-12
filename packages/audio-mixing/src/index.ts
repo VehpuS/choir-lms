@@ -24,3 +24,4 @@ export * from './lib/pcm-resampled-window.ts';
 export * from './lib/composite-render-plan.ts';
 export * from './lib/composite-renderer.ts';
 export * from './lib/soundtouch-sum-shaper.ts';
+export * from './lib/lead-in-plan.ts';
