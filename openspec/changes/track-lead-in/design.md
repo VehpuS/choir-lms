@@ -111,6 +111,22 @@ The web build is static on GitHub Pages with no backend. If GetSongBPM, Deezer o
 - The intro's countdown readout reuses the punch strip's `countdown` presentation, showing beats instead of seconds.
 - The trim handle is built from `punch-waveform.tsx`, generalised to one or two handles.
 
+### 10. The `Intro` sheet layout (approved 2026-12-12)
+
+The user approved this layout from a mock (spike 1.4). It uses the app's existing sheet, chip, segmented-control, switch and card styles. User-facing labels are `Starting note` for the tone, `Start point` for the trim and `Silence` for a silent lead-in; the model keeps its names (`tone`, `trimStartMs`, `silent`).
+
+- **Header:** `Cancel`, the title `Intro` with the item's name under it, and `Save`.
+- **Lead-in:** a segmented control `Off` / `Silence` / `Count`. For a count, a −/+ length stepper with a `Bars` / `Beats` toggle, a line that states the result (for example "8 clicks at 139 BPM, about 3.5 s before the music"), and switches for `Accent the first beat of each bar` and `Show the count on screen`. For silence, a seconds stepper in the same place.
+- **Tempo:** the BPM large, with a `Confident` badge when two sources agree (Decision 5); `−1`, `+1`, `÷2`, `×2` chips; meter chips (`4/4`, `3/4`, `6/8`, `Other`); a `Music comes in on beat` stepper with a one-line explanation of pickups. Under `Where the tempo came from`, one card per source with its value and a one-line note (what was checked, whether it agrees). Below them, `Tap the tempo` and `Look up online` buttons.
+- **Tap pad:** a large round pad showing the running BPM and tap count, a note that tapping while the track plays also finds the first beat, and `Start over` / `Use <bpm>` buttons.
+- **Double or half:** when a source offers both readings (for example analysis 177 with a half candidate at 88.5), its card shows both as `Use` chips, with a note to count at the speed the beat is felt.
+- **Online lookup:** an editable query pre-filled from the tags or the cleaned-up file name, a note that only the title and artist are sent, match cards (title, BPM, artist and album, whether it agrees with the audio check, a `Use` chip), and the `Tempo data from GetSongBPM.com` credit link. Built only if spike 1.2 allows (task 4.5).
+- **Starting note:** a section switch; the note in a tile with where it came from ("Alto's first note in the score") and `Pick on the piano instead`; `Organ` / `Piano`; `How long it sounds`: `First beat` / `Until the music` / `Into it` (the last reveals a beats stepper); a level slider showing dB (default −12 dB).
+- **Start point:** a line saying the file is not changed; the first seconds of waveform with one handle and the part before it dimmed; the time (`Starts at 1.160 s`); `−100 ms`, `−10 ms`, `+10 ms`, `+100 ms`; `Align to first beat` and `Preview` (the last bar of the count into the music).
+- **Footer:** `Remove intro`, in the danger colour.
+- **Punch sheet:** under `Before you sing`, after `Pre-roll`, switches for `Count in` and `Starting note`, each with a line naming where its values come from (the track's intro, or Tap and a typed BPM when the track has no tempo), and a note when count is added because `In` is close to the start.
+- **During playback:** a card beside the transport with the current beat number in a ring, `Bar n of m`, one dot per beat of the bar, a note chip while the starting note sounds, and a `Skip intro` button.
+
 ## Risks / Trade-offs
 
 - **Join precision on web** (Decision 3) is the main technical risk. If the spike fails, a lead-in still works, but the count can be up to tens of milliseconds off, and the trim is then used to compensate per device.
