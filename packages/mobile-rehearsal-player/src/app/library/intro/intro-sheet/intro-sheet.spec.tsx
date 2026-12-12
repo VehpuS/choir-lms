@@ -75,4 +75,27 @@ describe('the Intro sheet sections', () => {
     assert.ok(hasRenderedText("Alto's first note in the score"));
     assert.ok(hasRenderedText('-12 dB'));
   });
+
+  it('picks the starting note on the piano or a semitone at a time', () => {
+    const actions: IntroDraftAction[] = [];
+    const draft = introDraftReducer(
+      createIntroDraft({
+        intro: undefined,
+        suggestedTone: { midi: 57, source: 'score' },
+      }),
+      { type: 'tone-changed', value: true },
+    );
+
+    render(
+      <StartingNoteSection dispatch={(a) => actions.push(a)} draft={draft} />,
+    );
+
+    fireEvent.press(screen.getByLabelText('Pick on the piano instead'));
+    fireEvent.press(screen.getByLabelText('Starting note a semitone higher'));
+
+    assert.ok(screen.getByLabelText('Hide the piano'));
+    assert.deepEqual(actions, [
+      { midi: 58, source: 'piano', type: 'tone-note-changed' },
+    ]);
+  });
 });
