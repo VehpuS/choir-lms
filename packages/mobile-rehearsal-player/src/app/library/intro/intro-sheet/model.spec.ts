@@ -5,7 +5,6 @@ import type { IntroTempo, ItemIntro } from '@org/audio-library-models';
 
 import {
   createIntroDraft,
-  describeIntroLeadIn,
   hasUnsavedIntroEdits,
   introDraftReducer,
   introFromDraft,
@@ -13,6 +12,7 @@ import {
   type IntroDraftAction,
   type IntroSuggestionAction,
 } from './model';
+import { describeIntroLeadIn } from './lead-in-summary';
 
 const TEMPO: IntroTempo = {
   beatUnit: 4,

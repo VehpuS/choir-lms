@@ -19,6 +19,7 @@ import {
   introFromDraft,
   type IntroToneSuggestion,
 } from './model';
+import { StartPointSection, type StartPointTrack } from './start-point-section';
 import { StartingNoteSection } from './starting-note-section';
 import { TempoSection } from './tempo-section';
 
@@ -32,6 +33,8 @@ export type IntroSheetProps = {
   onRemove: () => Promise<void> | void;
   /** Saves the edited intro, or `undefined` when nothing is left to keep. */
   onSave: (intro: ItemIntro | undefined) => Promise<void> | void;
+  /** A track's audio for the `Start point`; loops have none (their start is their own). */
+  startPointTrack?: StartPointTrack;
   /** The opening tempos the track's score files give. */
   scoreTempos?: readonly IntroTempoCandidate[];
   suggestedTone?: IntroToneSuggestion | null;
@@ -50,6 +53,7 @@ export const IntroSheet = ({
   onRemove,
   onSave,
   scoreTempos = NO_TEMPOS,
+  startPointTrack,
   suggestedTone,
   suggestedToneLabel,
 }: IntroSheetProps) => {
@@ -176,6 +180,13 @@ export const IntroSheet = ({
           draft={draft}
           scoreLabel={scoreLabel}
         />
+        {startPointTrack ? (
+          <StartPointSection
+            dispatch={dispatch}
+            draft={draft}
+            track={startPointTrack}
+          />
+        ) : null}
       </ScrollView>
       {confirmation.confirmationDialog}
     </BottomSheetSurface>

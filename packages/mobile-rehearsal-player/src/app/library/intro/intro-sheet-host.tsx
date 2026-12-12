@@ -1,7 +1,9 @@
-import type {
-  ItemIntro,
-  NamedLoop,
-  SheetMusicSource,
+import {
+  createTrackPlayableItem,
+  type ItemIntro,
+  type NamedLoop,
+  type PlayableItem,
+  type SheetMusicSource,
 } from '@org/audio-library-models';
 import { useEffect, useMemo, useState } from 'react';
 
@@ -28,6 +30,8 @@ type OpenIntro = {
   itemName: string;
   /** The owning track's attached scores, read for a starting note. */
   scores: readonly SheetMusicSource[];
+  /** A track's audio for its start point; absent for a loop. */
+  startPointTrack?: { durationMs: number; item: PlayableItem };
   target: IntroTarget;
 };
 
@@ -57,6 +61,14 @@ const resolveOpenIntro = (
         intro: source.intro,
         itemName: source.name,
         scores: library.sheetMusic.sheetMusicFor(source).sheetMusic,
+        ...(source.durationMs
+          ? {
+              startPointTrack: {
+                durationMs: source.durationMs,
+                item: createTrackPlayableItem(source),
+              },
+            }
+          : {}),
         target,
       }
     : null;
@@ -115,6 +127,7 @@ export const IntroSheetHost = ({
       onRemove={() => save(undefined)}
       onSave={save}
       scoreTempos={scoreTempos}
+      startPointTrack={open.startPointTrack}
       suggestedTone={suggestedTone}
       suggestedToneLabel={scoreTone?.label}
     />
