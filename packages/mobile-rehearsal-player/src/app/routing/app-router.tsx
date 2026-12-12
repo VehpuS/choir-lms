@@ -331,7 +331,10 @@ export const AppRouter = () => {
           library={libraryController.savedLibrary}
           playback={playback}
         />
-        <IntroSheetHost library={libraryController.savedLibrary} />
+        <IntroSheetHost
+          getDriveAccessToken={() => authorization.authState.accessToken}
+          library={libraryController.savedLibrary}
+        />
         <SheetMusicHost
           authorization={authorization}
           library={libraryController.savedLibrary}
