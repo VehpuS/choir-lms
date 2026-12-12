@@ -72,7 +72,7 @@ It is stored on the saved track (`intro`) and on `NamedLoop` (`intro`), and carr
 
 ### 2. When the intro plays
 
-It plays when the item starts from its beginning: Play on a stopped item, a queue or playlist advance into it, and Play from the start. It does not play on resume after a pause, a seek, a scrub, a marker jump, or a loop's repeat. A `Skip` control during the lead-in starts the item at once. A global `Play intros` switch in Settings (on by default) turns every intro off without editing items.
+It plays when the item starts from its beginning: Play on a stopped item, a queue or playlist advance into it, and Play from the start. It does not play on resume after a pause, a seek, a scrub, a marker jump, or a loop's repeat. Previous counts as a start, both back to the item before and back to this item's start; a marker jump into another item does not. The loop editor's preview, composites, and recordings played over their track have no intro. A `Skip` control during the lead-in starts the item at once. A global `Play intros` switch in Settings (on by default) turns every intro off without editing items.
 
 ### 3. The lead-in is audio, joined to the item in Web Audio
 
