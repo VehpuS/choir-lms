@@ -19,7 +19,7 @@ Web is the build and verification target. Native work is in `native-playback-fol
 ## 3. Playback
 
 - [ ] 3.1 Web Audio lead-in renderer in the app (clicks, near-silent buffer, tone through the piano voices) driven by the plan, with the media-element join decided in 1.1.
-- [ ] 3.2 Hook the intro into item starts (Decision 2): play from stopped, play from start, queue and playlist advance including the in-place advance; not on resume, seek, scrub, marker jump or loop repeat. `Skip` during the lead-in. Specs for the trigger rules.
+- [ ] 3.2 Hook the intro into item starts (Decision 2): play from stopped, play from start, queue and playlist advance including the in-place advance; not on resume, seek, scrub, marker jump or loop repeat. `Skip` during the lead-in. Specs for the trigger rules. Progress: the trigger rules are in `audio-library-models` (`shouldPlayIntro`, `resolvePlayableItemIntro`, 10 specs). Wiring them into the playback controller and `Skip` waits for 3.1, because the in-place queue advance on a locked iPhone depends on the join that spike 1.1 decides.
 - [ ] 3.3 Visual count beside the transport, reusing the punch strip's countdown presentation in beats.
 - [ ] 3.4 `Play intros` setting (on by default) in Settings.
 

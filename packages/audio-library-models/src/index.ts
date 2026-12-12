@@ -48,3 +48,4 @@ export * from './lib/intro-tap-tempo.ts';
 export * from './lib/intro-tempo-candidates.ts';
 export * from './lib/intro-file-tempo.ts';
 export * from './lib/intro-tone-suggestion.ts';
+export * from './lib/intro-trigger.ts';
