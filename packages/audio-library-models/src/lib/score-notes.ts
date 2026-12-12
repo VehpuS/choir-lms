@@ -122,3 +122,77 @@ export const extractPartTransposes = (
     return {};
   });
 };
+
+const PART_WITH_ID_PATTERN =
+  /<part\b[^>]*\bid\s*=\s*(?:"([^"]*)"|'([^']*)')[^>]*>([\s\S]*?)<\/part>/g;
+const MEASURE_PATTERN = /<measure\b[^>]*>([\s\S]*?)<\/measure>/g;
+// Walks a measure in order, keeping the position for `<backup>` and `<forward>`.
+const MEASURE_EVENT_PATTERN =
+  /<transpose\b[^>]*>([\s\S]*?)<\/transpose>|<note\b[^>]*>([\s\S]*?)<\/note>|<backup\b[^>]*>([\s\S]*?)<\/backup>|<forward\b[^>]*>([\s\S]*?)<\/forward>/g;
+const DURATION_PATTERN = /<duration\b[^>]*>\s*(\d+(?:\.\d+)?)\s*<\/duration>/;
+const CHORD_PATTERN = /<chord\b/;
+const GRACE_PATTERN = /<grace\b/;
+
+const readDuration = (body: string) =>
+  Number.parseFloat(DURATION_PATTERN.exec(body)?.[1] ?? '0');
+
+/**
+ * The first note each part sounds, by part id: the earliest note in the first
+ * measure that has one, and the highest of the notes that start together (two
+ * voices on one staff, or a chord). Grace notes are skipped. A part with no
+ * pitched note is left out.
+ */
+export const extractPartFirstNotes = (
+  musicXml: string,
+): Map<string, number> => {
+  const cleaned = musicXml.replace(COMMENT_PATTERN, '');
+  const firstNotes = new Map<string, number>();
+
+  for (const part of cleaned.matchAll(PART_WITH_ID_PATTERN)) {
+    const id = part[1] ?? part[2];
+    let transpose: MusicXmlTranspose = {};
+
+    for (const measure of (part[3] ?? '').matchAll(MEASURE_PATTERN)) {
+      let position = 0;
+      let lastOnset = 0;
+      let first: { onset: number; midi: number } | undefined;
+
+      for (const event of (measure[1] ?? '').matchAll(MEASURE_EVENT_PATTERN)) {
+        const [, transposeBody, noteBody, backupBody, forwardBody] = event;
+
+        if (transposeBody !== undefined) {
+          transpose = readTranspose(transposeBody);
+        } else if (backupBody !== undefined) {
+          position -= readDuration(backupBody);
+        } else if (forwardBody !== undefined) {
+          position += readDuration(forwardBody);
+        } else if (noteBody !== undefined && !GRACE_PATTERN.test(noteBody)) {
+          const onset = CHORD_PATTERN.test(noteBody) ? lastOnset : position;
+          const midi = readNoteMidi(noteBody, transpose);
+
+          if (!CHORD_PATTERN.test(noteBody)) {
+            lastOnset = position;
+            position += readDuration(noteBody);
+          }
+          if (
+            midi !== undefined &&
+            (!first ||
+              onset < first.onset ||
+              (onset === first.onset && midi > first.midi))
+          ) {
+            first = { onset, midi };
+          }
+        }
+      }
+
+      if (first) {
+        if (id) {
+          firstNotes.set(id, first.midi);
+        }
+        break;
+      }
+    }
+  }
+
+  return firstNotes;
+};
