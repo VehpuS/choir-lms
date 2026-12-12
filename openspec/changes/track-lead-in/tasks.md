@@ -26,7 +26,7 @@ Web is the build and verification target. Native work is in `native-playback-fol
 
 ## 4. Intro sheet
 
-- [ ] 4.1 The `Intro` sheet from the approved mock: lead-in options, tone options, save and remove. Opened from the item's actions and the playback view.
+- [ ] 4.1 The `Intro` sheet from the approved mock: lead-in options, tone options, save and remove. Opened from the item's actions and the playback view. Progress: saving and removing an intro is in the practice repository (`saveSourceIntro`, `saveLoopIntro`; the value is normalized and clamped first, and `null` removes it).
 - [ ] 4.2 Tempo section: typed BPM with ±1 and ×2/÷2, the tap pad, candidates with their sources and confidence, and the meter and pickup.
 - [ ] 4.3 Trim: generalise `punch-waveform.tsx` to one handle, add nudges, `Align to first beat` and the preview of the last bar into the music.
 - [ ] 4.4 Local analysis in a worker over the first 30 s after the start point, with progress and cancel.
