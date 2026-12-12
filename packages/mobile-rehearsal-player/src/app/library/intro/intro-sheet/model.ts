@@ -18,7 +18,6 @@ import {
   type IntroToneVoice,
   type ItemIntro,
 } from '@org/audio-library-models';
-import { planLeadIn } from '@org/audio-mixing';
 import { clamp, isEqual } from 'es-toolkit';
 
 import { reduceIntroTempo, type IntroTempoAction } from './tempo-draft';
@@ -81,6 +80,7 @@ export type IntroDraftAction =
   | { type: 'tone-sustain-changed'; kind: IntroSustainKind }
   | { type: 'tone-into-beats-stepped'; direction: 1 | -1 }
   | { type: 'tone-level-changed'; levelDb: number }
+  | { type: 'trim-set'; ms: number }
   | IntroTempoAction;
 
 /** Values the sheet fills in for the user; they do not count as edits. */
@@ -217,6 +217,8 @@ const reduceDraft = (
       return { ...draft, showVisualCount: action.value };
     case 'tone-changed':
       return { ...draft, toneOn: action.value };
+    case 'trim-set':
+      return { ...draft, trimStartMs: action.ms > 0 ? action.ms : undefined };
     case 'tone-into-beats-stepped': {
       const toneIntoBeats = clamp(
         draft.toneIntoBeats + action.direction,
@@ -321,35 +323,4 @@ export const hasUnsavedIntroEdits = (
   return (
     draft.isEdited && !isEqual(introFromDraft(draft) ?? null, saved ?? null)
   );
-};
-
-const formatOneDecimal = (value: number) => {
-  return Number.isInteger(value) ? `${value}` : value.toFixed(1);
-};
-
-const plural = (count: number, one: string, many: string) => {
-  return `${count} ${count === 1 ? one : many}`;
-};
-
-/**
- * The line under the lead-in choice that states its result, such as
- * "8 clicks at 139 BPM, about 3.5 s before the music"; `null` when off.
- */
-export const describeIntroLeadIn = (draft: IntroDraft): string | null => {
-  if (draft.mode === 'off') {
-    return null;
-  }
-
-  if (draft.mode === 'silent') {
-    return `${formatOneDecimal(draft.silentSeconds)} s of silence before the music`;
-  }
-
-  if (!draft.tempo) {
-    return 'Set the tempo below to time the count.';
-  }
-
-  const plan = planLeadIn({ intro: introFromDraft(draft) });
-  const seconds = Math.round(plan.totalMs / 100) / 10;
-
-  return `${plural(plan.beats.length, 'click', 'clicks')} at ${formatOneDecimal(draft.tempo.bpm)} BPM, about ${formatOneDecimal(seconds)} s before the music`;
 };

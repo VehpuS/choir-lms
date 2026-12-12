@@ -14,12 +14,12 @@ import {
 } from './intro-controls';
 import {
   countLimits,
-  describeIntroLeadIn,
   type IntroCountUnit,
   type IntroDraft,
   type IntroDraftAction,
   type IntroLeadInMode,
 } from './model';
+import { describeIntroLeadIn } from './lead-in-summary';
 
 const MODE_OPTIONS = [
   { label: 'Off', value: 'off' },

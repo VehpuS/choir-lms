@@ -1,0 +1,57 @@
+import assert from 'node:assert/strict';
+import { afterEach, describe, it } from 'node:test';
+
+import {
+  createTrackPlayableItem,
+  type DriveAudioSource,
+} from '@org/audio-library-models';
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from '@testing-library/react-native/pure';
+
+import { hasRenderedText } from '../../../../test-support/rendered-text';
+import { createIntroDraft, type IntroDraftAction } from './model';
+import { StartPointSection } from './start-point-section';
+
+afterEach(cleanup);
+
+const SOURCE = {
+  availability: { status: 'available' },
+  createdAt: '2026-12-01T00:00:00.000Z',
+  driveFileId: 'file-intro-trim',
+  durationMs: 120_000,
+  id: 'drive:file-intro-trim',
+  mimeType: 'audio/mpeg',
+  name: 'Kyrie',
+  provider: 'google-drive',
+  sourceLocation: { pathSegments: [] },
+  tags: [],
+} as unknown as DriveAudioSource;
+
+describe('the intro start point section', () => {
+  it('shows where the track starts and nudges it', () => {
+    const actions: IntroDraftAction[] = [];
+
+    render(
+      <StartPointSection
+        dispatch={(action) => actions.push(action)}
+        draft={createIntroDraft({ intro: { trimStartMs: 1160 } })}
+        track={{ durationMs: 120_000, item: createTrackPlayableItem(SOURCE) }}
+      />,
+    );
+
+    assert.ok(hasRenderedText('Starts at 1.160 s'));
+    assert.ok(screen.getByLabelText('Start point'));
+
+    fireEvent.press(screen.getByLabelText('Earlier by 100 milliseconds'));
+    fireEvent.press(screen.getByLabelText('Later by 10 milliseconds'));
+
+    assert.deepEqual(actions, [
+      { ms: 1060, type: 'trim-set' },
+      { ms: 1170, type: 'trim-set' },
+    ]);
+  });
+});

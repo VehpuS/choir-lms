@@ -1,13 +1,10 @@
 import type { PlayableItem } from '@org/audio-library-models';
 import type { PunchPoint } from '@org/audio-mixing';
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  PanResponder,
   StyleSheet,
-  Text,
   View,
-  type AccessibilityActionEvent,
   type LayoutChangeEvent,
 } from 'react-native';
 
@@ -19,6 +16,10 @@ import {
 } from '../../../components/playback-waveform/marker-flags-model';
 import { resolvePlaybackWaveformBars } from '../../../components/playback-waveform/model';
 import { MIN_BAR_HEIGHT } from '../../../components/playback-waveform/variants';
+import {
+  WAVEFORM_HANDLE_BADGE_HEIGHT,
+  WaveformHandle,
+} from '../../../components/playback-waveform/waveform-handle';
 import { appTheme } from '../../../utils/theme';
 import {
   useWaveformPeaks,
@@ -29,9 +30,7 @@ const { colors, radius, space } = appTheme;
 const BAR_COUNT = 72;
 const BAR_AREA_HEIGHT = 96;
 const WAVEFORM_HEIGHT = 140;
-const BADGE_HEIGHT = 22;
-const HANDLE_HIT_WIDTH = appTheme.space.touchTarget;
-const HANDLE_LINE_WIDTH = 2;
+const BADGE_HEIGHT = WAVEFORM_HANDLE_BADGE_HEIGHT;
 const PERCENT = 100;
 
 type PunchWaveformProps = {
@@ -86,71 +85,27 @@ export const PunchWaveform = ({
   const low = Math.min(inRatio ?? 0, outRatio ?? 1);
   const high = Math.max(inRatio ?? 0, outRatio ?? 1);
   const hasRange = inRatio !== undefined && outRatio !== undefined;
-  // One responder per handle survives re-renders while it is dragged.
-  const latest = useRef({ inRatio, outRatio, width, onDragPoint });
-
-  latest.current = { inRatio, onDragPoint, outRatio, width };
-
-  const createResponder = (point: PunchPoint) => {
-    let startRatio = 0;
-
-    return PanResponder.create({
-      onMoveShouldSetPanResponderCapture: () => true,
-      onPanResponderGrant: () => {
-        startRatio =
-          (point === 'in' ? latest.current.inRatio : latest.current.outRatio) ??
-          0;
-      },
-      onPanResponderMove: (_, gesture) => {
-        const { onDragPoint: drag, width: current } = latest.current;
-
-        if (current > 0) {
-          drag(point, startRatio + gesture.dx / current, current);
-        }
-      },
-      onPanResponderTerminationRequest: () => false,
-      onStartShouldSetPanResponder: () => true,
-    });
-  };
-  const inResponder = useMemo(() => createResponder('in'), []);
-  const outResponder = useMemo(() => createResponder('out'), []);
-
   const renderHandle = (point: PunchPoint, ratio: number | undefined) => {
     if (ratio === undefined) {
       return null;
     }
 
     const { badge, name } = HANDLE_LABELS[point];
-    const responder = point === 'in' ? inResponder : outResponder;
 
     return (
-      <View
-        accessibilityActions={[
-          { label: 'Move later', name: 'increment' },
-          { label: 'Move earlier', name: 'decrement' },
-        ]}
-        accessibilityLabel={name}
-        accessibilityRole="adjustable"
-        accessible
-        onAccessibilityAction={(event: AccessibilityActionEvent) =>
-          onNudgePoint(
-            point,
-            event.nativeEvent.actionName === 'increment' ? 1 : -1,
-          )
-        }
-        style={[
-          styles.handle,
-          { left: `${ratio * PERCENT}%`, marginLeft: -HANDLE_HIT_WIDTH / 2 },
-        ]}
-        {...responder.panHandlers}
-      >
-        <View style={[styles.badge, point === 'out' ? styles.badgeOut : null]}>
-          <Text style={styles.badgeLabel}>{badge}</Text>
-        </View>
-        <View
-          style={[styles.handleLine, point === 'out' ? styles.lineOut : null]}
-        />
-      </View>
+      <WaveformHandle
+        badge={badge}
+        name={name}
+        onDrag={(next, widthPx) => {
+          onDragPoint(point, next, widthPx);
+        }}
+        onNudge={(direction) => {
+          onNudgePoint(point, direction);
+        }}
+        ratio={ratio}
+        tone={point === 'out' ? 'danger' : 'accent'}
+        width={width}
+      />
     );
   };
 
@@ -237,34 +192,6 @@ const styles = StyleSheet.create({
     height: BAR_AREA_HEIGHT,
     justifyContent: 'space-between',
   },
-  badge: {
-    alignItems: 'center',
-    backgroundColor: colors.accent,
-    borderRadius: radius.sm,
-    height: BADGE_HEIGHT,
-    justifyContent: 'center',
-    minWidth: BADGE_HEIGHT,
-    paddingHorizontal: space.xs,
-  },
-  badgeLabel: {
-    color: colors.bg,
-    fontSize: 12,
-    fontWeight: appTheme.fontWeight.medium,
-  },
-  badgeOut: { backgroundColor: colors.danger },
-  handle: {
-    alignItems: 'center',
-    bottom: 0,
-    position: 'absolute',
-    top: 0,
-    width: HANDLE_HIT_WIDTH,
-  },
-  handleLine: {
-    backgroundColor: colors.accent,
-    flex: 1,
-    width: HANDLE_LINE_WIDTH,
-  },
-  lineOut: { backgroundColor: colors.danger },
   loading: {
     ...StyleSheet.absoluteFillObject,
     alignItems: 'center',
