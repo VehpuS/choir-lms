@@ -5,13 +5,10 @@ import {
   type SheetMusicSource,
 } from '@org/audio-library-models';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Platform } from 'react-native';
 
 import { SurfaceIconButton } from '../../../components/surface-icon-button';
 import { registerPianoViewer } from '../../piano/piano-host-store';
-import { isDeviceOffline } from '../../offline/device-connection';
-import { readKeptScore, refreshKeptScore } from '../../offline/read-kept-score';
-import { createSheetMusicLoader } from '../sheet-music-loader';
+import { createAppSheetMusicLoader } from '../app-sheet-music-loader';
 import { useGoTo } from './go-to/use-go-to';
 import { useCompactViewer } from './use-compact-viewer';
 import {
@@ -129,17 +126,7 @@ export const SheetMusicViewer = ({
   tokenReader.current = getDriveAccessToken;
 
   const loader = useMemo(
-    () =>
-      createSheetMusicLoader({
-        checksCors: Platform.OS === 'web',
-        fetch: (input, init) => fetch(input, init),
-        getDriveAccessToken: () => tokenReader.current(),
-        isOffline: isDeviceOffline,
-        onDriveScoreLoaded: (fileId, bytes) => {
-          void refreshKeptScore(fileId, bytes, tokenReader.current());
-        },
-        readStoredScore: readKeptScore,
-      }),
+    () => createAppSheetMusicLoader(() => tokenReader.current()),
     [],
   );
   const { retry, state } = useSheetMusicDocument(source, loader);

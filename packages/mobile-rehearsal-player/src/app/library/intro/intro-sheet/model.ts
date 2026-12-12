@@ -42,6 +42,11 @@ export type IntroDraft = {
   tone: IntroTone;
   /** The beats an `Into it` tone carries on for. */
   toneIntoBeats: number;
+  /**
+   * True until the starting note is edited, for an item with no saved note,
+   * so a score suggestion that arrives after the sheet opens can still fill it.
+   */
+  takesSuggestedTone: boolean;
   tempo?: IntroTempo;
   trimStartMs?: number;
 };
@@ -68,7 +73,8 @@ export type IntroDraftAction =
   | { type: 'tone-voice-changed'; voice: IntroToneVoice }
   | { type: 'tone-sustain-changed'; kind: IntroSustainKind }
   | { type: 'tone-into-beats-stepped'; direction: 1 | -1 }
-  | { type: 'tone-level-changed'; levelDb: number };
+  | { type: 'tone-level-changed'; levelDb: number }
+  | { type: 'tone-suggested'; suggestion: IntroToneSuggestion };
 
 const beatsPerBarOf = (draft: Pick<IntroDraft, 'tempo'>) => {
   return draft.tempo?.beatsPerBar ?? DEFAULT_BEATS_PER_BAR;
@@ -102,6 +108,7 @@ export const createIntroDraft = (options: {
     showVisualCount: leadIn?.kind === 'count' ? leadIn.showVisualCount : true,
     silentSeconds:
       leadIn?.kind === 'silent' ? leadIn.seconds : DEFAULT_SILENT_SECONDS,
+    takesSuggestedTone: intro?.tone === undefined,
     tone,
     toneIntoBeats:
       tone.sustain.kind === 'into-music'
@@ -196,6 +203,17 @@ export const introDraftReducer = (
       return { ...draft, showVisualCount: action.value };
     case 'tone-changed':
       return { ...draft, toneOn: action.value };
+    case 'tone-suggested':
+      return draft.takesSuggestedTone
+        ? {
+            ...draft,
+            tone: {
+              ...draft.tone,
+              midi: action.suggestion.midi,
+              source: action.suggestion.source,
+            },
+          }
+        : draft;
     case 'tone-into-beats-stepped': {
       const toneIntoBeats = clamp(
         draft.toneIntoBeats + action.direction,
@@ -209,11 +227,16 @@ export const introDraftReducer = (
           ...draft.tone,
           sustain: { beats: toneIntoBeats, kind: 'into-music' },
         },
+        takesSuggestedTone: false,
         toneIntoBeats,
       };
     }
     default:
-      return { ...draft, tone: reduceTone(draft, action) };
+      return {
+        ...draft,
+        takesSuggestedTone: false,
+        tone: reduceTone(draft, action),
+      };
   }
 };
 

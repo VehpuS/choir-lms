@@ -193,4 +193,40 @@ describe('the Intro sheet draft', () => {
       'Set the tempo below to time the count.',
     );
   });
+
+  it('takes a score note that arrives after it opens, until the note is edited', () => {
+    const suggestion = { midi: 57, source: 'score' as const };
+    const fresh = apply(createIntroDraft({ intro: undefined }), {
+      suggestion,
+      type: 'tone-suggested',
+    });
+
+    assert.equal(fresh.tone.midi, 57);
+    assert.equal(fresh.tone.source, 'score');
+
+    const edited = apply(
+      createIntroDraft({ intro: undefined }),
+      { type: 'tone-voice-changed', voice: 'piano' },
+      { suggestion, type: 'tone-suggested' },
+    );
+
+    assert.equal(edited.tone.midi, 60);
+
+    const saved = apply(
+      createIntroDraft({
+        intro: {
+          tone: {
+            levelDb: -12,
+            midi: 64,
+            source: 'piano',
+            sustain: { kind: 'first-beat' },
+            voice: 'organ',
+          },
+        },
+      }),
+      { suggestion, type: 'tone-suggested' },
+    );
+
+    assert.equal(saved.tone.midi, 64);
+  });
 });

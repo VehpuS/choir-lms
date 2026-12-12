@@ -1,22 +1,33 @@
-import type { ItemIntro, NamedLoop } from '@org/audio-library-models';
-import { useEffect, useState } from 'react';
+import type {
+  ItemIntro,
+  NamedLoop,
+  SheetMusicSource,
+} from '@org/audio-library-models';
+import { useEffect, useMemo, useState } from 'react';
 
 import { subscribeToSavedItemRequests } from '../components/saved-item-menu/saved-item-requests';
 import type { DriveLibrarySource } from '../drive/utils/drive-library-view-model';
+import type { useSourceSheetMusic } from '../sheet-music/hooks/use-source-sheet-music';
 import { IntroSheet } from './intro-sheet';
 import type { IntroTarget, useItemIntros } from './use-item-intros';
+import { useIntroScoreTone } from './use-intro-score-tone';
 
 type IntroSheetHostProps = {
+  /** The current Drive token, read when a score request starts. */
+  getDriveAccessToken: () => string | undefined;
   library: {
     intros: ReturnType<typeof useItemIntros>;
     savedLibrarySources: readonly DriveLibrarySource[];
     savedLoops: readonly NamedLoop[];
+    sheetMusic: ReturnType<typeof useSourceSheetMusic>;
   };
 };
 
 type OpenIntro = {
   intro: ItemIntro | undefined;
   itemName: string;
+  /** The owning track's attached scores, read for a starting note. */
+  scores: readonly SheetMusicSource[];
   target: IntroTarget;
 };
 
@@ -26,21 +37,49 @@ const resolveOpenIntro = (
 ): OpenIntro | null => {
   if (target.kind === 'loop') {
     const loop = library.savedLoops.find(({ id }) => id === target.id);
+    // A loop reads its track's scores (sheet music design Decision 8).
+    const scores = loop
+      ? library.sheetMusic.sheetMusicFor({
+          id: loop.id,
+          sourceId: loop.sourceId,
+        }).sheetMusic
+      : [];
 
-    return loop ? { intro: loop.intro, itemName: loop.name, target } : null;
+    return loop
+      ? { intro: loop.intro, itemName: loop.name, scores, target }
+      : null;
   }
 
   const source = library.savedLibrarySources.find(({ id }) => id === target.id);
 
-  return source ? { intro: source.intro, itemName: source.name, target } : null;
+  return source
+    ? {
+        intro: source.intro,
+        itemName: source.name,
+        scores: library.sheetMusic.sheetMusicFor(source).sheetMusic,
+        target,
+      }
+    : null;
 };
 
 /**
  * Opens the `Intro` sheet when any menu asks for it over the saved-item
  * request channel, for a saved track or loop (track-lead-in task 4.1).
  */
-export const IntroSheetHost = ({ library }: IntroSheetHostProps) => {
+export const IntroSheetHost = ({
+  getDriveAccessToken,
+  library,
+}: IntroSheetHostProps) => {
   const [open, setOpen] = useState<OpenIntro | null>(null);
+  const scoreTone = useIntroScoreTone({
+    getDriveAccessToken,
+    sources: open?.scores ?? null,
+  });
+  const suggestedTone = useMemo(
+    () =>
+      scoreTone ? { midi: scoreTone.midi, source: 'score' as const } : null,
+    [scoreTone],
+  );
 
   useEffect(() => {
     return subscribeToSavedItemRequests((request) => {
@@ -75,6 +114,8 @@ export const IntroSheetHost = ({ library }: IntroSheetHostProps) => {
       onClose={close}
       onRemove={() => save(undefined)}
       onSave={save}
+      suggestedTone={suggestedTone}
+      suggestedToneLabel={scoreTone?.label}
     />
   );
 };

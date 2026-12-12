@@ -1,5 +1,5 @@
 import type { ItemIntro } from '@org/audio-library-models';
-import { useReducer } from 'react';
+import { useEffect, useReducer } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { darkScrollbarStyle } from '../../../components/dark-scrollbar';
@@ -48,7 +48,25 @@ export const IntroSheet = ({
     { intro, suggestedTone },
     createIntroDraft,
   );
+  const suggestedMidi = suggestedTone?.midi;
+  const suggestedSource = suggestedTone?.source;
+
+  // The score is read after the sheet opens, so its note can arrive late.
+  useEffect(() => {
+    if (suggestedMidi !== undefined && suggestedSource !== undefined) {
+      dispatch({
+        suggestion: { midi: suggestedMidi, source: suggestedSource },
+        type: 'tone-suggested',
+      });
+    }
+  }, [suggestedMidi, suggestedSource]);
+
   const confirmation = useLibraryFilesConfirmationFlow();
+  // The label names the score's note, so it shows only while that note is chosen.
+  const scoreLabel =
+    draft.tone.source === 'score' && draft.tone.midi === suggestedMidi
+      ? suggestedToneLabel
+      : undefined;
   const hasEdits = hasUnsavedIntroEdits(draft, intro);
 
   const requestClose = () => {
@@ -117,7 +135,7 @@ export const IntroSheet = ({
         <StartingNoteSection
           dispatch={dispatch}
           draft={draft}
-          scoreLabel={suggestedToneLabel}
+          scoreLabel={scoreLabel}
         />
       </ScrollView>
       {confirmation.confirmationDialog}
