@@ -1,0 +1,9 @@
+{
+  "07": {"bpm": 139, "meter": "4/4", "source": "Radio_Video_-_A_Capella - V7.0.mid (139 until 25.9 s)"},
+  "16": {"bpm": 139, "meter": "4/4", "source": "same arrangement as the V7 MIDI; click guide"},
+  "11": {"bpm": 139, "meter": "4/4", "source": "same arrangement (V7), recorded voices; assumed recorded to the click"},
+  "12": {"bpm": 139, "meter": "4/4", "source": "same arrangement (V7), recorded voices with beatbox; assumed recorded to the click"},
+  "17": {"bpm": 139, "meter": "4/4", "source": "V7 practice loop L01 Intro"},
+  "13": {"bpm": 105, "meter": "4/4", "source": "Snow (Hey Oh) A Capella V1.2 MIDI (105); file is V1 voices, assumed same tempo"},
+  "08": {"bpm": 136, "meter": "12/8", "source": "When I'm Sixty Four - New Musescore.mscz: 12/8 at 204 quarter notes per minute = 136 dotted quarters"}
+}

@@ -1,0 +1,734 @@
+{
+ "10": {
+  "n": "10",
+  "rbaTempogram": {
+   "bpm": 139.9316665133908,
+   "conf": 0.871921,
+   "cands": [
+    "140:top",
+    "93:other",
+    "112:other"
+   ]
+  },
+  "msRbaTempogram": 134,
+  "rbaPeaks": {
+   "bpm": 93.12346298431255,
+   "conf": 0.131043,
+   "cands": [
+    "93:top",
+    "159:other",
+    "165:other",
+    "162:other",
+    "120:other"
+   ]
+  },
+  "wabd": {
+   "bpm": 117.55036762255936,
+   "offset": 0.12850878204388572
+  },
+  "msWabd": 23,
+  "musicTempo": {
+   "bpm": 141.061,
+   "beats": [
+    0.29,
+    0.72,
+    1.16,
+    1.58,
+    2,
+    2.44,
+    2.86,
+    3.28
+   ]
+  },
+  "msMusicTempo": 216
+ },
+ "11": {
+  "n": "11",
+  "rbaTempogram": {
+   "bpm": 139.42633136403552,
+   "conf": 0.6306652070513332,
+   "cands": [
+    "139:top",
+    "93:other",
+    "102:other",
+    "111:other"
+   ]
+  },
+  "msRbaTempogram": 141,
+  "rbaPeaks": {
+   "bpm": 136.15765263857662,
+   "conf": null,
+   "cands": [
+    "136:top",
+    "171:other",
+    "124:other",
+    "120:other",
+    "155:other"
+   ]
+  },
+  "wabd": {
+   "error": "Error: The given channelData does not contain any detectable beats."
+  },
+  "msWabd": 6,
+  "musicTempo": {
+   "bpm": 138.118,
+   "beats": [
+    0.06,
+    0.47,
+    0.91,
+    1.32,
+    1.79,
+    2.26,
+    2.65,
+    3.03
+   ]
+  },
+  "msMusicTempo": 205
+ },
+ "12": {
+  "n": "12",
+  "rbaTempogram": {
+   "bpm": 139.08510610834418,
+   "conf": 0.8379776128707379,
+   "cands": [
+    "139:top",
+    "111:other",
+    "93:other",
+    "124:other"
+   ]
+  },
+  "msRbaTempogram": 132,
+  "rbaPeaks": {
+   "bpm": 92.58482190796718,
+   "conf": null,
+   "cands": [
+    "93:top",
+    "139:other",
+    "159:other",
+    "110:other",
+    "114:other"
+   ]
+  },
+  "wabd": {
+   "bpm": 114.05172413793105,
+   "offset": 0.25937820742329154
+  },
+  "msWabd": 25,
+  "musicTempo": {
+   "bpm": 183.737,
+   "beats": [
+    0.49,
+    0.845,
+    1.2,
+    1.531,
+    1.862,
+    2.193,
+    2.524,
+    2.856
+   ]
+  },
+  "msMusicTempo": 216
+ },
+ "13": {
+  "n": "13",
+  "rbaTempogram": {
+   "bpm": 104.99534466332919,
+   "conf": 0.8105455575459869,
+   "cands": [
+    "105:top",
+    "140:other"
+   ]
+  },
+  "msRbaTempogram": 148,
+  "rbaPeaks": {
+   "bpm": 105.00013306033462,
+   "conf": 0.95229,
+   "cands": [
+    "105:top",
+    "140:other",
+    "168:other",
+    "120:other",
+    "93:other"
+   ]
+  },
+  "wabd": {
+   "bpm": 104.98541869184835,
+   "offset": 0.012222222222226797
+  },
+  "msWabd": 22,
+  "musicTempo": {
+   "bpm": 105.168,
+   "beats": [
+    2.29,
+    2.88,
+    3.45,
+    4.07,
+    4.59,
+    5.16,
+    5.73,
+    6.3
+   ]
+  },
+  "msMusicTempo": 214
+ },
+ "14": {
+  "n": "14",
+  "rbaTempogram": {
+   "bpm": 139.29494420926676,
+   "conf": 0.20051,
+   "cands": [
+    "139:top"
+   ]
+  },
+  "msRbaTempogram": 135,
+  "rbaPeaks": {
+   "bpm": 119.2856328818861,
+   "conf": 0.22483314403292182,
+   "cands": [
+    "119:top",
+    "92:other",
+    "97:other",
+    "108:other",
+    "155:other"
+   ]
+  },
+  "wabd": {
+   "bpm": 97.82066211944769,
+   "offset": 0.5589342403628101
+  },
+  "msWabd": 18,
+  "musicTempo": {
+   "bpm": 108.163,
+   "beats": [
+    0.7,
+    1.252,
+    1.804,
+    2.356,
+    2.908,
+    3.46,
+    4.03,
+    4.56
+   ]
+  },
+  "msMusicTempo": 221
+ },
+ "15": {
+  "n": "15",
+  "rbaTempogram": {
+   "bpm": 96.27385833310215,
+   "conf": 0.20051,
+   "cands": [
+    "96:top"
+   ]
+  },
+  "msRbaTempogram": 142,
+  "rbaPeaks": {
+   "bpm": 165.6319149502035,
+   "conf": 0.4624476781360065,
+   "cands": [
+    "166:top",
+    "105:other",
+    "138:other",
+    "179:other",
+    "150:other"
+   ]
+  },
+  "wabd": {
+   "bpm": 138.04977304742525,
+   "offset": 0.32884945282460815
+  },
+  "msWabd": 24,
+  "musicTempo": {
+   "bpm": 182.885,
+   "beats": [
+    0.33,
+    0.66,
+    0.987,
+    1.313,
+    1.64,
+    1.97,
+    2.27,
+    2.6
+   ]
+  },
+  "msMusicTempo": 212
+ },
+ "16": {
+  "n": "16",
+  "rbaTempogram": {
+   "bpm": 139.04907270635275,
+   "conf": 0.9506142229194509,
+   "cands": [
+    "139:top",
+    "93:other",
+    "111:other",
+    "104:other"
+   ]
+  },
+  "msRbaTempogram": 131,
+  "rbaPeaks": {
+   "bpm": 138.99960883395545,
+   "conf": 0.9464907018274812,
+   "cands": [
+    "139:top",
+    "93:other",
+    "111:other",
+    "124:other",
+    "159:other"
+   ]
+  },
+  "wabd": {
+   "bpm": 139.00344093929763,
+   "offset": 0.030023328276154615
+  },
+  "msWabd": 11,
+  "musicTempo": {
+   "bpm": 138.294,
+   "beats": [
+    0.47,
+    0.9,
+    1.33,
+    1.76,
+    2.19,
+    2.62,
+    3.06,
+    3.49
+   ]
+  },
+  "msMusicTempo": 213
+ },
+ "17": {
+  "n": "17",
+  "rbaTempogram": {
+   "bpm": 139.1201940874334,
+   "conf": 0.7250805054536666,
+   "cands": [
+    "139:top",
+    "93:other",
+    "111:other"
+   ]
+  },
+  "msRbaTempogram": 70,
+  "rbaPeaks": {
+   "bpm": 104.4987379954588,
+   "conf": 0.20568088184658578,
+   "cands": [
+    "104:top",
+    "120:other",
+    "137:other",
+    "105:other",
+    "93:other"
+   ]
+  },
+  "wabd": {
+   "bpm": 119.61754933206754,
+   "offset": 0.10637188208616788
+  },
+  "msWabd": 7,
+  "musicTempo": {
+   "bpm": 185.283,
+   "beats": [
+    0.04,
+    0.365,
+    0.69,
+    1.015,
+    1.34,
+    1.665,
+    1.99,
+    2.31
+   ]
+  },
+  "msMusicTempo": 98
+ },
+ "01": {
+  "n": "01",
+  "rbaTempogram": {
+   "bpm": 99.90473794306232,
+   "conf": 0.7249284276032992,
+   "cands": [
+    "100:top",
+    "150:other",
+    "120:other",
+    "172:other",
+    "129:other"
+   ]
+  },
+  "msRbaTempogram": 146,
+  "rbaPeaks": {
+   "bpm": 150.0926465567572,
+   "conf": 0.8269847074107775,
+   "cands": [
+    "150:top",
+    "171:other",
+    "109:other",
+    "133:other",
+    "151:other"
+   ]
+  },
+  "wabd": {
+   "bpm": 119.52906632033654,
+   "offset": 0.4084126984126968
+  },
+  "msWabd": 30,
+  "musicTempo": {
+   "bpm": 150.204,
+   "beats": [
+    0.64,
+    1.03,
+    1.425,
+    1.82,
+    2.23,
+    2.61,
+    2.99,
+    3.45
+   ]
+  },
+  "msMusicTempo": 242
+ },
+ "02": {
+  "n": "02",
+  "rbaTempogram": {
+   "bpm": 139.83862798599088,
+   "conf": 0.8682679697981308,
+   "cands": [
+    "140:top",
+    "105:other",
+    "93:other",
+    "120:other",
+    "168:other"
+   ]
+  },
+  "msRbaTempogram": 161,
+  "rbaPeaks": {
+   "bpm": 140.01971500922417,
+   "conf": 0.846783,
+   "cands": [
+    "140:top",
+    "93:other",
+    "160:other",
+    "112:other",
+    "102:other"
+   ]
+  },
+  "wabd": {
+   "bpm": 139.99074135308513,
+   "offset": 0.15219954648528616
+  },
+  "msWabd": 30,
+  "musicTempo": {
+   "bpm": 140.088,
+   "beats": [
+    0.58,
+    1.01,
+    1.435,
+    1.86,
+    2.29,
+    2.72,
+    3.15,
+    3.57
+   ]
+  },
+  "msMusicTempo": 229
+ },
+ "03": {
+  "n": "03",
+  "rbaTempogram": {
+   "bpm": 139.76936182935043,
+   "conf": 0.6104800778682608,
+   "cands": [
+    "140:top",
+    "103:other"
+   ]
+  },
+  "msRbaTempogram": 152,
+  "rbaPeaks": {
+   "bpm": 94.05286347005891,
+   "conf": null,
+   "cands": [
+    "94:top",
+    "132:other",
+    "112:other",
+    "137:other",
+    "134:other"
+   ]
+  },
+  "wabd": {
+   "bpm": 112.56311335277805,
+   "offset": 0.023533802901693823
+  },
+  "msWabd": 25,
+  "musicTempo": {
+   "bpm": 140.486,
+   "beats": [
+    3.53,
+    4.02,
+    4.48,
+    4.89,
+    5.29,
+    5.69,
+    6.09,
+    6.52
+   ]
+  },
+  "msMusicTempo": 213
+ },
+ "04": {
+  "n": "04",
+  "rbaTempogram": {
+   "bpm": 103.79923250764092,
+   "conf": 0.8896908233644343,
+   "cands": [
+    "104:top",
+    "138:other",
+    "155:other"
+   ]
+  },
+  "msRbaTempogram": 148,
+  "rbaPeaks": {
+   "bpm": 103.79074218353219,
+   "conf": 0.8196059802546248,
+   "cands": [
+    "104:top",
+    "138:other",
+    "92:other",
+    "118:other",
+    "103:other"
+   ]
+  },
+  "wabd": {
+   "bpm": 103.73826279575795,
+   "offset": 0.3668533054247398
+  },
+  "msWabd": 16,
+  "musicTempo": {
+   "bpm": 104.021,
+   "beats": [
+    0.43,
+    0.97,
+    1.54,
+    2.11,
+    2.69,
+    3.25,
+    3.82,
+    4.39
+   ]
+  },
+  "msMusicTempo": 231
+ },
+ "05": {
+  "n": "05",
+  "rbaTempogram": {
+   "bpm": 94.51215765439058,
+   "conf": 0.20051,
+   "cands": [
+    "95:top",
+    "148:other"
+   ]
+  },
+  "msRbaTempogram": 143,
+  "rbaPeaks": {
+   "bpm": 96.97645064888583,
+   "conf": null,
+   "cands": [
+    "97:top",
+    "153:other",
+    "101:other",
+    "102:other",
+    "100:other"
+   ]
+  },
+  "wabd": {
+   "error": "Error: The given channelData does not contain any detectable beats."
+  },
+  "msWabd": 5,
+  "musicTempo": {
+   "bpm": 155.596,
+   "beats": [
+    0.5,
+    0.89,
+    1.28,
+    1.6,
+    1.98,
+    2.36,
+    2.82,
+    3.17
+   ]
+  },
+  "msMusicTempo": 211
+ },
+ "06": {
+  "n": "06",
+  "rbaTempogram": {
+   "bpm": 177.48151427726637,
+   "conf": 0.644608,
+   "cands": [
+    "177:top",
+    "90:half",
+    "118:other",
+    "102:other"
+   ]
+  },
+  "msRbaTempogram": 139,
+  "rbaPeaks": {
+   "bpm": 176.32003589034895,
+   "conf": 0.468504,
+   "cands": [
+    "176:top",
+    "178:other",
+    "142:other",
+    "119:other",
+    "117:other"
+   ]
+  },
+  "wabd": {
+   "bpm": 177.97208676643686,
+   "offset": 0.19314555784861293
+  },
+  "msWabd": 15,
+  "musicTempo": {
+   "bpm": 177.869,
+   "beats": [
+    1.09,
+    1.43,
+    1.775,
+    2.12,
+    2.46,
+    2.8,
+    3.14,
+    3.48
+   ]
+  },
+  "msMusicTempo": 217
+ },
+ "07": {
+  "n": "07",
+  "rbaTempogram": {
+   "bpm": 139.06611292292544,
+   "conf": 0.8855946696855964,
+   "cands": [
+    "139:top",
+    "111:other",
+    "93:other",
+    "124:other",
+    "159:other"
+   ]
+  },
+  "msRbaTempogram": 141,
+  "rbaPeaks": {
+   "bpm": 111.13999652208162,
+   "conf": null,
+   "cands": [
+    "111:top",
+    "93:other",
+    "139:other",
+    "159:other",
+    "101:other"
+   ]
+  },
+  "wabd": {
+   "bpm": 143.82388911536893,
+   "offset": 0.353469387755077
+  },
+  "msWabd": 25,
+  "musicTempo": {
+   "bpm": 138.463,
+   "beats": [
+    3.09,
+    3.522,
+    3.953,
+    4.385,
+    4.816,
+    5.247,
+    5.679,
+    6.11
+   ]
+  },
+  "msMusicTempo": 205
+ },
+ "08": {
+  "n": "08",
+  "rbaTempogram": {
+   "bpm": 136.08066499275824,
+   "conf": 0.7233965754143625,
+   "cands": [
+    "136:top",
+    "91:other",
+    "102:other"
+   ]
+  },
+  "msRbaTempogram": 135,
+  "rbaPeaks": {
+   "bpm": 133.36312710139066,
+   "conf": 0.15520946616177894,
+   "cands": [
+    "133:top",
+    "100:other",
+    "167:other",
+    "103:other",
+    "143:other"
+   ]
+  },
+  "wabd": {
+   "bpm": 137.03809203200663,
+   "offset": 0.37515930946587894
+  },
+  "msWabd": 19,
+  "musicTempo": {
+   "bpm": 136.675,
+   "beats": [
+    0.06,
+    0.52,
+    0.92,
+    1.32,
+    1.78,
+    2.23,
+    2.68,
+    3.12
+   ]
+  },
+  "msMusicTempo": 214
+ },
+ "09": {
+  "n": "09",
+  "rbaTempogram": {
+   "bpm": 144.79749859780935,
+   "conf": 0.8631626491410199,
+   "cands": [
+    "145:top",
+    "96:other",
+    "109:other"
+   ]
+  },
+  "msRbaTempogram": 144,
+  "rbaPeaks": {
+   "bpm": 96.62449976206645,
+   "conf": 0.6179013482645982,
+   "cands": [
+    "97:top",
+    "143:other",
+    "96:other",
+    "154:other",
+    "144:other"
+   ]
+  },
+  "wabd": {
+   "bpm": 144.6840504425686,
+   "offset": 0.06954726718272208
+  },
+  "msWabd": 19,
+  "musicTempo": {
+   "bpm": 144.513,
+   "beats": [
+    2.8,
+    3.23,
+    3.73,
+    4.14,
+    4.57,
+    4.98,
+    5.4,
+    5.81
+   ]
+  },
+  "msMusicTempo": 204
+ }
+}
