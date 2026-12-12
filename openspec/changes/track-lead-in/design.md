@@ -61,13 +61,14 @@ type ItemIntro = {
       | { kind: 'first-beat' }
       | { kind: 'until-music' }
       | { kind: 'into-music'; beats: number };
+    levelDb: number; // −40–0 dB, default −12 (the sheet's level slider)
     source: 'piano' | 'score';
   };
   trimStartMs?: number; // tracks only; a loop uses its own startMs
 };
 ```
 
-It is stored on the saved track (`intro`) and on `NamedLoop` (`intro`), and carried in the library bundle with a parser and an upgrade step. An adjusted track uses its parent track's intro unless it has its own. Its speed and pitch apply to the intro as usual (Decision 4). A loop does not inherit the track's intro, because the tempo and the note at its start can differ. Its sheet can copy the track's tempo as a starting point.
+It is stored on the saved track (`intro`) and on `NamedLoop` (`intro`), and carried in the library bundle with a parser. The field is optional, so the bundle keeps format version 1 and needs no upgrade step; an older app ignores it. Other ranges: tempo 20–300 BPM, 1–16 beats per bar, a pickup on beats 2 to the bar's length, and the tone on the piano's range. An adjusted track uses its parent track's intro unless it has its own. Its speed and pitch apply to the intro as usual (Decision 4). A loop does not inherit the track's intro, because the tempo and the note at its start can differ. Its sheet can copy the track's tempo as a starting point.
 
 ### 2. When the intro plays
 

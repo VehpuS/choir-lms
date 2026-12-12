@@ -2,6 +2,7 @@ import { isString, uniqBy } from 'es-toolkit';
 
 import { parseSourceAdjustment } from './adjusted-entities.ts';
 import { isDriveSourceLocation } from './drive-source-location.ts';
+import { normalizeItemIntro } from './item-intro.ts';
 import type {
   LibraryBundleFileLink,
   LibraryBundleFolder,
@@ -118,6 +119,10 @@ export const parseBundleSource = (
   const lyrics = parseSourceLyrics(value.lyrics);
   const sheetMusic = parseSourceSheetMusic(value.sheetMusic);
   const markers = parseTrackMarkers(value.markers);
+  const intro = normalizeItemIntro(value.intro, {
+    kind: 'track',
+    durationMs: optionalNumber(value.durationMs),
+  });
   const owner = parseBundleOwner(value.owner);
 
   return {
@@ -137,6 +142,7 @@ export const parseBundleSource = (
     ...(lyrics ? { lyrics } : {}),
     ...(sheetMusic ? { sheetMusic } : {}),
     ...(markers ? { markers } : {}),
+    ...(intro ? { intro } : {}),
     ...(isDriveSourceLocation(value.sourceLocation)
       ? { sourceLocation: value.sourceLocation }
       : {}),
@@ -220,6 +226,7 @@ export const parseBundleLoop = (value: unknown): LibraryBundleLoop | null => {
     value.transform === undefined
       ? undefined
       : normalizePlaybackShaping(value.transform);
+  const intro = normalizeItemIntro(value.intro, { kind: 'loop' });
   const createdAt = createdAtOf(value);
 
   return {
@@ -231,6 +238,7 @@ export const parseBundleLoop = (value: unknown): LibraryBundleLoop | null => {
     startMs,
     endMs,
     ...(transform && !isPlaybackShapingNeutral(transform) ? { transform } : {}),
+    ...(intro ? { intro } : {}),
     createdAt,
     updatedAt: isString(value.updatedAt) ? value.updatedAt : createdAt,
   };

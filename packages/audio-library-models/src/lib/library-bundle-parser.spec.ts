@@ -53,6 +53,51 @@ describe('parseLibraryBundle', () => {
     assert.equal('colour' in result.bundle.sources[0], false);
   });
 
+  it('reads intros on tracks and loops', () => {
+    const intro = {
+      leadIn: {
+        kind: 'count',
+        unit: 'bars',
+        length: 2,
+        accentDownbeat: true,
+        showVisualCount: true,
+      },
+      tempo: { bpm: 96, beatsPerBar: 4, beatUnit: 4, source: 'manual' },
+      trimStartMs: 1400,
+    };
+    const result = expectOk(
+      parse(
+        damaged((bundle) => {
+          bundle.sources[0].intro = intro;
+          bundle.loops[0].intro = intro;
+        }),
+      ),
+    );
+
+    assert.equal(result.droppedTotal, 0);
+    assert.deepEqual(result.bundle.sources[0].intro, intro);
+    // A loop's own startMs is its trim, so a trim on a loop is not kept.
+    assert.deepEqual(result.bundle.loops[0].intro, {
+      leadIn: intro.leadIn,
+      tempo: intro.tempo,
+    });
+  });
+
+  it('drops a malformed intro without dropping its track or loop', () => {
+    const result = expectOk(
+      parse(
+        damaged((bundle) => {
+          bundle.sources[0].intro = { tempo: { bpm: 'fast' } };
+          bundle.loops[0].intro = 'count in';
+        }),
+      ),
+    );
+
+    assert.equal(result.droppedTotal, 0);
+    assert.equal('intro' in result.bundle.sources[0], false);
+    assert.equal('intro' in result.bundle.loops[0], false);
+  });
+
   it('keeps recordings that resolve and drops, counting, those that do not', () => {
     const recording = (id: string, lineage: Record<string, string>) => ({
       id,

@@ -9,7 +9,7 @@ Web is the build and verification target. Native work is in `native-playback-fol
 
 ## 2. Models and pure logic
 
-- [ ] 2.1 `ItemIntro` type, parser and normalisation in `audio-library-models` (ranges and clamps from the spec), on saved tracks, adjusted tracks (inheriting the parent's) and `NamedLoop`. Library bundle field and upgrade step. Specs, including malformed input.
+- [x] 2.1 `ItemIntro` type, parser and normalisation in `audio-library-models` (ranges and clamps from the spec), on saved tracks, adjusted tracks (inheriting the parent's) and `NamedLoop`. Library bundle field and upgrade step. Specs, including malformed input. Result: `normalizeItemIntro` reads each part on its own and drops what it cannot read; `resolveTrackIntro` gives an adjusted track its parent's intro. Stored and bundled on tracks and loops, kept when a track is saved again, and filled on import only where a track has none. No upgrade step was needed: the field is optional, so the bundle stays format version 1, as it did for markers. The tone gained `levelDb` for the approved level slider (Decision 10).
 - [ ] 2.2 `planLeadIn` in `audio-mixing` (Decision 4): beat times, accents, pickups, tone span and fade, trim, speed and pitch, and `availableMs` for punch. Specs for each scenario in the spec.
 - [ ] 2.3 Tap tempo model: median of the last taps, reset after a pause, and phase from taps made while the track plays. Specs.
 - [ ] 2.4 Tempo candidates and cross-check: confidence rule, ×2/÷2 equivalence, ordering. Specs.

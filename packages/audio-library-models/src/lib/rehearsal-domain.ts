@@ -1,5 +1,6 @@
 import type { DriveSourceLocation } from './drive-source-location.js';
 import type { ImportedFrom } from './imported-from.ts';
+import type { ItemIntro } from './item-intro.ts';
 import type { PlaybackShaping } from './playback-shaping.js';
 import type { SourceAvailability } from './source-availability.js';
 import type { SourceLyrics } from './source-lyrics.js';
@@ -43,6 +44,11 @@ export type DriveAudioSource = {
   sheetMusic?: SheetMusicSource[];
   /** Named points in the audio, in position order; loops and adjusted tracks read their owner's. */
   markers?: TrackMarker[];
+  /**
+   * What plays before the track when it starts from its beginning; an
+   * adjusted track without one plays its parent track's.
+   */
+  intro?: ItemIntro;
   sourceLocation?: DriveSourceLocation;
   adjustment?: SourceAdjustment;
   importedFrom?: ImportedFrom;
@@ -94,6 +100,8 @@ export type NamedLoop = {
   endMs: number;
   /** Present on an adjusted loop: the loop plays with this speed and pitch. */
   transform?: PlaybackShaping;
+  /** The loop's own intro; a loop never inherits its track's. */
+  intro?: ItemIntro;
   importedFrom?: ImportedFrom;
   ownerId: string;
   createdAt: string;
@@ -248,6 +256,7 @@ export const isNamedLoop = (value: unknown): value is NamedLoop => {
     (value.tags === undefined || isStringArray(value.tags)) &&
     (value.tagAddedAt === undefined || isStringRecord(value.tagAddedAt)) &&
     (value.transform === undefined || isRecord(value.transform)) &&
+    (value.intro === undefined || isRecord(value.intro)) &&
     typeof value.startMs === 'number' &&
     typeof value.endMs === 'number' &&
     typeof value.ownerId === 'string' &&
