@@ -6,7 +6,7 @@ import {
   TEMPO_AGREEMENT_TOLERANCE,
   type IntroTempoCandidates,
 } from '@org/audio-library-models';
-import { useState, type Dispatch } from 'react';
+import { useState, type Dispatch, type ReactNode } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { OutlinedActionButton } from '../../../components/outlined-action-button';
@@ -124,10 +124,13 @@ const BpmField = ({
 
 /** `Tempo`: the BPM, how sure it is, the meter, the pickup and its sources. */
 export const TempoSection = ({
+  audioCheck,
   candidates,
   dispatch,
   draft,
 }: {
+  /** The audio check's progress row, where the platform can check audio. */
+  audioCheck?: ReactNode;
   candidates: IntroTempoCandidates;
   dispatch: Dispatch<IntroDraftAction>;
   draft: IntroDraft;
@@ -215,6 +218,7 @@ export const TempoSection = ({
         </Text>
       )}
       <TempoSources candidates={candidates} dispatch={dispatch} draft={draft} />
+      {audioCheck}
       <OutlinedActionButton
         label={isTapping ? 'Hide the tap pad' : 'Tap the tempo'}
         onPress={() => {

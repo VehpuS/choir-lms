@@ -1,15 +1,18 @@
 import {
+  createLoopPlayableItem,
   createTrackPlayableItem,
   type ItemIntro,
   type NamedLoop,
   type PlayableItem,
   type SheetMusicSource,
 } from '@org/audio-library-models';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { subscribeToSavedItemRequests } from '../components/saved-item-menu/saved-item-requests';
 import type { DriveLibrarySource } from '../drive/utils/drive-library-view-model';
 import type { useSourceSheetMusic } from '../sheet-music/hooks/use-source-sheet-music';
+import { startIntroAnalysis } from './analysis/start-intro-analysis';
+import type { StartAudioCheck } from './analysis/use-intro-analysis';
 import { IntroSheet } from './intro-sheet';
 import type { IntroTarget, useItemIntros } from './use-item-intros';
 import { useIntroScoreFacts } from './use-intro-score-facts';
@@ -26,6 +29,8 @@ type IntroSheetHostProps = {
 };
 
 type OpenIntro = {
+  /** The item the audio check listens to. */
+  audioItem?: PlayableItem;
   intro: ItemIntro | undefined;
   itemName: string;
   /** The owning track's attached scores, read for a starting note. */
@@ -49,8 +54,18 @@ const resolveOpenIntro = (
         }).sheetMusic
       : [];
 
+    const track = loop
+      ? library.savedLibrarySources.find(({ id }) => id === loop.sourceId)
+      : undefined;
+
     return loop
-      ? { intro: loop.intro, itemName: loop.name, scores, target }
+      ? {
+          ...(track ? { audioItem: createLoopPlayableItem(loop, track) } : {}),
+          intro: loop.intro,
+          itemName: loop.name,
+          scores,
+          target,
+        }
       : null;
   }
 
@@ -58,6 +73,7 @@ const resolveOpenIntro = (
 
   return source
     ? {
+        audioItem: createTrackPlayableItem(source),
         intro: source.intro,
         itemName: source.name,
         scores: library.sheetMusic.sheetMusicFor(source).sheetMusic,
@@ -87,6 +103,22 @@ export const IntroSheetHost = ({
     getDriveAccessToken,
     sources: open?.scores ?? null,
   });
+  const readToken = useRef(getDriveAccessToken);
+  readToken.current = getDriveAccessToken;
+  const audioItem = open?.audioItem;
+  const startAudioCheck = useMemo((): StartAudioCheck | undefined => {
+    const start = startIntroAnalysis;
+
+    return audioItem && start
+      ? ({ fromMs, onStage }) =>
+          start({
+            accessToken: readToken.current() ?? null,
+            item: audioItem,
+            onStage,
+            startMs: fromMs,
+          })
+      : undefined;
+  }, [audioItem]);
   const suggestedTone = useMemo(
     () =>
       scoreTone ? { midi: scoreTone.midi, source: 'score' as const } : null,
@@ -127,6 +159,7 @@ export const IntroSheetHost = ({
       onRemove={() => save(undefined)}
       onSave={save}
       scoreTempos={scoreTempos}
+      startAudioCheck={startAudioCheck}
       startPointTrack={open.startPointTrack}
       suggestedTone={suggestedTone}
       suggestedToneLabel={scoreTone?.label}
