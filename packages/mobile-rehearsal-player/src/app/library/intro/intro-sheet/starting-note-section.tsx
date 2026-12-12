@@ -5,12 +5,15 @@ import {
   MIN_TONE_INTO_MUSIC_BEATS,
   MIN_TONE_LEVEL_DB,
   midiToNoteName,
+  PIANO_HIGHEST_MIDI,
+  PIANO_LOWEST_MIDI,
   type IntroToneVoice,
 } from '@org/audio-library-models';
-import type { Dispatch } from 'react';
+import { useState, type Dispatch } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { AccessibleSlider } from '../../../components/accessible-slider';
+import { OutlinedActionButton } from '../../../components/outlined-action-button';
 import { SegmentedControl } from '../../../components/segmented-control';
 import { appTheme } from '../../../utils/theme';
 import {
@@ -19,6 +22,7 @@ import {
   introSheetStyles,
 } from './intro-controls';
 import type { IntroDraft, IntroDraftAction, IntroSustainKind } from './model';
+import { PianoNotePicker } from './piano-note-picker';
 
 const VOICE_OPTIONS = [
   { label: 'Organ', value: 'organ' },
@@ -50,6 +54,10 @@ export const StartingNoteSection = ({
 }) => {
   const { tone } = draft;
   const noteName = midiToNoteName(tone.midi);
+  const [isPicking, setIsPicking] = useState(false);
+  const pick = (midi: number) => {
+    dispatch({ midi, source: 'piano', type: 'tone-note-changed' });
+  };
 
   return (
     <View style={introSheetStyles.section}>
@@ -71,6 +79,32 @@ export const StartingNoteSection = ({
               {describeToneSource(draft, scoreLabel)}
             </Text>
           </View>
+          <OutlinedActionButton
+            icon="piano-keyboard"
+            label={isPicking ? 'Hide the piano' : 'Pick on the piano instead'}
+            onPress={() => {
+              setIsPicking((picking) => !picking);
+            }}
+            selected={isPicking}
+          />
+          {isPicking ? (
+            <>
+              <PianoNotePicker midi={tone.midi} onPick={pick} />
+              <IntroStepper
+                canDecrease={tone.midi > PIANO_LOWEST_MIDI}
+                canIncrease={tone.midi < PIANO_HIGHEST_MIDI}
+                label={{
+                  decrease: 'Starting note a semitone lower',
+                  increase: 'Starting note a semitone higher',
+                  value: 'Starting note',
+                }}
+                onStep={(direction) => {
+                  pick(tone.midi + direction);
+                }}
+                valueText={noteName}
+              />
+            </>
+          ) : null}
           <SegmentedControl
             accessibilityLabel="Starting note sound"
             onSelect={(voice) => {
