@@ -45,3 +45,4 @@ export * from './lib/library-bundle.ts';
 export * from './lib/library-bundle-parser.ts';
 export * from './lib/library-bundle-upgrade.ts';
 export * from './lib/intro-tap-tempo.ts';
+export * from './lib/intro-tempo-candidates.ts';
