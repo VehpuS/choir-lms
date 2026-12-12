@@ -43,6 +43,8 @@ export type StartPointTrack = { durationMs: number; item: PlayableItem };
 type StartPointSectionProps = {
   dispatch: Dispatch<IntroDraftAction>;
   draft: IntroDraft;
+  /** The audio check's first beat, for `Align to first beat`. */
+  firstBeatMs?: number;
   track: StartPointTrack;
 };
 
@@ -53,6 +55,7 @@ type StartPointSectionProps = {
 export const StartPointSection = ({
   dispatch,
   draft,
+  firstBeatMs,
   track,
 }: StartPointSectionProps) => {
   const { durationMs, item } = track;
@@ -155,6 +158,16 @@ export const StartPointSection = ({
           />
         ))}
       </View>
+      {firstBeatMs === undefined ? null : (
+        <OutlinedActionButton
+          accessibilityHint="Moves the start point to the first beat the audio check found"
+          disabled={clampTrimMs(firstBeatMs, durationMs) === trimMs}
+          label="Align to first beat"
+          onPress={() => {
+            setTrim(firstBeatMs);
+          }}
+        />
+      )}
     </View>
   );
 };

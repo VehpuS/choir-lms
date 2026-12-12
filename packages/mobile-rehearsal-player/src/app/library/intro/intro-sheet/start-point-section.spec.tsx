@@ -54,4 +54,21 @@ describe('the intro start point section', () => {
       { ms: 1170, type: 'trim-set' },
     ]);
   });
+
+  it('aligns the start point to the first beat the audio check found', () => {
+    const actions: IntroDraftAction[] = [];
+
+    render(
+      <StartPointSection
+        dispatch={(action) => actions.push(action)}
+        draft={createIntroDraft({ intro: { trimStartMs: 1160 } })}
+        firstBeatMs={1412}
+        track={{ durationMs: 120_000, item: createTrackPlayableItem(SOURCE) }}
+      />,
+    );
+
+    fireEvent.press(screen.getByLabelText('Align to first beat'));
+
+    assert.deepEqual(actions, [{ ms: 1412, type: 'trim-set' }]);
+  });
 });

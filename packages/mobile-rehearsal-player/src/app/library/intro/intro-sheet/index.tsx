@@ -11,6 +11,12 @@ import { OutlinedActionButton } from '../../../components/outlined-action-button
 import { appTheme } from '../../../utils/theme';
 import { BottomSheetSurface } from '../../components/bottom-sheet-surface';
 import { useLibraryFilesConfirmationFlow } from '../../selection/use-library-files-confirmation-flow';
+import { analysisTempoCandidate } from '../analysis/intro-audio-analysis';
+import {
+  type StartAudioCheck,
+  useIntroAnalysis,
+} from '../analysis/use-intro-analysis';
+import { AudioCheckRow } from './audio-check-row';
 import { LeadInSection } from './lead-in-section';
 import {
   createIntroDraft,
@@ -37,6 +43,8 @@ export type IntroSheetProps = {
   startPointTrack?: StartPointTrack;
   /** The opening tempos the track's score files give. */
   scoreTempos?: readonly IntroTempoCandidate[];
+  /** Starts the audio check, where the platform can decode the item's audio. */
+  startAudioCheck?: StartAudioCheck;
   suggestedTone?: IntroToneSuggestion | null;
   /** Where a score suggestion came from: "Alto's first note in the score". */
   suggestedToneLabel?: string;
@@ -53,6 +61,7 @@ export const IntroSheet = ({
   onRemove,
   onSave,
   scoreTempos = NO_TEMPOS,
+  startAudioCheck,
   startPointTrack,
   suggestedTone,
   suggestedToneLabel,
@@ -75,29 +84,44 @@ export const IntroSheet = ({
     }
   }, [suggestedMidi, suggestedSource]);
 
-  const fromScores = useMemo(
-    () => rankIntroTempoCandidates(scoreTempos).suggested,
-    [scoreTempos],
+  const fromMs = draft.trimStartMs ?? 0;
+  const audioCheck = useIntroAnalysis(startAudioCheck, intro?.trimStartMs ?? 0);
+  const analysis =
+    audioCheck.state.status === 'done' &&
+    audioCheck.state.outcome.kind === 'found'
+      ? audioCheck.state.outcome.analysis
+      : undefined;
+  const found = useMemo(
+    () => [
+      ...scoreTempos,
+      ...(analysis ? [analysisTempoCandidate(analysis)] : []),
+    ],
+    [analysis, scoreTempos],
+  );
+  const bestFound = useMemo(
+    () => rankIntroTempoCandidates(found).suggested,
+    [found],
   );
 
-  // A tempo the scores agree on fills an item that has none (Decision 5).
+  // The best tempo the scores and the audio check give fills an item that has
+  // none (Decision 5).
   useEffect(() => {
-    if (fromScores) {
-      dispatch({ candidate: fromScores, type: 'tempo-suggested' });
+    if (bestFound) {
+      dispatch({ candidate: bestFound, type: 'tempo-suggested' });
     }
-  }, [fromScores]);
+  }, [bestFound]);
 
-  // Taps the user used are checked against the scores too.
+  // Taps the user used are checked against the other sources too.
   const tappedBpm = draft.tempo?.source === 'tap' ? draft.tempo.bpm : undefined;
   const candidates = useMemo(
     () =>
       rankIntroTempoCandidates([
-        ...scoreTempos,
+        ...found,
         ...(tappedBpm === undefined
           ? []
           : [{ bpm: tappedBpm, source: 'tap' as const }]),
       ]),
-    [scoreTempos, tappedBpm],
+    [found, tappedBpm],
   );
   const confirmation = useLibraryFilesConfirmationFlow();
   // The label names the score's note, so it shows only while that note is chosen.
@@ -171,6 +195,18 @@ export const IntroSheet = ({
         </Text>
         <LeadInSection dispatch={dispatch} draft={draft} />
         <TempoSection
+          audioCheck={
+            startAudioCheck ? (
+              <AudioCheckRow
+                fromMs={fromMs}
+                onRun={() => {
+                  audioCheck.run(fromMs);
+                }}
+                onStop={audioCheck.stop}
+                state={audioCheck.state}
+              />
+            ) : null
+          }
           candidates={candidates}
           dispatch={dispatch}
           draft={draft}
@@ -184,6 +220,7 @@ export const IntroSheet = ({
           <StartPointSection
             dispatch={dispatch}
             draft={draft}
+            firstBeatMs={analysis?.firstBeatMs}
             track={startPointTrack}
           />
         ) : null}
