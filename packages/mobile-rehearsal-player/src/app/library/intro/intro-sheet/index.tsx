@@ -1,0 +1,143 @@
+import type { ItemIntro } from '@org/audio-library-models';
+import { useReducer } from 'react';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { darkScrollbarStyle } from '../../../components/dark-scrollbar';
+import { OutlinedActionButton } from '../../../components/outlined-action-button';
+import { appTheme } from '../../../utils/theme';
+import { BottomSheetSurface } from '../../components/bottom-sheet-surface';
+import { useLibraryFilesConfirmationFlow } from '../../selection/use-library-files-confirmation-flow';
+import { LeadInSection } from './lead-in-section';
+import {
+  createIntroDraft,
+  hasUnsavedIntroEdits,
+  introDraftReducer,
+  introFromDraft,
+  type IntroToneSuggestion,
+} from './model';
+import { StartingNoteSection } from './starting-note-section';
+
+export type IntroSheetProps = {
+  /** The item's own saved intro; an adjusted track without one starts empty. */
+  intro: ItemIntro | undefined;
+  itemName: string;
+  onClose: () => void;
+  onRemove: () => Promise<void> | void;
+  /** Saves the edited intro, or `undefined` when nothing is left to keep. */
+  onSave: (intro: ItemIntro | undefined) => Promise<void> | void;
+  suggestedTone?: IntroToneSuggestion | null;
+  /** Where a score suggestion came from: "Alto's first note in the score". */
+  suggestedToneLabel?: string;
+};
+
+/**
+ * The `Intro` sheet (track-lead-in task 4.1, design §10): what plays before
+ * a track or loop when it starts from its beginning.
+ */
+export const IntroSheet = ({
+  intro,
+  itemName,
+  onClose,
+  onRemove,
+  onSave,
+  suggestedTone,
+  suggestedToneLabel,
+}: IntroSheetProps) => {
+  const [draft, dispatch] = useReducer(
+    introDraftReducer,
+    { intro, suggestedTone },
+    createIntroDraft,
+  );
+  const confirmation = useLibraryFilesConfirmationFlow();
+  const hasEdits = hasUnsavedIntroEdits(draft, intro);
+
+  const requestClose = () => {
+    if (!hasEdits) {
+      onClose();
+      return;
+    }
+
+    confirmation.requestConfirmation({
+      content: {
+        confirmLabel: 'Discard',
+        message: 'Your changes to this intro have not been saved.',
+        title: 'Discard changes?',
+      },
+      onConfirm: onClose,
+    });
+  };
+  const requestRemove = () => {
+    confirmation.requestConfirmation({
+      content: {
+        confirmLabel: 'Remove intro',
+        message: `${itemName} will start straight away, with no count or starting note.`,
+        title: 'Remove intro?',
+      },
+      onConfirm: onRemove,
+    });
+  };
+
+  return (
+    <BottomSheetSurface
+      footer={
+        <>
+          <View style={styles.footerRow}>
+            <OutlinedActionButton fill label="Cancel" onPress={requestClose} />
+            <OutlinedActionButton
+              disabled={!hasEdits}
+              fill
+              label="Save"
+              onPress={() => {
+                void onSave(introFromDraft(draft));
+              }}
+              variant="accent"
+            />
+          </View>
+          {intro ? (
+            <OutlinedActionButton
+              label="Remove intro"
+              onPress={requestRemove}
+              variant="destructive"
+            />
+          ) : null}
+        </>
+      }
+      isVisible
+      onClose={requestClose}
+      title="Intro"
+    >
+      <ScrollView
+        contentContainerStyle={styles.content}
+        style={[darkScrollbarStyle, styles.scroll]}
+      >
+        <Text numberOfLines={2} style={styles.itemName}>
+          {itemName}
+        </Text>
+        <LeadInSection dispatch={dispatch} draft={draft} />
+        <StartingNoteSection
+          dispatch={dispatch}
+          draft={draft}
+          scoreLabel={suggestedToneLabel}
+        />
+      </ScrollView>
+      {confirmation.confirmationDialog}
+    </BottomSheetSurface>
+  );
+};
+
+const styles = StyleSheet.create({
+  content: {
+    gap: appTheme.space.lg,
+  },
+  footerRow: {
+    flexDirection: 'row',
+    gap: appTheme.space.xs,
+  },
+  itemName: {
+    ...appTheme.type.body,
+    color: appTheme.colors.textMuted,
+  },
+  scroll: {
+    flexGrow: 0,
+  },
+});

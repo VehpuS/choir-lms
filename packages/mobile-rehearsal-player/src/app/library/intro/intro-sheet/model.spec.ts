@@ -1,0 +1,196 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+
+import type { IntroTempo, ItemIntro } from '@org/audio-library-models';
+
+import {
+  createIntroDraft,
+  describeIntroLeadIn,
+  hasUnsavedIntroEdits,
+  introDraftReducer,
+  introFromDraft,
+  type IntroDraft,
+  type IntroDraftAction,
+} from './model';
+
+const TEMPO: IntroTempo = {
+  beatUnit: 4,
+  beatsPerBar: 4,
+  bpm: 139,
+  source: 'manual',
+};
+
+const apply = (draft: IntroDraft, ...actions: IntroDraftAction[]) => {
+  return actions.reduce(introDraftReducer, draft);
+};
+
+describe('the Intro sheet draft', () => {
+  it('starts with nothing on and the defaults ready for an item without an intro', () => {
+    const draft = createIntroDraft({ intro: undefined });
+
+    assert.equal(draft.mode, 'off');
+    assert.equal(draft.toneOn, false);
+    assert.equal(draft.countUnit, 'bars');
+    assert.equal(draft.countLength, 2);
+    assert.equal(draft.tone.midi, 60);
+    assert.equal(draft.tone.levelDb, -12);
+    assert.equal(introFromDraft(draft), undefined);
+  });
+
+  it('offers a suggested starting note when the item has none', () => {
+    const draft = createIntroDraft({
+      intro: undefined,
+      suggestedTone: { midi: 57, source: 'score' },
+    });
+
+    assert.equal(draft.tone.midi, 57);
+    assert.equal(draft.tone.source, 'score');
+  });
+
+  it('round-trips a saved intro without reporting unsaved edits', () => {
+    const intro: ItemIntro = {
+      leadIn: {
+        accentDownbeat: false,
+        kind: 'count',
+        length: 6,
+        showVisualCount: true,
+        unit: 'beats',
+      },
+      tempo: TEMPO,
+      tone: {
+        levelDb: -18,
+        midi: 64,
+        source: 'piano',
+        sustain: { beats: 3, kind: 'into-music' },
+        voice: 'piano',
+      },
+      trimStartMs: 1160,
+    };
+    const draft = createIntroDraft({ intro });
+
+    assert.deepEqual(introFromDraft(draft), intro);
+    assert.equal(hasUnsavedIntroEdits(draft, intro), false);
+    assert.equal(
+      hasUnsavedIntroEdits(
+        apply(draft, { type: 'accent-changed', value: true }),
+        intro,
+      ),
+      true,
+    );
+  });
+
+  it('keeps the count within its limits and converts it between bars and beats', () => {
+    const draft = createIntroDraft({ intro: { tempo: TEMPO } });
+    const beats = apply(
+      draft,
+      { mode: 'count', type: 'mode-changed' },
+      { type: 'count-unit-changed', unit: 'beats' },
+    );
+
+    assert.equal(beats.countLength, 8);
+    assert.equal(
+      apply(beats, { direction: -1, type: 'count-length-stepped' }).countLength,
+      7,
+    );
+    assert.equal(
+      apply(
+        beats,
+        { direction: -1, type: 'count-length-stepped' },
+        { type: 'count-unit-changed', unit: 'bars' },
+      ).countLength,
+      2,
+    );
+
+    const oneBar = apply(draft, {
+      direction: -1,
+      type: 'count-length-stepped',
+    });
+
+    assert.equal(
+      apply(oneBar, { direction: -1, type: 'count-length-stepped' })
+        .countLength,
+      1,
+    );
+  });
+
+  it('steps silence by half a second within its range', () => {
+    const draft = apply(createIntroDraft({ intro: undefined }), {
+      mode: 'silent',
+      type: 'mode-changed',
+    });
+
+    assert.equal(
+      apply(draft, { direction: 1, type: 'silent-seconds-stepped' })
+        .silentSeconds,
+      2.5,
+    );
+    assert.deepEqual(introFromDraft(draft), {
+      leadIn: { kind: 'silent', seconds: 2 },
+    });
+
+    const shortest = apply(
+      draft,
+      ...Array.from({ length: 10 }, () => ({
+        direction: -1 as const,
+        type: 'silent-seconds-stepped' as const,
+      })),
+    );
+
+    assert.equal(shortest.silentSeconds, 0.5);
+  });
+
+  it('edits the starting note and keeps its values while the section is off', () => {
+    const draft = apply(
+      createIntroDraft({ intro: undefined }),
+      { type: 'tone-changed', value: true },
+      { kind: 'into-music', type: 'tone-sustain-changed' },
+      { direction: 1, type: 'tone-into-beats-stepped' },
+      { type: 'tone-voice-changed', voice: 'piano' },
+      { levelDb: -55, type: 'tone-level-changed' },
+      { midi: 62, source: 'piano', type: 'tone-note-changed' },
+    );
+
+    assert.deepEqual(introFromDraft(draft)?.tone, {
+      levelDb: -40,
+      midi: 62,
+      source: 'piano',
+      sustain: { beats: 3, kind: 'into-music' },
+      voice: 'piano',
+    });
+
+    const off = apply(draft, { type: 'tone-changed', value: false });
+
+    assert.equal(introFromDraft(off), undefined);
+    assert.equal(
+      apply(off, { type: 'tone-changed', value: true }).tone.midi,
+      62,
+    );
+  });
+
+  it('states what the lead-in does', () => {
+    const draft = createIntroDraft({ intro: { tempo: TEMPO } });
+
+    assert.equal(describeIntroLeadIn(draft), null);
+    assert.equal(
+      describeIntroLeadIn(
+        apply(draft, { mode: 'count', type: 'mode-changed' }),
+      ),
+      '8 clicks at 139 BPM, about 3.5 s before the music',
+    );
+    assert.equal(
+      describeIntroLeadIn(
+        apply(draft, { mode: 'silent', type: 'mode-changed' }),
+      ),
+      '2 s of silence before the music',
+    );
+    assert.equal(
+      describeIntroLeadIn(
+        apply(createIntroDraft({ intro: undefined }), {
+          mode: 'count',
+          type: 'mode-changed',
+        }),
+      ),
+      'Set the tempo below to time the count.',
+    );
+  });
+});

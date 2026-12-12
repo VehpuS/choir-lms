@@ -26,7 +26,7 @@ Web is the build and verification target. Native work is in `native-playback-fol
 
 ## 4. Intro sheet
 
-- [ ] 4.1 The `Intro` sheet from the approved mock: lead-in options, tone options, save and remove. Opened from the item's actions and the playback view. Progress: saving and removing an intro is in the practice repository (`saveSourceIntro`, `saveLoopIntro`; the value is normalized and clamped first, and `null` removes it).
+- [ ] 4.1 The `Intro` sheet from the approved mock: lead-in options, tone options, save and remove. Opened from the item's actions and the playback view. Progress: saving and removing an intro is in the practice repository (`saveSourceIntro`, `saveLoopIntro`; the value is normalized and clamped first, and `null` removes it). The sheet is built with the `Lead-in` and `Starting note` sections, `Save` and `Remove intro`, and opens from `Intro` in a saved track's or loop's menu (Library and playback view). Defaults: a count of 2 bars with the downbeat accented and the count shown, 2 s of silence, and a starting note on the organ until the music at −12 dB. Still to do in 4.1: the starting note suggested from the score and `Pick on the piano instead`.
 - [ ] 4.2 Tempo section: typed BPM with ±1 and ×2/÷2, the tap pad, candidates with their sources and confidence, and the meter and pickup.
 - [ ] 4.3 Trim: generalise `punch-waveform.tsx` to one handle, add nudges, `Align to first beat` and the preview of the last bar into the music.
 - [ ] 4.4 Local analysis in a worker over the first 30 s after the start point, with progress and cancel.

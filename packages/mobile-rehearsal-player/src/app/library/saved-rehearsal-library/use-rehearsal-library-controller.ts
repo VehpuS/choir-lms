@@ -7,6 +7,7 @@ import { usePreparedLoopBuilderTrack } from '../loops/hooks/use-prepared-loop-bu
 import { useSavedLoops } from '../loops/hooks/use-saved-loops';
 import { useSourceLyrics } from '../lyrics/hooks/use-source-lyrics';
 import { useSourceMarkers } from '../markers/hooks/use-source-markers';
+import { useItemIntros } from '../intro/use-item-intros';
 import { useSourceSheetMusic } from '../sheet-music/hooks/use-source-sheet-music';
 import type { useSavedTrackPlayback } from '../playback/hooks/use-saved-track-playback';
 import { getSavedTrackPlaybackStatusCopy } from '../playback/utils/saved-track-playback-view-model';
@@ -81,6 +82,12 @@ export const useRehearsalLibraryController = ({
   const sourceMarkers = useSourceMarkers({
     ...savedLibrary,
     savedLoops: savedLoops.savedLoops,
+  });
+  const itemIntros = useItemIntros({
+    canMutateLibrary: savedLibrary.canMutateLibrary,
+    canMutateLoops: savedLoops.canMutateLoops,
+    refreshLoops: savedLoops.refreshLoops,
+    refreshSources: savedLibrary.refreshSources,
   });
   const playlists = useSavedPlaylists();
   const savedLibrarySources = useSavedLibrarySourcesInView({
@@ -255,6 +262,7 @@ export const useRehearsalLibraryController = ({
       savedLibraryStatusCopy,
       lyrics: sourceLyrics,
       markers: sourceMarkers,
+      intros: itemIntros,
       sheetMusic: sourceSheetMusic,
       saveLoop: savedLoops.saveLoop,
       saveSource: savedLibrary.saveSource,
