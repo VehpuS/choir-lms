@@ -1,6 +1,7 @@
 import {
   isDriveSourceLocation,
   isNamedLoop,
+  normalizeItemIntro,
   parseLoopTransform,
   parseSourceAdjustment,
   parseSourceLyrics,
@@ -57,11 +58,17 @@ const normalizeStoredLoop = (options: {
     return null;
   }
 
-  const { transform: storedTransform, ...loopWithoutTransform } = options.loop;
+  const {
+    intro: storedIntro,
+    transform: storedTransform,
+    ...loopWithoutTransform
+  } = options.loop;
   const transform = parseLoopTransform(storedTransform);
+  const intro = normalizeItemIntro(storedIntro, { kind: 'loop' });
   const normalizedLoop = {
     ...loopWithoutTransform,
     ...(transform ? { transform } : {}),
+    ...(intro ? { intro } : {}),
     sourceId: options.loop.sourceId,
     sourceName,
   };
@@ -79,6 +86,7 @@ export const normalizeStoredSources = (
   return sources.flatMap((source) => {
     const {
       adjustment: storedAdjustment,
+      intro: storedIntro,
       lyrics: storedLyrics,
       markers: storedMarkers,
       sheetMusic: storedSheetMusic,
@@ -97,6 +105,10 @@ export const normalizeStoredSources = (
     const lyrics = parseSourceLyrics(storedLyrics);
     const sheetMusic = parseSourceSheetMusic(storedSheetMusic);
     const markers = parseTrackMarkers(storedMarkers);
+    const intro = normalizeItemIntro(storedIntro, {
+      kind: 'track',
+      durationMs: source.durationMs,
+    });
 
     return [
       {
@@ -109,6 +121,7 @@ export const normalizeStoredSources = (
         ...(lyrics ? { lyrics } : {}),
         ...(sheetMusic ? { sheetMusic } : {}),
         ...(markers ? { markers } : {}),
+        ...(intro ? { intro } : {}),
         ...(adjustment
           ? {
               adjustment: {
@@ -134,16 +147,19 @@ export const resolveSourceForSave = (options: {
   const sourceLocation =
     options.source.sourceLocation ?? options.priorSource?.sourceLocation;
   // Re-saving a track (for example when Drive metadata is refreshed) must not
-  // drop lyrics, sheet music, or markers the incoming record does not know about.
+  // drop lyrics, sheet music, markers or an intro the incoming record does not
+  // know about.
   const lyrics = options.source.lyrics ?? options.priorSource?.lyrics;
   const sheetMusic =
     options.source.sheetMusic ?? options.priorSource?.sheetMusic;
   const markers = options.source.markers ?? options.priorSource?.markers;
+  const intro = options.source.intro ?? options.priorSource?.intro;
   const sourceWithPreservedMetadata: DriveAudioSource = {
     ...options.source,
     ...(lyrics === undefined ? {} : { lyrics }),
     ...(sheetMusic === undefined ? {} : { sheetMusic }),
     ...(markers === undefined ? {} : { markers }),
+    ...(intro === undefined ? {} : { intro }),
     ...(tags === undefined ? {} : { tags }),
     ...(sourceLocation === undefined ? {} : { sourceLocation }),
   };

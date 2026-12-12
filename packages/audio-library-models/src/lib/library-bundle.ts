@@ -1,5 +1,6 @@
 import type { CompositeTrack } from './composite-track.ts';
 import type { DriveSourceLocation } from './drive-source-location.ts';
+import type { ItemIntro } from './item-intro.ts';
 import type { PlaybackShaping } from './playback-shaping.ts';
 import type {
   RecordingMarker,
@@ -68,6 +69,7 @@ export type LibraryBundleSource = {
   lyrics?: SourceLyrics;
   sheetMusic?: SheetMusicSource[];
   markers?: TrackMarker[];
+  intro?: ItemIntro;
   sourceLocation?: DriveSourceLocation;
   adjustment?: LibraryBundleAdjustment;
   owner?: LibraryBundleOwner;
@@ -104,6 +106,7 @@ export type LibraryBundleLoop = {
   startMs: number;
   endMs: number;
   transform?: PlaybackShaping;
+  intro?: ItemIntro;
   createdAt: string;
   updatedAt: string;
 };
