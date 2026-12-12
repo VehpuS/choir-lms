@@ -11,6 +11,7 @@ export type SavedItemRequestAction =
   | 'add-to-playlist'
   | 'composite-add-to-playlist'
   | 'composite-sheet-music'
+  | 'edit-intro'
   | 'edit-loop'
   | 'edit-lyrics'
   | 'edit-tags'
@@ -62,6 +63,7 @@ export const ADD_LYRICS_LABEL = 'Lyrics';
 export const EDIT_LYRICS_LABEL = 'Edit lyrics';
 export const SHEET_MUSIC_LABEL = 'Sheet music';
 export const MARKERS_LABEL = 'Markers';
+export const INTRO_LABEL = 'Intro';
 export const KEEP_OFFLINE_LABEL = 'Keep offline';
 export const REMOVE_OFFLINE_LABEL = 'Remove from offline';
 export const DOWNLOADING_OFFLINE_LABEL = 'Downloading…';
@@ -163,6 +165,11 @@ export const resolveSavedItemShortcuts = (options: {
       id: 'markers',
       label: MARKERS_LABEL,
       request: { action: 'markers', id, kind },
+    },
+    {
+      id: 'intro',
+      label: INTRO_LABEL,
+      request: { action: 'edit-intro', id, kind },
     },
   ];
 

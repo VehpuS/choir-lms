@@ -74,7 +74,7 @@ const beatsPerBarOf = (draft: Pick<IntroDraft, 'tempo'>) => {
   return draft.tempo?.beatsPerBar ?? DEFAULT_BEATS_PER_BAR;
 };
 
-const countLimits = (unit: IntroCountUnit) => {
+export const countLimits = (unit: IntroCountUnit) => {
   return unit === 'bars'
     ? { max: MAX_COUNT_BARS, min: MIN_COUNT_BARS }
     : { max: MAX_COUNT_BEATS, min: MIN_COUNT_BEATS };

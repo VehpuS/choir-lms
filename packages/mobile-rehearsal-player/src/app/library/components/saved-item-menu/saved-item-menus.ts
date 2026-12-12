@@ -1,5 +1,9 @@
 import type { DriveLibrarySource } from '../../drive/utils/drive-library-view-model';
 import {
+  resolveIntroMenuActions,
+  type IntroMenuState,
+} from '../../intro/intro-menu-action';
+import {
   resolveLyricsMenuActions,
   type LyricsMenuState,
 } from '../../lyrics/utils/lyrics-menu-action';
@@ -60,6 +64,8 @@ export type SavedTrackMenuContext = {
   sheetMusic?: SheetMusicMenuState;
   /** Offers `Markers`; absent where markers are not offered. */
   markers?: MarkersMenuState;
+  /** Offers `Intro`; absent where an intro cannot be set. */
+  intro?: IntroMenuState;
   /** Offers `Recordings`; absent where recordings cannot be listed. */
   recordings?: RecordingsMenuState;
   /** Offers `Keep offline`; absent where offline storage is not available. */
@@ -126,6 +132,7 @@ export const resolveSavedTrackMenu = (
       ...resolveLyricsMenuActions(context.lyrics, placement.idPrefix),
       ...resolveSheetMusicMenuActions(context.sheetMusic, placement.idPrefix),
       ...resolveMarkersMenuActions(context.markers, placement.idPrefix),
+      ...resolveIntroMenuActions(context.intro, placement.idPrefix),
       ...resolveRecordingsMenuActions(context.recordings, placement.idPrefix),
       ...resolveOfflineMenuActions(context.offline, placement.idPrefix),
     ],
@@ -151,6 +158,8 @@ export type SavedLoopMenuContext = {
   sheetMusic?: SheetMusicMenuState;
   /** Offers `Markers`; absent where markers are not offered. */
   markers?: MarkersMenuState;
+  /** Offers `Intro`; absent where an intro cannot be set. */
+  intro?: IntroMenuState;
   /** Offers `Recordings`; absent where recordings cannot be listed. */
   recordings?: RecordingsMenuState;
   offline?: OfflineMenuState;
@@ -196,6 +205,7 @@ export const resolveSavedLoopMenu = (
       ...resolveLyricsMenuActions(context.lyrics, placement.idPrefix),
       ...resolveSheetMusicMenuActions(context.sheetMusic, placement.idPrefix),
       ...resolveMarkersMenuActions(context.markers, placement.idPrefix),
+      ...resolveIntroMenuActions(context.intro, placement.idPrefix),
       ...resolveRecordingsMenuActions(context.recordings, placement.idPrefix),
       ...resolveOfflineMenuActions(context.offline, placement.idPrefix),
     ],
