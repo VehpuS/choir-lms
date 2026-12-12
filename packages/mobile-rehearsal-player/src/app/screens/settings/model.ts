@@ -5,6 +5,7 @@ import {
   type SearchTemplateProblem,
 } from '@org/audio-library-models';
 
+import { INTRO_SETTINGS_COPY } from '../../library/intro/intro-preferences';
 import { RECORDINGS_STORAGE_COPY } from '../../library/recording/recordings-storage-model';
 import { formatPresetSize } from '../../library/offline/format-byte-size';
 import { AUDIO_CACHE_BUDGET_PRESETS_BYTES } from '../../library/playback/audio-cache/audio-cache-budget';
@@ -50,6 +51,11 @@ export const SETTINGS_CATEGORIES: readonly SettingsCategory[] = [
     key: 'renaming',
     summary: 'What to do when a track has several copies',
     title: 'Renaming',
+  },
+  {
+    key: 'intros',
+    summary: INTRO_SETTINGS_COPY.settingsSummary,
+    title: INTRO_SETTINGS_COPY.settingsTitle,
   },
   { key: 'piano', summary: 'Sound and note names', title: 'Piano' },
   {

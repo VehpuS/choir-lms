@@ -9,6 +9,7 @@ type Listener = () => void;
 
 export type SettingsCategoryKey =
   | 'bulk-selections'
+  | 'intros'
   | 'piano'
   | 'pitch'
   | 'microphone'
