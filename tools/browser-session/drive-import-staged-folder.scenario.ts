@@ -112,6 +112,16 @@ void runScenario({
       return recents[0]?.path.at(-1)?.id === archive.id;
     }, 'Archive was not remembered as the last import destination');
     pass('A plain import remembers Archive as the last destination');
+    // Leave the finished review so Add shows the Drive list again.
+    await page
+      .getByText('Dismiss', { exact: true })
+      .filter({ visible: true })
+      .last()
+      .click();
+    await page
+      .getByText('Review import')
+      .filter({ visible: true })
+      .waitFor({ state: 'hidden', timeout: WAIT_MS });
 
     // Files: open Concerts / Spring and choose Add tracks from Drive there.
     await openTab(page, 'Library');
