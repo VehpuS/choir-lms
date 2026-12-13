@@ -3,6 +3,7 @@ import { midiToFrequency } from '@org/audio-library-models';
 import {
   pianoVolumeToGain,
   type PianoNoteHandle,
+  type PianoNoteOptions,
   type PianoVoice,
 } from './piano-voice';
 import type { AudioContextLike, GainNodeLike } from './web-audio-types';
@@ -27,8 +28,16 @@ export const createOrganVoice = (context: AudioContextLike): PianoVoice => {
   master.gain.value = 1;
   master.connect(context.destination);
 
-  const noteOn = (midi: number, velocity: number): PianoNoteHandle => {
-    const now = context.currentTime;
+  const noteOn = (
+    midi: number,
+    velocity: number,
+    options: PianoNoteOptions = {},
+  ): PianoNoteHandle => {
+    const now = Math.max(
+      options.at ?? context.currentTime,
+      context.currentTime,
+    );
+    const level = NOTE_LEVEL * velocity;
     const envelope: GainNodeLike = context.createGain();
     const oscillators = PARTIALS.map(([multiple, level]) => {
       const oscillator = context.createOscillator();
@@ -45,14 +54,11 @@ export const createOrganVoice = (context: AudioContextLike): PianoVoice => {
     });
 
     envelope.gain.setValueAtTime(0, now);
-    envelope.gain.linearRampToValueAtTime(
-      NOTE_LEVEL * velocity,
-      now + ATTACK_SECONDS,
-    );
-    envelope.connect(master);
+    envelope.gain.linearRampToValueAtTime(level, now + ATTACK_SECONDS);
+    envelope.connect(options.destination ?? master);
 
     let released = false;
-    const release = () => {
+    const release = (releaseAt?: number) => {
       if (released) {
         return;
       }
@@ -60,13 +66,24 @@ export const createOrganVoice = (context: AudioContextLike): PianoVoice => {
       released = true;
       live.delete(release);
 
-      const at = context.currentTime;
+      // A tail scheduled after the attack starts from the note's level; one
+      // that starts now starts from wherever the envelope is.
+      const isScheduled =
+        releaseAt !== undefined &&
+        releaseAt >= now + ATTACK_SECONDS &&
+        releaseAt > context.currentTime;
+      const from = isScheduled ? releaseAt : context.currentTime;
 
-      envelope.gain.cancelScheduledValues(at);
-      envelope.gain.setValueAtTime(envelope.gain.value, at);
-      envelope.gain.linearRampToValueAtTime(0, at + RELEASE_SECONDS);
+      if (isScheduled) {
+        envelope.gain.setValueAtTime(level, from);
+      } else {
+        envelope.gain.cancelScheduledValues(from);
+        envelope.gain.setValueAtTime(envelope.gain.value, from);
+      }
+
+      envelope.gain.linearRampToValueAtTime(0, from + RELEASE_SECONDS);
       oscillators.forEach((oscillator, index) => {
-        oscillator.stop(at + RELEASE_SECONDS + STOP_MARGIN_SECONDS);
+        oscillator.stop(from + RELEASE_SECONDS + STOP_MARGIN_SECONDS);
 
         if (index === 0) {
           oscillator.onended = () => {
