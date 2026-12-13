@@ -13,12 +13,12 @@ From the exploration on 2026-12-13:
 
 ### What each platform allows
 
-| Platform | While the app is on screen | App in the background or screen locked | App closed |
-| --- | --- | --- | --- |
-| iPhone and iPad, Safari or home-screen web app | Runs. The screen wake lock keeps the screen on (iOS 16.4+; reliable in home-screen apps from iOS 18.4) | Suspended within seconds; open requests fail or stall. Resumes when the app is back on screen | Stops. Resumes at next launch (stage 3) |
-| Android Chrome, installed or in a tab | Runs | A hidden tab keeps downloading for a while; Chrome may freeze it after about five minutes, or sooner on low battery | Stops. Resumes at next launch. Background Fetch could continue but needs a service worker (follow-up) |
-| Desktop Chrome, Edge, Firefox, Safari | Runs | Keeps running in a background tab (timers slowed, downloads continue) | Stops. Resumes at next launch |
-| Native iOS and Android apps | No offline audio yet (`native-playback-follow-ups` 1.10). Native background transfers (iOS background `URLSession`, Android WorkManager) belong to that work | | |
+| Platform                                       | While the app is on screen                                                                                                                                   | App in the background or screen locked                                                                              | App closed                                                                                            |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| iPhone and iPad, Safari or home-screen web app | Runs. The screen wake lock keeps the screen on (iOS 16.4+; reliable in home-screen apps from iOS 18.4)                                                       | Suspended within seconds; open requests fail or stall. Resumes when the app is back on screen                       | Stops. Resumes at next launch (stage 3)                                                               |
+| Android Chrome, installed or in a tab          | Runs                                                                                                                                                         | A hidden tab keeps downloading for a while; Chrome may freeze it after about five minutes, or sooner on low battery | Stops. Resumes at next launch. Background Fetch could continue but needs a service worker (follow-up) |
+| Desktop Chrome, Edge, Firefox, Safari          | Runs                                                                                                                                                         | Keeps running in a background tab (timers slowed, downloads continue)                                               | Stops. Resumes at next launch                                                                         |
+| Native iOS and Android apps                    | No offline audio yet (`native-playback-follow-ups` 1.10). Native background transfers (iOS background `URLSession`, Android WorkManager) belong to that work |                                                                                                                     |                                                                                                       |
 
 The progress view says, on iPhone and iPad, that the save pauses when the app leaves the screen and continues when it is opened again.
 
@@ -93,14 +93,14 @@ The runner (`use-offline-request-handler.ts`) builds `keepOne` from `keepSourceO
 
 ### 5. Failures
 
-| Cause | Handling |
-| --- | --- |
+| Cause                                                     | Handling                                                                                                                                                                                            |
+| --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | No network (`navigator.onLine` false, or a network error) | Stage 1: retried up to 3 times (2 s, 8 s, 30 s) then failed. Stage 2: the save pauses (`Waiting for a connection`) without using a retry, and continues on the `online` event or a check every 30 s |
-| 5xx, 429, a stalled download | Retried up to 3 times with back-off, then failed |
-| 401 (session ended) | Stage 1: failed with `Reconnect Google Drive and try again`. Stage 2: the save pauses (`Reconnect Google Drive to continue`, with `Reconnect`) and continues when a new token arrives |
-| 403, 404, no Drive version | Failed for that file; the save goes on |
-| Device refused to store (`not-stored`, quota) | The save stops (`This device is out of space`), since every later file would fail too |
-| A score file | As today: the audio is kept, the finish counts the scores that were not |
+| 5xx, 429, a stalled download                              | Retried up to 3 times with back-off, then failed                                                                                                                                                    |
+| 401 (session ended)                                       | Stage 1: failed with `Reconnect Google Drive and try again`. Stage 2: the save pauses (`Reconnect Google Drive to continue`, with `Reconnect`) and continues when a new token arrives               |
+| 403, 404, no Drive version                                | Failed for that file; the save goes on                                                                                                                                                              |
+| Device refused to store (`not-stored`, quota)             | The save stops (`This device is out of space`), since every later file would fail too                                                                                                               |
+| A score file                                              | As today: the audio is kept, the finish counts the scores that were not                                                                                                                             |
 
 The finish lists up to five failed file names with their reason, and the count of the rest.
 
