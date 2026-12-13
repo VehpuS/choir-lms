@@ -54,6 +54,7 @@ Web is the build and verification target. Native work is in `native-playback-fol
 
 - [ ] 5.1 Count-in and starting tone options in the punch pre-roll, using the track's intro tempo and tone when set.
 - [ ] 5.2 Synthesize the missing lead-in when `In` is closer to the start than the pre-roll, through `planLeadIn` with `availableMs`. Extend the punch machine specs.
+  - Progress (2026-12-13): planned in `audio-mixing`. `planPunchLeadIn` builds the pre-roll's lead-in from the track's intro (its tempo, its count or one bar, and its starting note) or a tempo set in the punch sheet. The count and the note end on `In`; the pre-roll keeps its length and plays its track audio under them; a count longer than the pre-roll starts the track earlier. When `In` is closer to the start than the pre-roll, the missing time comes before the track starts, and a count of whole bars long enough to cover it is added when there is a tempo, even with `Count in` off (`addedCount`, for the sheet's note). A tempo's pickup is the track start's, so a punch counts whole bars. The punch range carries `countIn`, `startingNote`, `tempo` and `playFromMs` (where the lead-in starts the track), and the machine plays and counts down from there (specs for both). It is built on `planLeadIn` directly rather than its `availableMs`, because the pre-roll is longer than the count in the usual case. Still open: the sheet's switches and wiring the lead-in into the armed punch (5.1).
 
 ## 6. Verification
 

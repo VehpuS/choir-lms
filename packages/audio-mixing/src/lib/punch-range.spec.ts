@@ -239,6 +239,37 @@ describe('the range that gets armed', () => {
     assert.equal(getPlayFromMs({ inMs: 1_500, preRollMs: 3_000 }), 0);
   });
 
+  it('starts playback where a lead-in starts the track, when it has one', () => {
+    assert.equal(
+      getPlayFromMs({ inMs: 30_000, preRollMs: 3_000, playFromMs: 26_000 }),
+      26_000,
+    );
+  });
+
+  it('carries the count-in, starting note and tempo set in the sheet', () => {
+    const tempo = {
+      bpm: 90,
+      beatsPerBar: 3,
+      beatUnit: 4,
+      source: 'manual',
+    } as const;
+    const range = toPunchRange({
+      ...both(10_000, 20_000),
+      countIn: true,
+      startingNote: true,
+      tempo,
+    });
+
+    assert.deepEqual(
+      range && [range.countIn, range.startingNote, range.tempo],
+      [true, true, tempo],
+    );
+    assert.deepEqual(
+      Object.keys(toPunchRange(both(10_000, 20_000)) ?? {}).sort(),
+      ['inMs', 'keepPlayingAfterOut', 'outMs', 'preRollMs'],
+    );
+  });
+
   it('stores In, Out and the pre-roll on the recording', () => {
     const range = toPunchRange({ ...both(10_000, 20_000), preRollMs: 5_000 });
 
