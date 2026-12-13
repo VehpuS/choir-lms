@@ -1,5 +1,6 @@
 import {
   isCompositeSource,
+  type ItemStartKind,
   type PlayableItem,
 } from '@org/audio-library-models';
 import type { Dispatch, SetStateAction } from 'react';
@@ -26,6 +27,11 @@ export type LoadPlayableItemIntoPlayer = (
     initialPositionSeconds?: number;
     shouldPlay?: boolean;
     syncActivePlayableItem?: boolean;
+    /**
+     * Which start this is, for the item's intro (track-lead-in 3.2). Without
+     * one, a load from the item's start is `start` and any other is not one.
+     */
+    startKind?: ItemStartKind;
   },
 ) => Promise<PlayableItem>;
 

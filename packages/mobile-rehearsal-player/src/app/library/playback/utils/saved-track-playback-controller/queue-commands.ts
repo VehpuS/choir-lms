@@ -1,3 +1,5 @@
+import type { PlayableItem } from '@org/audio-library-models';
+
 import {
   resolvePlaylistPlaybackAdvance,
   resolvePlaylistPlaybackRewind,
@@ -9,6 +11,7 @@ import type { SavedTrackPlaybackRuntimeCommands } from './runtime-commands';
 import {
   isSameQueuePosition,
   type SavedTrackPlaybackControllerOptions,
+  trackPlayerState,
 } from './shared';
 
 export const createSavedTrackPlaybackQueueCommands = (
@@ -17,6 +20,7 @@ export const createSavedTrackPlaybackQueueCommands = (
     SavedTrackPlaybackRuntimeCommands,
     | 'canLoadPlayableItem'
     | 'loadPlayableItem'
+    | 'restartFromBeginning'
     | 'seekActivePlayableItemTo'
     | 'tryAdvanceInPlace'
   >,
@@ -76,7 +80,10 @@ export const createSavedTrackPlaybackQueueCommands = (
       const releaseElementSource = holdSavedTrackPlayerWebElementSource();
 
       try {
-        await runtimeCommands.loadPlayableItem(nextPlayableItem);
+        await runtimeCommands.loadPlayableItem(
+          nextPlayableItem,
+          'queue-advance',
+        );
       } finally {
         releaseElementSource();
       }
@@ -88,6 +95,21 @@ export const createSavedTrackPlaybackQueueCommands = (
       options.setIsPreparing(false);
       options.isAdvancingPlaylistRef.current = false;
     }
+  };
+
+  // Previous back to this item's start is a start too (track-lead-in
+  // Decision 2): while it plays, its intro plays again; paused, it only
+  // moves to the item's start.
+  const backToStart = async (playableItem: PlayableItem) => {
+    if (options.playbackState === trackPlayerState.Playing) {
+      await runtimeCommands.restartFromBeginning(playableItem, 'restart');
+      return;
+    }
+
+    await runtimeCommands.seekActivePlayableItemTo(
+      playableItem,
+      playableItem.range.startMs / 1000,
+    );
   };
 
   return {
@@ -111,10 +133,7 @@ export const createSavedTrackPlaybackQueueCommands = (
 
       if (!currentSession) {
         try {
-          await runtimeCommands.seekActivePlayableItemTo(
-            currentPlayableItem,
-            currentPlayableItem.range.startMs / 1000,
-          );
+          await backToStart(currentPlayableItem);
         } catch (error) {
           options.setIssue(
             createSavedTrackPlaybackRuntimeIssue(currentPlayableItem, error),
@@ -133,10 +152,7 @@ export const createSavedTrackPlaybackQueueCommands = (
 
       if (isSameQueuePosition(previousPlayableItem, currentPlayableItem)) {
         try {
-          await runtimeCommands.seekActivePlayableItemTo(
-            currentPlayableItem,
-            currentPlayableItem.range.startMs / 1000,
-          );
+          await backToStart(currentPlayableItem);
           options.setActivePlaylistSession(previousSession);
         } catch (error) {
           options.setIssue(
@@ -155,7 +171,10 @@ export const createSavedTrackPlaybackQueueCommands = (
       options.setIsPreparing(true);
 
       try {
-        await runtimeCommands.loadPlayableItem(previousPlayableItem);
+        await runtimeCommands.loadPlayableItem(
+          previousPlayableItem,
+          'queue-previous',
+        );
       } catch (error) {
         options.setIssue(
           createSavedTrackPlaybackRuntimeIssue(previousPlayableItem, error),

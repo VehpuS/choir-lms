@@ -24,6 +24,14 @@ import { trySwapSavedTrackPlayerWebSourceInPlace } from '../saved-track-player-w
 import { ensureSavedTrackPlayerReady } from '../saved-track-player-runtime';
 import { getTrackGain } from '../../track-gain';
 import { isSavedTrackDownloadAbortError } from '../saved-track-web-download';
+import { cancelActiveLeadIn } from '../../../intro/lead-in/active-lead-in';
+import { isPageHidden } from '../page-visibility';
+import {
+  type LoadPlayableItem,
+  pauseStoppingLeadIn,
+  skipLeadInIfActive,
+  startLoadedItem,
+} from './loaded-item-start';
 import {
   type SavedTrackPlaybackControllerOptions,
   trackPlayerState,
@@ -38,7 +46,7 @@ export type LivePlaybackSnapshot = {
 export type SavedTrackPlaybackRuntimeCore = {
   canLoadPlayableItem: (playableItem: PlayableItem) => boolean;
   isLoadInFlight: () => boolean;
-  loadPlayableItem: (playableItem: PlayableItem) => Promise<boolean>;
+  loadPlayableItem: LoadPlayableItem;
   loadPlayableItemIntoPlayer: LoadPlayableItemIntoPlayer;
   pausePlayableItem: (playableItem: PlayableItem) => Promise<boolean>;
   readLivePlaybackSnapshot: () => Promise<LivePlaybackSnapshot | null>;
@@ -134,6 +142,8 @@ export const createSavedTrackPlaybackRuntimeCore = (
     accessToken,
     loadOptions,
   ) => {
+    cancelActiveLeadIn();
+
     // A composite has no Drive file or media element: it loads through its own
     // engine (task 3.5), after the player is reset to release the last track.
     if (isCompositeSource(playableItem.source)) {
@@ -160,10 +170,6 @@ export const createSavedTrackPlaybackRuntimeCore = (
       accessToken,
       playableItem,
     });
-    const initialPositionSeconds =
-      loadOptions?.initialPositionSeconds ??
-      playbackRequest.playableItem.range.startMs / 1000;
-
     // The item becomes active before anything is awaited (player setup, the
     // web download), so the mini-player and its row show `Loading` in the
     // same frame as the tap (8.33).
@@ -186,23 +192,13 @@ export const createSavedTrackPlaybackRuntimeCore = (
     );
     await applyAmbientShaping(playbackRequest.playableItem.transform);
 
-    if (initialPositionSeconds > 0) {
-      await trackPlayer.seekTo(initialPositionSeconds);
-    }
-
-    if (loadOptions?.shouldPlay ?? true) {
-      await trackPlayer.play();
-    }
+    await startLoadedItem(
+      playbackRequest.playableItem,
+      trackPlayer,
+      loadOptions,
+    );
 
     return playbackRequest.playableItem;
-  };
-
-  const isPageHidden = () => {
-    const pageScope = globalThis as unknown as {
-      document?: { visibilityState?: string };
-    };
-
-    return pageScope.document?.visibilityState === 'hidden';
   };
 
   const tryAdvanceInPlace = (playableItem: PlayableItem) => {
@@ -256,6 +252,7 @@ export const createSavedTrackPlaybackRuntimeCore = (
     playableItem: PlayableItem,
     positionSeconds: number,
   ) => {
+    cancelActiveLeadIn();
     await ensureSavedTrackPlayerReady();
     await getSavedTrackPlayer().seekTo(positionSeconds);
 
@@ -293,7 +290,7 @@ export const createSavedTrackPlaybackRuntimeCore = (
    * Resolves `false` when the load could not start or was superseded by a
    * newer one (its web download was aborted); callers leave state alone then.
    */
-  const loadPlayableItem = async (playableItem: PlayableItem) => {
+  const loadPlayableItem: LoadPlayableItem = async (playableItem, kind) => {
     if (!canLoadPlayableItem(playableItem)) {
       return false;
     }
@@ -301,7 +298,9 @@ export const createSavedTrackPlaybackRuntimeCore = (
     const accessToken = options.authState.accessToken ?? null;
 
     try {
-      await loadPlayableItemIntoPlayer(playableItem, accessToken);
+      await loadPlayableItemIntoPlayer(playableItem, accessToken, {
+        startKind: kind,
+      });
     } catch (error) {
       if (isSavedTrackDownloadAbortError(error)) {
         return false;
@@ -315,7 +314,7 @@ export const createSavedTrackPlaybackRuntimeCore = (
 
   const pausePlayableItem = async (playableItem: PlayableItem) => {
     try {
-      await getSavedTrackPlayer().pause();
+      await pauseStoppingLeadIn(getSavedTrackPlayer());
       return true;
     } catch (error) {
       options.setIssue(
@@ -326,6 +325,10 @@ export const createSavedTrackPlaybackRuntimeCore = (
   };
 
   const resumePlayableItem = async (playableItem: PlayableItem) => {
+    if (skipLeadInIfActive()) {
+      return;
+    }
+
     options.setIssue(null);
     options.setIsPreparing(true);
 
