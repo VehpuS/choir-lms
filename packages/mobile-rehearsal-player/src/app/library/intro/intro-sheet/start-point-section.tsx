@@ -45,6 +45,8 @@ type StartPointSectionProps = {
   draft: IntroDraft;
   /** The audio check's first beat, for `Align to first beat`. */
   firstBeatMs?: number;
+  /** Plays the last bar of the edited intro into the music. */
+  onPreview?: () => void;
   track: StartPointTrack;
 };
 
@@ -56,6 +58,7 @@ export const StartPointSection = ({
   dispatch,
   draft,
   firstBeatMs,
+  onPreview,
   track,
 }: StartPointSectionProps) => {
   const { durationMs, item } = track;
@@ -158,16 +161,25 @@ export const StartPointSection = ({
           />
         ))}
       </View>
-      {firstBeatMs === undefined ? null : (
-        <OutlinedActionButton
-          accessibilityHint="Moves the start point to the first beat the audio check found"
-          disabled={clampTrimMs(firstBeatMs, durationMs) === trimMs}
-          label="Align to first beat"
-          onPress={() => {
-            setTrim(firstBeatMs);
-          }}
-        />
-      )}
+      <View style={styles.nudges}>
+        {firstBeatMs === undefined ? null : (
+          <OutlinedActionButton
+            accessibilityHint="Moves the start point to the first beat the audio check found"
+            disabled={clampTrimMs(firstBeatMs, durationMs) === trimMs}
+            label="Align to first beat"
+            onPress={() => {
+              setTrim(firstBeatMs);
+            }}
+          />
+        )}
+        {onPreview ? (
+          <OutlinedActionButton
+            accessibilityHint="Plays the last bar of the intro into the music from this start point"
+            label="Preview"
+            onPress={onPreview}
+          />
+        ) : null}
+      </View>
     </View>
   );
 };

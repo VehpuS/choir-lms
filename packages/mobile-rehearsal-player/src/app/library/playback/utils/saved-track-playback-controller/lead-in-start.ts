@@ -1,14 +1,21 @@
 import type {
   IntroLookup,
+  ItemIntro,
   ItemStartKind,
   PlayableItem,
 } from '@org/audio-library-models';
 
 import {
+  cancelActiveLeadIn,
   claimLeadInStart,
+  isLeadInClaimCurrent,
   setActiveLeadIn,
 } from '../../../intro/lead-in/active-lead-in';
-import { resolveItemLeadIn } from '../../../intro/lead-in/item-lead-in';
+import { INTRO_PREVIEW_MUSIC_MS } from '../../../intro/lead-in/intro-preview';
+import {
+  resolveIntroPreviewLeadIn,
+  resolveItemLeadIn,
+} from '../../../intro/lead-in/item-lead-in';
 import type {
   LeadInPlayback,
   LeadInRequest,
@@ -34,6 +41,11 @@ export type LeadInStartDependencies = {
   getLeadInPlayer: () => {
     play: (request: LeadInRequest) => Promise<LeadInPlayback>;
   } | null;
+  /** The `Intro` sheet's preview asked for this item's start, if any (4.3). */
+  takePreview?: (itemId: string) => ItemIntro | null;
+  /** Wall-clock ms, and a timer, for stopping a preview. */
+  now?: () => number;
+  setTimeout?: (run: () => void, ms: number) => unknown;
 };
 
 export type ItemStart = {
@@ -54,13 +66,24 @@ export const startItemFromBeginning = async (
   const { item, kind, player } = start;
   const claim = claimLeadInStart();
   const shaping = dependencies.getShaping();
-  const leadIn = resolveItemLeadIn({
-    item,
-    kind,
-    ...dependencies.getIntroContext(),
-    ...shaping,
-  });
+  const previewIntro = dependencies.takePreview?.(item.id) ?? null;
+  const leadIn = previewIntro
+    ? resolveIntroPreviewLeadIn({ item, intro: previewIntro, ...shaping })
+    : resolveItemLeadIn({
+        item,
+        kind,
+        ...dependencies.getIntroContext(),
+        ...shaping,
+      });
   const startSeconds = leadIn?.startSeconds ?? start.plainStartSeconds;
+  const stopPreview = (musicAtMs: number) => {
+    if (previewIntro) {
+      stopPreviewLater(
+        { claim, musicAtMs, player, startSeconds },
+        dependencies,
+      );
+    }
+  };
 
   if (startSeconds !== start.currentSeconds) {
     await player.seekTo(startSeconds);
@@ -70,6 +93,7 @@ export const startItemFromBeginning = async (
 
   if (!leadIn?.plan || !leadInPlayer) {
     await player.play();
+    stopPreview(now(dependencies));
     return 'plain';
   }
 
@@ -84,18 +108,51 @@ export const startItemFromBeginning = async (
 
   if (!playback.timing) {
     await player.play();
+    stopPreview(now(dependencies));
     return 'plain';
   }
 
-  return setActiveLeadIn(
-    {
-      plan: leadIn.plan,
-      ...playback.timing,
-      startSeconds,
-      playback,
-    },
-    claim,
-  )
-    ? 'lead-in'
-    : 'plain';
+  if (
+    !setActiveLeadIn(
+      { plan: leadIn.plan, ...playback.timing, startSeconds, playback },
+      claim,
+    )
+  ) {
+    return 'plain';
+  }
+
+  stopPreview(playback.timing.entryAtMs);
+  return 'lead-in';
+};
+
+const now = (dependencies: LeadInStartDependencies) =>
+  (dependencies.now ?? Date.now)();
+
+/**
+ * A preview stops a few seconds into the music and goes back to the start
+ * point, unless the item was paused, sought or replaced first.
+ */
+const stopPreviewLater = (
+  preview: {
+    claim: number;
+    musicAtMs: number;
+    player: ItemStartPlayer;
+    startSeconds: number;
+  },
+  dependencies: LeadInStartDependencies,
+) => {
+  const schedule = dependencies.setTimeout ?? setTimeout;
+  const delayMs =
+    Math.max(0, preview.musicAtMs - now(dependencies)) + INTRO_PREVIEW_MUSIC_MS;
+
+  schedule(() => {
+    if (!isLeadInClaimCurrent(preview.claim)) {
+      return;
+    }
+
+    cancelActiveLeadIn();
+    void preview.player
+      .pause()
+      .then(() => preview.player.seekTo(preview.startSeconds));
+  }, delayMs);
 };

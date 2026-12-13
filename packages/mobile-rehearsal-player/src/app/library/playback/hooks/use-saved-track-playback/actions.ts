@@ -1,5 +1,6 @@
 import {
   createTrackPlayableItem,
+  type ItemIntro,
   type NamedLoop,
   type PlayableItem,
   type Playlist,
@@ -22,6 +23,7 @@ import {
   type SavedTrackPlaybackIssue,
   type SavedTrackPlaybackState,
 } from '../../utils/saved-track-playback-view-model';
+import { startIntroPreview } from './intro-preview-action';
 import { createSavedTrackQueueEditActions } from './queue-edit-actions';
 import { startItemQueuePlayback } from './item-queue-playback-actions';
 import { startPlaylistPlayback } from './playlist-playback-actions';
@@ -144,6 +146,23 @@ export const createSavedTrackPlaybackActions = ({
       }
 
       await playbackController.togglePlayableItemPlayback(playableItem);
+    },
+    /** The `Intro` sheet's `Preview` of an edited intro (4.3). */
+    async previewIntro(item: PlayableItem, intro: ItemIntro) {
+      if (await requestAuthorizationIfExpired()) {
+        return;
+      }
+
+      await startIntroPreview({
+        activePlayableItemRef,
+        activePlaylistContextRef,
+        intro,
+        item,
+        playbackController,
+        setActivePlaylistSession,
+        setIsPreparing,
+        setIssue,
+      });
     },
     async playQueueItem(index: number) {
       if (await requestAuthorizationIfExpired()) {

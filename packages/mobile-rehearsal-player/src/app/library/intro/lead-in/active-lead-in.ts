@@ -44,6 +44,9 @@ export const subscribeActiveLeadIn = (listener: () => void) => {
 /** Taken before a lead-in starts; `setActiveLeadIn` checks it still holds. */
 export const claimLeadInStart = () => generation;
 
+/** True while nothing has paused, sought or replaced the item since `claim`. */
+export const isLeadInClaimCurrent = (claim: number) => claim === generation;
+
 /**
  * Holds `playback` as the active lead-in until its outcome settles. With a
  * `claim` from before a cancel, the lead-in is stopped instead (false).

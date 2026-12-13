@@ -2,10 +2,15 @@ import {
   resolvePlayableItemIntro,
   shouldPlayIntro,
   type IntroLookup,
+  type ItemIntro,
   type ItemStartKind,
   type PlayableItem,
 } from '@org/audio-library-models';
-import { planLeadIn, type LeadInPlan } from '@org/audio-mixing';
+import {
+  lastBarOfLeadIn,
+  planLeadIn,
+  type LeadInPlan,
+} from '@org/audio-mixing';
 
 import { isLoopPreviewItem } from '../../playback/utils/loop-preview-item';
 
@@ -47,19 +52,44 @@ export const resolveItemLeadIn = (input: {
     return null;
   }
 
-  const plan = planLeadIn({
-    intro,
-    speedMultiplier: input.speedMultiplier,
-    pitchSemitones: input.pitchSemitones,
-    entryTrackMs:
-      item.kind === 'loop'
-        ? item.range.startMs
-        : (intro?.trimStartMs ?? item.range.startMs),
-  });
-  const startSeconds = plan.trackOffsetMs / MS_PER_SECOND;
-
-  return {
-    plan: plan.totalMs > 0 || plan.tone ? plan : null,
-    startSeconds,
-  };
+  return toItemLeadIn(
+    planLeadIn({
+      intro,
+      speedMultiplier: input.speedMultiplier,
+      pitchSemitones: input.pitchSemitones,
+      entryTrackMs: entryTrackMs(item, intro),
+    }),
+  );
 };
+
+/** A loop starts at its own start; a track at its intro's start point. */
+const entryTrackMs = (item: PlayableItem, intro: ItemIntro | undefined) =>
+  item.kind === 'loop'
+    ? item.range.startMs
+    : (intro?.trimStartMs ?? item.range.startMs);
+
+const toItemLeadIn = (plan: LeadInPlan): ItemLeadIn => ({
+  plan: plan.totalMs > 0 || plan.tone ? plan : null,
+  startSeconds: plan.trackOffsetMs / MS_PER_SECOND,
+});
+
+/**
+ * The `Intro` sheet's preview (4.3): `intro` as edited, played whatever
+ * `Play intros` says, with only the last bar of its count.
+ */
+export const resolveIntroPreviewLeadIn = (input: {
+  item: PlayableItem;
+  intro: ItemIntro;
+  speedMultiplier: number;
+  pitchSemitones: number;
+}): ItemLeadIn =>
+  toItemLeadIn(
+    lastBarOfLeadIn(
+      planLeadIn({
+        intro: input.intro,
+        speedMultiplier: input.speedMultiplier,
+        pitchSemitones: input.pitchSemitones,
+        entryTrackMs: entryTrackMs(input.item, input.intro),
+      }),
+    ),
+  );
