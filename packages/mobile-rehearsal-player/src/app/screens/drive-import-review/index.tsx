@@ -49,8 +49,14 @@ export const DriveImportReviewScreen = ({
   const recentDestinations = useRecentDestinations({
     purpose: DRIVE_IMPORT_RECENT_PURPOSE,
   });
+  // The folder Files staged, read once: the review opens there, and the
+  // staging is cleared when the review ends so it cannot leak into a later save.
+  const [stagedFolderId] = useState(
+    () => controller.savedLibrary.files.pendingDriveImportFolderId,
+  );
   const reviewState = useDriveImportReviewState({
     driveImport: controller.driveImport,
+    initialDestinationFolderId: stagedFolderId,
     rootFolderId: controller.savedLibrary.files.rootFolderId,
     selectedResults: controller.search.selection.selectedResults,
   });
@@ -70,6 +76,7 @@ export const DriveImportReviewScreen = ({
   const exitReview = (action: () => void) => {
     setIsSessionMenuVisible(false);
     controller.driveImport.reset();
+    controller.savedLibrary.files.clearPendingDriveImportFolderId();
     action();
   };
 
@@ -124,6 +131,7 @@ export const DriveImportReviewScreen = ({
                 setDestinationPath(path);
                 reviewState.selectDestinationFolder(path.at(-1)?.id ?? null);
               }}
+              stagedFolderId={stagedFolderId}
               tree={tree}
             />
             {reviewState.hasFolderSelection ? (
@@ -158,6 +166,7 @@ export const DriveImportReviewScreen = ({
                 label="Confirm import"
                 onPress={() => {
                   void recentDestinations.remember(destinationPath);
+                  controller.savedLibrary.files.clearPendingDriveImportFolderId();
                   void controller.driveImport.execute();
                 }}
                 variant="accent"
