@@ -95,4 +95,19 @@ describe('lead-in count model', () => {
       'Intro, music in 3 s',
     );
   });
+
+  it('shows nothing while a punch pre-roll plays before its count', () => {
+    const punch = {
+      ...count,
+      totalMs: count.totalMs + 2_000,
+      trackStartMs: 0,
+      beats: count.beats.map((beat) => ({
+        ...beat,
+        atMs: beat.atMs + 2_000,
+      })),
+    };
+
+    assert.equal(getLeadInCountModel(punch, 1_000), null);
+    assert.equal(getLeadInCountModel(punch, 2_000)?.ring, '1');
+  });
 });

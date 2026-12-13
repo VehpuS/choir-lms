@@ -195,6 +195,9 @@ export const createLeadInPlayer = (dependencies: LeadInPlayerDependencies) => {
       destination: context.destination,
       voiceFor: (voice) => dependencies.voiceFor(context, voice),
     });
+    // When the track itself starts: the music's entry, or earlier in a punch,
+    // whose pre-roll plays its own audio under the count (5.1).
+    const trackAt = sound.startAt + plan.trackStartMs / 1_000;
     const nowMs = now();
     const contextNow = context.currentTime;
     const timing = {
@@ -203,7 +206,7 @@ export const createLeadInPlayer = (dependencies: LeadInPlayerDependencies) => {
     };
     const useLoop =
       route !== null &&
-      sound.entryAt - context.currentTime >=
+      trackAt - context.currentTime >=
         LEAD_IN_LOOP_MIN_SECONDS + LEAD_IN_SCHEDULE_AHEAD_SECONDS;
     // Started now so they are ready when the element starts, 1.5 s early.
     const tap = useLoop
@@ -228,7 +231,7 @@ export const createLeadInPlayer = (dependencies: LeadInPlayerDependencies) => {
       engine,
       clock: context,
       gate: route ? (route.output.gain as never) : null,
-      entryAt: sound.entryAt,
+      entryAt: trackAt,
       trackOffsetSeconds,
       rate,
       earlyStartSeconds: useLoop
@@ -272,7 +275,7 @@ export const createLeadInPlayer = (dependencies: LeadInPlayerDependencies) => {
         await runLeadInClosedLoop({
           clock: context,
           sampleRate: context.sampleRate,
-          entryAt: sound.entryAt,
+          entryAt: trackAt,
           start,
           trackOffsetSeconds,
           rate,

@@ -182,6 +182,26 @@ describe('lead-in player', () => {
     assert.equal(await playback.outcome, 'joined');
   });
 
+  it('starts a punch pre-roll’s track under the count, before the music’s entry', async () => {
+    const { log, player, runUntil } = createHarness({ engine: 'webkit' });
+    const playback = await player.play({
+      // A 3 s lead-in whose last 2 s play the track's own pre-roll.
+      plan: { ...plan(3_000), trackStartMs: 1_000, trackLeadMs: 2_000 },
+      trackOffsetSeconds: 28,
+      rate: 1,
+    });
+
+    // The count still runs to the music's entry, where `In` is.
+    assert.deepEqual(playback.timing, {
+      startedAtMs: 50_100,
+      entryAtMs: 53_100,
+    });
+
+    await runUntil(4);
+
+    assert.deepEqual(log, ['play at 1.050 from 28.000']);
+  });
+
   it('on Skip, starts the track from its start point at once', async () => {
     const { context, element, log, player, runUntil } = createHarness({
       engine: 'webkit',

@@ -30,11 +30,23 @@ export const getLeadInCountModel = (
   plan: LeadInPlan,
   elapsedMs: number,
 ): LeadInCountModel | null => {
-  if (!plan.showVisualCount || elapsedMs >= plan.totalMs) {
+  const { beats, tone } = plan;
+  // A punch pre-roll plays its own track audio before the count starts.
+  const firstSoundMs = Math.min(
+    beats[0]?.atMs ?? Number.POSITIVE_INFINITY,
+    tone?.startMs ?? Number.POSITIVE_INFINITY,
+  );
+
+  if (
+    !plan.showVisualCount ||
+    elapsedMs >= plan.totalMs ||
+    (Number.isFinite(firstSoundMs) &&
+      firstSoundMs > 0 &&
+      elapsedMs < firstSoundMs)
+  ) {
     return null;
   }
 
-  const { beats, tone } = plan;
   const note =
     tone && elapsedMs >= tone.startMs && elapsedMs < tone.endMs
       ? midiToNoteName(tone.midi)
