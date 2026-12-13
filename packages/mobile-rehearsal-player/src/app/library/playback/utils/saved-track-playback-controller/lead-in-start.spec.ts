@@ -71,7 +71,7 @@ const dependencies = (
   requests: LeadInRequest[] = [],
   overrides: Partial<LeadInStartDependencies> = {},
 ): LeadInStartDependencies => ({
-  getIntroContext: () => ({
+  getIntroContext: async () => ({
     lookup: { track: () => undefined, loop: () => undefined },
     playIntros: true,
   }),
@@ -145,7 +145,7 @@ describe('startItemFromBeginning', () => {
         plainStartSeconds: 0,
       },
       dependencies(async () => pendingPlayback(), [], {
-        getIntroContext: () => ({
+        getIntroContext: async () => ({
           lookup: { track: () => undefined, loop: () => undefined },
           playIntros: false,
         }),
@@ -251,7 +251,7 @@ describe('startItemFromBeginning', () => {
       { item: track(), kind: 'start', player, plainStartSeconds: 0 },
       dependencies(async () => pendingPlayback(), requests, {
         // Intros are off, and the item has none saved: the preview plays anyway.
-        getIntroContext: () => ({
+        getIntroContext: async () => ({
           lookup: { track: () => undefined, loop: () => undefined },
           playIntros: false,
         }),

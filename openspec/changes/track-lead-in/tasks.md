@@ -59,7 +59,8 @@ Web is the build and verification target. Native work is in `native-playback-fol
 
 ## 6. Verification
 
-- [ ] 6.1 Browser scenarios: intro on a track (count, tone, trim), intro on a loop, resume without the intro, playlist advance with an intro, `Play intros` off, shaping applied, tap tempo, and a punch near the start. Add a mock server for the lookup hosts if 4.5 is built. Check the click timing in the generated audio, as the audio quality checks do.
+- [x] 6.1 Browser scenarios: intro on a track (count, tone, trim), intro on a loop, resume without the intro, playlist advance with an intro, `Play intros` off, shaping applied, tap tempo, and a punch near the start. Add a mock server for the lookup hosts if 4.5 is built. Check the click timing in the generated audio, as the audio quality checks do.
+  - Result (2026-12-13): `track-lead-in.scenario.ts` (a track's two-bar count and its start point, Resume with no intro, a playlist advance into an intro, `Skip intro`, a loop's own intro from the loop's start, the tap pad reading 120 BPM, the count at 0.50× through a playlist's Next, and `Play intros` off after a reload) and `punch-lead-in.scenario.ts` (a range near the start: the sheet's note, the tempo's source, `Counting in…`, the take starting at `In` and saved) run in the default lane. `track-lead-in-timing.matrix.scenario.ts` reads the generated audio in the Chromium matrix lane: the clicks land 500 ms apart at 1× and 1000 ms apart at 0.50×, and the music comes in within 0.1 ms of the beat at both. The scenarios found two bugs, now fixed: a quick tap on the tap pad did not count on web (react-native-web delays `onPressIn` by 50 ms and drops a shorter press), and the first start after a reload ignored a stored `Play intros` off. A new start from the library goes back to 1.00× by design, so speed is checked through a playlist's Next. No lookup mock: 4.5 is not built.
 - [ ] 6.2 Manual check on an iPhone and on desktop Safari and Chrome with real choir tracks: the count lands on the music, the lock screen keeps playing through a playlist advance, and the tone is in tune at a pitch shift.
 - [x] 6.3 Update `docs/mobile-cross-platform-audio-playback.md` with the lead-in path, and the README and CLAUDE.md workspace notes if a package gains a new area.
   - Result (2026-12-13): the playback doc has a `Track Lead-in (Web)` section (the plan, the lead-in sound, the shared playback graph, the Chromium and WebKit joins, the active lead-in, the count card, the preview and the punch), the lead-in modules in Key Modules, and a When To Update bullet. The README has an `Intros` section, and CLAUDE.md lists the app's new `intro` area and points to the doc before touching `intro/lead-in/`.
@@ -67,6 +68,8 @@ Web is the build and verification target. Native work is in `native-playback-fol
 ## Follow-ups
 
 - With pitch shifted and a lead-in in Chromium, the closed loop's tap sits before the pitch node, so it does not see the pitch node's own latency, and the audible start may land late by that much. Measure it, and add the pitch node's latency to the target if it matters (found 2026-12-13 while building 3.1).
+
+- Bug to watch: one CI run of the timing scenario at 1× heard 7 of the 8 clicks (the fourth was missing; the others and the music were on time), and five other runs heard all 8. Look for a dropped click if it happens again (found 2026-12-13 in 6.1).
 
 - Bug to track: in WebKit the count can miss the music by 100 to 280 ms at 0.7× and 1.3× and on starts that are not fresh (simulator, spike 1.1). Confirm on a real iPhone (6.2) and fix as a bug (the user's decision, 2026-12-13).
 

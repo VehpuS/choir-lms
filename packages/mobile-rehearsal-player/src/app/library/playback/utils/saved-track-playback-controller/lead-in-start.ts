@@ -38,7 +38,7 @@ type IntroContext = { lookup: IntroLookup; playIntros: boolean };
 
 export type LeadInStartDependencies = {
   /** May wait for the stored `Play intros` choice after a reload. */
-  getIntroContext: () => IntroContext | Promise<IntroContext>;
+  getIntroContext: () => Promise<IntroContext>;
   getShaping: () => { speedMultiplier: number; pitchSemitones: number };
   getLeadInPlayer: GetLeadInPlayer;
   /** The `Intro` sheet's preview asked for this item's start, if any (4.3). */
