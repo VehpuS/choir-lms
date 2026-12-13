@@ -13,6 +13,11 @@ import { introSheetStyles } from './intro-controls';
 
 const PAD_SIZE = 168;
 
+// react-native-web waits 50 ms before `onPressIn` and drops a quicker tap
+// unless the Pressable also has `onPress`, so a quick click never counted.
+// A tap is timed when it lands, on web and native alike.
+const IMMEDIATE_PRESS_IN = { delayPressIn: 0, unstable_pressDelay: 0 };
+
 /** The clock taps are timed on; replaced in specs. */
 const now = () => globalThis.performance?.now() ?? Date.now();
 
@@ -34,6 +39,7 @@ export const TapTempoPad = ({ clock = now, onUse }: TapTempoPadProps) => {
   return (
     <View style={styles.panel}>
       <Pressable
+        {...IMMEDIATE_PRESS_IN}
         accessibilityHint="Tap along with the beat you feel"
         accessibilityLabel="Tap"
         accessibilityRole="button"

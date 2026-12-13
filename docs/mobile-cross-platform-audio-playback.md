@@ -52,6 +52,10 @@ flowchart TD
   - `packages/mobile-rehearsal-player/src/app/library/playback/utils/saved-track-download-progress.ts`
 - Playback shaping engine, pitch capability, and the web pitch graph:
   - `packages/mobile-rehearsal-player/src/app/library/playback/shaping/`
+- Track lead-in (web only; see [Track Lead-in](#track-lead-in-web)):
+  - `packages/mobile-rehearsal-player/src/app/library/intro/lead-in/`
+  - `packages/mobile-rehearsal-player/src/app/library/playback/audio-graph/`
+  - `packages/audio-mixing/src/lib/lead-in-plan.ts`
 - Recording overlay (web only; see [Recording Overlay](#recording-overlay-web)):
   - `packages/mobile-rehearsal-player/src/app/library/recording/overlay/`
   - `packages/audio-mixing/src/lib/sync-controller.ts`
@@ -165,6 +169,23 @@ A composite plays several stems (one mono track per voice) as one item with its 
 - **Mix:** the session mix (`composite/mix/session-mix-store.ts`, `reduceSessionMix` and `resolveStemGains` in `@org/audio-mixing`) starts from the composite's default mix and starts over when another composite plays; the Mix panel changes it and feeds the engine's gains. Presets, mute and solo are pure functions in `composite-mix.ts`. The composite waveform is combined from the prepared stems' peaks with the gains (`composite/waveform/`).
 - **Export:** `Export…` in the Mix panel renders the current mix and shaping offline with `renderComposite` in `@org/audio-mixing` (stems read through window readers, placed by offset, gained, summed in blocks, shaped as a sum by `createSoundTouchSumShaper`, then the same `createMixLimiter` as a recording's export) to a mono 16-bit WAV. `runCompositeExport` (`composite/export/`) prepares missing stems first, then delivers through `deliverExportFile`, shared with the recording export (a download or a resumable Drive upload). The export reads the mix with `peekSessionMix` and changes no live state.
 
+## Track Lead-in (Web)
+
+An item can carry an intro: a count, a starting note, a silence and a start point (design of `track-lead-in`). When the item starts, the app plays the intro first and the track joins on the beat. Native skips the lead-in and plays at once (`native-playback-follow-ups` 1.15).
+
+- **Data and plan:** `ItemIntro` lives on a saved track (an adjusted track uses its parent's) and on a `NamedLoop` (`audio-library-models`). `shouldPlayIntro` and `resolvePlayableItemIntro` decide whether a start plays it: play from stopped, play from start, Previous back to the start, and a queue or playlist advance do; resume, seek, scrub, a marker jump, a loop repeat and repeat-one going round again do not. The `Play intros` setting (`choirlms.intros.playIntros`, only a stored `false` turns it off) turns every intro off. `planLeadIn` in `@org/audio-mixing` turns the intro, the speed and the pitch into beat times with accents, the tone's span and fade, the total length, and where the track starts (`trackStartMs`).
+- **Sound:** `scheduleLeadInSound` (`intro/lead-in/lead-in-sound.ts`) schedules the plan on the shared playback context's clock: a rendered click per beat (`renderLeadInClick`), a near-silent looping bed until the music (so the page counts as playing audio), and the tone through a piano voice at its own level, fading out at its end.
+- **One playback graph:** `playback/audio-graph` owns the page's one `AudioContext` and the media element's single route into it (source → dry → output → destination). The pitch shifter and the lead-in share it; `output` is the gate the Chromium join closes.
+- **Join:** `scheduleLeadInJoin` (`lead-in-join.ts`) and `createLeadInPlayer` (`lead-in-player.ts`), decided in spike 1.1 (design Decision 3):
+  - Chromium routes the element through the graph, closes the gate, starts the element early (0.3 s, or 1.5 s when the closed loop runs) at a position before the start point, and opens the gate on the beat. When the lead-in leaves 1.5 s, the closed loop (`lead-in-closed-loop.ts`, the tap worklet in `lead-in-tap.web.ts`, and `locateLeadInStartPoint` in `@org/audio-mixing`) captures the element, finds where it really is in the decoded file, and corrects an error over 10 ms with a short rate nudge while the gate is still closed.
+  - WebKit keeps the element out of the graph, so a locked advance keeps playing. It reloads an element that has already played, seeks to the start point, and calls `play()` at the beat less a start-up delay.
+  - A hidden page or a context that is not running (an iPhone's locked screen interrupts it) skips the lead-in and plays at once.
+- **Active lead-in:** `active-lead-in.ts` holds the one lead-in that is playing. A start claims the current generation (`claimLeadInStart`) and registers with it (`setActiveLeadIn` refuses a stale claim); a new load, a seek or Pause cancels it (`cancelActiveLeadIn` bumps the generation). Pause leaves the track at its start point, Play during the count acts as `Skip intro`, and the play/pause toggle treats a lead-in as playing. `playLeadInPlan` (`play-lead-in-plan.ts`) runs a plan through the lead-in player and is shared by item starts (`saved-track-playback-controller/lead-in-start.ts`) and the punch.
+- **Count card:** `LeadInCountCard` shows the beat, `Bar n of m`, the starting note while it sounds, and `Skip intro`, from `getLeadInCountModel` and `useLeadInCount` (redrawn every 40 ms). It sits above the transport and above the phone's mini-player.
+- **Preview:** `Preview` in the `Intro` sheet plays the last bar of the count into the music and stops 4 s in (`intro-preview.ts`, `lastBarOfLeadIn`).
+- **Punch:** `planPunchLeadIn` plans a count and note that end on `In`, with the pre-roll's track audio under them (`trackStartMs` is earlier than the end of the count). `recording/punch/punch-lead-in.ts` arms the range so it plays from up to 3 s before the lead-in's start point, because Chromium starts the track early behind the gate and the punch would otherwise move it back. `Disarm` cancels only the punch's own lead-in.
+- **Checks:** `tools/browser-session/track-lead-in.scenario.ts` and `punch-lead-in.scenario.ts` run in the default browser lane; `track-lead-in-timing.matrix.scenario.ts` measures click spacing and the music's entry in the generated audio in the matrix lane (`browser-matrix`, `browser-matrix-webkit` labels). Spike harnesses and results are in `openspec/changes/track-lead-in/spikes/`.
+
 ## Slow Connections (Web)
 
 Web playback cannot stream an authenticated Drive file: the media element cannot send the `Authorization` header, so the web patch downloads the **whole file** (`GET …/files/<id>?alt=media`) into a blob before TrackPlayer gets it. Playback therefore starts only when the download finishes, and that takes as long as the connection needs. Measured on 2026-09-30 on a connection the browser reported as `3g` (1.3 Mbps, 350 ms RTT): a 3:08 MP3 took **92.7 s** to download. Native streams directly and has no download step.
@@ -220,3 +241,4 @@ Update this document whenever any of the following changes:
 - dependency strategy for TrackPlayer web runtime, including `shaka-player`
 - the recording overlay path (the transport, the voice, the sync controller, or how the track's volume and shaping are shared with it)
 - the composite path (the engine graph, the player wrapper, prepared stems and their store, the stem loader, or the mix export)
+- the lead-in path (the plan, the lead-in sound, the shared playback graph, the Chromium or WebKit join, the active lead-in, or the item starts that play an intro)

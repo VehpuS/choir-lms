@@ -34,8 +34,11 @@ export type ItemStartPlayer = {
   pause: () => Promise<unknown>;
 };
 
+type IntroContext = { lookup: IntroLookup; playIntros: boolean };
+
 export type LeadInStartDependencies = {
-  getIntroContext: () => { lookup: IntroLookup; playIntros: boolean };
+  /** May wait for the stored `Play intros` choice after a reload. */
+  getIntroContext: () => Promise<IntroContext>;
   getShaping: () => { speedMultiplier: number; pitchSemitones: number };
   getLeadInPlayer: GetLeadInPlayer;
   /** The `Intro` sheet's preview asked for this item's start, if any (4.3). */
@@ -69,7 +72,7 @@ export const startItemFromBeginning = async (
     : resolveItemLeadIn({
         item,
         kind,
-        ...dependencies.getIntroContext(),
+        ...(await dependencies.getIntroContext()),
         ...shaping,
       });
   const startSeconds = leadIn?.startSeconds ?? start.plainStartSeconds;

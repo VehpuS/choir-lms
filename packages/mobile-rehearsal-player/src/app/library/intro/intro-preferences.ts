@@ -52,7 +52,7 @@ export const persistIntroPreferences = async (
 
 // One device-wide store, read by Settings and by playback when an item starts.
 let current: IntroPreferences = DEFAULT_INTRO_PREFERENCES;
-let hasRestored = false;
+let restoring: Promise<void> | null = null;
 let hasChanged = false;
 const listeners = new Set<() => void>();
 
@@ -63,23 +63,24 @@ const publish = (next: IntroPreferences) => {
   });
 };
 
-/** Reads the stored choice once; a change made meanwhile wins. */
-export const ensureIntroPreferencesRestored = () => {
-  if (hasRestored) {
-    return;
-  }
-
-  hasRestored = true;
-  void restoreIntroPreferences().then((restored) => {
+/**
+ * Reads the stored choice once; a change made meanwhile wins. Resolves once
+ * it has been read, so an item started straight after a reload goes by the
+ * stored choice rather than the default.
+ */
+export const ensureIntroPreferencesRestored = (): Promise<void> => {
+  restoring ??= restoreIntroPreferences().then((restored) => {
     if (!hasChanged) {
       publish(restored);
     }
   });
+
+  return restoring;
 };
 
 const subscribe = (listener: () => void) => {
   listeners.add(listener);
-  ensureIntroPreferencesRestored();
+  void ensureIntroPreferencesRestored();
 
   return () => {
     listeners.delete(listener);
