@@ -117,6 +117,52 @@ describe('sampled piano voice', () => {
     assert.ok((source.stoppedAt as number) > 2.25);
   });
 
+  it('schedules a note and its release on the given destination', async () => {
+    const { context, voice } = createVoice();
+    const destination = context.createGain();
+
+    await voice.load();
+
+    const note = voice.noteOn(60, 1, { at: 3, destination });
+
+    note.release(6);
+
+    const [source] = context.sources;
+    const envelope = context.gains.find((gain) =>
+      gain.connections.includes(destination),
+    );
+
+    assert.equal(source.startedAt, 3);
+    assert.deepEqual(envelope?.gain.events, [
+      { kind: 'set', value: 0, time: 3 },
+      { kind: 'linear', value: 0.5, time: 3.005 },
+      { kind: 'set', value: 0.5, time: 6 },
+      { kind: 'exponential', value: 0.0001, time: 6.25 },
+    ]);
+    assert.ok((source.stoppedAt as number) > 6.25);
+  });
+
+  it('passes the schedule on to the fallback before the recordings load', () => {
+    const context = createFakeAudioContext();
+    const schedules: unknown[] = [];
+    const destination = context.createGain();
+    const voice = createSampledPianoVoice(context, {
+      fallback: {
+        ...createFallback().voice,
+        noteOn: (_midi, _velocity, options) => {
+          schedules.push(options);
+
+          return { release: () => undefined };
+        },
+      },
+      loadSample: () => new Promise<ArrayBuffer>(() => undefined),
+    });
+
+    voice.noteOn(60, 1, { at: 2, destination });
+
+    assert.deepEqual(schedules, [{ at: 2, destination }]);
+  });
+
   it('sounds a press made during the load at once, through the fallback', async () => {
     const { context, fallback, voice } = createVoice();
 
