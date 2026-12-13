@@ -10,6 +10,10 @@ const WAIT_MS = 10_000;
 // The save also looks again every 30 s, should the `online` event be missed.
 const RESUME_WAIT_MS = 40_000;
 const TONE_SECONDS = 10;
+// Playwright still answers routed requests while the context is offline, so
+// the Drive downloads are cut by hand for as long as the connection is off.
+const DRIVE_MEDIA_PATTERN =
+  /^https:\/\/www\.googleapis\.com\/drive\/v3\/files\/[^/?]+\?.*alt=media/;
 
 const sources = ['Alto', 'Bass', 'Soprano'].map((name) =>
   buildMockSource(`${name} Part`, { durationMs: TONE_SECONDS * 1000 }),
@@ -29,6 +33,11 @@ void runScenario({
   library: { playlists: [], sources },
   steps: async ({ page, pass, shot }) => {
     await waitForTrack(page, 'Alto Part');
+    let isConnected = false;
+
+    await page.route(DRIVE_MEDIA_PATTERN, (route) =>
+      isConnected ? route.fallback() : route.abort('internetdisconnected'),
+    );
     await page.context().setOffline(true);
 
     await page.getByLabel('Select', { exact: true }).click();
@@ -57,6 +66,7 @@ void runScenario({
     await shot('1-paused');
     pass('Without a connection the save pauses and says why, failing nothing');
 
+    isConnected = true;
     await page.context().setOffline(false);
     await page.getByText('Kept offline', { exact: true }).waitFor({
       timeout: RESUME_WAIT_MS,

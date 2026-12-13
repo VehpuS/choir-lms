@@ -175,13 +175,9 @@ export const createSaveQueue = <File extends SaveQueueFile>(
       } else if (outcome.kind === 'storage-full') {
         fileTally.failFile(file, 'storage-full');
         stopWith('storage-full');
-      } else if (
-        outcome.kind === 'retry' &&
-        outcome.isNetwork &&
-        pause.isOffline() &&
-        pauseFor('offline', entry)
-      ) {
-        // Waits with the others for the connection; no attempt used up.
+      } else if (pause.isOffline() && pauseFor('offline', entry)) {
+        // Without a connection any failure is likely the connection's, so it
+        // waits with the others for it; no attempt used up.
       } else if (
         outcome.kind === 'retry' &&
         entry.attempt < retryDelaysMs.length

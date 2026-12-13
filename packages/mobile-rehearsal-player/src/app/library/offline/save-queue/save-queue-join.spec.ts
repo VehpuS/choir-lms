@@ -178,6 +178,33 @@ describe('a save that pauses', () => {
     assert.equal(last.files.kept, 2);
   });
 
+  it('waits too when a file fails some other way while offline', async () => {
+    let isOnline = true;
+    const online = controlled();
+    const { gateFor, queue } = setUp({
+      isOnline: () => isOnline,
+      waitForOnline: () => online.promise,
+    });
+    const finished = queue.start([file('a')]);
+
+    await flush();
+    isOnline = false;
+    gateFor('a').reject(new Error('Download failed (503).'));
+    await flush();
+
+    assert.equal(queue.getSnapshot().status, 'paused');
+    assert.equal(queue.getSnapshot().files.failed, 0);
+
+    isOnline = true;
+    online.release();
+    await flush();
+    gateFor('a').resolve('kept');
+
+    const last = await finished;
+
+    assert.equal(last.files.kept, 1);
+  });
+
   it('fails a file as before when the browser still says it is online', async () => {
     const { gateFor, queue } = setUp({
       isOnline: () => true,
