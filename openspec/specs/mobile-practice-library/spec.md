@@ -1,8 +1,11 @@
 # mobile-practice-library Specification
 
 ## Purpose
+
 TBD - created by archiving change add-mobile-rehearsal-player. Update Purpose after archive.
+
 ## Requirements
+
 ### Requirement: Users can connect a Google Drive audio library
 
 The system SHALL allow an authenticated user to connect a Google account and authorize access to Google Drive files required for the mobile rehearsal player.
@@ -142,6 +145,18 @@ The system SHALL expose a saved track's readable last-known Drive path and provi
 - **AND** it switches to Add and opens that current parent folder under the resolved Drive root
 - **AND** the Add breadcrumb reflects the resolved folder path so the user can browse nearby Drive content
 
+#### Scenario: Show in Add from a Files folder saves into that folder
+
+- **WHEN** a user chooses `Show in Add` for a track link in a Files folder
+- **THEN** a track the user then saves from an Add row is filed in that folder only
+- **AND** a bulk import reviewed from that trip to Add opens its destination at that folder and files the import there, as it does after `Add tracks from Drive` from the same folder
+
+#### Scenario: Show in Add outside Files does not reuse an earlier folder
+
+- **WHEN** a user chooses `Show in Add` from a Library view that has no Files folder (Tracks, tag detail, or search results)
+- **THEN** any folder that an earlier `Add tracks from Drive` or `Show in Add` left for Add is cleared
+- **AND** a track the user then saves from an Add row goes where a plain visit to Add would put it
+
 #### Scenario: Open original folder in Google Drive
 
 - **WHEN** a user chooses `Open in Google Drive` for a saved track
@@ -162,4 +177,3 @@ The system SHALL expose a saved track's readable last-known Drive path and provi
 - **THEN** the system keeps the saved track and its last-known path visible
 - **AND** the requested folder action reports that the current source location cannot be resolved without discarding the user's current context
 - **AND** the system does not silently open the stale last-known parent folder as though it were current
-
