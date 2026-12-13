@@ -75,13 +75,17 @@ const setUp = (responses: SavedTrackDownloadResponse[]) => {
   return { dependencies, requests };
 };
 
+// React Native's Blob typings accept only strings and blobs; the node test
+// Blob takes bytes.
+const blobOf = (bytes: Uint8Array) => new Blob([bytes as unknown as Blob]);
+
 const bytesOf = async (blob: Blob) => new Uint8Array(await blob.arrayBuffer());
 
 describe('downloadSavedTrackBlob with a resumable file', () => {
   it('asks for the rest of a stored part and joins the two', async () => {
     const store = createMemoryPartialStore();
 
-    await store.append(FILE_ID, 'v1', new Blob([new Uint8Array(3).fill(1)]), 3);
+    await store.append(FILE_ID, 'v1', blobOf(new Uint8Array(3).fill(1)), 3);
 
     const { dependencies, requests } = setUp([
       respond(206, [{ byte: 2, size: 5 }]),
@@ -97,13 +101,17 @@ describe('downloadSavedTrackBlob with a resumable file', () => {
 
     assert.deepEqual(requests, [{ Range: 'bytes=3-' }]);
     assert.deepEqual([...(await bytesOf(blob))], [1, 1, 1, 2, 2, 2, 2, 2]);
-    assert.equal(store.files.size, 0, 'the stored part goes once the file is whole');
+    assert.equal(
+      store.files.size,
+      0,
+      'the stored part goes once the file is whole',
+    );
   });
 
   it('drops the stored part when Drive sends the whole file', async () => {
     const store = createMemoryPartialStore();
 
-    await store.append(FILE_ID, 'v1', new Blob([new Uint8Array(3)]), 3);
+    await store.append(FILE_ID, 'v1', blobOf(new Uint8Array(3)), 3);
 
     const { dependencies } = setUp([respond(200, [{ byte: 7, size: 4 }])]);
     const blob = await downloadSavedTrackBlob(
@@ -122,7 +130,7 @@ describe('downloadSavedTrackBlob with a resumable file', () => {
   it('downloads the whole file again when the range is refused', async () => {
     const store = createMemoryPartialStore();
 
-    await store.append(FILE_ID, 'v1', new Blob([new Uint8Array(9)]), 9);
+    await store.append(FILE_ID, 'v1', blobOf(new Uint8Array(9)), 9);
 
     const { dependencies, requests } = setUp([
       respond(416, []),
@@ -144,7 +152,7 @@ describe('downloadSavedTrackBlob with a resumable file', () => {
   it('starts over when the stored part is from another Drive version', async () => {
     const store = createMemoryPartialStore();
 
-    await store.append(FILE_ID, 'v1', new Blob([new Uint8Array(3)]), 3);
+    await store.append(FILE_ID, 'v1', blobOf(new Uint8Array(3)), 3);
 
     const { dependencies, requests } = setUp([
       respond(200, [{ byte: 4, size: 4 }]),
