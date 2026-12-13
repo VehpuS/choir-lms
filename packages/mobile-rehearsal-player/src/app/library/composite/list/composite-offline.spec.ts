@@ -121,6 +121,10 @@ describe('runCompositeOffline', () => {
       removeSources: async (list) => {
         calls.push(`remove:${list.length}`);
       },
+      // These callers report only the end, through keepSources.
+      startSave: () => {
+        throw new Error('startSave is not used here');
+      },
       ...overrides,
     };
 

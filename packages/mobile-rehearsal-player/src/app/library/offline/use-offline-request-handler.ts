@@ -7,7 +7,11 @@ import {
   type SavedItemRequest,
 } from '../components/saved-item-menu/saved-item-requests';
 import { keepSourceOffline, removeSourceOffline } from './offline-actions';
-import { keepManyOffline, setOfflineBatchRunner } from './offline-batch';
+import { setOfflineBatchRunner } from './offline-batch';
+import {
+  startSourceSave,
+  toOfflineBatchResult,
+} from './save-queue/source-save';
 import { findSourcesWithNewScores } from './kept-score-changes';
 import { offlineStateStore } from './offline-state';
 
@@ -52,25 +56,25 @@ export const useOfflineRequestHandler = (
 
   // Bulk and folder actions run through this runner, which holds the session.
   useEffect(() => {
+    const startSave = (sources: readonly DriveAudioSource[]) => {
+      return startSourceSave(sources, {
+        getAccessToken: () => latest.current.accessToken,
+        isStored: (driveFileId) =>
+          offlineStateStore.getState(driveFileId) === 'available',
+        keepSource: keepSourceOffline,
+      });
+    };
+
     setOfflineBatchRunner({
-      keepSources: (sources) => {
-        const { accessToken } = latest.current;
-
-        if (!accessToken) {
-          return Promise.reject(
-            new Error('Reconnect Google Drive and try again.'),
-          );
-        }
-
-        return keepManyOffline(sources, (source) =>
-          keepSourceOffline(source, accessToken),
-        );
+      keepSources: async (sources) => {
+        return toOfflineBatchResult(await startSave(sources).finished);
       },
       removeSources: async (sources) => {
         await Promise.all(
           sources.map((source) => removeSourceOffline(source.driveFileId)),
         );
       },
+      startSave,
     });
 
     return () => {

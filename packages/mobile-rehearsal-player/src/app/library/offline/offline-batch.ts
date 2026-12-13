@@ -1,8 +1,6 @@
 import type { DriveAudioSource } from '@org/audio-library-models';
-import type { KeepOfflineResult } from './offline-keeping';
 
-/** Files fetched at once; enough to be quick without flooding the connection. */
-const BATCH_CONCURRENCY = 3;
+import type { StartedSave } from './save-queue/source-save';
 
 export type OfflineBatchResult = {
   failed: number;
@@ -10,55 +8,8 @@ export type OfflineBatchResult = {
   kept: number;
   /** Files the device refused to store (storage full or unavailable). */
   notStored: number;
-  /** Kept files whose sheet music could not all be kept with them. */
+  /** Kept files whose sheet music could not all be kept. */
   scoresSkipped?: number;
-};
-
-/**
- * Keeps each file with a few running at once. One failing file never stops the
- * rest; the result counts what happened so the caller can report it once.
- */
-export const keepManyOffline = async <Source>(
-  sources: readonly Source[],
-  keepOne: (source: Source) => Promise<KeepOfflineResult>,
-  concurrency: number = BATCH_CONCURRENCY,
-): Promise<OfflineBatchResult> => {
-  const result: OfflineBatchResult = { failed: 0, kept: 0, notStored: 0 };
-  let next = 0;
-
-  const worker = async () => {
-    while (next < sources.length) {
-      const source = sources[next];
-
-      next += 1;
-
-      try {
-        const outcome = await keepOne(source);
-
-        if (outcome === 'not-stored') {
-          result.notStored += 1;
-        } else {
-          result.kept += 1;
-
-          if (outcome === 'kept-partial') {
-            result.scoresSkipped = (result.scoresSkipped ?? 0) + 1;
-          }
-        }
-      } catch (error) {
-        result.failed += 1;
-        result.firstError ??=
-          error instanceof Error && error.message.trim().length > 0
-            ? error.message.trim()
-            : undefined;
-      }
-    }
-  };
-
-  await Promise.all(
-    Array.from({ length: Math.min(concurrency, sources.length) }, worker),
-  );
-
-  return result;
 };
 
 /** Keeps and removes many files at once; set by the Library controller. */
@@ -67,6 +18,8 @@ export type OfflineBatchRunner = {
     sources: readonly DriveAudioSource[],
   ) => Promise<OfflineBatchResult>;
   removeSources: (sources: readonly DriveAudioSource[]) => Promise<void>;
+  /** Starts a save whose progress a view can follow and stop. */
+  startSave: (sources: readonly DriveAudioSource[]) => StartedSave;
 };
 
 let runner: OfflineBatchRunner | null = null;

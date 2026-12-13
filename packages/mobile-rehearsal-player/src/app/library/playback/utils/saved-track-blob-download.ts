@@ -55,6 +55,17 @@ export const createAbortError = () => {
   return error;
 };
 
+/** A media request Drive answered with an error status, kept on the error. */
+export const createMediaRequestError = (status: number) => {
+  const error = new Error(
+    `Web playback media request failed with ${status}.`,
+  ) as Error & { status: number };
+
+  error.status = status;
+
+  return error;
+};
+
 const parseContentLength = (response: SavedTrackDownloadResponse) => {
   const value = Number(response.headers?.get(CONTENT_LENGTH_HEADER));
 
@@ -164,9 +175,7 @@ export const downloadSavedTrackBlob = async (
     });
 
     if (!response.ok) {
-      throw new Error(
-        `Web playback media request failed with ${response.status}.`,
-      );
+      throw createMediaRequestError(response.status);
     }
 
     totalBytes = parseContentLength(response);

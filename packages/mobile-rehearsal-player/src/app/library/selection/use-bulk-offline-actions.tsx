@@ -11,6 +11,12 @@ import {
   type OfflineBatchResult,
 } from '../offline/offline-batch';
 import { formatByteSize } from '../offline/format-byte-size';
+import {
+  describeSaveFinish,
+  formatFileCount,
+} from '../offline/save-queue/save-progress-labels';
+import { SaveProgressDialog } from '../offline/save-queue/save-progress-dialog';
+import type { StartedSave } from '../offline/save-queue/source-save';
 import { isOfflineStorageSupported } from '../offline/offline-actions';
 import { offlineStateStore } from '../offline/offline-state';
 import {
@@ -49,8 +55,6 @@ type UseBulkOfflineActionsOptions = {
   onCompleted: () => void;
 };
 
-const formatFileCount = (count: number) =>
-  `${count} ${count === 1 ? 'file' : 'files'}`;
 
 /** What keeping these files will download: only files not stored yet count. */
 export const describeKeepDownload = (
@@ -117,6 +121,9 @@ export const useBulkOfflineActions = ({
   const { prompt, resolveChoices } = useBulkChoices();
   const [pending, setPending] = useState<PendingOfflineAction | null>(null);
   const [isRunning, setIsRunning] = useState(false);
+  const [runningSave, setRunningSave] = useState<StartedSave['queue'] | null>(
+    null,
+  );
 
   const start = useCallback(
     async (
@@ -171,6 +178,30 @@ export const useBulkOfflineActions = ({
     [collections, context, items, onAcknowledge, resolveChoices],
   );
 
+  const keep = useCallback(
+    async (sources: readonly DriveAudioSource[]) => {
+      const runner = getOfflineBatchRunner();
+
+      if (!runner) {
+        return;
+      }
+
+      const started = runner.startSave(sources);
+
+      // The confirmation gives way to the save's progress.
+      setPending(null);
+      setRunningSave(started.queue);
+
+      try {
+        onAcknowledge(describeSaveFinish(await started.finished));
+      } finally {
+        setRunningSave(null);
+        onCompleted();
+      }
+    },
+    [onAcknowledge, onCompleted],
+  );
+
   const confirm = useCallback(async () => {
     const action = pending;
     const runner = getOfflineBatchRunner();
@@ -181,31 +212,31 @@ export const useBulkOfflineActions = ({
       return;
     }
 
+    if (action.kind === 'keep') {
+      await keep(action.sources);
+
+      return;
+    }
+
     setIsRunning(true);
 
     try {
-      if (action.kind === 'remove') {
-        await runner.removeSources(action.sources);
-        onAcknowledge({
-          message: `${formatFileCount(action.sources.length)} removed from offline.`,
-          title: 'Removed from offline',
-        });
-      } else {
-        onAcknowledge(
-          getKeepResultAcknowledgment(await runner.keepSources(action.sources)),
-        );
-      }
+      await runner.removeSources(action.sources);
+      onAcknowledge({
+        message: `${formatFileCount(action.sources.length)} removed from offline.`,
+        title: 'Removed from offline',
+      });
     } catch (error) {
       onAcknowledge({
         message: error instanceof Error ? error.message : 'Try again.',
-        title: 'Could not keep offline',
+        title: 'Could not remove from offline',
       });
     } finally {
       setIsRunning(false);
       setPending(null);
       onCompleted();
     }
-  }, [onAcknowledge, onCompleted, pending]);
+  }, [keep, onAcknowledge, onCompleted, pending]);
 
   const dialogContent =
     useMemo<LibraryFilesConfirmationDialogContent | null>(() => {
@@ -240,6 +271,7 @@ export const useBulkOfflineActions = ({
           void confirm();
         }}
       />
+      <SaveProgressDialog queue={runningSave} />
     </>
   );
 
