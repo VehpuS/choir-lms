@@ -25,15 +25,12 @@ const snapshot = (
 
 describe('the time left', () => {
   it('reads in minutes, then hours', () => {
-    assert.deepEqual(
-      [20, 240, 3600, 4800].map(formatTimeLeft),
-      [
-        'Less than a minute left',
-        'About 4 min left',
-        'About 1 h left',
-        'About 1 h 20 min left',
-      ],
-    );
+    assert.deepEqual([20, 240, 3600, 4800].map(formatTimeLeft), [
+      'Less than a minute left',
+      'About 4 min left',
+      'About 1 h left',
+      'About 1 h 20 min left',
+    ]);
   });
 });
 
@@ -115,10 +112,14 @@ describe('the end of a save', () => {
   it('names failed files with the reason', () => {
     const finish = describeSaveFinish(
       snapshot({
-        failures: [
-          { driveFileId: 'x', name: 'Gone.mp3', reason: 'not-found' },
-        ],
-        files: { downloading: 0, failed: 1, kept: 2, scoresSkipped: 1, total: 3 },
+        failures: [{ driveFileId: 'x', name: 'Gone.mp3', reason: 'not-found' }],
+        files: {
+          downloading: 0,
+          failed: 1,
+          kept: 2,
+          scoresSkipped: 1,
+          total: 3,
+        },
         status: 'finished',
       }),
     );
@@ -141,7 +142,13 @@ describe('the end of a save', () => {
       describeSaveFinish(
         snapshot({
           failures,
-          files: { downloading: 0, failed: 7, kept: 0, scoresSkipped: 0, total: 7 },
+          files: {
+            downloading: 0,
+            failed: 7,
+            kept: 0,
+            scoresSkipped: 0,
+            total: 7,
+          },
           status: 'finished',
         }),
       ).message,
@@ -153,7 +160,13 @@ describe('the end of a save', () => {
     const stopped = (stopReason: SaveQueueSnapshot['stopReason']) =>
       describeSaveFinish(
         snapshot({
-          files: { downloading: 0, failed: 0, kept: 2, scoresSkipped: 0, total: 9 },
+          files: {
+            downloading: 0,
+            failed: 0,
+            kept: 2,
+            scoresSkipped: 0,
+            total: 9,
+          },
           status: 'stopped',
           stopReason,
         }),

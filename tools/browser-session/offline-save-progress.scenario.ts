@@ -60,10 +60,7 @@ void runScenario({
       await page
         .getByText(`Keep ${sources.length} files offline?`)
         .waitFor({ timeout: WAIT_MS });
-      await page
-        .getByRole('button', { name: 'Keep offline' })
-        .last()
-        .click();
+      await page.getByRole('button', { name: 'Keep offline' }).last().click();
     };
 
     await waitForTrack(page, 'Alto Part');

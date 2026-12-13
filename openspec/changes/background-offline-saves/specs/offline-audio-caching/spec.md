@@ -2,7 +2,7 @@
 
 ### Requirement: Keeping many files offline shows its progress
 
-The system SHALL, while it keeps a selection, folder, composite or recording offline, show how many files are kept of the total, the bytes downloaded of the total in human-readable units, the files downloading now, and how many failed so far. When the sizes are known and the save has run long enough to measure, it SHALL show an estimate of the time left. A file with no known size SHALL make the total read as `at least` until its size is known. The progress SHALL be exposed to assistive technology as a progress bar with a value. When the save ends, the system SHALL say how many files were kept, how many failed and why, naming up to five failed files.
+The system SHALL, while it keeps a selection or folder offline, show how many files are kept of the total, the bytes downloaded of the total in human-readable units, the files downloading now, and how many failed so far, and SHALL expose the progress to assistive technology as a progress bar with a value.
 
 #### Scenario: Progress while files download
 
@@ -14,10 +14,29 @@ The system SHALL, while it keeps a selection, folder, composite or recording off
 - **WHEN** a save of known sizes has run for more than five seconds at a steady rate
 - **THEN** the view shows an estimate such as `About 4 min left`
 
+#### Scenario: A size is not known yet
+
+- **WHEN** one of the files has no size in the library and its download has not answered yet
+- **THEN** the total reads `at least` the known sizes until that file's size is known
+
 #### Scenario: A file fails
 
 - **WHEN** one of the files cannot be downloaded (Drive answers 404)
-- **THEN** the others are still kept, the view counts `1 failed`, and the finish names that file and says it could not be downloaded
+- **THEN** the others are still kept and the view counts `1 failed`
+
+### Requirement: The end of a save says what was kept and what failed
+
+The system SHALL, when a save ends, say how many files were kept and how many failed, naming up to five failed files with the reason for each and counting the rest.
+
+#### Scenario: The finish names a failed file
+
+- **WHEN** a save ends with one file that Drive answered 404 for
+- **THEN** the finish reads `Some files were not kept` and names that file as not found in Google Drive
+
+#### Scenario: Many files failed
+
+- **WHEN** a save ends with seven failed files
+- **THEN** the finish names five of them and adds `and 2 files more`
 
 ### Requirement: A save can be stopped
 

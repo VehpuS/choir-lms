@@ -25,7 +25,10 @@ type SaveProgressViewProps = {
  * the progress for assistive technology; the lines are not announced on every
  * update.
  */
-export const SaveProgressView = ({ onStop, snapshot }: SaveProgressViewProps) => {
+export const SaveProgressView = ({
+  onStop,
+  snapshot,
+}: SaveProgressViewProps) => {
   const lines = describeSaveProgress(snapshot);
   const isStopping = snapshot.status !== 'running';
 

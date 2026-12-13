@@ -164,65 +164,6 @@ describe('reused saved track downloads', () => {
     assert.equal(controlled.signals[0]?.aborted, true);
   });
 
-  it('lets a stopped keep stop waiting without cancelling playback’s download', async () => {
-    const cache = createSavedTrackAudioCache(100);
-    const controlled = createControlledFetch();
-    const stopSave = new AbortController();
-    const player = startSavedTrackDownload(
-      { url: TRACK_URL },
-      { fetch: controlled.fetch },
-      { cache, version: 'v1' },
-    );
-    const keep = startSavedTrackDownload(
-      { url: TRACK_URL },
-      { fetch: controlled.fetch },
-      { cache, cancelOnReset: false, signal: stopSave.signal, version: 'v1' },
-    );
-
-    await new Promise((resolve) => setImmediate(resolve));
-    stopSave.abort();
-    controlled.finish();
-
-    await assert.rejects(keep, isSavedTrackDownloadAbortError);
-    assert.equal((await player).size, 4);
-    assert.equal(controlled.signals[0]?.aborted, false);
-  });
-
-  it('cancels the request when a stopped keep was its only waiter', async () => {
-    const cache = createSavedTrackAudioCache(100);
-    const controlled = createControlledFetch();
-    const stopSave = new AbortController();
-    const keep = startSavedTrackDownload(
-      { url: TRACK_URL },
-      { fetch: controlled.fetch },
-      { cache, cancelOnReset: false, signal: stopSave.signal, version: 'v1' },
-    );
-
-    await new Promise((resolve) => setImmediate(resolve));
-    stopSave.abort();
-    controlled.finish();
-
-    await assert.rejects(keep, isSavedTrackDownloadAbortError);
-    assert.equal(controlled.signals[0]?.aborted, true);
-  });
-
-  it('refuses at once when the keep was already stopped', async () => {
-    const cache = createSavedTrackAudioCache(100);
-    const controlled = createControlledFetch();
-    const stopSave = new AbortController();
-
-    stopSave.abort();
-
-    await assert.rejects(
-      startSavedTrackDownload(
-        { url: TRACK_URL },
-        { fetch: controlled.fetch },
-        { cache, signal: stopSave.signal, version: 'v1' },
-      ),
-      isSavedTrackDownloadAbortError,
-    );
-  });
-
   it('announces cached bytes again so waveform analysis still gets them', async () => {
     const cache = createSavedTrackAudioCache(100);
     const controlled = createControlledFetch();

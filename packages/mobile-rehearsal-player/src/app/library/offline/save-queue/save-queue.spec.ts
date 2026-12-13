@@ -2,10 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { createSaveQueue } from './save-queue.js';
-import type {
-  KeepOneOptions,
-  SaveQueueFile,
-} from './save-queue-types.js';
+import type { KeepOneOptions, SaveQueueFile } from './save-queue-types.js';
 
 type Gate = {
   file: SaveQueueFile;
@@ -105,7 +102,11 @@ describe('the offline save queue', () => {
 
     assert.equal(last.status, 'finished');
     assert.equal(last.files.kept, 4);
-    assert.deepEqual(last.bytes, { done: 4000, total: 4000, unknownSizeFiles: 0 });
+    assert.deepEqual(last.bytes, {
+      done: 4000,
+      total: 4000,
+      unknownSizeFiles: 0,
+    });
   });
 
   it('passes progress through to the snapshot', async () => {
@@ -213,7 +214,11 @@ describe('the offline save queue', () => {
     assert.equal(last.status, 'stopped');
     assert.equal(last.stopReason, 'user');
     assert.equal(last.files.kept, 1);
-    assert.deepEqual(last.bytes, { done: 1000, total: 1000, unknownSizeFiles: 0 });
+    assert.deepEqual(last.bytes, {
+      done: 1000,
+      total: 1000,
+      unknownSizeFiles: 0,
+    });
   });
 
   it('tells subscribers about each change', async () => {

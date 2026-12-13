@@ -90,7 +90,12 @@ export const createSaveQueueTally = <File extends SaveQueueFile>(
     },
     failFile(file: File, reason: SaveFailureReason, message?: string) {
       settle(file);
-      failures.push({ driveFileId: file.driveFileId, message, name: file.name, reason });
+      failures.push({
+        driveFileId: file.driveFileId,
+        message,
+        name: file.name,
+        reason,
+      });
 
       if (unknownSize.delete(file)) {
         return;
@@ -112,8 +117,7 @@ export const createSaveQueueTally = <File extends SaveQueueFile>(
         return sum + file.receivedBytes;
       }, 0);
       const done = keptBytes + inFlightBytes;
-      const remainingFiles =
-        files.length - keptCount - failures.length;
+      const remainingFiles = files.length - keptCount - failures.length;
       const snapshot: Omit<SaveQueueSnapshot, 'status'> = {
         bytes: {
           done,

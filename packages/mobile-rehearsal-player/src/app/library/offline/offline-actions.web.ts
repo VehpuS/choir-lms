@@ -114,14 +114,17 @@ export const keepSourceOffline = async (
     throw new Error('This file has no Drive version yet.');
   }
 
-  return keeping.keepOffline({
-    driveFileId: source.driveFileId,
-    headers: track.headers,
-    name: source.name,
-    scores: await collectDriveScores(source, accessToken),
-    url: track.url,
-    version: track.sourceVersion,
-  }, options);
+  return keeping.keepOffline(
+    {
+      driveFileId: source.driveFileId,
+      headers: track.headers,
+      name: source.name,
+      scores: await collectDriveScores(source, accessToken),
+      url: track.url,
+      version: track.sourceVersion,
+    },
+    options,
+  );
 };
 
 export const removeSourceOffline = (driveFileId: string): Promise<void> => {

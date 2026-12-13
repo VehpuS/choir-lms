@@ -1,8 +1,5 @@
 import type { DriveAudioSource } from '@org/audio-library-models';
-import type {
-  KeepOfflineOptions,
-  KeepOfflineResult,
-} from './offline-keeping';
+import type { KeepOfflineOptions, KeepOfflineResult } from './offline-keeping';
 
 /** Native keeps no offline audio yet (native-playback-follow-ups 1.10). */
 export const isOfflineStorageSupported = false;

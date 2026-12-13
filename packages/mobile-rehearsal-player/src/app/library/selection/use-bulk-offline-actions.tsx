@@ -55,7 +55,6 @@ type UseBulkOfflineActionsOptions = {
   onCompleted: () => void;
 };
 
-
 /** What keeping these files will download: only files not stored yet count. */
 export const describeKeepDownload = (
   sources: readonly Pick<DriveAudioSource, 'driveFileId' | 'sizeBytes'>[],
