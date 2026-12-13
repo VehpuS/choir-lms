@@ -50,9 +50,11 @@ export const resolveCompositeOfflineState = (
   const states = files.map(({ driveFileId }) => getState(driveFileId));
   const state: OfflineState = states.includes('downloading')
     ? 'downloading'
-    : states.length > 0 && states.every((value) => value === 'kept')
-      ? 'kept'
-      : 'none';
+    : states.includes('queued')
+      ? 'queued'
+      : states.length > 0 && states.every((value) => value === 'kept')
+        ? 'kept'
+        : 'none';
 
   return {
     // A file with no Drive version cannot be cached, so it blocks the keep.
@@ -72,7 +74,8 @@ export const resolveCompositeOfflineActions = (
       return { ...action, label: REMOVE_STEMS_OFFLINE_LABEL };
     }
 
-    return action.disabled && offline?.state === 'downloading'
+    return action.disabled &&
+      (offline?.state === 'downloading' || offline?.state === 'queued')
       ? action
       : { ...action, label: KEEP_STEMS_OFFLINE_LABEL };
   });

@@ -11,6 +11,8 @@ import {
 import { hasRenderedText } from '../../../../test-support/rendered-text';
 import type { SaveQueueSnapshot } from './save-queue-types';
 import {
+  HIDE_SAVE_LABEL,
+  KEEP_SCREEN_ON_LABEL,
   SAVE_PROGRESS_BAR_LABEL,
   SAVE_PROGRESS_TITLE,
   SaveProgressView,
@@ -25,6 +27,7 @@ const running: SaveQueueSnapshot = {
   current: ['Alto.mp3'],
   failures: [{ driveFileId: 'x', name: 'Gone.mp3', reason: 'not-found' }],
   files: { downloading: 1, failed: 1, kept: 3, scoresSkipped: 0, total: 10 },
+  scoresSkippedFileIds: [],
   secondsLeft: 900,
   startedAt: 0,
   status: 'running',
@@ -66,5 +69,60 @@ describe('the offline save progress view', () => {
     fireEvent.press(screen.getByLabelText(STOP_SAVE_LABEL));
 
     assert.equal(stops, 1);
+  });
+
+  it('says why a paused save waits and still offers Stop', () => {
+    let stops = 0;
+
+    render(
+      <SaveProgressView
+        onStop={() => {
+          stops += 1;
+        }}
+        snapshot={{
+          ...running,
+          bytesPerSecond: undefined,
+          pauseReason: 'offline',
+          secondsLeft: undefined,
+          status: 'paused',
+        }}
+      />,
+    );
+
+    assert.ok(
+      hasRenderedText(
+        "Paused: no connection. It goes on when you're back online.",
+      ),
+    );
+    fireEvent.press(screen.getByLabelText(STOP_SAVE_LABEL));
+    assert.equal(stops, 1);
+  });
+
+  it('hides the view and changes the keep-screen-on choice', () => {
+    const calls: string[] = [];
+
+    render(
+      <SaveProgressView
+        keepScreenOn={{
+          onChange: (isOn) => {
+            calls.push(`screen ${isOn}`);
+          },
+          value: true,
+        }}
+        onHide={() => {
+          calls.push('hide');
+        }}
+        onStop={() => undefined}
+        snapshot={running}
+      />,
+    );
+    fireEvent.press(screen.getByLabelText(HIDE_SAVE_LABEL));
+    fireEvent(
+      screen.getByLabelText(KEEP_SCREEN_ON_LABEL),
+      'valueChange',
+      false,
+    );
+
+    assert.deepEqual(calls, ['hide', 'screen false']);
   });
 });

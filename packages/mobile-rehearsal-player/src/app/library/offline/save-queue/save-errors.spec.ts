@@ -78,6 +78,7 @@ describe('sorting a failed keep', () => {
 
   it('tries again when the network is unreachable', () => {
     assert.deepEqual(classifySaveError(new TypeError('Failed to fetch')), {
+      isNetwork: true,
       kind: 'retry',
       message: 'Failed to fetch',
       reason: 'connection',

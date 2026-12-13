@@ -3,6 +3,7 @@ import { describe, it } from 'node:test';
 
 import {
   describeSaveFinish,
+  describeSaveIndicator,
   describeSaveProgress,
   formatTimeLeft,
   getSaveProgressPercent,
@@ -18,6 +19,7 @@ const snapshot = (
   current: [],
   failures: [],
   files: { downloading: 0, failed: 0, kept: 0, scoresSkipped: 0, total: 0 },
+  scoresSkippedFileIds: [],
   startedAt: 0,
   status: 'running',
   ...overrides,
@@ -57,6 +59,7 @@ describe('a running save', () => {
       counts: '122 of 536 files · 512 MB of 1.5 GB',
       current: 'Now: Alto.mp3, Bass.mp3 +1',
       failed: '2 failed',
+      paused: null,
       percent: 33,
       timing: 'About 8 min left · 2.1 MB/s',
     });
@@ -217,5 +220,38 @@ describe('the end of a save', () => {
     });
     assert.equal(stopped('session').title, 'Save stopped early');
     assert.match(stopped('session').message, /Reconnect/);
+  });
+});
+
+describe('a paused save', () => {
+  it('says why it waits, in the view and in the shell indicator', () => {
+    const paused = snapshot({
+      files: {
+        downloading: 0,
+        failed: 0,
+        kept: 12,
+        scoresSkipped: 0,
+        total: 40,
+      },
+      pauseReason: 'session',
+      status: 'paused',
+    });
+
+    assert.equal(
+      describeSaveProgress(paused).paused,
+      'Paused: your Google Drive session ended. Reconnect to go on.',
+    );
+    assert.equal(
+      describeSaveIndicator(paused).text,
+      'Paused: reconnect Google Drive · 12 of 40',
+    );
+    assert.equal(
+      describeSaveIndicator({
+        ...paused,
+        pauseReason: undefined,
+        status: 'running',
+      }).text,
+      'Saving offline · 12 of 40',
+    );
   });
 });

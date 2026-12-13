@@ -11,12 +11,8 @@ import {
   type OfflineBatchResult,
 } from '../offline/offline-batch';
 import { formatByteSize } from '../offline/format-byte-size';
-import {
-  describeSaveFinish,
-  formatFileCount,
-} from '../offline/save-queue/save-progress-labels';
-import { SaveProgressDialog } from '../offline/save-queue/save-progress-dialog';
-import type { StartedSave } from '../offline/save-queue/source-save';
+import { formatFileCount } from '../offline/save-queue/save-progress-labels';
+import { offlineSaveSession } from '../offline/save-queue/offline-save-session';
 import { isOfflineStorageSupported } from '../offline/offline-actions';
 import { offlineStateStore } from '../offline/offline-state';
 import {
@@ -120,9 +116,6 @@ export const useBulkOfflineActions = ({
   const { prompt, resolveChoices } = useBulkChoices();
   const [pending, setPending] = useState<PendingOfflineAction | null>(null);
   const [isRunning, setIsRunning] = useState(false);
-  const [runningSave, setRunningSave] = useState<StartedSave['queue'] | null>(
-    null,
-  );
 
   const start = useCallback(
     async (
@@ -177,42 +170,40 @@ export const useBulkOfflineActions = ({
     [collections, context, items, onAcknowledge, resolveChoices],
   );
 
+  // The save runs app-wide: its progress opens over the app, and the
+  // selection ends at once, since the save no longer needs this screen.
+  // The shell reports how it ended.
   const keep = useCallback(
-    async (sources: readonly DriveAudioSource[]) => {
-      const runner = getOfflineBatchRunner();
+    (sources: readonly DriveAudioSource[]) => {
+      const started = offlineSaveSession.keep(sources, { openView: true });
 
-      if (!runner) {
-        return;
-      }
-
-      const started = runner.startSave(sources);
-
-      // The confirmation gives way to the save's progress.
       setPending(null);
-      setRunningSave(started.queue);
 
-      try {
-        onAcknowledge(describeSaveFinish(await started.finished));
-      } finally {
-        setRunningSave(null);
-        onCompleted();
+      if (!started) {
+        onAcknowledge({
+          message: 'Reconnect Google Drive and try again.',
+          title: 'Could not keep offline',
+        });
       }
+
+      onCompleted();
     },
     [onAcknowledge, onCompleted],
   );
 
   const confirm = useCallback(async () => {
     const action = pending;
-    const runner = getOfflineBatchRunner();
 
-    if (!action || !runner) {
-      setPending(null);
+    if (action?.kind === 'keep') {
+      keep(action.sources);
 
       return;
     }
 
-    if (action.kind === 'keep') {
-      await keep(action.sources);
+    const runner = getOfflineBatchRunner();
+
+    if (!action || !runner) {
+      setPending(null);
 
       return;
     }
@@ -270,7 +261,6 @@ export const useBulkOfflineActions = ({
           void confirm();
         }}
       />
-      <SaveProgressDialog queue={runningSave} />
     </>
   );
 

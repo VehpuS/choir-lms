@@ -8,17 +8,18 @@ import {
 } from '../components/saved-item-menu/saved-item-requests';
 import { keepSourceOffline, removeSourceOffline } from './offline-actions';
 import { setOfflineBatchRunner } from './offline-batch';
+import { offlineSaveSession } from './save-queue/offline-save-session';
+import {
+  describeSingleKeepIssue,
+  SCORES_SKIPPED_MESSAGE,
+} from './save-queue/single-keep-issue';
 import {
   startSourceSave,
-  toOfflineBatchResult,
+  toOfflineBatchResultFor,
+  toSourceSaveFile,
 } from './save-queue/source-save';
 import { findSourcesWithNewScores } from './kept-score-changes';
 import { offlineStateStore } from './offline-state';
-
-const NOT_STORED_MESSAGE =
-  'This device could not store the file. Its storage may be full.';
-const SCORES_SKIPPED_MESSAGE =
-  'Kept offline, but some of its sheet music could not be kept. Try “Keep offline” again.';
 
 type OfflineRequestHandlerOptions = {
   accessToken?: string;
@@ -54,30 +55,54 @@ export const useOfflineRequestHandler = (
 
   latest.current = options;
 
-  // Bulk and folder actions run through this runner, which holds the session.
+  // Every keep runs in the app's one save, which this controller sets up
+  // since it holds the Drive session; bulk and folder actions reach it
+  // through the runner.
   useEffect(() => {
+    const isStored = (driveFileId: string) =>
+      offlineStateStore.getState(driveFileId) === 'available';
     const startSave = (sources: readonly DriveAudioSource[]) => {
       return startSourceSave(sources, {
         getAccessToken: () => latest.current.accessToken,
-        isStored: (driveFileId) =>
-          offlineStateStore.getState(driveFileId) === 'available',
+        isStored,
         keepSource: keepSourceOffline,
+        markQueued: offlineStateStore.markQueued,
       });
     };
 
+    offlineSaveSession.configure({
+      startSave,
+      toFile: (source) => toSourceSaveFile(source, isStored),
+    });
     setOfflineBatchRunner({
       keepSources: async (sources) => {
-        return toOfflineBatchResult(await startSave(sources).finished);
+        const started = offlineSaveSession.keep(sources, { openView: false });
+        const ids = sources.map(({ driveFileId }) => driveFileId);
+
+        if (!started) {
+          return { failed: ids.length, kept: 0, notStored: 0 };
+        }
+
+        return toOfflineBatchResultFor(
+          await started.finished,
+          ids,
+          (driveFileId) => offlineStateStore.getState(driveFileId) === 'kept',
+        );
       },
       removeSources: async (sources) => {
         await Promise.all(
-          sources.map((source) => removeSourceOffline(source.driveFileId)),
+          sources.map((source) => {
+            offlineSaveSession.cancel(source.driveFileId);
+
+            return removeSourceOffline(source.driveFileId);
+          }),
         );
       },
       startSave,
     });
 
     return () => {
+      offlineSaveSession.configure(null);
       setOfflineBatchRunner(null);
     };
   }, []);
@@ -129,6 +154,8 @@ export const useOfflineRequestHandler = (
       }
 
       if (request.action === 'remove-offline') {
+        // A file still waiting in the save leaves it instead.
+        offlineSaveSession.cancel(source.driveFileId);
         void removeSourceOffline(source.driveFileId);
 
         return;
@@ -144,18 +171,20 @@ export const useOfflineRequestHandler = (
       }
 
       current.clearIssue();
-      keepSourceOffline(source, current.accessToken).then(
-        (result) => {
-          if (result === 'not-stored') {
-            current.reportIssue(source, new Error(NOT_STORED_MESSAGE));
-          } else if (result === 'kept-partial') {
-            current.reportIssue(source, new Error(SCORES_SKIPPED_MESSAGE));
-          }
-        },
-        (error: unknown) => {
-          current.reportIssue(source, error);
-        },
-      );
+
+      // One file joins the app's save like any other keep; its row shows
+      // the wait and the download, and a problem is reported for it alone.
+      const started = offlineSaveSession.keep([source], { openView: false });
+
+      void started?.finished.then((snapshot) => {
+        const issue = describeSingleKeepIssue(snapshot, source.driveFileId, {
+          isKept: offlineStateStore.getState(source.driveFileId) === 'kept',
+        });
+
+        if (issue) {
+          latest.current.reportIssue(source, new Error(issue));
+        }
+      });
     });
   }, []);
 };

@@ -2,6 +2,7 @@ import { formatByteSize } from '../format-byte-size';
 import type {
   SaveFailure,
   SaveFailureReason,
+  SavePauseReason,
   SaveQueueSnapshot,
 } from './save-queue-types';
 
@@ -81,12 +82,24 @@ const describeCurrent = (names: readonly string[]) => {
   return `Now: ${shown}${more > 0 ? ` +${more}` : ''}`;
 };
 
+const PAUSE_TEXT: Record<SavePauseReason, string> = {
+  offline: "Paused: no connection. It goes on when you're back online.",
+  session: 'Paused: your Google Drive session ended. Reconnect to go on.',
+};
+
+const PAUSE_SHORT_TEXT: Record<SavePauseReason, string> = {
+  offline: 'Paused: no connection',
+  session: 'Paused: reconnect Google Drive',
+};
+
 export type SaveProgressLines = {
   /** The bar's spoken value, for assistive technology. */
   accessibilityValue: string;
   counts: string;
   current: string | null;
   failed: string | null;
+  /** Why the save is waiting, while it is paused. */
+  paused: string | null;
   percent: number;
   timing: string | null;
 };
@@ -114,8 +127,26 @@ export const describeSaveProgress = (
     counts: bytes ? `${fileCounts} · ${bytes}` : fileCounts,
     current: describeCurrent(snapshot.current),
     failed: files.failed > 0 ? `${files.failed} failed` : null,
+    paused: snapshot.pauseReason ? PAUSE_TEXT[snapshot.pauseReason] : null,
     percent,
     timing: timing.length > 0 ? timing.join(' · ') : null,
+  };
+};
+
+/**
+ * The shell's one-line indicator for a save whose view is hidden:
+ * `Saving offline · 123 of 535`, or why it is paused.
+ */
+export const describeSaveIndicator = (snapshot: SaveQueueSnapshot) => {
+  const { files } = snapshot;
+  const settled = files.kept + files.failed;
+  const counts = `${settled} of ${files.total}`;
+
+  return {
+    percent: getSaveProgressPercent(snapshot),
+    text: snapshot.pauseReason
+      ? `${PAUSE_SHORT_TEXT[snapshot.pauseReason]} · ${counts}`
+      : `Saving offline · ${counts}`,
   };
 };
 

@@ -67,6 +67,20 @@ describe('offline state store', () => {
     assert.equal(store.getState('a'), 'none');
   });
 
+  it('reports a waiting file as queued, and downloading once it starts', () => {
+    const { store } = setup([]);
+    const leaveQueue = store.markQueued('a');
+
+    assert.equal(store.getState('a'), 'queued');
+
+    const finish = store.markDownloading('a');
+
+    assert.equal(store.getState('a'), 'downloading');
+    leaveQueue();
+    finish();
+    assert.equal(store.getState('a'), 'none');
+  });
+
   it('reads the cache again and notifies when it changes', async () => {
     const { change, store } = setup([]);
     let notifications = 0;

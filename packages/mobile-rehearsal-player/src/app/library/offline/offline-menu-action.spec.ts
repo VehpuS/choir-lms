@@ -47,6 +47,13 @@ describe('offline menu actions', () => {
     ]);
   });
 
+  it('shows Waiting to download and lets a waiting file leave the save', () => {
+    assert.deepEqual(labels(menuState({ state: 'queued' })), [
+      { disabled: true, label: 'Waiting to download' },
+      { disabled: false, label: 'Remove from offline' },
+    ]);
+  });
+
   it('offers Remove from offline for a kept file', () => {
     assert.deepEqual(labels(menuState({ state: 'kept' })), [
       { disabled: false, label: 'Remove from offline' },
