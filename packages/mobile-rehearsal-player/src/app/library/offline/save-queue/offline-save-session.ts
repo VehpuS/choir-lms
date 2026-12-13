@@ -4,6 +4,8 @@ import { useSyncExternalStore } from 'react';
 import type { SaveQueue } from './save-queue';
 import type { SaveJobKeeper } from './save-job-keeper';
 import { createSaveJobKeeper } from './save-job-keeper';
+import { partialStore } from '../partials/partial-store';
+import type { PartialStore } from '../partials/partial-store-types';
 import { getBrowserSaveJobStorage } from './save-job-record';
 import type { SaveQueueSnapshot, SaveStartOptions } from './save-queue-types';
 import type { SourceSaveFile, StartedSave } from './source-save';
@@ -63,9 +65,16 @@ const IDLE_STATE: OfflineSaveSessionState = {
  * can be picked up after the app is closed (`restoreUnfinished`).
  */
 export const createOfflineSaveSession = (
-  options: { keeper?: SaveJobKeeper } = {},
+  options: {
+    keeper?: SaveJobKeeper;
+    /** Part-way files; dropped once no save can continue them. */
+    partials?: Pick<PartialStore, 'clear'>;
+  } = {},
 ) => {
-  const { keeper } = options;
+  const { keeper, partials } = options;
+  const clearPartials = () => {
+    partials?.clear().catch(() => undefined);
+  };
   const listeners = new Set<Listener>();
   let starter: OfflineSaveStarter | null = null;
   let current: StartedSave | null = null;
@@ -88,6 +97,8 @@ export const createOfflineSaveSession = (
 
     current = null;
     keeper?.end(started.queue);
+    // A paused or held save never ends here, so its parts stay for later.
+    clearPartials();
     update({
       finish: announcesFinish ? snapshot : null,
       isViewOpen: false,
@@ -190,6 +201,7 @@ export const createOfflineSaveSession = (
 
       if (sources.length === 0) {
         keeper.discard();
+        clearPartials();
 
         return 'none';
       }
@@ -212,6 +224,7 @@ export const createOfflineSaveSession = (
     discard() {
       current?.queue.stop();
       keeper?.discard();
+      clearPartials();
     },
     /** The page is going away; the next launch picks the save up at once. */
     release: () => {
@@ -250,6 +263,7 @@ export const offlineSaveSession = createOfflineSaveSession({
     setInterval: (callback, delayMs) => setInterval(callback, delayMs),
     storage: getBrowserSaveJobStorage(),
   }),
+  partials: partialStore,
 });
 
 // A reload or a closed tab frees the save for the next launch at once.

@@ -1,4 +1,5 @@
 import type { AbortSignalLike } from '../../offline/offline-keeping';
+import type { ResumableDownload } from '../../offline/partials/resumable-download';
 import {
   persistentAudioCache,
   type PersistentAudioCache,
@@ -105,6 +106,11 @@ export type StartSavedTrackDownloadOptions = {
   /** Drive content version; without one the bytes are never reused. */
   version?: string;
   /**
+   * Continues a part-way download and stores parts as it goes (keeps only).
+   * Used only when this call starts the download.
+   */
+  resume?: ResumableDownload;
+  /**
    * Cancels this caller only: its wait rejects with an abort error, and the
    * download stops unless another caller still waits on it.
    */
@@ -161,7 +167,7 @@ export const startSavedTrackDownload = async (
       }
 
       const blob = await downloadSavedTrackBlob(
-        { ...request, signal: controller.signal },
+        { ...request, resume: options.resume, signal: controller.signal },
         { ...resolveDownloadDependencies(dependencies), store: progress },
       );
 
