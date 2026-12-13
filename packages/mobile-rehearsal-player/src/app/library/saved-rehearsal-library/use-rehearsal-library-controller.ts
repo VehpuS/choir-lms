@@ -18,6 +18,7 @@ import {
   buildDriveSearchView,
 } from './build-drive-views';
 import { createDriveSourceActions } from './drive-source-actions';
+import { createShowSourceInAddFrom } from './show-source-in-add-from';
 import { createDriveImportControllerDependencies } from './drive-import-controller-dependencies';
 import { resolveDriveStatusCopies } from './resolve-drive-status-copies';
 import { useClearStaleLoopSource } from './use-clear-stale-loop-source';
@@ -242,7 +243,12 @@ export const useRehearsalLibraryController = ({
       openSourceInGoogleDrive: originalLocationActions.openSourceInGoogleDrive,
       pendingSourceLocationAction:
         originalLocationActions.pendingSourceLocationAction,
-      showSourceInAdd: originalLocationActions.showSourceInAdd,
+      /** Pass the Files folder it was chosen from, if any (see the helper). */
+      showSourceInAdd: createShowSourceInAddFrom({
+        clearPendingFolderId: libraryFiles.clearPendingDriveImportFolderId,
+        showSourceInAdd: originalLocationActions.showSourceInAdd,
+        stageFolder: libraryFiles.stageDriveImportForFolder,
+      }),
       sourceLocationIssue: originalLocationActions.sourceLocationIssue,
     },
     savedLibrary: {

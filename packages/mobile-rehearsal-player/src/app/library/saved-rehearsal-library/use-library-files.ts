@@ -183,6 +183,11 @@ export const useLibraryFiles = (
     tree,
   });
 
+  const stageDriveImportFolder = (folderId: string | null) => {
+    pendingDriveImportFolderIdRef.current = folderId;
+    setPendingDriveImportFolderId(folderId);
+  };
+
   const bulk = {
     ...createLibraryFilesBulkOperations({
       options,
@@ -281,11 +286,13 @@ export const useLibraryFiles = (
     saveFolderTags: operations.saveFolderTags,
     tree,
     stageDriveImportForCurrentFolder() {
-      const stagedFolderId =
-        explorer?.currentFolder.id ?? tree?.rootFolderId ?? null;
-
-      pendingDriveImportFolderIdRef.current = stagedFolderId;
-      setPendingDriveImportFolderId(stagedFolderId);
+      stageDriveImportFolder(
+        explorer?.currentFolder.id ?? tree?.rootFolderId ?? null,
+      );
+    },
+    /** Saves from Add go into this folder (`Show in Add` from a Files row). */
+    stageDriveImportForFolder(folderId: string) {
+      stageDriveImportFolder(folderId);
     },
   };
 };
