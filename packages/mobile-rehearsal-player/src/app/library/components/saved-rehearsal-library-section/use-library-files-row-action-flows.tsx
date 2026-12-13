@@ -232,8 +232,12 @@ export const useLibraryFilesRowActionFlows = ({
         onShowSourceInAdd(sourceId) {
           const source = getTrackRowSource(row, sourceId);
 
-          if (source) {
-            originalLocationActions.showSourceInAdd(source);
+          if (source && row.kind !== 'folder') {
+            // Saves made in Add go into the folder this row is in.
+            originalLocationActions.showSourceInAdd(
+              source,
+              row.fileLink.parentFolderId,
+            );
           }
         },
         pendingSourceLocationAction:
