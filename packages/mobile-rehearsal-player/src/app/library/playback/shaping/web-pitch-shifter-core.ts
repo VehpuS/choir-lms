@@ -31,20 +31,28 @@ type MediaElementLike = {
 
 type AudioContextLike = {
   createGain: () => GainNodeLike;
-  createMediaElementSource: (element: never) => SourceNodeLike;
   currentTime: number;
-  destination: unknown;
   resume: () => Promise<void>;
   state: string;
+};
+
+/** The element's route in the shared playback graph (`audio-graph`). */
+type ElementRouteLike = {
+  source: SourceNodeLike;
+  dry: GainNodeLike;
+  output: unknown;
 };
 
 export type WebPitchShifterDependencies<
   Element extends MediaElementLike = MediaElementLike,
 > = {
-  createAudioContext: () => AudioContextLike;
+  /** The page's shared playback context, which the lead-in uses too. */
+  getContext: () => AudioContextLike;
   createPitchNode: (context: AudioContextLike) => PitchNodeLike;
   getMediaElement: () => Element | null;
   registerProcessor: (context: AudioContextLike) => Promise<void>;
+  /** Routes the element into the shared graph once, or returns its route. */
+  routeElement: (element: Element) => ElementRouteLike;
 };
 
 type PitchGraph = {
@@ -73,9 +81,11 @@ const NO_MEDIA_ELEMENT_MESSAGE =
  * apply upstream of the graph, so the volume slider needs no extra gain node.
  *
  * The graph is built on the first non-zero pitch, so playback that never
- * shifts pitch never leaves the browser's native output path.
- * `createMediaElementSource` can run once per element and permanently reroutes
- * it, so everything that can fail (context, processor, node) runs before it.
+ * shifts pitch never leaves the browser's native output path (unless a lead-in
+ * in Chromium already routed it). Routing can run once per element and
+ * permanently reroutes it, so everything that can fail (context, processor,
+ * node) runs before it. The context and the route are the shared playback
+ * graph's, since the lead-in needs the same ones.
  *
  * Once built, the graph keeps a direct (dry) path next to the pitch (wet)
  * path. At 0 st the audio crossfades to the dry path and the pitch node stops
@@ -95,22 +105,18 @@ export const createWebPitchShifter = <Element extends MediaElementLike>(
   let bypassGeneration = 0;
 
   const buildGraph = async (element: Element): Promise<PitchGraph> => {
-    context ??= dependencies.createAudioContext();
+    context ??= dependencies.getContext();
     await dependencies.registerProcessor(context);
 
     const node = dependencies.createPitchNode(context);
-    const dry = context.createGain();
     const wet = context.createGain();
 
-    dry.gain.value = 1;
     wet.gain.value = 0;
     node.connect(wet);
-    wet.connect(context.destination);
-    dry.connect(context.destination);
 
-    const source = context.createMediaElementSource(element as never);
+    const { dry, output, source } = dependencies.routeElement(element);
 
-    source.connect(dry);
+    wet.connect(output);
     // Tempo stays with the browser's pitch-preserving time-stretch.
     element.preservesPitch = true;
     hasGraph = true;
@@ -118,8 +124,8 @@ export const createWebPitchShifter = <Element extends MediaElementLike>(
     return { dry, element, node, source, wet };
   };
 
-  // A different element needs its own source node; the processor and the
-  // context are reused.
+  // A different element needs its own route and pitch node; the processor and
+  // the context are reused.
   const resolveGraph = (element: Element) => {
     if (latest?.element === element) {
       return latest.promise;
