@@ -1,12 +1,12 @@
 ## 1. Progress (stage 1, its own pull request)
 
-- [ ] 1.1 Mock Drive media control for scenarios: hold a file's media until released, fail it (network error or a status), and record each media request with its `Range` header
-- [ ] 1.2 Save queue core (`offline/save-queue/`): files and their states, three at a time, totals (files, bytes, unknown sizes), rate over a 10 s window and smoothed time left, throttled snapshots, stop, failure classes and retries (design 2, 4, 5), with specs
-- [ ] 1.3 Per-file progress and cancellation: `keepOffline` takes `{ signal, onProgress }`; `startSavedTrackDownload` takes a `signal` that releases only that caller's waiter, with specs (a stopped keep does not cancel playback's download)
-- [ ] 1.4 The runner runs bulk keeps through the queue and reads the latest token per file; selection and folder, composite stems and recording keeps all report progress; `OfflineBatchResult` gains failed names and reasons
-- [ ] 1.5 Progress view: the keep dialog becomes the progress view (bar with progressbar role, files and bytes, time left and rate, now downloading, failed count, Stop) and the finish names failures (design 6), with component specs
-- [ ] 1.6 Browser scenario `offline-save-progress`: a bulk keep of held files shows `1 of 3 files` with sizes, a 404 is counted and named, Stop keeps what is kept and downloads nothing more
-- [ ] 1.7 README offline section and this change's notes updated
+- [x] 1.1 Mock Drive media control for scenarios: hold a file's media until released, fail it (network error or a status), and record each media request with its `Range` header
+- [x] 1.2 Save queue core (`offline/save-queue/`): files and their states, three at a time, totals (files, bytes, unknown sizes), rate over a 10 s window and smoothed time left, throttled snapshots, stop, failure classes and retries (design 2, 4, 5), with specs
+- [x] 1.3 Per-file progress and cancellation: `keepOffline` takes `{ signal, onProgress }`; `startSavedTrackDownload` takes a `signal` that releases only that caller's waiter, with specs (a stopped keep does not cancel playback's download)
+- [x] 1.4 The runner runs bulk keeps through the queue and reads the latest token per file; selection and folder keeps show progress; composite stem and recording keeps run through the queue and report only the finish, as before (their progress view is follow-up F.2)
+- [x] 1.5 Progress view: the keep dialog becomes the progress view (bar with progressbar role, files and bytes, time left and rate, now downloading, failed count, Stop) and the finish names failures (design 6), with component specs
+- [x] 1.6 Browser scenario `offline-save-progress`: a bulk keep of held files shows `1 of 3 files` with sizes, a 404 is counted and named, Stop keeps what is kept and downloads nothing more
+- [x] 1.7 README offline section and this change's notes updated
 
 ## 2. Background (stage 2, its own pull request)
 
@@ -32,4 +32,5 @@
 
 ## Follow-ups
 
-- Background Fetch on Android and desktop Chromium, so a save can carry on after the tab is closed. Needs a service worker, which the web app does not have; a change of its own (found 2026-12-13 while planning).
+- F.1 Background Fetch on Android and desktop Chromium, so a save can carry on after the tab is closed. Needs a service worker, which the web app does not have; a change of its own (found 2026-12-13 while planning).
+- F.2 Progress view for keeping a composite's stems and a recording's files offline; today they run through the queue and report only the finish (found 2026-12-13 while building stage 1).
