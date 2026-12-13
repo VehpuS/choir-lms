@@ -1,0 +1,36 @@
+## 1. Progress (stage 1, its own pull request)
+
+- [x] 1.1 Mock Drive media control for scenarios: hold a file's media until released, fail it (network error or a status), and record each media request with its `Range` header
+- [x] 1.2 Save queue core (`offline/save-queue/`): files and their states, three at a time, totals (files, bytes, unknown sizes), rate over a 10 s window and smoothed time left, throttled snapshots, stop, failure classes and retries (design 2, 4, 5), with specs
+- [x] 1.3 Per-file progress and cancellation: `keepOffline` takes `{ signal, onProgress }`; `startSavedTrackDownload` takes a `signal` that releases only that caller's waiter, with specs (a stopped keep does not cancel playback's download)
+- [x] 1.4 The runner runs bulk keeps through the queue and reads the latest token per file; selection and folder keeps show progress; composite stem and recording keeps run through the queue and report only the finish, as before (their progress view is follow-up F.2)
+- [x] 1.5 Progress view: the keep dialog becomes the progress view (bar with progressbar role, files and bytes, time left and rate, now downloading, failed count, Stop) and the finish names failures (design 6), with component specs
+- [x] 1.6 Browser scenario `offline-save-progress`: a bulk keep of held files shows `1 of 3 files` with sizes, a 404 is counted and named, Stop keeps what is kept and downloads nothing more
+- [x] 1.7 README offline section and this change's notes updated
+
+## 2. Background (stage 2, its own pull request)
+
+- [ ] 2.1 One app-wide queue that later keeps join (each file once); `queued` offline state on rows (`Waiting to download`) and menus; `Remove from offline` on a queued file takes it out of the save
+- [ ] 2.2 `Hide` in the progress view and the shell indicator (dock above the mini-player, foot of the rail when wide) that reopens it; single-file `Keep offline` through the queue
+- [ ] 2.3 Pause and continue: offline (network errors and `navigator.onLine`, `online` event, a check every 30 s), session ended (401, Reconnect, continue on a new token), out of space stops the save
+- [ ] 2.4 Screen wake lock while a save runs and the app is visible; `Keep screen on while saving` remembered on the device; the iPhone and iPad note
+- [ ] 2.5 Browser scenarios: hide and use Playlists with the indicator; keep more joins; the browser goes offline then online; a 401 pauses and Reconnect continues; the wake lock is held and released
+- [ ] 2.6 README and the platform table in design.md checked against what was built
+
+## 3. Resume (stage 3, its own pull request)
+
+- [ ] 3.1 Job record in `localStorage` (design 8): written as files finish, restored once the library has loaded, files no longer in the library dropped, continues when signed in and online; Pause and Resume, with a user pause kept across launches; owner heartbeat so two tabs do not both resume
+- [ ] 3.2 Part-way files: `choirlms-offline-partials` IndexedDB store, checkpoints every 4 MB for files over 8 MB, ranged resume with the 206 / 200 / 416 and version rules, removal on store, stop, remove and clear, with specs
+- [ ] 3.3 Offline files view: `Unfinished save` group with progress, Pause or Resume, Stop; part-way bytes in the storage figures; `Clear all` and clearing on sign-out remove the job and part-way files
+- [ ] 3.4 Browser scenarios: reload part way and the save continues without downloading kept files again; a seeded part-way file continues with `Range` and the kept bytes equal the file; a paused save stays paused after a reload; `Clear all` clears an unfinished save
+- [ ] 3.5 README updated; spec deltas checked against the built behavior
+
+## 4. Checks on devices (Moshe)
+
+- [ ] 4.1 iPhone home-screen app: keep a few hundred files; the progress reads right, the screen stays on, locking the phone pauses and opening the app continues, a reload resumes
+- [ ] 4.2 Android Chrome or desktop: the same, plus hiding the tab for a few minutes
+
+## Follow-ups
+
+- F.1 Background Fetch on Android and desktop Chromium, so a save can carry on after the tab is closed. Needs a service worker, which the web app does not have; a change of its own (found 2026-12-13 while planning).
+- F.2 Progress view for keeping a composite's stems and a recording's files offline; today they run through the queue and report only the finish (found 2026-12-13 while building stage 1).

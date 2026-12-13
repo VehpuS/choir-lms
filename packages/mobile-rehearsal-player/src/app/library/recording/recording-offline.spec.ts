@@ -191,6 +191,10 @@ describe('runRecordingOfflineAction', () => {
       removeSources: async (list) => {
         calls.push(`remove ${list.map((s) => s.id).join(',')}`);
       },
+      // These callers report only the end, through keepSources.
+      startSave: () => {
+        throw new Error('startSave is not used here');
+      },
     };
 
     return { runner, calls };

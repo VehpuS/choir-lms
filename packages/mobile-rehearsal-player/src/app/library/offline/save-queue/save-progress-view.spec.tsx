@@ -1,0 +1,70 @@
+import assert from 'node:assert/strict';
+import { afterEach, describe, it } from 'node:test';
+
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from '@testing-library/react-native/pure';
+
+import { hasRenderedText } from '../../../../test-support/rendered-text';
+import type { SaveQueueSnapshot } from './save-queue-types';
+import {
+  SAVE_PROGRESS_BAR_LABEL,
+  SAVE_PROGRESS_TITLE,
+  SaveProgressView,
+  STOP_SAVE_LABEL,
+} from './save-progress-view';
+
+const MB = 1024 * 1024;
+
+const running: SaveQueueSnapshot = {
+  bytes: { done: 10 * MB, total: 40 * MB, unknownSizeFiles: 0 },
+  bytesPerSecond: 2 * MB,
+  current: ['Alto.mp3'],
+  failures: [{ driveFileId: 'x', name: 'Gone.mp3', reason: 'not-found' }],
+  files: { downloading: 1, failed: 1, kept: 3, scoresSkipped: 0, total: 10 },
+  secondsLeft: 900,
+  startedAt: 0,
+  status: 'running',
+};
+
+describe('the offline save progress view', () => {
+  afterEach(cleanup);
+
+  it('shows how far the save has got', () => {
+    render(<SaveProgressView onStop={() => undefined} snapshot={running} />);
+
+    assert.ok(hasRenderedText(SAVE_PROGRESS_TITLE));
+    assert.ok(hasRenderedText('4 of 10 files · 10 MB of 40 MB'));
+    assert.ok(hasRenderedText('About 15 min left · 2.0 MB/s'));
+    assert.ok(hasRenderedText('Now: Alto.mp3'));
+    assert.ok(hasRenderedText('1 failed'));
+  });
+
+  it('gives the bar its value for screen readers', () => {
+    render(<SaveProgressView onStop={() => undefined} snapshot={running} />);
+
+    const bar = screen.getByLabelText(SAVE_PROGRESS_BAR_LABEL);
+
+    assert.equal(bar.props['aria-valuenow'], 25);
+    assert.equal(bar.props['aria-valuetext'], '25 percent, 4 of 10 files');
+  });
+
+  it('stops the save on Stop', () => {
+    let stops = 0;
+
+    render(
+      <SaveProgressView
+        onStop={() => {
+          stops += 1;
+        }}
+        snapshot={running}
+      />,
+    );
+    fireEvent.press(screen.getByLabelText(STOP_SAVE_LABEL));
+
+    assert.equal(stops, 1);
+  });
+});
