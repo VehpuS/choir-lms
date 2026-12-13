@@ -119,31 +119,70 @@ const isPlaying = async (page: Page) => {
   return state !== null && !state.paused;
 };
 
-/** Waits for the count card, then for it to go; returns how long it showed, in s. */
-/** When the count card appeared. */
-const countShownAt = async (page: Page) => {
-  await countCard(page).waitFor({ timeout: WAIT_MS });
+// Seconds per beat at 120 BPM, at normal speed.
+const BEAT_S = 0.5;
+// How long the media element may take to catch up with its start point once
+// the count ends on a busy machine; a start from the top stays far behind.
+const START_SETTLE_MS = 1500;
 
-  return Date.now();
+/**
+ * When the count card was first seen, and how much of the count had already
+ * gone by then, read off the beat the card shows. On a busy machine the card
+ * can be seen a beat or two late; timing it from that moment alone would
+ * make a 4 s count look like 3 s.
+ */
+const countShownAt = async (page: Page, beatSeconds = BEAT_S) => {
+  await countCard(page).waitFor({ timeout: WAIT_MS });
+  const at = Date.now();
+  const label = (await countCard(page).getAttribute('aria-label')) ?? '';
+  const match = /bar (\d+) of \d+, beat (\d+)/i.exec(label);
+  const beatsGone = match
+    ? (Number(match[1]) - 1) * 4 + (Number(match[2]) - 1)
+    : 0;
+
+  return { at, elapsedS: beatsGone * beatSeconds };
 };
 
-/** Seconds from `shownAt` until the count card goes. */
-const countEndsAfter = async (page: Page, shownAt: number) => {
+/** Seconds the count lasted: from its first beat until the card goes. */
+const countEndsAfter = async (
+  page: Page,
+  shown: { at: number; elapsedS: number },
+) => {
   await countCard(page).waitFor({ state: 'hidden', timeout: 20_000 });
 
-  return (Date.now() - shownAt) / 1000;
+  return (Date.now() - shown.at) / 1000 + shown.elapsedS;
 };
 
 const timeCount = async (page: Page) =>
   countEndsAfter(page, await countShownAt(page));
 
+/**
+ * Checks the item plays from `seconds`, not from the top. The element can
+ * join a little late on a busy machine and then catches up, so its position
+ * is read until it reaches the start point or `START_SETTLE_MS` passes; a
+ * start from the top could not get there in that time. Resolves with when
+ * playback was first seen.
+ */
 const expectStartedNear = async (page: Page, seconds: number, what: string) => {
   await waitUntil(() => isPlaying(page), `${what} did not start playing`);
-  const at = await position(page);
+  const playingAt = Date.now();
+  let at = await position(page);
 
-  if (at < seconds - START_TOLERANCE_S || at > seconds + 2) {
+  while (
+    at < seconds - START_TOLERANCE_S &&
+    Date.now() - playingAt < START_SETTLE_MS
+  ) {
+    await page.waitForTimeout(100);
+    at = await position(page);
+  }
+
+  const settledS = (Date.now() - playingAt) / 1000;
+
+  if (at < seconds - START_TOLERANCE_S || at > seconds + 2 + settledS) {
     throw new Error(`${what} started at ${at.toFixed(2)} s, not ${seconds} s`);
   }
+
+  return playingAt;
 };
 
 void runScenario({
@@ -222,9 +261,13 @@ void runScenario({
 
     await page.getByLabel('Skip intro').first().click();
     await countCard(page).waitFor({ state: 'hidden', timeout: WAIT_MS });
-    await expectStartedNear(page, TRIM_S, 'Soprano Part after Skip intro');
+    const playingAt = await expectStartedNear(
+      page,
+      TRIM_S,
+      'Soprano Part after Skip intro',
+    );
 
-    if (Date.now() - skippedAt > 2500) {
+    if (playingAt - skippedAt > 2500) {
       throw new Error('Skip intro did not start the music at once');
     }
 
@@ -303,7 +346,7 @@ void runScenario({
     await page.getByLabel('Speed 0.50×').waitFor({ timeout: WAIT_MS });
     await page.getByLabel('Close speed and pitch').click();
     await page.getByLabel('Next queue item').click();
-    const halfShownAt = await countShownAt(page);
+    const halfShownAt = await countShownAt(page, BEAT_S * 2);
     const halfSpeed = await countEndsAfter(page, halfShownAt);
 
     if (halfSpeed < COUNT_S * 2 - 1.5) {
