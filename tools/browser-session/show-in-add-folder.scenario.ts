@@ -81,7 +81,7 @@ void runScenario({
         .filter(({ entityId }) => entityId === source?.id)
         .map(({ parentFolderId }) => parentFolderId);
     };
-    const filedOnlyIn = (driveFileId: string, folderId: string) => async () => {
+    const isFiledOnlyIn = async (driveFileId: string, folderId: string) => {
       const folders = await foldersOf(driveFileId);
 
       return folders.length === 1 && folders[0] === folderId;
@@ -110,7 +110,7 @@ void runScenario({
     // Save one track from the row: it is filed in Spring only.
     await page.getByLabel('Save Tenor Part.mp3 to library').click();
     await waitUntil(
-      filedOnlyIn('file-tenor', spring.id),
+      () => isFiledOnlyIn('file-tenor', spring.id),
       'the track saved after Show in Add from Spring was not filed only there',
     );
     pass('Show in Add from a Files folder saves a track into that folder');
@@ -142,7 +142,7 @@ void runScenario({
     await shot('2-review-opens-at-spring');
     await page.getByText('Confirm import', { exact: true }).click();
     await waitUntil(
-      filedOnlyIn('file-bass', spring.id),
+      () => isFiledOnlyIn('file-bass', spring.id),
       'the bulk import after Show in Add from Spring was not filed there',
     );
     pass(
@@ -179,7 +179,7 @@ void runScenario({
     await showAltoInAdd();
     await page.getByLabel('Save Soprano Part.mp3 to library').click();
     await waitUntil(
-      filedOnlyIn('file-soprano', MOCK_LIBRARY_ROOT_FOLDER_ID),
+      () => isFiledOnlyIn('file-soprano', MOCK_LIBRARY_ROOT_FOLDER_ID),
       'the track saved after Show in Add from Tracks was not filed at the root',
     );
     await shot('3-saved-to-root-from-tracks');

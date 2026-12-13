@@ -174,4 +174,3 @@ The system SHALL expose a saved track's readable last-known Drive path and provi
 - **THEN** the system keeps the saved track and its last-known path visible
 - **AND** the requested folder action reports that the current source location cannot be resolved without discarding the user's current context
 - **AND** the system does not silently open the stale last-known parent folder as though it were current
-
