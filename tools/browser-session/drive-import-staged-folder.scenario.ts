@@ -115,18 +115,18 @@ void runScenario({
 
     // Files: open Concerts / Spring and choose Add tracks from Drive there.
     await openTab(page, 'Library');
+    await visibleText(page, 'Concerts').click();
+    await visibleText(page, 'Spring').click();
     await page
-      .getByLabel('Open folder Concerts')
+      .getByLabel('Create in Spring')
       .filter({ visible: true })
       .first()
       .click();
     await page
-      .getByLabel('Open folder Spring')
+      .getByText('Add tracks from Drive', { exact: true })
       .filter({ visible: true })
-      .first()
+      .last()
       .click();
-    await page.getByLabel('Create in Spring').filter({ visible: true }).click();
-    await page.getByText('Add tracks from Drive', { exact: true }).click();
     await shot('1-add-from-spring');
 
     // Bulk-select Alto and Tenor in Add and review: the review opens at
