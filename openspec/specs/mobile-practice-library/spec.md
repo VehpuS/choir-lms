@@ -151,6 +151,11 @@ The system SHALL expose a saved track's readable last-known Drive path and provi
 - **THEN** a track the user then saves from an Add row is filed in that folder only
 - **AND** a bulk import reviewed from that trip to Add opens its destination at that folder and files the import there, as it does after `Add tracks from Drive` from the same folder
 
+#### Scenario: Show in Add from an All files search keeps the result's folder
+
+- **WHEN** a user searches Files with the scope set to All files and chooses `Show in Add` for a track link found in another folder
+- **THEN** a track the user then saves from an Add row is filed in the folder of that track link, not the folder the search started in
+
 #### Scenario: Show in Add outside Files does not reuse an earlier folder
 
 - **WHEN** a user chooses `Show in Add` from a Library view that has no Files folder (Tracks, tag detail, or search results)

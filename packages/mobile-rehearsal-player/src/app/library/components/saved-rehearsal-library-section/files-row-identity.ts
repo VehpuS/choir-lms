@@ -54,6 +54,24 @@ export const getTrackRowSource = (
   return row.kind === 'track' && row.source.id === sourceId ? row.source : null;
 };
 
+// Show in Add from a Files track row: saves made in Add then go into the
+// folder this row is in. Does nothing when the action names another track.
+export const showTrackRowSourceInAdd = (options: {
+  row: LibraryFilesRow;
+  showSourceInAdd: (
+    source: DriveLibrarySource,
+    fromFolderId?: string | null,
+  ) => void;
+  sourceId: string;
+}) => {
+  const { row, showSourceInAdd, sourceId } = options;
+  const source = getTrackRowSource(row, sourceId);
+
+  if (source && row.kind !== 'folder') {
+    showSourceInAdd(source, row.fileLink.parentFolderId);
+  }
+};
+
 // The track behind a track row or a loop row, for opening the loop editor.
 export const getRowSource = (
   row: LibraryFilesRow,
