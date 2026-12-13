@@ -29,6 +29,7 @@ const SPEED_STEP_PRESSES = 10; // 0.05 each: 1.00x down to 0.50x
 const ON_LEVEL = 0.05;
 const OFF_LEVEL = 0.01;
 const MIN_QUIET_MS = 120;
+const FIRST_QUIET_MS = 20;
 
 // Escape closes the playback view; a first press can land on a panel that
 // is still closing, so press until the view is gone.
@@ -66,7 +67,8 @@ const tenor = buildMockSource('Tenor Part', {
 const findOnsetsMs = ({ samples, sampleRate }: AudioOutput) => {
   const window = Math.max(1, Math.round(sampleRate / 1000));
   const onsets: number[] = [];
-  let quietMs = Number.POSITIVE_INFINITY;
+  // Sound already playing when the capture starts is not an onset.
+  let quietMs = 0;
 
   for (let start = 0; start + window <= samples.length; start += window) {
     let peak = 0;
@@ -82,7 +84,11 @@ const findOnsetsMs = ({ samples, sampleRate }: AudioOutput) => {
       }
     }
 
-    if (firstLoud >= 0 && quietMs >= MIN_QUIET_MS) {
+    // The first onset needs only a moment of quiet before it: the capture
+    // can begin just before the first click.
+    const neededQuietMs = onsets.length === 0 ? FIRST_QUIET_MS : MIN_QUIET_MS;
+
+    if (firstLoud >= 0 && quietMs >= neededQuietMs) {
       onsets.push((firstLoud / sampleRate) * 1000);
     }
 
@@ -123,7 +129,7 @@ const expectTiming = (output: AudioOutput, spacingMs: number, what: string) => {
 
     if (Math.abs(gap - spacingMs) > SPACING_TOLERANCE_MS) {
       throw new Error(
-        `${what}: clicks ${click} and ${click + 1} are ${gap.toFixed(1)} ms apart, not ${spacingMs}`,
+        `${what}: clicks ${click} and ${click + 1} are ${gap.toFixed(1)} ms apart, not ${spacingMs} (onsets at ${onsets.map((ms) => ms.toFixed(0)).join(', ')} ms)`,
       );
     }
   }
@@ -163,6 +169,7 @@ void runScenario({
       async () => !(await isPlaying(page)),
       'Pause did not pause',
     );
+    await page.waitForTimeout(500);
 
     const atNormal = await captureStart(page, 6);
     const lateMs = expectTiming(atNormal, 500, 'At 1.00×');
@@ -187,6 +194,11 @@ void runScenario({
     await page.getByLabel('Play Tenor Part').first().click();
     await waitUntil(() => isPlaying(page), 'Tenor Part did not play');
     await page.getByLabel('Pause Tenor Part').first().click();
+    await waitUntil(
+      async () => !(await isPlaying(page)),
+      'Tenor Part did not pause',
+    );
+    await page.waitForTimeout(500);
 
     const atHalf = await captureStart(page, 10);
     const halfLateMs = expectTiming(atHalf, 1000, 'At 0.50×');

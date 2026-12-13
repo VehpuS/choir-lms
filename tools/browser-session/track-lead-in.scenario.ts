@@ -11,12 +11,7 @@ import {
 } from '../../packages/mobile-rehearsal-player/src/test-support/mock-library/mock-library-fixtures';
 import { readMediaState } from './media-probe';
 import { buildToneMedia } from './mock-media';
-import {
-  chooseMenuItem,
-  openTrackMenu,
-  waitForTrack,
-  waitUntil,
-} from './page-helpers';
+import { chooseMenuItem, waitForTrack, waitUntil } from './page-helpers';
 import { runScenario } from './scenario-runner';
 
 // Track intros (track-lead-in 6.1): a track's count and starting note play
@@ -55,6 +50,11 @@ const intro = (overrides: Partial<ItemIntro> = {}): ItemIntro => ({
   },
   ...overrides,
 });
+
+// Library views stay mounted while hidden, so a row's control is looked up
+// among the visible ones.
+const visible = (page: Page, label: string) =>
+  page.getByLabel(label).filter({ visible: true }).first();
 
 // Escape closes the playback view; a first press can land on a panel that
 // is still closing, so press until the view is gone.
@@ -241,7 +241,7 @@ void runScenario({
     await page.getByLabel('Close speed and pitch').click();
     await closePlaybackView(page);
     await page.getByText('Tracks', { exact: true }).first().click();
-    await page.getByLabel('Play Soprano Part').first().click();
+    await visible(page, 'Play Soprano Part').click();
     const halfSpeed = await timeCount(page);
 
     if (halfSpeed < COUNT_S * 2 - 1.5) {
@@ -254,8 +254,8 @@ void runScenario({
     pass('At 0.50× the count is twice as long and lands on the start point');
 
     // The Intro sheet's tap pad reads a tapped tempo.
-    await page.getByLabel('Pause Soprano Part').first().click();
-    await openTrackMenu(page, 'Soprano Part');
+    await visible(page, 'Pause Soprano Part').click();
+    await visible(page, 'Soprano Part options').click();
     await chooseMenuItem(page, 'Intro');
     await page.getByText('Tap the tempo', { exact: true }).click();
     const pad = page.getByLabel('Tap', { exact: true });
@@ -283,7 +283,7 @@ void runScenario({
     });
     await page.reload();
     await waitForTrack(page, 'Soprano Part');
-    await page.getByLabel('Play Soprano Part').first().click();
+    await visible(page, 'Play Soprano Part').click();
     await waitUntil(() => isPlaying(page), 'the track did not play');
 
     if ((await countCard(page).count()) > 0) {
