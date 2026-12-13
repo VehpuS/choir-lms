@@ -32,18 +32,59 @@ describe('saving library files offline', () => {
     assert.deepEqual(used.sort(), ['new', 'old']);
   });
 
-  it('stops for a reconnect when there is no token', async () => {
-    const { finished } = startSourceSave([source('a')], {
+  it('pauses for a reconnect when there is no token, then goes on', async () => {
+    const drive: { token?: string } = {};
+    const { finished, queue } = startSourceSave([source('a')], {
+      getAccessToken: () => drive.token,
+      isStored: () => false,
+      keepSource: async () => 'kept',
+    });
+
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    assert.equal(queue.getSnapshot().pauseReason, 'session');
+    drive.token = 'new';
+
+    const last = await finished;
+
+    assert.equal(last.status, 'finished');
+    assert.equal(last.files.kept, 1);
+  });
+
+  it('marks waiting files and clears the mark once each is done', async () => {
+    const marks: string[] = [];
+    const { finished } = startSourceSave([source('a'), source('b')], {
+      getAccessToken: () => 'token',
+      isStored: () => false,
+      keepSource: async () => 'kept',
+      markQueued: (driveFileId) => {
+        marks.push(`+${driveFileId}`);
+
+        return () => {
+          marks.push(`-${driveFileId}`);
+        };
+      },
+    });
+
+    await finished;
+    assert.deepEqual([...marks].sort(), ['+a', '+b', '-a', '-b']);
+    assert.deepEqual(marks.slice(0, 2), ['+a', '+b']);
+  });
+
+  it('reports a stop while waiting for a reconnect as not kept', async () => {
+    const { finished, queue } = startSourceSave([source('a')], {
       getAccessToken: () => undefined,
       isStored: () => false,
       keepSource: async () => 'kept',
     });
+
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    queue.stop();
+
     const last = await finished;
 
-    assert.equal(last.stopReason, 'session');
+    assert.equal(last.stopReason, 'user');
     assert.deepEqual(toOfflineBatchResult(last), {
       failed: 1,
-      firstError: 'Reconnect Google Drive and try again.',
       kept: 0,
       notStored: 0,
     });
@@ -70,6 +111,7 @@ describe('the older one-line result', () => {
         { driveFileId: 'y', name: 'y', reason: 'storage-full' },
       ],
       files: { downloading: 0, failed: 2, kept: 3, scoresSkipped: 1, total: 6 },
+      scoresSkippedFileIds: ['z'],
       startedAt: 0,
       status: 'stopped',
       stopReason: 'storage-full',

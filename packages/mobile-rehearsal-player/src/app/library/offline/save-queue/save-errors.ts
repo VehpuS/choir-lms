@@ -8,7 +8,13 @@ import type { SaveFailureReason } from './save-queue-types';
 export type SaveErrorClass =
   | { kind: 'abort' }
   | { kind: 'permanent'; reason: SaveFailureReason; message?: string }
-  | { kind: 'retry'; reason: SaveFailureReason; message?: string }
+  | {
+      kind: 'retry';
+      reason: SaveFailureReason;
+      message?: string;
+      /** No answer at all (offline), rather than a busy server. */
+      isNetwork?: boolean;
+    }
   | { kind: 'session'; message?: string }
   | { kind: 'storage-full' };
 
@@ -93,7 +99,7 @@ export const classifySaveError = (error: unknown): SaveErrorClass => {
 
   // `fetch` rejects with a TypeError when the network is unreachable.
   if (error instanceof TypeError) {
-    return { kind: 'retry', message, reason: 'connection' };
+    return { isNetwork: true, kind: 'retry', message, reason: 'connection' };
   }
 
   return { kind: 'permanent', message, reason: 'other' };

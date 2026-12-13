@@ -4,6 +4,7 @@ import {
   KEEP_OFFLINE_LABEL,
   REMOVE_OFFLINE_LABEL,
   requestSavedItemAction,
+  WAITING_OFFLINE_LABEL,
 } from '../components/saved-item-menu/saved-item-requests';
 import { isOfflineStorageSupported } from './offline-actions';
 import { offlineStateStore } from './offline-state';
@@ -21,7 +22,9 @@ export type OfflineMenuState = {
 /**
  * `Keep offline` for a file that is not kept (including one cached
  * automatically), `Remove from offline` for a kept file, and a disabled
- * `Downloading…` in the same place while the copy is being fetched.
+ * `Downloading…` in the same place while the copy is being fetched. A file
+ * waiting its turn in a save shows a disabled `Waiting to download` and
+ * `Remove from offline`, which takes it out of the save.
  */
 export const resolveOfflineMenuActions = (
   offline: OfflineMenuState | undefined,
@@ -38,6 +41,24 @@ export const resolveOfflineMenuActions = (
         id: `${idPrefix}:keep-offline`,
         label: DOWNLOADING_OFFLINE_LABEL,
         onPress: () => undefined,
+        tone: 'secondary',
+      },
+    ];
+  }
+
+  if (offline.state === 'queued') {
+    return [
+      {
+        disabled: true,
+        id: `${idPrefix}:keep-offline`,
+        label: WAITING_OFFLINE_LABEL,
+        onPress: () => undefined,
+        tone: 'secondary',
+      },
+      {
+        id: `${idPrefix}:remove-offline`,
+        label: REMOVE_OFFLINE_LABEL,
+        onPress: offline.onRemove,
         tone: 'secondary',
       },
     ];

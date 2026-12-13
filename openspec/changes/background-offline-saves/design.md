@@ -20,7 +20,7 @@ From the exploration on 2026-12-13:
 | Desktop Chrome, Edge, Firefox, Safari          | Runs                                                                                                                                                         | Keeps running in a background tab (timers slowed, downloads continue)                                               | Stops. Resumes at next launch                                                                         |
 | Native iOS and Android apps                    | No offline audio yet (`native-playback-follow-ups` 1.10). Native background transfers (iOS background `URLSession`, Android WorkManager) belong to that work |                                                                                                                     |                                                                                                       |
 
-The progress view says, on iPhone and iPad, that the save pauses when the app leaves the screen and continues when it is opened again.
+The progress view says that phones pause the download when the screen locks or the person switches apps, so the app should stay open until the save is done. It says this on every device, since a browser cannot tell reliably that it runs on an iPad.
 
 ## Goals / Non-Goals
 
@@ -122,10 +122,11 @@ The bar has `accessibilityRole="progressbar"` and a value label (`23 percent, 12
 
 ### 7. Background (stage 2)
 
-- The app-wide queue lives in `offline/save-queue/offline-save-queue.ts` and is driven by the runner's controller, which already holds the Drive session.
-- `Hide` closes the view; an `OfflineSaveIndicator` in the shell's dock (above the mini-player and tab bar, or at the foot of the rail on wide layouts) shows `Saving offline · 123 of 535` with a thin bar, or the pause reason; a tap reopens the view. It shows a finish line for a few seconds, then leaves.
+- The app-wide save lives in `offline/save-queue/offline-save-session.ts`: one save at a time, which later keeps join (`queue.add`, each file once). The Library controller (`use-offline-request-handler.ts`) configures it, since it holds the Drive session. A save does not belong to the screen that started it; a bulk keep ends the selection at once.
+- `OfflineSaveHost` sits in the shell's main column, just above the selection bar and the mini-player (so in the wide layout it is at the foot of the column beside the rail). It shows the progress dialog while open; `Hide`, Escape or the back gesture hides it, and a strip shows `Saving offline · 123 of 535` with a thin bar, or the pause reason; a tap reopens the view. When a save someone asked to watch (a bulk keep) ends, the strip says how it ended, with `Close`; it stays until closed, since a list of failures needs time to read. A single file's keep reports on its row and through the library's issue instead.
+- **Pausing** (`save-queue-pause.ts`): a network error while `navigator.onLine` is false pauses the whole save until the `online` event, or a check every 30 s; a 401 pauses it until the access token changes (after Reconnect). The file that hit it goes back to the front without using up a retry, and every other worker waits at the same gate. The rate and time left are measured again from the moment it goes on. A network error while the browser says it is online is retried and then failed as in stage 1, since `onLine` can be wrong in that direction.
 - Keeping more files while a save runs asks as now (with what it will download), then adds them to the running save (each file once); totals grow.
-- The offline state store gains `queued` (rows read `Waiting to download`; `Keep offline` is disabled for them, `Remove from offline` cancels them).
+- The offline state store gains `queued` (rows read `Waiting to download`; the menu shows a disabled `Waiting to download` and `Remove from offline`, which takes the file out of the save, or stops it if it is downloading).
 - A single-file `Keep offline` from a menu also goes through the queue, so everything that downloads for offline shows in one place.
 - The screen is kept awake while a save runs and the app is on screen, through the shared wake lock. `Keep screen on while saving` in the view turns it off, remembered on the device.
 

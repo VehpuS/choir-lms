@@ -5,6 +5,11 @@ import type { OfflineBatchResult } from '../offline-batch';
 import { createSaveQueue, type SaveQueue } from './save-queue';
 import type { SaveQueueFile, SaveQueueSnapshot } from './save-queue-types';
 import { waitFor } from './wait-for';
+import {
+  isBrowserOnline,
+  waitForNewSession,
+  waitForOnline,
+} from './wait-for-connection';
 
 const UNAUTHORIZED_STATUS = 401;
 const RECONNECT_MESSAGE = 'Reconnect Google Drive and try again.';
@@ -27,6 +32,8 @@ type SourceSaveOptions = {
     accessToken: string,
     options: KeepOfflineOptions,
   ) => Promise<KeepOfflineResult>;
+  /** Shows a file as waiting its turn until the returned function runs. */
+  markQueued?: (driveFileId: string) => () => void;
 };
 
 const createSessionEndedError = () => {
@@ -48,11 +55,16 @@ export const toSourceSaveFile = (
   source,
 });
 
-/** Starts keeping `sources` offline and returns the save to follow. */
+/**
+ * Starts keeping `sources` offline and returns the save to follow. The save
+ * pauses while the browser is offline and while the Drive session has ended,
+ * and goes on by itself once it can.
+ */
 export const startSourceSave = (
   sources: readonly DriveAudioSource[],
   options: SourceSaveOptions,
 ): StartedSave => {
+  const clearQueued = new Map<string, () => void>();
   const queue = createSaveQueue<SourceSaveFile>({
     clearTimer: (handle) => {
       clearTimeout(handle as ReturnType<typeof setTimeout>);
@@ -66,9 +78,21 @@ export const startSourceSave = (
 
       return options.keepSource(file.source, accessToken, keepOptions);
     },
+    isOnline: () => isBrowserOnline(),
     now: () => Date.now(),
+    onFileWaiting: (file, isWaiting) => {
+      if (isWaiting && options.markQueued) {
+        clearQueued.set(file.driveFileId, options.markQueued(file.driveFileId));
+      } else if (!isWaiting) {
+        clearQueued.get(file.driveFileId)?.();
+        clearQueued.delete(file.driveFileId);
+      }
+    },
     setTimer: (callback, delayMs) => setTimeout(callback, delayMs),
     wait: waitFor,
+    waitForOnline: (signal) => waitForOnline(signal),
+    waitForSession: (signal) =>
+      waitForNewSession(options.getAccessToken, signal),
   });
   const files = sources.map((source) => {
     return toSourceSaveFile(source, options.isStored);
@@ -98,5 +122,40 @@ export const toOfflineBatchResult = (
     kept: files.kept,
     notStored,
     ...(files.scoresSkipped > 0 ? { scoresSkipped: files.scoresSkipped } : {}),
+  };
+};
+
+/**
+ * The one-line result for some of a save's files: a keep that joined a
+ * running save reports only its own files. `isKept` reads each file's state
+ * once the save has ended.
+ */
+export const toOfflineBatchResultFor = (
+  snapshot: SaveQueueSnapshot,
+  driveFileIds: readonly string[],
+  isKept: (driveFileId: string) => boolean,
+): OfflineBatchResult => {
+  const ids = new Set(driveFileIds);
+  const failures = snapshot.failures.filter(({ driveFileId }) =>
+    ids.has(driveFileId),
+  );
+  const kept = driveFileIds.filter(isKept).length;
+  const notStored = failures.filter(
+    ({ reason }) => reason === 'storage-full',
+  ).length;
+  const scoresSkipped = snapshot.scoresSkippedFileIds.filter((id) =>
+    ids.has(id),
+  ).length;
+  const firstError =
+    snapshot.stopReason === 'session'
+      ? RECONNECT_MESSAGE
+      : failures.find(({ message }) => message !== undefined)?.message;
+
+  return {
+    failed: Math.max(0, driveFileIds.length - kept - notStored),
+    ...(firstError ? { firstError } : {}),
+    kept,
+    notStored,
+    ...(scoresSkipped > 0 ? { scoresSkipped } : {}),
   };
 };

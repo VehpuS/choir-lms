@@ -67,6 +67,7 @@ export const INTRO_LABEL = 'Intro';
 export const KEEP_OFFLINE_LABEL = 'Keep offline';
 export const REMOVE_OFFLINE_LABEL = 'Remove from offline';
 export const DOWNLOADING_OFFLINE_LABEL = 'Downloading…';
+export const WAITING_OFFLINE_LABEL = 'Waiting to download';
 export const ADD_MARKER_HERE_LABEL = 'Add marker here';
 
 export const requestSavedItemAction = (request: SavedLibraryRequest) => {

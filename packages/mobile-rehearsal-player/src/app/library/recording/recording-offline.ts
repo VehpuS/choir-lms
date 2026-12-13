@@ -18,6 +18,7 @@ import type { OfflineState } from '../offline/offline-state-store';
 export const KEEP_TRACK_OFFLINE_LABEL = 'Keep track offline';
 export const REMOVE_TRACK_OFFLINE_LABEL = 'Remove track from offline';
 export const DOWNLOADING_TRACK_LABEL = 'Downloading track…';
+export const WAITING_TRACK_LABEL = 'Waiting to download track';
 export const NEEDS_CONNECTION_LABEL = 'Needs connection for overlay';
 
 export type RecordingOfflineContext = {
@@ -112,12 +113,22 @@ export const resolveRecordingOfflineAction = (
 
   const toKeep = tracks.filter((_, index) => states[index] !== 'kept');
 
+  const toKeepStates = toKeep.map((track) =>
+    context.stateOf(track.driveFileId),
+  );
+
+  // A file waiting its turn in a save counts as on its way.
   if (
-    toKeep.every(
-      (track) => context.stateOf(track.driveFileId) === 'downloading',
-    )
+    toKeepStates.every((state) => state === 'downloading' || state === 'queued')
   ) {
-    return action('downloading', DOWNLOADING_TRACK_LABEL, toKeep, true);
+    return action(
+      'downloading',
+      toKeepStates.includes('downloading')
+        ? DOWNLOADING_TRACK_LABEL
+        : WAITING_TRACK_LABEL,
+      toKeep,
+      true,
+    );
   }
 
   // A file with no Drive version cannot be cached, as for any track.

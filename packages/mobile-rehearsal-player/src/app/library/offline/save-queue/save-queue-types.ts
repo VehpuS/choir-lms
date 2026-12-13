@@ -40,7 +40,16 @@ export type KeepOne<File extends SaveQueueFile> = (
   options: KeepOneOptions,
 ) => Promise<KeepOfflineResult>;
 
-export type SaveQueueStatus = 'idle' | 'running' | 'finished' | 'stopped';
+export type SaveQueueStatus =
+  | 'idle'
+  | 'running'
+  /** Waiting for the connection or a new Drive session, then continuing. */
+  | 'paused'
+  | 'finished'
+  | 'stopped';
+
+/** What a paused save waits for. */
+export type SavePauseReason = 'offline' | 'session';
 
 export type SaveStopReason = 'session' | 'storage-full' | 'user';
 
@@ -63,10 +72,13 @@ export type SaveQueueSnapshot = {
     scoresSkipped: number;
     total: number;
   };
+  /** Drive ids of kept files whose sheet music could not all be kept. */
+  scoresSkippedFileIds: string[];
   /** Measured download rate; undefined until there is enough to measure. */
   bytesPerSecond?: number;
   /** Estimated seconds left; undefined while it cannot be estimated. */
   secondsLeft?: number;
+  pauseReason?: SavePauseReason;
   startedAt: number;
   status: SaveQueueStatus;
   stopReason?: SaveStopReason;
@@ -77,6 +89,7 @@ export const IDLE_SAVE_QUEUE_SNAPSHOT: SaveQueueSnapshot = {
   current: [],
   failures: [],
   files: { downloading: 0, failed: 0, kept: 0, scoresSkipped: 0, total: 0 },
+  scoresSkippedFileIds: [],
   startedAt: 0,
   status: 'idle',
 };

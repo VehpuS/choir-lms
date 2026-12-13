@@ -2,7 +2,10 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { AppIcon } from '../../components/app-icon';
 import { appTheme } from '../../utils/theme';
-import { DOWNLOADING_OFFLINE_LABEL } from '../components/saved-item-menu/saved-item-requests';
+import {
+  DOWNLOADING_OFFLINE_LABEL,
+  WAITING_OFFLINE_LABEL,
+} from '../components/saved-item-menu/saved-item-requests';
 import type { OfflineState } from './offline-state-store';
 
 const MARK_ICON_SIZE = 14;
@@ -30,6 +33,10 @@ export const OfflineRowMarkView = ({ state }: { state: OfflineState }) => {
     return <Text style={styles.text}>{DOWNLOADING_OFFLINE_LABEL}</Text>;
   }
 
+  if (state === 'queued') {
+    return <Text style={styles.waiting}>{WAITING_OFFLINE_LABEL}</Text>;
+  }
+
   return null;
 };
 
@@ -38,7 +45,7 @@ export const OfflineRowMarkView = ({ state }: { state: OfflineState }) => {
  * has no mark (a meta line adds its separator for any leading content).
  */
 export const resolveOfflineRowLeading = (state: OfflineState) => {
-  return state === 'kept' || state === 'downloading' ? (
+  return state === 'kept' || state === 'downloading' || state === 'queued' ? (
     <OfflineRowMarkView state={state} />
   ) : undefined;
 };
@@ -50,6 +57,10 @@ const styles = StyleSheet.create({
   },
   text: {
     color: appTheme.colors.accentText,
+    fontSize: 13,
+  },
+  waiting: {
+    color: appTheme.colors.textMuted,
     fontSize: 13,
   },
 });

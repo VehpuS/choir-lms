@@ -53,13 +53,18 @@ The system SHALL let the user hide the progress view and keep using the app whil
 
 #### Scenario: Hide and keep using the app
 
-- **WHEN** the user hides the progress view of a running save and opens Playlists
-- **THEN** Playlists works as usual, the shell indicator shows the save's progress, and tapping it opens the progress view again
+- **WHEN** the user hides the progress view of a running save
+- **THEN** the app can be used as usual, a strip at the foot of the screen shows `Saving offline · 3 of 4` with a bar, and tapping it opens the progress view again
 
 #### Scenario: Keep more while saving
 
 - **WHEN** a save of 10 files is running and the user keeps a folder of 5 more, 2 of which are already in the save
-- **THEN** the save's total becomes 13 files
+- **THEN** the save's total becomes 13 files, and the 2 are not downloaded a second time
+
+#### Scenario: A waiting file leaves the save
+
+- **WHEN** a file waiting in a save is removed from offline from its menu
+- **THEN** it leaves the save and the save's total goes down by one
 
 ### Requirement: A save waits out a lost connection or an ended session
 
@@ -68,12 +73,12 @@ The system SHALL pause a save, rather than fail its files, when the device loses
 #### Scenario: Connection lost
 
 - **WHEN** the device goes offline during a save
-- **THEN** the save shows `Waiting for a connection`, no file is counted as failed for it, and the save continues when the device is back online
+- **THEN** the save shows `Paused: no connection. It goes on when you're back online.`, no file is counted as failed for it, and the save continues when the device is back online
 
 #### Scenario: Session ended
 
 - **WHEN** Drive answers a download with 401 during a save
-- **THEN** the save shows `Reconnect Google Drive to continue` with a Reconnect action, and continues after the user reconnects
+- **THEN** the save shows `Paused: your Google Drive session ended. Reconnect to go on.`, and continues by itself once the user reconnects Google Drive
 
 #### Scenario: Out of space
 
@@ -82,7 +87,7 @@ The system SHALL pause a save, rather than fail its files, when the device loses
 
 ### Requirement: The screen stays on while a save runs
 
-The system SHALL keep the screen awake while a save runs and the app is on screen, where the browser supports it, and SHALL let the user turn this off from the progress view, remembering the choice on the device. On iPhone and iPad the progress view SHALL say that the save pauses when the app leaves the screen and continues when it is opened again.
+The system SHALL keep the screen awake while a save runs and the app is on screen, where the browser supports it, and SHALL let the user turn this off from the progress view, remembering the choice on the device. The progress view SHALL say that phones pause the download when the screen locks or the app is left, so the app should stay open until the save is done.
 
 #### Scenario: Screen kept on
 

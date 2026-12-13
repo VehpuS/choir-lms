@@ -4,15 +4,24 @@ import type { SaveQueueFile } from './save-queue-types';
 import { SaveProgressView } from './save-progress-view';
 import { useSaveQueueSnapshot } from './use-save-queue-snapshot';
 
+type SaveProgressDialogProps<File extends SaveQueueFile> = {
+  isVisible: boolean;
+  keepScreenOn?: { onChange: (isOn: boolean) => void; value: boolean };
+  /** Hides the dialog; the save goes on behind it. */
+  onHide: () => void;
+  queue: SaveQueue<File> | null;
+};
+
 /**
- * The progress view of a running save, in a dialog. It stays until the save
- * ends: Stop is the way out, so Escape and the back gesture do nothing.
+ * The progress view of a running save, in a dialog. Hiding it (Hide, Escape
+ * or the back gesture) leaves the save running; Stop ends it.
  */
 export const SaveProgressDialog = <File extends SaveQueueFile>({
+  isVisible,
+  keepScreenOn,
+  onHide,
   queue,
-}: {
-  queue: SaveQueue<File> | null;
-}) => {
+}: SaveProgressDialogProps<File>) => {
   const snapshot = useSaveQueueSnapshot(queue);
 
   if (!queue) {
@@ -20,8 +29,13 @@ export const SaveProgressDialog = <File extends SaveQueueFile>({
   }
 
   return (
-    <CenteredDialogCard isVisible onRequestClose={() => undefined}>
-      <SaveProgressView onStop={queue.stop} snapshot={snapshot} />
+    <CenteredDialogCard isVisible={isVisible} onRequestClose={onHide}>
+      <SaveProgressView
+        keepScreenOn={keepScreenOn}
+        onHide={onHide}
+        onStop={queue.stop}
+        snapshot={snapshot}
+      />
     </CenteredDialogCard>
   );
 };

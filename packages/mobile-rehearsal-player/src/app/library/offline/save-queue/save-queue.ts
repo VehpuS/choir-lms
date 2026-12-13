@@ -1,5 +1,13 @@
 import { classifySaveError } from './save-errors';
 import { createSaveProgressMeter } from './save-progress-meter';
+import type { QueuedFile } from './save-queue-files';
+import { createSaveQueueFiles } from './save-queue-files';
+import type { SavePauseDependencies } from './save-queue-pause';
+import { createSavePause } from './save-queue-pause';
+import {
+  createSaveQueuePublisher,
+  PUBLISH_INTERVAL_MS,
+} from './save-queue-publisher';
 import { createSaveQueueTally } from './save-queue-tally';
 import type {
   KeepOne,
@@ -7,36 +15,34 @@ import type {
   SaveQueueSnapshot,
   SaveStopReason,
 } from './save-queue-types';
-import { IDLE_SAVE_QUEUE_SNAPSHOT } from './save-queue-types';
 
 /** Files fetched at once; enough to be quick without flooding the connection. */
 export const SAVE_QUEUE_CONCURRENCY = 3;
 /** Waits before each retry of a file that failed for a passing reason. */
 export const SAVE_RETRY_DELAYS_MS: readonly number[] = [2_000, 8_000, 30_000];
-/** Progress-only updates reach the view at most this often. */
-const PUBLISH_INTERVAL_MS = 250;
-
-type Listener = () => void;
-
-export type SaveQueueDependencies<File extends SaveQueueFile> = {
-  concurrency?: number;
-  keepOne: KeepOne<File>;
-  now: () => number;
-  retryDelaysMs?: readonly number[];
-  /** Resolves after `delayMs`, or rejects at once when `signal` aborts. */
-  wait: (delayMs: number, signal: AbortSignal) => Promise<void>;
-  setTimer: (callback: () => void, delayMs: number) => unknown;
-  clearTimer: (handle: unknown) => void;
-};
-
-type QueuedFile<File> = { attempt: number; file: File };
+export type SaveQueueDependencies<File extends SaveQueueFile> =
+  SavePauseDependencies & {
+    concurrency?: number;
+    keepOne: KeepOne<File>;
+    now: () => number;
+    retryDelaysMs?: readonly number[];
+    /** Resolves after `delayMs`, or rejects at once when `signal` aborts. */
+    wait: (delayMs: number, signal: AbortSignal) => Promise<void>;
+    setTimer: (callback: () => void, delayMs: number) => unknown;
+    clearTimer: (handle: unknown) => void;
+    /** A file joined the save (true) or left it, kept, failed or removed. */
+    onFileWaiting?: (file: File, isWaiting: boolean) => void;
+  };
 
 /**
  * Keeps a list of files offline a few at a time and reports how far it has
  * got. One failing file never stops the rest; a file that failed for a passing
  * reason (the connection, a busy server) is tried again later. An ended Drive
  * session or a full device stops the whole save, since every later file would
- * fail the same way. `stop` cancels what is left; kept files stay kept.
+ * fail the same way, unless the queue was given a way to wait: then a lost
+ * connection or an ended session pauses the save until it can go on. `stop`
+ * cancels what is left; kept files stay kept. Files can join a running save
+ * with `add`, and one waiting or downloading file can leave with `cancelFile`.
  */
 export const createSaveQueue = <File extends SaveQueueFile>(
   dependencies: SaveQueueDependencies<File>,
@@ -48,23 +54,35 @@ export const createSaveQueue = <File extends SaveQueueFile>(
     retryDelaysMs = SAVE_RETRY_DELAYS_MS,
     wait,
   } = dependencies;
-  const listeners = new Set<Listener>();
   const stopController = new AbortController();
-  let snapshot: SaveQueueSnapshot = IDLE_SAVE_QUEUE_SNAPSHOT;
-  let publishTimer: unknown = null;
   let tally: ReturnType<typeof createSaveQueueTally<File>> | null = null;
   let meter: ReturnType<typeof createSaveProgressMeter> | null = null;
   let stopReason: SaveStopReason | undefined;
   let status: SaveQueueSnapshot['status'] = 'idle';
+  const queued = createSaveQueueFiles<File>(dependencies.onFileWaiting);
+  const pause = createSavePause({
+    dependencies,
+    onChange: () => {
+      publishNow();
+    },
+    onResume: () => {
+      meter?.reset(now(), tally?.read().bytes.done ?? 0);
+      publishNow();
+    },
+    signal: stopController.signal,
+  });
 
-  const buildSnapshot = (): SaveQueueSnapshot => {
+  const buildSnapshot = (previous: SaveQueueSnapshot): SaveQueueSnapshot => {
     if (!tally || !meter) {
-      return snapshot;
+      return previous;
     }
 
     const counts = tally.read();
+    const pauseReason = status === 'running' ? pause.getReason() : undefined;
+    const shownStatus = pauseReason ? 'paused' : status;
+    const isMoving = shownStatus === 'running';
     const reading = meter.read({
-      canEstimate: status === 'running' && counts.canEstimate,
+      canEstimate: isMoving && counts.canEstimate,
       doneBytes: counts.bytes.done,
       nowMs: now(),
       remainingBytes: Math.max(0, counts.bytes.total - counts.bytes.done),
@@ -72,50 +90,55 @@ export const createSaveQueue = <File extends SaveQueueFile>(
 
     return {
       ...counts.snapshot,
-      bytesPerSecond: status === 'running' ? reading.bytesPerSecond : undefined,
-      secondsLeft: status === 'running' ? reading.secondsLeft : undefined,
-      status,
+      bytesPerSecond: isMoving ? reading.bytesPerSecond : undefined,
+      pauseReason,
+      secondsLeft: isMoving ? reading.secondsLeft : undefined,
+      status: shownStatus,
       stopReason,
     };
   };
 
-  const publishNow = () => {
-    if (publishTimer !== null) {
-      dependencies.clearTimer(publishTimer);
-      publishTimer = null;
-    }
-
-    snapshot = buildSnapshot();
-    listeners.forEach((listener) => {
-      listener();
-    });
-  };
-
-  // Chunks arrive many times a second across three files; the view only
-  // needs a few updates a second.
-  const publishSoon = () => {
-    publishTimer ??= dependencies.setTimer(() => {
-      publishTimer = null;
-      publishNow();
-    }, PUBLISH_INTERVAL_MS);
-  };
+  const publisher = createSaveQueuePublisher({
+    build: buildSnapshot,
+    clearTimer: dependencies.clearTimer,
+    setTimer: dependencies.setTimer,
+  });
+  const { publishNow, publishSoon } = publisher;
 
   const stopWith = (reason: SaveStopReason) => {
     stopReason ??= reason;
     stopController.abort();
   };
 
-  const keepWithRetries = async (
-    queued: QueuedFile<File>,
-    pending: QueuedFile<File>[],
-  ) => {
-    const { file } = queued;
+  /** Puts a file back at the front to try once the pause ends. */
+  const pauseFor = (
+    reason: 'offline' | 'session',
+    entry: QueuedFile<File>,
+  ): boolean => {
+    if (!pause.pause(reason)) {
+      return false;
+    }
+
+    tally?.cancelFile(entry.file);
+    queued.requeue(entry, true);
+
+    return true;
+  };
+
+  const keepWithRetries = async (entry: QueuedFile<File>) => {
+    const { file } = entry;
     const fileTally = tally;
+    const controller = new AbortController();
+    const stopFile = () => {
+      controller.abort();
+    };
 
     if (!fileTally) {
       return;
     }
 
+    stopController.signal.addEventListener('abort', stopFile);
+    queued.track(file.driveFileId, controller);
     fileTally.startFile(file);
     publishNow();
 
@@ -125,7 +148,7 @@ export const createSaveQueue = <File extends SaveQueueFile>(
           fileTally.progressFile(file, receivedBytes, totalBytes);
           publishSoon();
         },
-        signal: stopController.signal,
+        signal: controller.signal,
       });
 
       if (result === 'not-stored') {
@@ -134,41 +157,88 @@ export const createSaveQueue = <File extends SaveQueueFile>(
       } else {
         fileTally.keepFile(file, result === 'kept-partial');
       }
+      queued.leave(file);
     } catch (error) {
       const outcome = classifySaveError(error);
 
-      if (outcome.kind === 'abort' || stopController.signal.aborted) {
+      if (queued.wasCancelled(file.driveFileId)) {
+        fileTally.removeFile(file);
+      } else if (outcome.kind === 'abort' || stopController.signal.aborted) {
         fileTally.cancelFile(file);
         fileTally.dropFile(file);
       } else if (outcome.kind === 'session') {
-        fileTally.cancelFile(file);
-        fileTally.dropFile(file);
-        stopWith('session');
+        if (!pauseFor('session', entry)) {
+          fileTally.cancelFile(file);
+          fileTally.dropFile(file);
+          stopWith('session');
+        }
       } else if (outcome.kind === 'storage-full') {
         fileTally.failFile(file, 'storage-full');
         stopWith('storage-full');
+      } else if (pause.isOffline() && pauseFor('offline', entry)) {
+        // Without a connection any failure is likely the connection's, so it
+        // waits with the others for it; no attempt used up.
       } else if (
         outcome.kind === 'retry' &&
-        queued.attempt < retryDelaysMs.length
+        entry.attempt < retryDelaysMs.length
       ) {
         fileTally.cancelFile(file);
         publishNow();
-        await wait(retryDelaysMs[queued.attempt], stopController.signal).then(
+        await wait(retryDelaysMs[entry.attempt], stopController.signal).then(
           () => {
-            pending.push({ attempt: queued.attempt + 1, file });
+            queued.requeue({ attempt: entry.attempt + 1, file }, false);
           },
           () => undefined,
         );
       } else {
         fileTally.failFile(file, outcome.reason, outcome.message);
       }
+
+      if (!queued.isPending(file)) {
+        queued.leave(file);
+      }
+    } finally {
+      stopController.signal.removeEventListener('abort', stopFile);
+      queued.untrack(file.driveFileId);
     }
 
     publishNow();
   };
 
   return {
-    getSnapshot: () => snapshot,
+    /**
+     * Adds files to a running save, skipping any it already has. Returns the
+     * files added, or null when the save is not running.
+     */
+    add(files: readonly File[]): File[] | null {
+      if (status !== 'running' || stopController.signal.aborted) {
+        return null;
+      }
+
+      const added = queued.enqueue(files);
+
+      tally?.addFiles(added);
+      publishNow();
+
+      return added;
+    },
+    /** Takes one file out of the save; true when it was in it. */
+    cancelFile(driveFileId: string): boolean {
+      const waiting = queued.takePending(driveFileId);
+
+      if (!waiting) {
+        return queued.abortFile(driveFileId);
+      }
+
+      tally?.removeFile(waiting);
+      queued.leave(waiting);
+      publishNow();
+
+      return true;
+    },
+    getSnapshot: publisher.getSnapshot,
+    /** True while the file waits or downloads in this save. */
+    has: queued.has,
     /** Runs the save to its end and returns the last snapshot. */
     async start(files: readonly File[]): Promise<SaveQueueSnapshot> {
       if (status !== 'idle') {
@@ -178,20 +248,26 @@ export const createSaveQueue = <File extends SaveQueueFile>(
       const startedAt = now();
 
       status = 'running';
-      tally = createSaveQueueTally(files, startedAt);
+      tally = createSaveQueueTally<File>([], startedAt);
       meter = createSaveProgressMeter(startedAt);
+
+      const unique = queued.enqueue(files);
+
+      tally.addFiles(unique);
       publishNow();
 
-      const pending: QueuedFile<File>[] = files.map((file) => ({
-        attempt: 0,
-        file,
-      }));
       let inFlight = 0;
       const worker = async () => {
         // A worker also waits while another one's file waits for its retry,
         // since that file comes back to the list.
         while (!stopController.signal.aborted) {
-          const next = pending.shift();
+          await pause.whenResumed();
+
+          if (stopController.signal.aborted) {
+            return;
+          }
+
+          const next = queued.next();
 
           if (!next) {
             if (inFlight === 0) {
@@ -205,7 +281,7 @@ export const createSaveQueue = <File extends SaveQueueFile>(
           }
 
           inFlight += 1;
-          await keepWithRetries(next, pending);
+          await keepWithRetries(next);
           inFlight -= 1;
         }
       };
@@ -214,26 +290,20 @@ export const createSaveQueue = <File extends SaveQueueFile>(
         Array.from({ length: Math.max(1, concurrency) }, () => worker()),
       );
 
-      pending.forEach(({ file }) => {
+      queued.drain().forEach((file) => {
         tally?.dropFile(file);
       });
       status = stopController.signal.aborted ? 'stopped' : 'finished';
       publishNow();
 
-      return snapshot;
+      return publisher.getSnapshot();
     },
     stop: () => {
       if (status === 'running') {
         stopWith('user');
       }
     },
-    subscribe: (listener: Listener) => {
-      listeners.add(listener);
-
-      return () => {
-        listeners.delete(listener);
-      };
-    },
+    subscribe: publisher.subscribe,
   };
 };
 

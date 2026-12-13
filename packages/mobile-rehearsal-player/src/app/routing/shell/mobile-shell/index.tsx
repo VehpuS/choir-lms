@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { SafeAreaView, View } from 'react-native';
 
+import { OfflineSaveHost } from '../../../library/offline/save-queue/offline-save-host';
 import { PinnedBulkActionBarHost } from '../../../library/selection/pinned-bulk-action-bar-host';
 import { useSavedTrackPlayback } from '../../../library/playback/hooks/use-saved-track-playback';
 import type { SavedTrackPlaybackState } from '../../../library/playback/utils/saved-track-playback-view-model';
@@ -206,6 +207,8 @@ export const MobileShell = ({
           playbackToggleLabel,
         })}
       />
+
+      <OfflineSaveHost />
 
       <PinnedBulkActionBarHost>
         {isWideShort ? null : (

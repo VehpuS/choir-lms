@@ -25,17 +25,28 @@ export const createSaveQueueTally = <File extends SaveQueueFile>(
 ) => {
   const downloading = new Map<File, FileProgress>();
   const failures: SaveFailure[] = [];
-  const toDownload = files.filter((file) => !file.alreadyStored);
+  const scoresSkippedFileIds: string[] = [];
+  let fileTotal = 0;
   let keptCount = 0;
   let keptBytes = 0;
-  let scoresSkipped = 0;
-  let totalBytes = toDownload.reduce((sum, file) => {
-    return sum + (file.sizeBytes ?? 0);
-  }, 0);
+  let totalBytes = 0;
   // Files whose size is still unknown; each leaves once its size is known.
-  const unknownSize = new Set<File>(
-    toDownload.filter((file) => !sizeKnown(file)),
-  );
+  const unknownSize = new Set<File>();
+
+  const countIn = (added: readonly File[]) => {
+    fileTotal += added.length;
+    added
+      .filter((file) => !file.alreadyStored)
+      .forEach((file) => {
+        if (sizeKnown(file)) {
+          totalBytes += file.sizeBytes ?? 0;
+        } else {
+          unknownSize.add(file);
+        }
+      });
+  };
+
+  countIn(files);
 
   const learnSize = (file: File, bytes: number) => {
     if (unknownSize.delete(file)) {
@@ -51,7 +62,18 @@ export const createSaveQueueTally = <File extends SaveQueueFile>(
     return progress;
   };
 
+  /** Takes a file that never finished out of the bytes still to download. */
+  const takeOutBytes = (file: File) => {
+    if (!unknownSize.delete(file)) {
+      totalBytes -= file.alreadyStored ? 0 : (file.sizeBytes ?? 0);
+    }
+  };
+
   return {
+    /** Files joining a running save. */
+    addFiles(added: readonly File[]) {
+      countIn(added);
+    },
     startFile(file: File) {
       downloading.set(file, { receivedBytes: 0, reportedBytes: null });
     },
@@ -73,7 +95,10 @@ export const createSaveQueueTally = <File extends SaveQueueFile>(
       const progress = settle(file);
 
       keptCount += 1;
-      scoresSkipped += skippedScores ? 1 : 0;
+
+      if (skippedScores) {
+        scoresSkippedFileIds.push(file.driveFileId);
+      }
 
       if (file.alreadyStored) {
         return;
@@ -96,12 +121,7 @@ export const createSaveQueueTally = <File extends SaveQueueFile>(
         name: file.name,
         reason,
       });
-
-      if (unknownSize.delete(file)) {
-        return;
-      }
-
-      totalBytes -= file.alreadyStored ? 0 : (file.sizeBytes ?? 0);
+      takeOutBytes(file);
     },
     /** The file goes back to waiting (a retry) or is left as it was (stop). */
     cancelFile(file: File) {
@@ -109,15 +129,20 @@ export const createSaveQueueTally = <File extends SaveQueueFile>(
     },
     /** A file that never ran because the save stopped. */
     dropFile(file: File) {
-      unknownSize.delete(file);
-      totalBytes -= file.alreadyStored ? 0 : (file.sizeBytes ?? 0);
+      takeOutBytes(file);
+    },
+    /** A file taken out of the save (removed from offline while waiting). */
+    removeFile(file: File) {
+      settle(file);
+      takeOutBytes(file);
+      fileTotal -= 1;
     },
     read() {
       const inFlightBytes = [...downloading.values()].reduce((sum, file) => {
         return sum + file.receivedBytes;
       }, 0);
       const done = keptBytes + inFlightBytes;
-      const remainingFiles = files.length - keptCount - failures.length;
+      const remainingFiles = fileTotal - keptCount - failures.length;
       const snapshot: Omit<SaveQueueSnapshot, 'status'> = {
         bytes: {
           done,
@@ -130,9 +155,10 @@ export const createSaveQueueTally = <File extends SaveQueueFile>(
           downloading: downloading.size,
           failed: failures.length,
           kept: keptCount,
-          scoresSkipped,
-          total: files.length,
+          scoresSkipped: scoresSkippedFileIds.length,
+          total: fileTotal,
         },
+        scoresSkippedFileIds: [...scoresSkippedFileIds],
         startedAt,
       };
 

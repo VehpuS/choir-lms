@@ -10,12 +10,12 @@
 
 ## 2. Background (stage 2, its own pull request)
 
-- [ ] 2.1 One app-wide queue that later keeps join (each file once); `queued` offline state on rows (`Waiting to download`) and menus; `Remove from offline` on a queued file takes it out of the save
-- [ ] 2.2 `Hide` in the progress view and the shell indicator (dock above the mini-player, foot of the rail when wide) that reopens it; single-file `Keep offline` through the queue
-- [ ] 2.3 Pause and continue: offline (network errors and `navigator.onLine`, `online` event, a check every 30 s), session ended (401, Reconnect, continue on a new token), out of space stops the save
-- [ ] 2.4 Screen wake lock while a save runs and the app is visible; `Keep screen on while saving` remembered on the device; the iPhone and iPad note
-- [ ] 2.5 Browser scenarios: hide and use Playlists with the indicator; keep more joins; the browser goes offline then online; a 401 pauses and Reconnect continues; the wake lock is held and released
-- [ ] 2.6 README and the platform table in design.md checked against what was built
+- [x] 2.1 One app-wide queue that later keeps join (each file once); `queued` offline state on rows (`Waiting to download`) and menus; `Remove from offline` on a queued file takes it out of the save
+- [x] 2.2 `Hide` in the progress view and the shell indicator (above the selection bar and mini-player, at the foot of the main column) that reopens it; single-file `Keep offline` through the queue
+- [x] 2.3 Pause and continue: offline (network errors and `navigator.onLine`, `online` event, a check every 30 s), session ended (401, Reconnect, continue on a new token), out of space stops the save
+- [x] 2.4 Screen wake lock while a save runs and the app is visible; `Keep screen on while saving` remembered on the device; the iPhone and iPad note
+- [x] 2.5 Browser scenarios: hide and the indicator reopens the view; keeping a file already in the save joins it; the browser goes offline then online; the wake lock is held and released (`offline-save-background`, `offline-save-pause`). A 401 that pauses until Reconnect is covered by unit tests; its browser scenario is F.3
+- [x] 2.6 README and the platform table in design.md checked against what was built
 
 ## 3. Resume (stage 3, its own pull request)
 
@@ -34,3 +34,4 @@
 
 - F.1 Background Fetch on Android and desktop Chromium, so a save can carry on after the tab is closed. Needs a service worker, which the web app does not have; a change of its own (found 2026-12-13 while planning).
 - F.2 Progress view for keeping a composite's stems and a recording's files offline; today they run through the queue and report only the finish (found 2026-12-13 while building stage 1).
+- F.3 A `Reconnect` button in the paused progress view, and a browser scenario for a session that ends mid-save; the mock Drive has no reconnect flow to drive yet (found 2026-12-13 while building stage 2).
