@@ -247,21 +247,39 @@ void runScenario({
     await visible(page, 'Soprano Part options').click();
     await chooseMenuItem(page, 'Intro');
     await page.getByText('Tap the tempo', { exact: true }).click();
-    const pad = page.getByLabel('Tap', { exact: true });
+    const pad = page
+      .getByLabel('Tap', { exact: true })
+      .filter({ visible: true });
+    await pad.first().waitFor({ timeout: WAIT_MS });
+    await pad.first().scrollIntoViewIfNeeded();
+    const box = await pad.first().boundingBox();
+
+    if (box === null) {
+      throw new Error('the tap pad is not on screen');
+    }
+
+    const centerX = box.x + box.width / 2;
+    const centerY = box.y + box.height / 2;
     const tapsFrom = Date.now();
 
-    // On a fixed grid, so the time a click takes does not slow the tempo.
+    // Raw presses on a fixed grid: a locator click waits for the page to
+    // settle first, which can push a tap late enough to start a new run.
     for (let tap = 0; tap < TAP_COUNT; tap += 1) {
       await page.waitForTimeout(
         Math.max(0, tapsFrom + tap * TAP_INTERVAL_MS - Date.now()),
       );
-      await pad.click();
+      await page.mouse.move(centerX, centerY);
+      await page.mouse.down();
+      await page.mouse.up();
     }
 
-    await page
-      .getByText(/^Use 1(1[5-9]|2[0-5])(\.\d)?$/)
-      .first()
-      .waitFor({ timeout: WAIT_MS });
+    const useTapped = page.getByText(/^Use 1(1[5-9]|2[0-5])(\.\d)?$/).first();
+
+    await useTapped.waitFor({ timeout: WAIT_MS }).catch(async () => {
+      throw new Error(
+        `the tap pad did not offer about 120 BPM: it reads "${await pad.first().innerText()}"`,
+      );
+    });
     await shot('3-tap-tempo');
     pass('Tapping at 120 BPM offers Use 120');
     await page.getByText('Cancel', { exact: true }).first().click();
