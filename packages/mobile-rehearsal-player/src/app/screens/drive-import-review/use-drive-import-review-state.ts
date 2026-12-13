@@ -11,6 +11,8 @@ import {
 const SELECTION_KEY_SEPARATOR = '|';
 
 type UseDriveImportReviewStateOptions = {
+  /** The folder Files staged for this import; the destination starts there. */
+  initialDestinationFolderId?: string | null;
   driveImport: DriveImportController;
   rootFolderId: string | null;
   selectedResults: readonly DriveDiscoveryResult[];
@@ -21,7 +23,7 @@ export const useDriveImportReviewState = (
 ) => {
   const hasFolderSelection = hasFolderInSelection(options.selectedResults);
   const [destinationFolderId, setDestinationFolderId] = useState<string | null>(
-    options.rootFolderId,
+    options.initialDestinationFolderId ?? options.rootFolderId,
   );
   const [selectedMode, setSelectedMode] = useState<DriveImportMode | null>(
     null,

@@ -1,4 +1,5 @@
 import type { RehearsalLibraryFileTree } from '@org/audio-library-models';
+import { indexRehearsalLibraryFolders } from '@org/audio-library-models';
 import { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -10,6 +11,7 @@ import { createLibraryFolderSource } from '../../library/components/folder-brows
 import { SectionHeading } from '../../library/components/section-heading';
 import { appTheme } from '../../utils/theme';
 import { getDriveImportReviewDestinationCopy } from './screen-copy';
+import { resolveStagedDestinationPath } from './staged-destination-path';
 
 const { colors, space } = appTheme;
 
@@ -24,23 +26,39 @@ type DestinationPickerSectionProps = {
   /** Remembered destinations that no longer exist are dropped. */
   folderExists: (folderId: string) => boolean;
   onSelectionChange: (selection: EmbeddedFolderPickerSelection) => void;
+  /** The folder Files staged (`Add tracks from Drive`), opened first. */
+  stagedFolderId?: string | null;
   tree: RehearsalLibraryFileTree | null;
 };
 
 /**
  * The import's library destination, browsed in place (task 4.3): the folder
  * shown is the destination, and the screen's pinned `Confirm import` commits
- * it. It opens at the last import destination, else the library root.
+ * it. It opens at the folder Files staged, else the last import destination,
+ * else the library root.
  */
 export const DestinationPickerSection = ({
   folderExists,
   onSelectionChange,
+  stagedFolderId = null,
   tree,
 }: DestinationPickerSectionProps) => {
   const copy = getDriveImportReviewDestinationCopy();
   const source = useMemo(
     () => (tree ? createLibraryFolderSource({ tree }) : null),
     [tree],
+  );
+  const initialPath = useMemo(
+    () =>
+      source
+        ? resolveStagedDestinationPath({
+            foldersById: indexRehearsalLibraryFolders(tree?.folders ?? []),
+            rootId: source.roots[0]?.id,
+            stagedFolderId,
+          })
+        : undefined,
+    // Read when the review opens; later tree edits must not move the picker.
+    [source !== null, stagedFolderId],
   );
 
   return (
@@ -49,6 +67,7 @@ export const DestinationPickerSection = ({
       {source ? (
         <EmbeddedFolderPicker
           folderExists={folderExists}
+          initialPath={initialPath}
           listHeight={DESTINATION_LIST_HEIGHT}
           onSelectionChange={onSelectionChange}
           recentPurpose={DRIVE_IMPORT_RECENT_PURPOSE}

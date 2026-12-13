@@ -44,6 +44,7 @@ const createFakeDriveImportController = (
 });
 
 type HarnessProps = {
+  initialDestinationFolderId?: string | null;
   driveImport: DriveImportController;
   rootFolderId: string | null;
   selectedResults: readonly DriveDiscoveryResult[];
@@ -85,6 +86,33 @@ describe('useDriveImportReviewState', () => {
         selection: [AUDIO_RESULT],
       },
     ]);
+  });
+
+  it('plans against the folder Files staged instead of the library root', async () => {
+    const planCalls: Array<Parameters<DriveImportController['plan']>[0]> = [];
+    const driveImport = createFakeDriveImportController(planCalls);
+    const hookResult: { current: ReviewStateHook | null } = { current: null };
+    const Harness = (props: HarnessProps) => {
+      hookResult.current = useDriveImportReviewState(props);
+      return null;
+    };
+
+    await act(async () => {
+      create(
+        createElement(Harness, {
+          driveImport,
+          initialDestinationFolderId: 'altos-folder',
+          rootFolderId: 'library-root',
+          selectedResults: [AUDIO_RESULT],
+        }),
+      );
+    });
+
+    assert.equal(hookResult.current?.destinationFolderId, 'altos-folder');
+    assert.deepEqual(
+      planCalls.map(({ destinationFolderId }) => destinationFolderId),
+      ['altos-folder'],
+    );
   });
 
   it('defaults to preserve structure once a folder is selected and replans on destination change', async () => {
