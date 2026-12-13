@@ -69,6 +69,8 @@ export const styles = StyleSheet.create({
     borderTopColor: colors.borderSubtle,
     backgroundColor: colors.surfaceRaised,
   },
+  /** The intro's count, above the mini-player while it plays. */
+  miniPlayerLeadIn: { marginHorizontal: 16, marginTop: 10 },
   miniPlayer: {
     position: 'relative',
     flexDirection: 'row',
