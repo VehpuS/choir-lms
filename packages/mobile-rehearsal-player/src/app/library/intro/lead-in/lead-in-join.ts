@@ -31,6 +31,11 @@ export const DEFAULT_START_DELAY_SECONDS: Record<LeadInJoinEngine, number> = {
 
 /** How long before the beat the gated early start fires (spike: 300 ms). */
 export const EARLY_START_SECONDS = 0.3;
+/**
+ * With the closed loop the element starts this early instead (spike strategy
+ * C), so there is time to measure and correct it behind the gate.
+ */
+export const LOOP_EARLY_START_SECONDS = 1.5;
 
 export type LeadInJoinElement = {
   /** Moves the element to `seconds` in the track's audio. */
@@ -64,7 +69,17 @@ export type LeadInJoinOptions = {
   /** The item's speed, as the element's `playbackRate`. */
   rate: number;
   startDelaySeconds?: number;
+  /** How long before the beat the Chromium early start fires. */
+  earlyStartSeconds?: number;
   timers?: LeadInJoinTimers;
+};
+
+/** Where and when the element was started, for the closed loop. */
+export type LeadInJoinStart = {
+  /** Where the element was seeked to, in seconds of the track's audio. */
+  seekSeconds: number;
+  /** When the start point should reach the output, by the delay model. */
+  arrivalTime: number;
 };
 
 export type LeadInJoin = {
@@ -73,8 +88,8 @@ export type LeadInJoin = {
    * `Skip` (or leaving the item) never leaves the element silent.
    */
   cancel: () => void;
-  /** Resolves once `play()` was called, or with false if cancelled first. */
-  started: Promise<boolean>;
+  /** Resolves once `play()` was called, or with null if cancelled first. */
+  started: Promise<LeadInJoinStart | null>;
 };
 
 /**
@@ -106,14 +121,15 @@ export const scheduleLeadInJoin = (options: LeadInJoinOptions): LeadInJoin => {
     rate,
     timers = defaultTimers,
     trackOffsetSeconds,
+    earlyStartSeconds = EARLY_START_SECONDS,
   } = options;
   const delay =
     options.startDelaySeconds ?? DEFAULT_START_DELAY_SECONDS[engine];
   const isGated = engine === 'chromium' && gate !== null;
   let handle: unknown = null;
   let cancelled = false;
-  let settle: (started: boolean) => void = () => undefined;
-  const started = new Promise<boolean>((resolve) => {
+  let settle: (start: LeadInJoinStart | null) => void = () => undefined;
+  const started = new Promise<LeadInJoinStart | null>((resolve) => {
     settle = resolve;
   });
 
@@ -130,9 +146,13 @@ export const scheduleLeadInJoin = (options: LeadInJoinOptions): LeadInJoin => {
     );
   };
 
-  const play = () => {
+  const play = (seekSeconds: number) => {
     void element.play();
-    settle(true);
+    settle({
+      seekSeconds,
+      arrivalTime:
+        clock.currentTime + delay + (trackOffsetSeconds - seekSeconds) / rate,
+    });
   };
 
   if (isGated) {
@@ -142,21 +162,23 @@ export const scheduleLeadInJoin = (options: LeadInJoinOptions): LeadInJoin => {
     gate.setValueAtTime(0, now);
     gate.setValueAtTime(1, entryAt);
 
-    after(entryAt - EARLY_START_SECONDS - now, () => {
+    after(entryAt - earlyStartSeconds - now, () => {
       // How long the element plays before the beat, after its start-up.
       const lead = entryAt - clock.currentTime - delay;
       const position = trackOffsetSeconds - lead * rate;
 
       if (position >= 0) {
         element.seek(position);
-        play();
+        play(position);
 
         return;
       }
 
       // Too near the track's start to start early: start from the top, later.
       element.seek(0);
-      after(lead - trackOffsetSeconds / rate, play);
+      after(lead - trackOffsetSeconds / rate, () => {
+        play(0);
+      });
     });
   } else {
     void element.reload().then(() => {
@@ -165,7 +187,9 @@ export const scheduleLeadInJoin = (options: LeadInJoinOptions): LeadInJoin => {
       }
 
       element.seek(trackOffsetSeconds);
-      after(entryAt - delay - clock.currentTime, play);
+      after(entryAt - delay - clock.currentTime, () => {
+        play(trackOffsetSeconds);
+      });
     });
   }
 
@@ -190,7 +214,7 @@ export const scheduleLeadInJoin = (options: LeadInJoinOptions): LeadInJoin => {
         gate.setValueAtTime(1, now);
       }
 
-      settle(false);
+      settle(null);
     },
   };
 };

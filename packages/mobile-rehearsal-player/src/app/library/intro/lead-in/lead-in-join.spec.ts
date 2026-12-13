@@ -109,7 +109,11 @@ describe('lead-in join', () => {
 
       // Fires at 11.7: 0.3 s to the beat, less the 25 ms start-up, at half speed.
       assert.deepEqual(log.slice(3), ['seek 29.8625', 'play at 11.7000']);
-      assert.equal(await started, true);
+
+      const start = await started;
+
+      assert.equal(start?.seekSeconds, 29.8625);
+      assert.ok(Math.abs((start?.arrivalTime ?? 0) - 12) < 1e-9);
     });
 
     it('takes timer lateness out of the seek', () => {
@@ -119,6 +123,15 @@ describe('lead-in join', () => {
       fireNext(0.1);
 
       assert.deepEqual(log.slice(3), ['seek 29.8250', 'play at 11.8000']);
+    });
+
+    it('starts earlier when asked, for the closed loop', () => {
+      const { fireNext, join, log } = createHarness();
+
+      join({ earlyStartSeconds: 1.5 });
+      fireNext();
+
+      assert.deepEqual(log.slice(3), ['seek 28.5250', 'play at 10.5000']);
     });
 
     it('starts from the top, later, when the start point is near it', () => {
@@ -141,7 +154,7 @@ describe('lead-in join', () => {
 
       assert.deepEqual(log.slice(3), ['gate cancel 11', 'gate 1 at 11']);
       assert.equal(pending.length, 0);
-      assert.equal(await started, false);
+      assert.equal(await started, null);
     });
   });
 
@@ -156,7 +169,7 @@ describe('lead-in join', () => {
       fireNext();
 
       assert.deepEqual(log, ['reload', 'seek 30.0000', 'play at 11.9500']);
-      assert.equal(await started, true);
+      assert.deepEqual(await started, { seekSeconds: 30, arrivalTime: 12 });
     });
 
     it('never gates, even when pitch routed the element', async () => {

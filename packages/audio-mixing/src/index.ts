@@ -26,3 +26,4 @@ export * from './lib/composite-renderer.ts';
 export * from './lib/soundtouch-sum-shaper.ts';
 export * from './lib/lead-in-plan.ts';
 export * from './lib/lead-in-click.ts';
+export * from './lib/lead-in-match.ts';
