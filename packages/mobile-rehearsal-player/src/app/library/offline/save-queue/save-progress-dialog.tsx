@@ -33,6 +33,12 @@ export const SaveProgressDialog = <File extends SaveQueueFile>({
       <SaveProgressView
         keepScreenOn={keepScreenOn}
         onHide={onHide}
+        onPause={() => {
+          queue.pauseByUser();
+        }}
+        onResume={() => {
+          queue.resumeByUser();
+        }}
         onStop={queue.stop}
         snapshot={snapshot}
       />

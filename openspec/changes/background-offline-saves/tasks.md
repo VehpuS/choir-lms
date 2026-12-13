@@ -17,13 +17,14 @@
 - [x] 2.5 Browser scenarios: hide and the indicator reopens the view; keeping a file already in the save joins it; the browser goes offline then online; the wake lock is held and released (`offline-save-background`, `offline-save-pause`). A 401 that pauses until Reconnect is covered by unit tests; its browser scenario is F.3
 - [x] 2.6 README and the platform table in design.md checked against what was built
 
-## 3. Resume (stage 3, its own pull request)
+## 3. Resume (stage 3, two pull requests: 3a picks the save up, 3b continues part-way files)
 
-- [ ] 3.1 Job record in `localStorage` (design 8): written as files finish, restored once the library has loaded, files no longer in the library dropped, continues when signed in and online; Pause and Resume, with a user pause kept across launches; owner heartbeat so two tabs do not both resume
-- [ ] 3.2 Part-way files: `choirlms-offline-partials` IndexedDB store, checkpoints every 4 MB for files over 8 MB, ranged resume with the 206 / 200 / 416 and version rules, removal on store, stop, remove and clear, with specs
-- [ ] 3.3 Offline files view: `Unfinished save` group with progress, Pause or Resume, Stop; part-way bytes in the storage figures; `Clear all` and clearing on sign-out remove the job and part-way files
-- [ ] 3.4 Browser scenarios: reload part way and the save continues without downloading kept files again; a seeded part-way file continues with `Range` and the kept bytes equal the file; a paused save stays paused after a reload; `Clear all` clears an unfinished save
-- [ ] 3.5 README updated; spec deltas checked against the built behavior
+- [x] 3.1 Job record in `localStorage` (design 8): written as files finish, restored once the library has loaded, files no longer in the library dropped, continues when signed in and online; Pause and Resume, with a user pause kept across launches; owner heartbeat so two tabs do not both resume (3a)
+- [ ] 3.2 Part-way files: `choirlms-offline-partials` IndexedDB store, checkpoints every 4 MB for files over 8 MB, ranged resume with the 206 / 200 / 416 and version rules, removal on store, stop, remove and clear, part-way bytes in the offline files view's storage figures, with specs (3b)
+- [x] 3.3 Offline files view: `Unfinished save` group with progress, Pause or Resume, Stop; `Clear all` and forgetting the Drive session (which clears offline files) stop and forget the save (3a)
+- [x] 3.4 Browser scenarios: reload part way and the save continues without downloading kept files again; a paused save stays paused after a reload; `Clear all` clears an unfinished save (3a, `offline-save-resume`)
+- [ ] 3.5 Browser scenario: a seeded part-way file continues with `Range` and the kept bytes equal the file (3b)
+- [ ] 3.6 README updated and spec deltas checked against the built behavior (3a done; again with 3b)
 
 ## 4. Checks on devices (Moshe)
 

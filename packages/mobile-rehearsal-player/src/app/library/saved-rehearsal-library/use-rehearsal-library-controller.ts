@@ -110,6 +110,7 @@ export const useRehearsalLibraryController = ({
     accessToken:
       authState.status === 'authorized' ? authState.accessToken : undefined,
     clearIssue: savedLibrary.clearOfflineIssue,
+    isLibraryLoading: savedLibrary.isLoading,
     reportIssue: savedLibrary.reportOfflineIssue,
     savedLibrarySources,
     savedLoops: savedLoops.savedLoops,

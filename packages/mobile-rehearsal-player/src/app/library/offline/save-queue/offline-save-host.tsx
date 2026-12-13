@@ -24,7 +24,7 @@ export const OfflineSaveHost = ({
 }: {
   session?: OfflineSaveSession;
 }) => {
-  const { finish, isViewOpen, queue } = useOfflineSaveSession(session);
+  const { finish, isViewOpen, queue, resumed } = useOfflineSaveSession(session);
   const snapshot = useSaveQueueSnapshot(queue);
   const keepScreenOn = useKeepScreenOnWhileSaving();
   const isRunning = snapshot.status === 'running';
@@ -35,7 +35,11 @@ export const OfflineSaveHost = ({
     return (
       <>
         {isViewOpen ? null : (
-          <SaveIndicator onOpen={session.openView} snapshot={snapshot} />
+          <SaveIndicator
+            onOpen={session.openView}
+            resumed={resumed}
+            snapshot={snapshot}
+          />
         )}
         <SaveProgressDialog
           isVisible={isViewOpen}

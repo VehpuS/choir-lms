@@ -13,6 +13,8 @@ import type { SaveQueueSnapshot } from './save-queue-types';
 import {
   HIDE_SAVE_LABEL,
   KEEP_SCREEN_ON_LABEL,
+  PAUSE_SAVE_LABEL,
+  RESUME_SAVE_LABEL,
   SAVE_PROGRESS_BAR_LABEL,
   SAVE_PROGRESS_TITLE,
   SaveProgressView,
@@ -124,5 +126,26 @@ describe('the offline save progress view', () => {
     );
 
     assert.deepEqual(calls, ['hide', 'screen false']);
+  });
+
+  it('offers Pause while running and Resume while held', () => {
+    const presses: string[] = [];
+    const view = (snapshot: SaveQueueSnapshot) => (
+      <SaveProgressView
+        onPause={() => presses.push('pause')}
+        onResume={() => presses.push('resume')}
+        onStop={() => undefined}
+        snapshot={snapshot}
+      />
+    );
+
+    render(view(running));
+    fireEvent.press(screen.getByLabelText(PAUSE_SAVE_LABEL));
+    screen.rerender(
+      view({ ...running, pauseReason: 'user', status: 'paused' }),
+    );
+    assert.equal(screen.queryByLabelText(PAUSE_SAVE_LABEL), null);
+    fireEvent.press(screen.getByLabelText(RESUME_SAVE_LABEL));
+    assert.deepEqual(presses, ['pause', 'resume']);
   });
 });

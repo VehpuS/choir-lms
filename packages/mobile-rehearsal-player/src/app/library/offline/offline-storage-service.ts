@@ -7,6 +7,8 @@ export type OfflineStorageServiceDependencies = {
   >;
   /** The in-memory copies, dropped with the stored ones so nothing lingers. */
   memory: { clear: () => void; delete: (driveFileId: string) => void };
+  /** Stops and forgets an unfinished save, so it does not refill the cache. */
+  stopSaving?: () => void;
 };
 
 /**
@@ -17,9 +19,11 @@ export type OfflineStorageServiceDependencies = {
 export const createOfflineStorageService = ({
   cache,
   memory,
+  stopSaving,
 }: OfflineStorageServiceDependencies) => {
   return {
     async clearAll(): Promise<void> {
+      stopSaving?.();
       memory.clear();
       await cache.clear();
     },

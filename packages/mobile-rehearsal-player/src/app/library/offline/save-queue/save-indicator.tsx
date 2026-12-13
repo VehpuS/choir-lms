@@ -17,12 +17,15 @@ export const DISMISS_FINISH_LABEL = 'Close';
  */
 export const SaveIndicator = ({
   onOpen,
+  resumed = false,
   snapshot,
 }: {
   onOpen: () => void;
+  /** The save was picked up from an earlier launch. */
+  resumed?: boolean;
   snapshot: SaveQueueSnapshot;
 }) => {
-  const { percent, text } = describeSaveIndicator(snapshot);
+  const { percent, text } = describeSaveIndicator(snapshot, { resumed });
 
   return (
     <Pressable

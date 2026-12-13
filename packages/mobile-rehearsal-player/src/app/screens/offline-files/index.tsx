@@ -37,6 +37,7 @@ import {
 import { offlineFilesNavigationStore } from './offline-files-navigation-store';
 import { OfflineFileRowView } from './offline-file-row';
 import { RecordingsGroup } from './recordings-group';
+import { UnfinishedSaveGroup } from './unfinished-save-group';
 import { useOfflineStorage } from './use-offline-storage';
 import { usePersistentStorageStatus } from '../../library/storage/persistent-storage-instance';
 
@@ -226,6 +227,7 @@ export const OfflineFilesContent = ({
             </Text>
           ) : null}
         </View>
+        <UnfinishedSaveGroup />
         {isLoading ? null : hasNothing ? (
           <View style={styles.empty}>
             <Text style={styles.emptyTitle}>
