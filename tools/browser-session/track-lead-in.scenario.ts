@@ -56,6 +56,19 @@ const intro = (overrides: Partial<ItemIntro> = {}): ItemIntro => ({
   ...overrides,
 });
 
+// Escape closes the playback view; a first press can land on a panel that
+// is still closing, so press until the view is gone.
+const closePlaybackView = async (page: Page) => {
+  const tools = page.getByLabel('Playback practice tools');
+
+  for (let press = 0; press < 3 && (await tools.count()) > 0; press += 1) {
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(400);
+  }
+
+  await tools.waitFor({ state: 'detached', timeout: WAIT_MS });
+};
+
 const withIntro = (
   source: DriveAudioSource,
   value: ItemIntro,
@@ -226,9 +239,7 @@ void runScenario({
 
     await page.getByLabel('Speed 0.50×').waitFor({ timeout: WAIT_MS });
     await page.getByLabel('Close speed and pitch').click();
-    // Closes the playback sheet.
-    await page.keyboard.press('Escape');
-    await page.waitForTimeout(500);
+    await closePlaybackView(page);
     await page.getByText('Tracks', { exact: true }).first().click();
     await page.getByLabel('Play Soprano Part').first().click();
     const halfSpeed = await timeCount(page);

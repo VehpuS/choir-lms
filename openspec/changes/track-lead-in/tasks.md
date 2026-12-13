@@ -61,7 +61,8 @@ Web is the build and verification target. Native work is in `native-playback-fol
 
 - [ ] 6.1 Browser scenarios: intro on a track (count, tone, trim), intro on a loop, resume without the intro, playlist advance with an intro, `Play intros` off, shaping applied, tap tempo, and a punch near the start. Add a mock server for the lookup hosts if 4.5 is built. Check the click timing in the generated audio, as the audio quality checks do.
 - [ ] 6.2 Manual check on an iPhone and on desktop Safari and Chrome with real choir tracks: the count lands on the music, the lock screen keeps playing through a playlist advance, and the tone is in tune at a pitch shift.
-- [ ] 6.3 Update `docs/mobile-cross-platform-audio-playback.md` with the lead-in path, and the README and CLAUDE.md workspace notes if a package gains a new area.
+- [x] 6.3 Update `docs/mobile-cross-platform-audio-playback.md` with the lead-in path, and the README and CLAUDE.md workspace notes if a package gains a new area.
+  - Result (2026-12-13): the playback doc has a `Track Lead-in (Web)` section (the plan, the lead-in sound, the shared playback graph, the Chromium and WebKit joins, the active lead-in, the count card, the preview and the punch), the lead-in modules in Key Modules, and a When To Update bullet. The README has an `Intros` section, and CLAUDE.md lists the app's new `intro` area and points to the doc before touching `intro/lead-in/`.
 
 ## Follow-ups
 

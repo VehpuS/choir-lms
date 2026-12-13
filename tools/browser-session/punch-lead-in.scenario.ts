@@ -51,11 +51,24 @@ void runScenario({
     await waitForTrack(page, 'Alto Part');
     await page.getByLabel('Play Alto Part').first().click();
     await waitUntil(() => isPlaying(page), 'the track did not start playing');
+    // Pause from the row: the playback view covers it once open.
+    await page.getByLabel('Pause Alto Part').first().click();
+    await waitUntil(
+      async () => !(await isPlaying(page)),
+      'the track did not pause',
+    );
     await page.getByLabel(/^Now playing:/).click();
     await page.getByLabel('Playback practice tools').click();
     await page.getByLabel('Recording, off').click();
     await page.getByText('Ready.').first().waitFor({ timeout: WAIT_MS });
-    await page.getByLabel('Pause Alto Part').first().click();
+
+    // Close the practice tools menu if it is still open over the strip.
+    if ((await page.getByLabel('Recording, on').count()) > 0) {
+      await page.keyboard.press('Escape');
+      await page
+        .getByLabel('Recording, on')
+        .waitFor({ state: 'detached', timeout: WAIT_MS });
+    }
 
     // The punch sheet: In close to the start.
     await page.getByLabel('Between…', { exact: true }).click();
