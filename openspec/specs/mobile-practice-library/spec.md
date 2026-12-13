@@ -1,8 +1,11 @@
 # mobile-practice-library Specification
 
 ## Purpose
+
 TBD - created by archiving change add-mobile-rehearsal-player. Update Purpose after archive.
+
 ## Requirements
+
 ### Requirement: Users can connect a Google Drive audio library
 
 The system SHALL allow an authenticated user to connect a Google account and authorize access to Google Drive files required for the mobile rehearsal player.
