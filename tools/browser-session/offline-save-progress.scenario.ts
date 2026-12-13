@@ -39,7 +39,7 @@ void runScenario({
   steps: async ({ page, pass, shot }) => {
     const requestsFor = (fileId: string) =>
       gate.requests.filter((request) => request.fileId === fileId).length;
-    const keepAllOffline = async () => {
+    const keepAllOffline = async (toKeep: number) => {
       await page.getByLabel('Select', { exact: true }).click();
       await page.getByLabel('Select all').click();
       await page.getByText(`${sources.length} selected`).waitFor({
@@ -58,13 +58,13 @@ void runScenario({
       }
 
       await page
-        .getByText(`Keep ${sources.length} files offline?`)
+        .getByText(`Keep ${toKeep} files offline?`)
         .waitFor({ timeout: WAIT_MS });
       await page.getByRole('button', { name: 'Keep offline' }).last().click();
     };
 
     await waitForTrack(page, 'Alto Part');
-    await keepAllOffline();
+    await keepAllOffline(sources.length);
 
     // Everything but the held file settles; the view says so and stays open.
     await page
@@ -105,15 +105,15 @@ void runScenario({
     await shot('2-stopped');
     pass('Stop ends the save and says what was kept and what failed');
 
-    // Keeping them again downloads only the two that were not kept.
+    // Keeping them again offers and downloads only the two that were not kept.
     const before = sources.map((source) => requestsFor(source.driveFileId));
 
-    await keepAllOffline();
+    await keepAllOffline(2);
     await page.getByText('Kept offline', { exact: true }).waitFor({
       timeout: WAIT_MS,
     });
     await page
-      .getByText('6 files kept offline.', { exact: true })
+      .getByText('2 files kept offline.', { exact: true })
       .waitFor({ timeout: WAIT_MS });
     await waitUntil(
       async () => requestsFor(held.driveFileId) > before[0],
