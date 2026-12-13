@@ -10,6 +10,7 @@ import {
 } from '@testing-library/react-native/pure';
 
 import { hasRenderedText } from '../../../../test-support/rendered-text';
+import { OptionsMenuSheet } from '../options-menu-sheet';
 import {
   BrowseSourceRow,
   type BrowseSourceRowSharedProps,
@@ -30,12 +31,17 @@ const createSource = (
   });
 };
 
-const createCalls = () => ({ plays: [] as string[], reconnects: 0 });
+const createCalls = () => ({
+  plays: [] as string[],
+  reconnects: 0,
+  showInAdd: [] as unknown[][],
+});
 
 const renderRow = (options: {
   calls: ReturnType<typeof createCalls>;
   canReconnectSource?: boolean;
   isDriveSessionDisconnected?: boolean;
+  isMenuOpen?: boolean;
   source: ReturnType<typeof createSource>;
 }) => {
   const props = {
@@ -59,7 +65,11 @@ const renderRow = (options: {
     openSourcePlaylistSelector: () => undefined,
     openTrackLoopView: () => undefined,
     originalLocationActions: {
+      openSourceInGoogleDrive: () => undefined,
       pendingSourceLocationAction: null,
+      showSourceInAdd: (...args: unknown[]) => {
+        options.calls.showInAdd.push(args);
+      },
     },
     pendingLoopBuilderSourceId: null,
     pendingSourceId: null,
@@ -80,7 +90,7 @@ const renderRow = (options: {
     <BrowseSourceRow
       {...props}
       index={0}
-      isMenuOpen={false}
+      isMenuOpen={options.isMenuOpen ?? false}
       loopCount={0}
       onCloseMenu={() => undefined}
       onOpenMenu={() => undefined}
@@ -168,5 +178,34 @@ describe('BrowseSourceRow Drive access states', () => {
 
     assert.deepEqual(calls.plays, [source.id]);
     assert.equal(calls.reconnects, 0);
+  });
+});
+
+// The sheet's rows sit in a modal the test renderer does not draw, so the
+// test reads the actions the row hands its menu sheet and presses one.
+const pressMenuAction = (label: string) => {
+  const actions = screen.UNSAFE_getByType(OptionsMenuSheet).props
+    .actions as Array<{ label: string; onPress?: () => void }>;
+  const action = actions.find((candidate) => candidate.label === label);
+
+  assert.ok(action, `Expected a "${label}" menu action`);
+  action.onPress?.();
+};
+
+describe('BrowseSourceRow Show in Add', () => {
+  afterEach(cleanup);
+
+  // Outside Files there is no folder to keep, so the row passes only the
+  // track. Add then saves to the library's top level, not a folder left
+  // over from an earlier Files visit.
+  it('shows the track in Add without naming a folder', () => {
+    const calls = createCalls();
+    const source = createSource({ status: 'available' });
+
+    renderRow({ calls, isMenuOpen: true, source });
+    pressMenuAction('Show in Add');
+
+    assert.equal(calls.showInAdd.length, 1);
+    assert.deepEqual(calls.showInAdd[0], [source]);
   });
 });
