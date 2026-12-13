@@ -10,7 +10,9 @@ export const createMemoryPartialStore = (): PartialStore & {
     async append(driveFileId, version, part, receivedBytes) {
       const current = files.get(driveFileId);
       const parts =
-        current && current.version === version ? [...current.parts, part] : [part];
+        current && current.version === version
+          ? [...current.parts, part]
+          : [part];
 
       files.set(driveFileId, { driveFileId, parts, receivedBytes, version });
     },
