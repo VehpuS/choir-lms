@@ -71,6 +71,8 @@ export type LeadInPlayerDependencies = {
     startSeconds: number,
   ) => Promise<LeadInReference>;
   timers?: LeadInJoinTimers;
+  /** Wall-clock milliseconds, for the on-screen count. */
+  now?: () => number;
 };
 
 export type LeadInRequest = {
@@ -93,6 +95,11 @@ export type LeadInPlayback = {
   skip: () => void;
   /** Stops the lead-in and leaves the track where it is (item changed). */
   cancel: () => void;
+  /**
+   * When the lead-in starts and when the music comes in, in wall-clock ms.
+   * Absent when the lead-in was skipped before it started.
+   */
+  timing?: { startedAtMs: number; entryAtMs: number };
 };
 
 const defaultTimers: LeadInJoinTimers = {
@@ -151,6 +158,7 @@ const resumeIfSuspended = async (context: SharedPlaybackContext) => {
 
 export const createLeadInPlayer = (dependencies: LeadInPlayerDependencies) => {
   const timers = dependencies.timers ?? defaultTimers;
+  const now = dependencies.now ?? (() => Date.now());
   const wait = (seconds: number) =>
     new Promise<void>((resolve) => {
       timers.setTimeout(resolve, seconds * 1_000);
@@ -187,6 +195,12 @@ export const createLeadInPlayer = (dependencies: LeadInPlayerDependencies) => {
       destination: context.destination,
       voiceFor: (voice) => dependencies.voiceFor(context, voice),
     });
+    const nowMs = now();
+    const contextNow = context.currentTime;
+    const timing = {
+      startedAtMs: nowMs + (sound.startAt - contextNow) * 1_000,
+      entryAtMs: nowMs + (sound.entryAt - contextNow) * 1_000,
+    };
     const useLoop =
       route !== null &&
       sound.entryAt - context.currentTime >=
@@ -303,6 +317,7 @@ export const createLeadInPlayer = (dependencies: LeadInPlayerDependencies) => {
 
     return {
       outcome,
+      timing,
       cancel: () => {
         stop();
       },

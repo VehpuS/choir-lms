@@ -111,6 +111,7 @@ const createHarness = (
       throw new Error('not in tests');
     },
     timers,
+    now: () => 50_000,
   });
 
   return { context, element, log, player, routes, runUntil };
@@ -126,6 +127,7 @@ describe('lead-in player', () => {
     });
 
     assert.equal(await playback.outcome, 'skipped');
+    assert.equal(playback.timing, undefined);
     assert.deepEqual(log, []);
     assert.deepEqual(routes, []);
   });
@@ -147,6 +149,12 @@ describe('lead-in player', () => {
       plan: plan(1_000),
       trackOffsetSeconds: 30,
       rate: 1,
+    });
+
+    // The count shows from the first click to the music's entry.
+    assert.deepEqual(playback.timing, {
+      startedAtMs: 50_100,
+      entryAtMs: 51_100,
     });
 
     await runUntil(2);

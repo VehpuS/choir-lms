@@ -17,6 +17,15 @@ import { isLoopPreviewItem } from '../loop-preview-item';
 import { getSavedTrackPlayer } from '../saved-track-player-interop';
 import { ensureSavedTrackPlayerReady } from '../saved-track-player-runtime';
 import { isSavedTrackDownloadAbortError } from '../saved-track-web-download';
+import {
+  getActiveLeadIn,
+  skipActiveLeadIn,
+} from '../../../intro/lead-in/active-lead-in';
+import type { LoadPlayableItem } from './loaded-item-start';
+import {
+  createRestartFromBeginning,
+  type RestartFromBeginning,
+} from './restart-from-beginning';
 import { createSavedTrackPlaybackRuntimeCore } from './runtime-core';
 import { getTrackGain } from '../../track-gain';
 import {
@@ -28,8 +37,11 @@ import {
 
 export type SavedTrackPlaybackRuntimeCommands = {
   canLoadPlayableItem: (playableItem: PlayableItem) => boolean;
-  loadPlayableItem: (playableItem: PlayableItem) => Promise<boolean>;
+  loadPlayableItem: LoadPlayableItem;
   loadPlayableItemIntoPlayer: LoadPlayableItemIntoPlayer;
+  restartFromBeginning: RestartFromBeginning;
+  /** `Skip intro`: the item starts now, from its start point. */
+  skipIntro: () => void;
   pauseActivePlayback: () => Promise<boolean>;
   playActivePlayback: () => Promise<void>;
   resolveTrackDuration: (playableItem: PlayableItem) => Promise<number | null>;
@@ -67,6 +79,8 @@ export const createSavedTrackPlaybackRuntimeCommands = (
     tryAdvanceInPlace,
     loadPlayableItem,
     loadPlayableItemIntoPlayer,
+    restartFromBeginning: createRestartFromBeginning(seekActivePlayableItemTo),
+    skipIntro: skipActiveLeadIn,
     async pauseActivePlayback() {
       const currentPlayableItem = options.activePlayableItemRef.current;
 
@@ -132,6 +146,7 @@ export const createSavedTrackPlaybackRuntimeCommands = (
       options.setIsPreparing(true);
 
       try {
+        // Repeat-one going round again, like a loop's repeat: no intro.
         await seekActivePlayableItemTo(
           currentPlayableItem,
           currentPlayableItem.range.startMs / 1000,
@@ -289,9 +304,11 @@ export const createSavedTrackPlaybackRuntimeCommands = (
 
       options.setIssue(null);
 
+      // During its lead-in the item counts as playing.
       if (
         isCurrentPlayableItem &&
-        options.playbackState === trackPlayerState.Playing
+        (options.playbackState === trackPlayerState.Playing ||
+          getActiveLeadIn())
       ) {
         await pausePlayableItem(playableItem);
         return;

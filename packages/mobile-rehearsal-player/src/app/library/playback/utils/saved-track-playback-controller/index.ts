@@ -15,7 +15,6 @@ export type SavedTrackPlaybackController = SavedTrackPlaybackRuntimeCommands & {
   advancePlaylistPlayback: () => Promise<void>;
   playNextQueueItem: () => Promise<void>;
   playPreviousQueueItem: () => Promise<void>;
-  loadPlayableItem: (playableItem: PlayableItem) => Promise<boolean>;
   jumpToMarker: (
     target: PlayableItem,
     positionMs: number,
