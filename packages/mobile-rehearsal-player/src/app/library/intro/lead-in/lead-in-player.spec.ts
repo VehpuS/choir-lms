@@ -1,0 +1,212 @@
+import type { LeadInPlan } from '@org/audio-mixing';
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+
+import { createFakeAudioContext } from '../../piano/fake-audio-context.js';
+import { createOrganVoice } from '../../piano/organ-voice.js';
+import type { LeadInJoinEngine } from './lead-in-join.js';
+import { createLeadInPlayer } from './lead-in-player.js';
+
+const plan = (totalMs: number): LeadInPlan => ({
+  totalMs,
+  beatMs: 500,
+  beats: [{ atMs: 0, beatInBar: 1, bar: 1, accent: true }],
+  showVisualCount: true,
+  tone: null,
+  trackStartMs: totalMs,
+  trackOffsetMs: 0,
+  trackLeadMs: 0,
+});
+
+const createHarness = (
+  options: {
+    engine?: LeadInJoinEngine;
+    hidden?: boolean;
+    state?: string;
+  } = {},
+) => {
+  const context = Object.assign(createFakeAudioContext(), {
+    state: options.state ?? 'running',
+    createMediaElementSource: () => ({
+      connect: () => undefined,
+      disconnect: () => undefined,
+    }),
+  });
+  const pending: { run: () => void; at: number }[] = [];
+  const timers = {
+    setTimeout: (run: () => void, ms: number) => {
+      const entry = { run, at: context.currentTime + ms / 1_000 };
+
+      pending.push(entry);
+
+      return entry;
+    },
+    clearTimeout: (handle: unknown) => {
+      const index = pending.indexOf(handle as (typeof pending)[number]);
+
+      if (index >= 0) {
+        pending.splice(index, 1);
+      }
+    },
+  };
+  /** Runs timers in time order until `until` (context seconds). */
+  const runUntil = async (until: number) => {
+    for (;;) {
+      await new Promise((resolve) => setImmediate(resolve));
+      pending.sort((a, b) => a.at - b.at);
+
+      const next = pending[0];
+
+      if (!next || next.at > until) {
+        break;
+      }
+
+      pending.shift();
+      context.currentTime = Math.max(context.currentTime, next.at);
+      next.run();
+    }
+
+    context.currentTime = Math.max(context.currentTime, until);
+  };
+  const log: string[] = [];
+  const element = {
+    currentTime: 0,
+    playbackRate: 1,
+    paused: true,
+    readyState: 4,
+    src: 'blob:track',
+    play: async () => {
+      element.paused = false;
+      log.push(
+        `play at ${context.currentTime.toFixed(3)} from ${element.currentTime.toFixed(3)}`,
+      );
+    },
+    load: () => undefined,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  };
+  const routes: object[] = [];
+  const graph = {
+    getContext: () => context,
+    peekContext: () => context,
+    routeOf: () => null,
+    routeElement: (routed: object) => {
+      routes.push(routed);
+
+      return {
+        source: {},
+        dry: context.createGain(),
+        output: context.createGain(),
+      };
+    },
+  };
+  const player = createLeadInPlayer({
+    getGraph: () => graph as never,
+    getElement: () => element,
+    getEngine: () => options.engine ?? 'chromium',
+    isPageHidden: () => options.hidden ?? false,
+    voiceFor: (audio) => createOrganVoice(audio),
+    createTap: async () => null,
+    loadReference: async () => {
+      throw new Error('not in tests');
+    },
+    timers,
+  });
+
+  return { context, element, log, player, routes, runUntil };
+};
+
+describe('lead-in player', () => {
+  it('skips on a hidden page, leaving the track to the caller', async () => {
+    const { log, player, routes } = createHarness({ hidden: true });
+    const playback = await player.play({
+      plan: plan(2_000),
+      trackOffsetSeconds: 30,
+      rate: 1,
+    });
+
+    assert.equal(await playback.outcome, 'skipped');
+    assert.deepEqual(log, []);
+    assert.deepEqual(routes, []);
+  });
+
+  it('skips when the context is not running', async () => {
+    const { player } = createHarness({ state: 'interrupted' });
+    const playback = await player.play({
+      plan: plan(2_000),
+      trackOffsetSeconds: 30,
+      rate: 1,
+    });
+
+    assert.equal(await playback.outcome, 'skipped');
+  });
+
+  it('in Chromium, routes the element and starts it early, on the beat', async () => {
+    const { log, player, routes, runUntil } = createHarness();
+    const playback = await player.play({
+      plan: plan(1_000),
+      trackOffsetSeconds: 30,
+      rate: 1,
+    });
+
+    await runUntil(2);
+
+    assert.equal(routes.length, 1);
+    // Entry at 1.1 s; the early start fires at 0.8 s, 275 ms of audio ahead.
+    assert.deepEqual(log, ['play at 0.800 from 29.725']);
+    assert.equal(await playback.outcome, 'joined');
+  });
+
+  it('in WebKit, leaves the element unrouted and plays at the beat less its delay', async () => {
+    const { log, player, routes, runUntil } = createHarness({
+      engine: 'webkit',
+    });
+    const playback = await player.play({
+      plan: plan(1_000),
+      trackOffsetSeconds: 30,
+      rate: 1,
+    });
+
+    await runUntil(2);
+
+    assert.deepEqual(routes, []);
+    assert.deepEqual(log, ['play at 1.050 from 30.000']);
+    assert.equal(await playback.outcome, 'joined');
+  });
+
+  it('on Skip, starts the track from its start point at once', async () => {
+    const { context, element, log, player, runUntil } = createHarness({
+      engine: 'webkit',
+    });
+    const playback = await player.play({
+      plan: plan(2_000),
+      trackOffsetSeconds: 30,
+      rate: 1,
+    });
+
+    await runUntil(0.5);
+    playback.skip();
+    playback.skip();
+    await runUntil(3);
+
+    assert.equal(context.currentTime, 3);
+    assert.deepEqual(log, ['play at 0.500 from 30.000']);
+    assert.equal(element.currentTime, 30);
+    assert.equal(await playback.outcome, 'cancelled');
+  });
+
+  it('on cancel, starts nothing', async () => {
+    const { log, player, runUntil } = createHarness();
+    const playback = await player.play({
+      plan: plan(2_000),
+      trackOffsetSeconds: 30,
+      rate: 1,
+    });
+
+    playback.cancel();
+    await runUntil(3);
+
+    assert.deepEqual(log, []);
+    assert.equal(await playback.outcome, 'cancelled');
+  });
+});
