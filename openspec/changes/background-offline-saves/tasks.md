@@ -20,11 +20,11 @@
 ## 3. Resume (stage 3, two pull requests: 3a picks the save up, 3b continues part-way files)
 
 - [x] 3.1 Job record in `localStorage` (design 8): written as files finish, restored once the library has loaded, files no longer in the library dropped, continues when signed in and online; Pause and Resume, with a user pause kept across launches; owner heartbeat so two tabs do not both resume (3a)
-- [ ] 3.2 Part-way files: `choirlms-offline-partials` IndexedDB store, checkpoints every 4 MB for files over 8 MB, ranged resume with the 206 / 200 / 416 and version rules, removal on store, stop, remove and clear, part-way bytes in the offline files view's storage figures, with specs (3b)
+- [x] 3.2 Part-way files: `choirlms-offline-partials` IndexedDB store, checkpoints every 4 MB for files over 8 MB, ranged resume with the 206 / 200 / 416 and version rules, removal on store, save end, stop and clear, part-way bytes in the offline files view's storage figures, with specs (3b)
 - [x] 3.3 Offline files view: `Unfinished save` group with progress, Pause or Resume, Stop; `Clear all` and forgetting the Drive session (which clears offline files) stop and forget the save (3a)
 - [x] 3.4 Browser scenarios: reload part way and the save continues without downloading kept files again; a paused save stays paused after a reload; `Clear all` clears an unfinished save (3a, `offline-save-resume`)
-- [ ] 3.5 Browser scenario: a seeded part-way file continues with `Range` and the kept bytes equal the file (3b)
-- [ ] 3.6 README updated and spec deltas checked against the built behavior (3a done; again with 3b)
+- [x] 3.5 Browser scenario: a seeded part-way file continues with `Range` and the kept bytes equal the file (3b, `offline-save-partial`)
+- [x] 3.6 README updated and spec deltas checked against the built behavior (3a and 3b)
 
 ## 4. Checks on devices (Moshe)
 
@@ -36,3 +36,4 @@
 - F.1 Background Fetch on Android and desktop Chromium, so a save can carry on after the tab is closed. Needs a service worker, which the web app does not have; a change of its own (found 2026-12-13 while planning).
 - F.2 Progress view for keeping a composite's stems and a recording's files offline; today they run through the queue and report only the finish (found 2026-12-13 while building stage 1).
 - F.3 A `Reconnect` button in the paused progress view, and a browser scenario for a session that ends mid-save; the mock Drive has no reconnect flow to drive yet (found 2026-12-13 while building stage 2).
+- F.4 Drop a file's part-way bytes as soon as it is taken out of a running save (`Remove from offline` on a waiting file), rather than when the save ends (found 2026-12-13 while building stage 3b).

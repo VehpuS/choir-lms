@@ -17,6 +17,8 @@ import {
   type KeepScoreRequest,
 } from './offline-keeping';
 import { offlineStateStore } from './offline-state';
+import { partialStore } from './partials/partial-store';
+import { createResumableDownload } from './partials/resumable-download';
 import { fetchScoreVersion } from './score-version';
 
 export const isOfflineStorageSupported = true;
@@ -26,7 +28,10 @@ export const isOfflineStorageSupported = true;
 // starting playback elsewhere does not cancel it.
 const keeping = createOfflineKeeping({
   cache: persistentAudioCache,
-  download: async ({ headers, name, url, version }, options = {}) => {
+  download: async (
+    { driveFileId, headers, name, url, version },
+    options = {},
+  ) => {
     const store = createSavedTrackDownloadProgressStore();
     const { onProgress } = options;
     // The keep's own store also receives a download it joined part way.
@@ -52,7 +57,17 @@ const keeping = createOfflineKeeping({
           setTimer: (callback, delayMs) => setTimeout(callback, delayMs),
           store,
         },
-        { cancelOnReset: false, name, signal: options.signal, version },
+        {
+          cancelOnReset: false,
+          name,
+          // A kept file over the resumable size stores its parts, so a save
+          // stopped part way continues from the last part on the next try.
+          resume: version
+            ? createResumableDownload(partialStore, driveFileId, version)
+            : undefined,
+          signal: options.signal,
+          version,
+        },
       );
     } finally {
       unsubscribe?.();

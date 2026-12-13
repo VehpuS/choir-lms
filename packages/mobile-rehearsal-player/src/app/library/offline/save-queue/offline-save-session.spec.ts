@@ -47,7 +47,15 @@ const keeperOn = (
 const setUp = (keeper?: SaveJobKeeper) => {
   const releases: (() => void)[] = [];
   const kept: string[] = [];
-  const session = createOfflineSaveSession({ keeper });
+  const partialClears: number[] = [];
+  const session = createOfflineSaveSession({
+    keeper,
+    partials: {
+      clear: async () => {
+        partialClears.push(Date.now());
+      },
+    },
+  });
 
   session.configure({
     startSave: (sources, startOptions) =>
@@ -78,7 +86,7 @@ const setUp = (keeper?: SaveJobKeeper) => {
     }
   };
 
-  return { kept, releaseAll, session };
+  return { kept, partialClears, releaseAll, session };
 };
 
 describe('the app-wide offline save', () => {
@@ -115,6 +123,21 @@ describe('the app-wide offline save', () => {
 
     await releaseAll();
     assert.equal(session.getState().isViewOpen, false);
+  });
+
+  it('drops part-way files once the save ends or is forgotten', async () => {
+    const { partialClears, releaseAll, session } = setUp();
+
+    session.keep([source('a')], { openView: false });
+    session.pauseSave();
+    assert.equal(partialClears.length, 0, 'a paused save keeps its parts');
+    session.resumeSave();
+    await releaseAll();
+    assert.equal(partialClears.length, 1);
+
+    session.keep([source('b')], { openView: false });
+    session.discard();
+    assert.ok(partialClears.length >= 2);
   });
 
   it('reports no finish for a save nobody asked to watch', async () => {

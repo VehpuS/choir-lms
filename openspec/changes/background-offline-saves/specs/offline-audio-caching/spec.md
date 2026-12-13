@@ -125,7 +125,7 @@ The system SHALL remember a running or paused save on the device and continue it
 
 ### Requirement: A large file continues from where it stopped
 
-The system SHALL keep the received part of a large file (over 8 MB) while it downloads for a save, and SHALL continue an interrupted download of it with a ranged request from the bytes already received, provided the file's Drive version has not changed. When Drive ignores the range, the system SHALL use the full download and discard the stored part. Stored parts SHALL be removed when the file is stored, the save is stopped, the file is removed from offline, or all offline files are cleared.
+The system SHALL keep the received part of a large file (over 8 MB) while it downloads for a save, and SHALL continue an interrupted download of it with a ranged request from the bytes already received, provided the file's Drive version has not changed. When Drive ignores the range, the system SHALL use the full download and discard the stored part. Stored parts SHALL be removed when the file is stored, the save ends or is stopped, or all offline files are cleared.
 
 #### Scenario: Continue a part-way file
 
@@ -136,3 +136,12 @@ The system SHALL keep the received part of a large file (over 8 MB) while it dow
 
 - **WHEN** the stored part was downloaded at an older Drive version than the file has now
 - **THEN** the stored part is discarded and the file downloads from the start
+
+### Requirement: Part-way files count in the storage figures
+
+The system SHALL show the bytes of files stored part way in the offline files view's storage figures while a save keeps them.
+
+#### Scenario: The stored part shows in the storage figures
+
+- **WHEN** a save is waiting with 4 MB of a file stored part way and the user opens the offline files view
+- **THEN** the storage figures read `Part-way downloads: 4.0 MB`, and the line goes once the save ends

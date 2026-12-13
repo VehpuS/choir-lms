@@ -1,4 +1,9 @@
 import {
+  CHECKPOINT_BYTES,
+  RESUMABLE_MIN_BYTES,
+  type ResumableDownload,
+} from '../../offline/partials/resumable-download';
+import {
   IDLE_SAVED_TRACK_DOWNLOAD_PROGRESS,
   type SavedTrackDownloadProgressStore,
 } from './saved-track-download-progress';
@@ -11,6 +16,8 @@ const CONTENT_TYPE_HEADER = 'content-type';
 const ABORT_ERROR_NAME = 'AbortError';
 const DRIVE_FILE_ID_PATTERN = /\/files\/([^/?]+)/;
 const MS_PER_SECOND = 1000;
+const PARTIAL_CONTENT_STATUS = 206;
+const RANGE_NOT_SATISFIABLE_STATUS = 416;
 
 let lastDownloadId = 0;
 
@@ -84,6 +91,8 @@ const readResponseBlob = async (
   response: SavedTrackDownloadResponse,
   signal: AbortSignal,
   onChunk: (receivedBytes: number) => void,
+  /** Hears every `CHECKPOINT_BYTES` received, with the bytes since the last. */
+  onCheckpoint?: (part: Blob, receivedBytes: number) => void,
 ) => {
   const reader = response.body?.getReader();
 
@@ -95,6 +104,8 @@ const readResponseBlob = async (
 
   const chunks: Uint8Array[] = [];
   let receivedBytes = 0;
+  let sinceCheckpoint: Uint8Array[] = [];
+  let sinceCheckpointBytes = 0;
 
   for (;;) {
     const { done, value } = await reader.read();
@@ -113,6 +124,20 @@ const readResponseBlob = async (
       chunks.push(value);
       receivedBytes += value.byteLength;
       onChunk(receivedBytes);
+
+      if (onCheckpoint) {
+        sinceCheckpoint.push(value);
+        sinceCheckpointBytes += value.byteLength;
+
+        if (sinceCheckpointBytes >= CHECKPOINT_BYTES) {
+          onCheckpoint(
+            new Blob(sinceCheckpoint as unknown as Blob[]),
+            receivedBytes,
+          );
+          sinceCheckpoint = [];
+          sinceCheckpointBytes = 0;
+        }
+      }
     }
   }
 
@@ -131,11 +156,13 @@ const readResponseBlob = async (
 export const downloadSavedTrackBlob = async (
   request: {
     headers?: Record<string, string>;
+    /** Continues from a stored part and stores parts as it goes (keeps). */
+    resume?: ResumableDownload;
     signal: AbortSignal;
     url: string;
   },
   dependencies: SavedTrackDownloadDependencies,
-) => {
+): Promise<Blob> => {
   lastDownloadId += 1;
   const downloadId = lastDownloadId;
   const startedAtMs = dependencies.now();
@@ -169,30 +196,84 @@ export const downloadSavedTrackBlob = async (
       throw createAbortError();
     }
 
-    const response = await dependencies.fetch(request.url, {
-      headers: request.headers,
-      signal: request.signal,
-    });
+    const { resume } = request;
+    const stored = resume ? await resume.load() : null;
+    let offset = stored?.receivedBytes ?? 0;
+    const fetchFrom = (fromByte: number) =>
+      dependencies.fetch(request.url, {
+        headers:
+          fromByte > 0
+            ? { ...request.headers, Range: `bytes=${fromByte}-` }
+            : request.headers,
+        signal: request.signal,
+      });
+    let response = await fetchFrom(offset);
+
+    // Drive ignored the range (200) or refused it (416): the stored part
+    // goes, and the file downloads whole.
+    if (offset > 0 && response.status !== PARTIAL_CONTENT_STATUS) {
+      await resume?.discard();
+      offset = 0;
+
+      if (response.status === RANGE_NOT_SATISFIABLE_STATUS) {
+        response = await fetchFrom(0);
+      }
+    }
 
     if (!response.ok) {
       throw createMediaRequestError(response.status);
     }
 
-    totalBytes = parseContentLength(response);
+    const length = parseContentLength(response);
+
+    totalBytes = length === null ? null : offset + length;
+    receivedBytes = offset;
     publish();
 
-    const blob = await readResponseBlob(
+    let writes = Promise.resolve();
+    const checkpoint =
+      resume && totalBytes !== null && totalBytes >= RESUMABLE_MIN_BYTES
+        ? (part: Blob, bytesRead: number) => {
+            writes = writes.then(() =>
+              resume.checkpoint(part, offset + bytesRead),
+            );
+          }
+        : undefined;
+    const body = await readResponseBlob(
       response,
       request.signal,
-      (nextReceivedBytes) => {
-        receivedBytes = nextReceivedBytes;
+      (bytesRead) => {
+        receivedBytes = offset + bytesRead;
         publish();
       },
+      checkpoint,
     );
 
     if (request.signal.aborted) {
       throw createAbortError();
     }
+
+    await writes;
+
+    const blob =
+      offset > 0 && stored
+        ? new Blob([...stored.parts, body], {
+            lastModified: Date.now(),
+            type: body.type,
+          })
+        : body;
+
+    // A stored part that does not add up to the file is not trusted.
+    if (offset > 0 && totalBytes !== null && blob.size !== totalBytes) {
+      await resume?.discard();
+
+      return downloadSavedTrackBlob(
+        { headers: request.headers, signal: request.signal, url: request.url },
+        dependencies,
+      );
+    }
+
+    await resume?.discard();
 
     return blob;
   } catch (error) {

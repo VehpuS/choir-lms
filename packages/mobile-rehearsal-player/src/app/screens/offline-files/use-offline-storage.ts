@@ -9,9 +9,19 @@ import {
   type OfflineFileSort,
 } from '../../library/offline/offline-storage-model';
 import { offlineStorageService } from '../../library/offline/offline-storage-instance';
+import { partialStore } from '../../library/offline/partials/partial-store';
+import { offlineSaveSession } from '../../library/offline/save-queue/offline-save-session';
 import type { AudioStoreEntry } from '../../library/playback/audio-cache/audio-store-types';
 
 const service = offlineStorageService;
+
+const readPartialBytes = async () => {
+  try {
+    return await partialStore.totalBytes();
+  } catch {
+    return 0;
+  }
+};
 
 /** The library's file names, for entries stored without one. */
 const loadLibraryNames = async (): Promise<Map<string, string>> => {
@@ -37,8 +47,15 @@ export const useOfflineStorage = (sort: OfflineFileSort) => {
     () => new Map(),
   );
   const [budgetBytes, setBudgetBytes] = useState(audioCacheBudgetStore.get());
+  const [partialBytes, setPartialBytes] = useState(0);
   const refresh = useCallback(async () => {
-    setEntries(await service.list());
+    const [nextEntries, nextPartialBytes] = await Promise.all([
+      service.list(),
+      readPartialBytes(),
+    ]);
+
+    setEntries(nextEntries);
+    setPartialBytes(nextPartialBytes);
   }, []);
 
   useEffect(() => {
@@ -57,11 +74,20 @@ export const useOfflineStorage = (sort: OfflineFileSort) => {
     const unsubscribeBudget = audioCacheBudgetStore.subscribe(() => {
       setBudgetBytes(audioCacheBudgetStore.get());
     });
+    // A save that starts or ends adds or drops part-way files.
+    const unsubscribeSave = offlineSaveSession.subscribe(() => {
+      void readPartialBytes().then((bytes) => {
+        if (isCurrent) {
+          setPartialBytes(bytes);
+        }
+      });
+    });
 
     return () => {
       isCurrent = false;
       unsubscribeCache();
       unsubscribeBudget();
+      unsubscribeSave();
     };
   }, [refresh]);
 
@@ -74,5 +100,5 @@ export const useOfflineStorage = (sort: OfflineFileSort) => {
     });
   }, [budgetBytes, entries, libraryNames, sort]);
 
-  return { isLoading: entries === null, service, snapshot };
+  return { isLoading: entries === null, partialBytes, service, snapshot };
 };

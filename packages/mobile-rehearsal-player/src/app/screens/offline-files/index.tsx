@@ -30,8 +30,7 @@ import { appTheme } from '../../utils/theme';
 import {
   OFFLINE_FILES_COPY,
   OFFLINE_SORT_OPTIONS,
-  getAutomaticUsageLabel,
-  getKeptUsageLabel,
+  getSummaryLines,
   getRemoveSelectionConfirmation,
 } from './model';
 import { offlineFilesNavigationStore } from './offline-files-navigation-store';
@@ -64,6 +63,8 @@ export const OfflineFilesScreen = () => {
 type OfflineFilesContentProps = {
   isLoading: boolean;
   onSortChange: (sort: OfflineFileSort) => void;
+  /** Bytes held by files a save stopped part way. */
+  partialBytes?: number;
   service: OfflineStorageService;
   snapshot: OfflineStorageSnapshot;
   sort: OfflineFileSort;
@@ -73,6 +74,7 @@ type OfflineFilesContentProps = {
 export const OfflineFilesContent = ({
   isLoading,
   onSortChange,
+  partialBytes = 0,
   service,
   snapshot,
   sort,
@@ -215,17 +217,14 @@ export const OfflineFilesContent = ({
         style={[darkScrollbarStyle, scrollGutterStyles.scrollView]}
       >
         <View style={styles.summary}>
-          <Text style={styles.summaryLine}>
-            {`Automatic cache: ${getAutomaticUsageLabel(snapshot.summary)}`}
-          </Text>
-          <Text style={styles.summaryLine}>
-            {getKeptUsageLabel(snapshot.summary)}
-          </Text>
-          {persistentStorageStatus === 'denied' ? (
-            <Text style={styles.summaryLine}>
-              {OFFLINE_FILES_COPY.storageNotPersistent}
+          {getSummaryLines(snapshot.summary, {
+            isNotPersistent: persistentStorageStatus === 'denied',
+            partialBytes,
+          }).map((line) => (
+            <Text key={line} style={styles.summaryLine}>
+              {line}
             </Text>
-          ) : null}
+          ))}
         </View>
         <UnfinishedSaveGroup />
         {isLoading ? null : hasNothing ? (

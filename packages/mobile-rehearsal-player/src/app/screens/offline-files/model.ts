@@ -41,6 +41,24 @@ export const getKeptUsageLabel = (summary: OfflineStorageSummary) => {
   return `${formatByteSize(summary.keptBytes)} kept`;
 };
 
+/** Bytes of files a save stopped part way; they go when the save ends. */
+export const getPartialUsageLabel = (bytes: number) => {
+  return `Part-way downloads: ${formatByteSize(bytes)}`;
+};
+
+/** The storage figures at the top of the view, one line each. */
+export const getSummaryLines = (
+  summary: OfflineStorageSummary,
+  options: { isNotPersistent: boolean; partialBytes: number },
+): string[] => [
+  `Automatic cache: ${getAutomaticUsageLabel(summary)}`,
+  getKeptUsageLabel(summary),
+  ...(options.partialBytes > 0
+    ? [getPartialUsageLabel(options.partialBytes)]
+    : []),
+  ...(options.isNotPersistent ? [OFFLINE_FILES_COPY.storageNotPersistent] : []),
+];
+
 const pluralFiles = (count: number) => {
   return count === 1 ? '1 file' : `${count} files`;
 };
