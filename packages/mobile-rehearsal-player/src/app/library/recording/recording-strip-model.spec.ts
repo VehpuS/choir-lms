@@ -226,6 +226,24 @@ describe('recording strip model', () => {
       assert.equal(counting.disarm.action, 'disarm');
     });
 
+    it('says it is counting in while the count plays before the track', () => {
+      const countingIn = getRecordingStripModel({
+        hasTrack: true,
+        markers: {},
+        punch: {
+          countingIn: true,
+          outLabel: 'Bridge',
+          span: 'Chorus → Bridge',
+          state: { phase: 'armed', range },
+        },
+        session: session(),
+      });
+
+      assert.ok(countingIn.kind === 'punch-countdown');
+      assert.equal(countingIn.title, 'Counting in…');
+      assert.equal(countingIn.disarm.action, 'disarm');
+    });
+
     it('shows the ordinary strip once the range is no longer waiting', () => {
       assert.equal(withPunch({ phase: 'idle' }).kind, 'ready');
       assert.equal(withPunch({ phase: 'recording', range }).kind, 'ready');

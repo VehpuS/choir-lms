@@ -24,9 +24,11 @@ import {
   disarmPunch,
   openPunchSheet,
   playPunchFromPreRoll,
+  usePunchCountingIn,
   usePunchSheetOpen,
   usePunchState,
 } from '../punch/punch-instance';
+import { punchIntroFor } from '../punch/punch-lead-in';
 import { formatPunchTime, getNearestMarkerName } from '@org/audio-mixing';
 import { getPunchSpanText } from '../punch/punch-sheet-model';
 import { PunchSheet } from '../punch/punch-sheet';
@@ -109,6 +111,8 @@ const RecordingDockContent = ({
       : [];
   }, [item, lookup]);
   const punchState = usePunchState();
+  const countingIn = usePunchCountingIn();
+  const punchIntro = useMemo(() => punchIntroFor(item), [item]);
   const isPunchSheetOpen = usePunchSheetOpen();
   const trackDurationMs = usePunchTrackDuration(isPunchSheetOpen);
   const model = getRecordingStripModel({
@@ -126,6 +130,7 @@ const RecordingDockContent = ({
             markers,
           ),
           state: punchState,
+          countingIn,
         }
       : undefined,
   });
@@ -245,16 +250,21 @@ const RecordingDockContent = ({
         <PunchSheet
           activeLoop={loopOf(item)}
           durationMs={trackDurationMs}
+          intro={punchIntro}
           item={item}
           markers={markers}
           onArm={(range) => {
             closePunchSheet();
             session.dismiss();
             void session.afterExplanation(() => {
-              armPunch(range, {
-                start: () => startPunchTake(range),
-                stop: (reason) => void session.stop(reason),
-              });
+              armPunch(
+                range,
+                {
+                  start: () => startPunchTake(range),
+                  stop: (reason) => void session.stop(reason),
+                },
+                punchIntro,
+              );
             });
           }}
           onClose={closePunchSheet}

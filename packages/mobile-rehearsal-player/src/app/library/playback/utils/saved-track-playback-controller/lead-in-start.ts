@@ -9,17 +9,16 @@ import {
   cancelActiveLeadIn,
   claimLeadInStart,
   isLeadInClaimCurrent,
-  setActiveLeadIn,
 } from '../../../intro/lead-in/active-lead-in';
 import { INTRO_PREVIEW_MUSIC_MS } from '../../../intro/lead-in/intro-preview';
 import {
   resolveIntroPreviewLeadIn,
   resolveItemLeadIn,
 } from '../../../intro/lead-in/item-lead-in';
-import type {
-  LeadInPlayback,
-  LeadInRequest,
-} from '../../../intro/lead-in/lead-in-player';
+import {
+  playLeadInPlan,
+  type GetLeadInPlayer,
+} from '../../../intro/lead-in/play-lead-in-plan';
 
 /**
  * Starts an item from its beginning, with its lead-in when this start plays
@@ -38,9 +37,7 @@ export type ItemStartPlayer = {
 export type LeadInStartDependencies = {
   getIntroContext: () => { lookup: IntroLookup; playIntros: boolean };
   getShaping: () => { speedMultiplier: number; pitchSemitones: number };
-  getLeadInPlayer: () => {
-    play: (request: LeadInRequest) => Promise<LeadInPlayback>;
-  } | null;
+  getLeadInPlayer: GetLeadInPlayer;
   /** The `Intro` sheet's preview asked for this item's start, if any (4.3). */
   takePreview?: (itemId: string) => ItemIntro | null;
   /** Wall-clock ms, and a timer, for stopping a preview. */
@@ -89,40 +86,26 @@ export const startItemFromBeginning = async (
     await player.seekTo(startSeconds);
   }
 
-  const leadInPlayer = leadIn?.plan ? dependencies.getLeadInPlayer() : null;
-
-  if (!leadIn?.plan || !leadInPlayer) {
-    await player.play();
-    stopPreview(now(dependencies));
-    return 'plain';
-  }
-
-  // A restart arrives playing; the lead-in starts the track on the beat.
-  await player.pause();
-
-  const playback = await leadInPlayer.play({
-    plan: leadIn.plan,
-    trackOffsetSeconds: startSeconds,
+  const started = await playLeadInPlan({
+    plan: leadIn?.plan ?? null,
+    startSeconds,
     rate: shaping.speedMultiplier,
+    player,
+    claim,
+    getLeadInPlayer: dependencies.getLeadInPlayer,
   });
 
-  if (!playback.timing) {
-    await player.play();
+  if (started.kind === 'lead-in') {
+    stopPreview(started.entryAtMs);
+    return 'lead-in';
+  }
+
+  // A lead-in stopped as it arrived leaves the item for whatever stopped it.
+  if (isLeadInClaimCurrent(claim)) {
     stopPreview(now(dependencies));
-    return 'plain';
   }
 
-  if (
-    !setActiveLeadIn(
-      { plan: leadIn.plan, ...playback.timing, startSeconds, playback },
-      claim,
-    )
-  ) {
-    return 'plain';
-  }
-
-  stopPreview(playback.timing.entryAtMs);
-  return 'lead-in';
+  return 'plain';
 };
 
 const now = (dependencies: LeadInStartDependencies) =>
