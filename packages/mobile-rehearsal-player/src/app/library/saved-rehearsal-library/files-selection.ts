@@ -16,6 +16,7 @@ import type {
 } from '../selection/playback-expansion';
 import { collectAncestorIds } from '../selection/partial-rows';
 import type { SelectionEntry } from '../selection/selection-model';
+import { getAncestorFolderIds, getNodeParents } from './files-node-ancestors';
 import {
   buildLibraryFilesExplorerState,
   getLibraryFilesRowNodeKey,
@@ -111,32 +112,6 @@ export const orderFilesSelectionByRows = (
   return [...visible, ...hidden];
 };
 
-const getParentFolderIdByNodeId = (tree: RehearsalLibraryFileTree) =>
-  new Map<string, string | null>([
-    ...tree.folders.map(
-      (folder) => [folder.id, folder.parentFolderId] as const,
-    ),
-    ...tree.fileLinks.map((link) => [link.id, link.parentFolderId] as const),
-  ]);
-
-/** Folder ids from a node's parent up to the root. */
-const getAncestorFolderIds = (
-  nodeId: string,
-  parentByNodeId: ReadonlyMap<string, string | null>,
-): string[] => {
-  const ancestors: string[] = [];
-  const visited = new Set<string>([nodeId]);
-  let parentId = parentByNodeId.get(nodeId) ?? null;
-
-  while (parentId !== null && !visited.has(parentId)) {
-    ancestors.push(parentId);
-    visited.add(parentId);
-    parentId = parentByNodeId.get(parentId) ?? null;
-  }
-
-  return ancestors;
-};
-
 export type FilesRowSelectionState = {
   /** Rows inside a selected folder: they read as selected and ignore taps. */
   coveredKeys: ReadonlySet<string>;
@@ -154,7 +129,7 @@ export const getFilesRowSelectionState = (options: {
   rows: readonly LibraryFilesRow[];
   tree: RehearsalLibraryFileTree;
 }): FilesRowSelectionState => {
-  const parentByNodeId = getParentFolderIdByNodeId(options.tree);
+  const nodeParents = getNodeParents(options.tree);
   const selectedKeys = new Set(options.items.map(getFilesSelectionItemKey));
   const selectedFolderIds = new Set(
     options.items.flatMap((item) =>
@@ -163,7 +138,7 @@ export const getFilesRowSelectionState = (options: {
   );
   const ancestorIds = collectAncestorIds(
     options.items.map((item) =>
-      getAncestorFolderIds(getFilesSelectionItemKey(item), parentByNodeId),
+      getAncestorFolderIds(getFilesSelectionItemKey(item), nodeParents),
     ),
   );
   const coveredKeys = new Set<string>();
@@ -171,10 +146,9 @@ export const getFilesRowSelectionState = (options: {
 
   for (const row of options.rows) {
     const key = getLibraryFilesRowNodeKey(row);
-    const isInsideSelectedFolder = getAncestorFolderIds(
-      key,
-      parentByNodeId,
-    ).some((folderId) => selectedFolderIds.has(folderId));
+    const isInsideSelectedFolder = getAncestorFolderIds(key, nodeParents).some(
+      (folderId) => selectedFolderIds.has(folderId),
+    );
 
     if (isInsideSelectedFolder) {
       coveredKeys.add(key);
@@ -200,12 +174,12 @@ export const getKeysSubsumedByFolder = (options: {
   items: readonly FilesSelectionItem[];
   tree: RehearsalLibraryFileTree;
 }): string[] => {
-  const parentByNodeId = getParentFolderIdByNodeId(options.tree);
+  const nodeParents = getNodeParents(options.tree);
 
   return options.items
     .map(getFilesSelectionItemKey)
     .filter((key) =>
-      getAncestorFolderIds(key, parentByNodeId).includes(options.folderId),
+      getAncestorFolderIds(key, nodeParents).includes(options.folderId),
     );
 };
 

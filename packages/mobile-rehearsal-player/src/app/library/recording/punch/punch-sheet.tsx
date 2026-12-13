@@ -1,4 +1,4 @@
-import type { PlayableItem } from '@org/audio-library-models';
+import type { ItemIntro, PlayableItem } from '@org/audio-library-models';
 import {
   applyActiveLoop,
   applyCurrentPosition,
@@ -27,6 +27,8 @@ import {
   applyTypedTime,
   getPunchSheetModel,
 } from './punch-sheet-model';
+import { PunchLeadInControls } from './punch-lead-in-controls';
+import { PUNCH_LEAD_IN_COPY } from './punch-lead-in-model';
 import { PointRow, StepButton } from './punch-sheet-controls';
 import { PunchWaveform } from './punch-waveform';
 
@@ -43,6 +45,8 @@ type PunchSheetProps = {
   /** The loop playing now, for `Use active loop`; absent when no loop is active. */
   activeLoop?: PunchLoop;
   positionMs: number;
+  /** The track's intro, for the pre-roll's count-in and starting note. */
+  intro?: ItemIntro;
   onArm: (range: PunchRange) => void;
   onClose: () => void;
 };
@@ -66,6 +70,7 @@ const startingDraft = (positionMs: number, durationMs: number): PunchDraft => {
 export const PunchSheet = ({
   activeLoop,
   durationMs,
+  intro,
   item,
   markers,
   onArm,
@@ -190,6 +195,7 @@ export const PunchSheet = ({
             <Text style={styles.link}>{PUNCH_SHEET_COPY.usePositionLabel}</Text>
           </Pressable>
         </View>
+        <Text style={styles.pointKey}>{PUNCH_LEAD_IN_COPY.heading}</Text>
         <View style={styles.preRollRow}>
           <Text style={styles.pointKey}>{PUNCH_SHEET_COPY.preRollLabel}</Text>
           <StepButton
@@ -204,6 +210,7 @@ export const PunchSheet = ({
             onPress={() => setDraft((current) => stepPreRoll(current, 1))}
           />
         </View>
+        <PunchLeadInControls draft={draft} intro={intro} setDraft={setDraft} />
         <View style={styles.keepRow}>
           <Text style={styles.keepLabel}>
             {PUNCH_SHEET_COPY.keepPlayingLabel}

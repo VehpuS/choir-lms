@@ -3,6 +3,7 @@ import {
   type PlayableItem,
 } from '@org/audio-library-models';
 
+import { getActiveCompositeEngine } from '../../../composite/playback/active-composite';
 import { loadCompositeEngine } from '../../../composite/playback/composite-engine-loader';
 import { loadCompositeItemIntoPlayer } from '../../../composite/playback/load-composite-item';
 import { createControllerListeningHandover } from './listening-handover';
@@ -25,10 +26,19 @@ import {
   getSavedTrackPlayer,
   getSavedTrackPlayerModule,
 } from '../saved-track-player-interop';
+import { trySwapSavedTrackPlayerWebSourceInPlace } from '../saved-track-player-web-load';
 import { ensureSavedTrackPlayerReady } from '../saved-track-player-runtime';
 import { getTrackGain } from '../../track-gain';
 import type { SavedTrackProgress } from '../saved-track-progress-gate';
 import { isSavedTrackDownloadAbortError } from '../saved-track-web-download';
+import { cancelActiveLeadIn } from '../../../intro/lead-in/active-lead-in';
+import { isPageHidden } from '../page-visibility';
+import {
+  type LoadPlayableItem,
+  pauseStoppingLeadIn,
+  skipLeadInIfActive,
+  startLoadedItem,
+} from './loaded-item-start';
 import {
   type SavedTrackPlaybackControllerOptions,
   trackPlayerState,
@@ -43,7 +53,7 @@ export type LivePlaybackSnapshot = {
 export type SavedTrackPlaybackRuntimeCore = {
   canLoadPlayableItem: (playableItem: PlayableItem) => boolean;
   isLoadInFlight: () => boolean;
-  loadPlayableItem: (playableItem: PlayableItem) => Promise<boolean>;
+  loadPlayableItem: LoadPlayableItem;
   loadPlayableItemIntoPlayer: LoadPlayableItemIntoPlayer;
   pausePlayableItem: (playableItem: PlayableItem) => Promise<boolean>;
   readLivePlaybackSnapshot: () => Promise<LivePlaybackSnapshot | null>;
@@ -53,6 +63,13 @@ export type SavedTrackPlaybackRuntimeCore = {
     task: () => Promise<Result>,
     heldProgress?: SavedTrackProgress,
   ) => Promise<Result>;
+  /**
+   * Starts the next queue item on the element that is already playing, with no
+   * reset or download first (see `trySwapSavedTrackPlayerWebSourceInPlace`).
+   * Only while the page is hidden, where a slower advance can be suspended;
+   * false means "use `loadPlayableItem`".
+   */
+  tryAdvanceInPlace: (playableItem: PlayableItem) => boolean;
   seekActivePlayableItemTo: (
     playableItem: PlayableItem,
     positionSeconds: number,
@@ -145,6 +162,7 @@ export const createSavedTrackPlaybackRuntimeCore = (
     // and what was said about the last track no longer applies.
     getListeningTrackLoads().supersede();
     getListeningFallbackStore().clear();
+    cancelActiveLeadIn();
 
     // A composite has no Drive file or media element: it loads through its own
     // engine (task 3.5), after the player is reset to release the last track.
@@ -172,10 +190,6 @@ export const createSavedTrackPlaybackRuntimeCore = (
       accessToken,
       playableItem,
     });
-    const initialPositionSeconds =
-      loadOptions?.initialPositionSeconds ??
-      playbackRequest.playableItem.range.startMs / 1000;
-
     // The item becomes active before anything is awaited (player setup, the
     // web download), so the mini-player and its row show `Loading` in the
     // same frame as the tap (8.33).
@@ -186,6 +200,9 @@ export const createSavedTrackPlaybackRuntimeCore = (
     await ensureSavedTrackPlayerReady();
     const trackPlayer = getSavedTrackPlayer();
     const volume = options.volumeLevelRef.current * getTrackGain();
+    const initialPositionSeconds =
+      loadOptions?.initialPositionSeconds ??
+      playbackRequest.playableItem.range.startMs / 1000;
 
     // While a microphone is open the track plays through the Web Audio engine
     // (clear-playback-while-listening design Decision 1).
@@ -221,21 +238,67 @@ export const createSavedTrackPlaybackRuntimeCore = (
     await trackPlayer.setVolume(volume);
     await applyAmbientShaping(playbackRequest.playableItem.transform);
 
-    if (initialPositionSeconds > 0) {
-      await trackPlayer.seekTo(initialPositionSeconds);
-    }
-
-    if (loadOptions?.shouldPlay ?? true) {
-      await trackPlayer.play();
-    }
+    await startLoadedItem(
+      playbackRequest.playableItem,
+      trackPlayer,
+      loadOptions,
+    );
 
     return playbackRequest.playableItem;
+  };
+
+  const tryAdvanceInPlace = (playableItem: PlayableItem) => {
+    if (
+      !isPageHidden() ||
+      isCompositeSource(playableItem.source) ||
+      getActiveCompositeEngine()
+    ) {
+      return false;
+    }
+
+    const { playableItem: requestedItem, track } =
+      createSavedTrackPlaybackRequest({
+        accessToken: options.authState.accessToken ?? null,
+        playableItem,
+      });
+
+    if (
+      track.storedOnly ||
+      !trySwapSavedTrackPlayerWebSourceInPlace({
+        sourceVersion: track.sourceVersion,
+        url: track.url,
+      })
+    ) {
+      return false;
+    }
+
+    options.setActivePlayableItem(requestedItem);
+
+    // Audio is already playing; volume, shaping and a loop's start follow.
+    void runAsLoad(async () => {
+      const trackPlayer = getSavedTrackPlayer();
+      const startSeconds = requestedItem.range.startMs / 1000;
+
+      await trackPlayer.setVolume(
+        options.volumeLevelRef.current * getTrackGain(),
+      );
+      await applyAmbientShaping(requestedItem.transform);
+
+      if (startSeconds > 0) {
+        await trackPlayer.seekTo(startSeconds);
+      }
+    }).catch((error: unknown) => {
+      console.warn('Playback settings could not be applied.', error);
+    });
+
+    return true;
   };
 
   const seekActivePlayableItemTo = async (
     playableItem: PlayableItem,
     positionSeconds: number,
   ) => {
+    cancelActiveLeadIn();
     await ensureSavedTrackPlayerReady();
     await getSavedTrackPlayer().seekTo(positionSeconds);
 
@@ -273,7 +336,7 @@ export const createSavedTrackPlaybackRuntimeCore = (
    * Resolves `false` when the load could not start or was superseded by a
    * newer one (its web download was aborted); callers leave state alone then.
    */
-  const loadPlayableItem = async (playableItem: PlayableItem) => {
+  const loadPlayableItem: LoadPlayableItem = async (playableItem, kind) => {
     if (!canLoadPlayableItem(playableItem)) {
       return false;
     }
@@ -281,7 +344,9 @@ export const createSavedTrackPlaybackRuntimeCore = (
     const accessToken = options.authState.accessToken ?? null;
 
     try {
-      await loadPlayableItemIntoPlayer(playableItem, accessToken);
+      await loadPlayableItemIntoPlayer(playableItem, accessToken, {
+        startKind: kind,
+      });
     } catch (error) {
       if (isSavedTrackDownloadAbortError(error)) {
         return false;
@@ -295,7 +360,7 @@ export const createSavedTrackPlaybackRuntimeCore = (
 
   const pausePlayableItem = async (playableItem: PlayableItem) => {
     try {
-      await getSavedTrackPlayer().pause();
+      await pauseStoppingLeadIn(getSavedTrackPlayer());
       return true;
     } catch (error) {
       options.setIssue(
@@ -306,6 +371,10 @@ export const createSavedTrackPlaybackRuntimeCore = (
   };
 
   const resumePlayableItem = async (playableItem: PlayableItem) => {
+    if (skipLeadInIfActive()) {
+      return;
+    }
+
     options.setIssue(null);
     options.setIsPreparing(true);
 
@@ -355,5 +424,6 @@ export const createSavedTrackPlaybackRuntimeCore = (
     runAsLoad,
     seekActivePlayableItemTo,
     syncListeningPlayer: handover.sync,
+    tryAdvanceInPlace,
   };
 };

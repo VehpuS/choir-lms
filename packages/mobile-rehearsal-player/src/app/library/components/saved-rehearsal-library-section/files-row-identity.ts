@@ -1,7 +1,7 @@
 import type { DriveLibrarySource } from '../../drive/utils/drive-library-view-model';
 import type { LibraryFilesRow } from '../../saved-rehearsal-library/library-files-model';
 import type { UseLibraryFilesResult } from '../../saved-rehearsal-library/use-library-files';
-import type { PendingLibraryFilesDestinationAction } from './library-files-destination-actions';
+import type { PendingLibraryFilesDestinationAction } from './library-files-destination-picker-model';
 
 // Whether two Files rows are the same folder or file link.
 export const isSameRow = (left: LibraryFilesRow, right: LibraryFilesRow) => {

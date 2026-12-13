@@ -115,6 +115,34 @@ describe('stepPunch', () => {
       assert.equal(result.state.phase, 'recording');
     });
 
+    it('plays from where a lead-in starts the track, and counts down from there', () => {
+      // A count longer than the pre-roll starts the track 4 s before In.
+      const counted = armed({ ...RANGE, playFromMs: 26_000 });
+
+      assert.deepEqual(
+        run([{ positionMs: 26_000, type: 'play' }], counted).effects,
+        [],
+      );
+      assert.equal(run([tick(26_200)], counted).state.countdownSeconds, 4);
+      assert.deepEqual(
+        run([{ positionMs: 25_000, type: 'play' }], counted).effects,
+        [{ ms: 26_000, type: 'seek' }],
+      );
+    });
+
+    it('waits at the start of the track while a synthesized lead-in plays, then records at In', () => {
+      // In at 1 s with a 3 s pre-roll: the track starts at 0 once the count
+      // before it has played, and stays paused there until then.
+      const near = armed({ ...RANGE, inMs: 1_000, playFromMs: 0 });
+      const result = run(
+        [tick(0, false), tick(0), tick(500), tick(1_010)],
+        near,
+      );
+
+      assert.deepEqual(result.effects, [{ type: 'start-recording' }]);
+      assert.equal(result.state.phase, 'recording');
+    });
+
     it('does not start a take that began past In', () => {
       const result = run(
         [tick(30_000 + PUNCH_START_TOLERANCE_MS + 1)],

@@ -1,8 +1,10 @@
-import type {
-  RehearsalLibraryEntityKind,
-  RehearsalLibraryFileLinkNode,
-  RehearsalLibraryFileTree,
-  RehearsalLibraryFolderNode,
+import {
+  indexRehearsalLibraryFolders,
+  isFolderInsideAny,
+  type RehearsalLibraryEntityKind,
+  type RehearsalLibraryFileLinkNode,
+  type RehearsalLibraryFileTree,
+  type RehearsalLibraryFolderNode,
 } from '@org/audio-library-models';
 
 import type { RehearsalLibraryEntityCollections } from './rehearsal-library-files';
@@ -104,36 +106,6 @@ const hasSiblingNodeNameConflict = (options: {
   });
 };
 
-export const collectDescendantFolderIds = (
-  tree: RehearsalLibraryFileTree,
-  folderId: string,
-) => {
-  const descendantIds = new Set<string>();
-  const pendingFolderIds = [folderId];
-
-  while (pendingFolderIds.length > 0) {
-    const currentFolderId = pendingFolderIds.pop();
-
-    if (!currentFolderId) {
-      continue;
-    }
-
-    for (const folder of tree.folders) {
-      if (
-        folder.parentFolderId !== currentFolderId ||
-        descendantIds.has(folder.id)
-      ) {
-        continue;
-      }
-
-      descendantIds.add(folder.id);
-      pendingFolderIds.push(folder.id);
-    }
-  }
-
-  return descendantIds;
-};
-
 const buildCopyCandidateName = (baseName: string, copyIndex: number) => {
   return copyIndex === 1 ? `${baseName} Copy` : `${baseName} Copy ${copyIndex}`;
 };
@@ -213,14 +185,16 @@ export const assertValidRehearsalLibraryFolderMutation = (options: {
     return;
   }
 
-  const descendantFolderIds = collectDescendantFolderIds(
-    options.tree,
-    options.folder.id,
-  );
-
+  // The new parent is walked up through the tree as it stands, so a parent
+  // inside the folder (or the folder itself) is refused. The first check
+  // covers a folder the tree does not hold yet.
   if (
     options.folder.parentFolderId === options.folder.id ||
-    descendantFolderIds.has(options.folder.parentFolderId)
+    isFolderInsideAny(
+      options.folder.parentFolderId,
+      new Set([options.folder.id]),
+      indexRehearsalLibraryFolders(options.tree.folders),
+    )
   ) {
     throw new Error(
       `Folder "${options.folder.name}" cannot be moved into itself or one of its descendants.`,

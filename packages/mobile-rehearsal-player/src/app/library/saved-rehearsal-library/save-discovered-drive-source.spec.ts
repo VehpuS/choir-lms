@@ -11,34 +11,51 @@ import {
 } from './drive-import-planner-test-fixtures.js';
 import { saveDiscoveredDriveSource } from './save-discovered-drive-source.js';
 
-describe('saveDiscoveredDriveSource', () => {
-  it('keeps the existing save-first flow and links only after a successful save', async () => {
-    const source = createAudio(
-      'drive-track',
-      'Warmup.mp3',
-    ) as DriveAudioDiscoveryResult;
-    let consumeCount = 0;
-    const links: string[] = [];
-    const save = (didSave: boolean) =>
-      saveDiscoveredDriveSource({
-        consumePendingFolderId() {
-          consumeCount += 1;
-          return 'nested-folder';
-        },
-        async linkSourceToFolder({ parentFolderId }) {
-          links.push(parentFolderId);
-          return true;
-        },
-        rootFolderId: DESTINATION_FOLDER_ID,
-        saveSource: async () => didSave,
-        source,
-      });
+const SOURCE = createAudio(
+  'drive-track',
+  'Warmup.mp3',
+) as DriveAudioDiscoveryResult;
 
-    assert.equal(await save(false), false);
-    assert.equal(consumeCount, 0);
-    assert.deepEqual(links, []);
-    assert.equal(await save(true), true);
-    assert.equal(consumeCount, 1);
-    assert.deepEqual(links, ['nested-folder']);
+const saveInto = async (pendingFolderId: string | null, didSave = true) => {
+  const saves: (string | undefined)[] = [];
+  let consumeCount = 0;
+  const result = await saveDiscoveredDriveSource({
+    consumePendingFolderId() {
+      consumeCount += 1;
+    },
+    getPendingFolderId: () => pendingFolderId,
+    rootFolderId: DESTINATION_FOLDER_ID,
+    async saveSource(_source, parentFolderId) {
+      saves.push(parentFolderId);
+      return didSave;
+    },
+    source: SOURCE,
+  });
+
+  return { consumeCount, result, saves };
+};
+
+describe('saveDiscoveredDriveSource', () => {
+  it('saves straight into the pending folder and then uses it up', async () => {
+    assert.deepEqual(await saveInto('nested-folder'), {
+      consumeCount: 1,
+      result: true,
+      saves: ['nested-folder'],
+    });
+  });
+
+  it('keeps the pending folder when the save fails', async () => {
+    assert.deepEqual(await saveInto('nested-folder', false), {
+      consumeCount: 0,
+      result: false,
+      saves: ['nested-folder'],
+    });
+  });
+
+  it('saves at the root when the pending folder is the root or there is none', async () => {
+    assert.deepEqual((await saveInto(DESTINATION_FOLDER_ID)).saves, [
+      undefined,
+    ]);
+    assert.deepEqual((await saveInto(null)).saves, [undefined]);
   });
 });

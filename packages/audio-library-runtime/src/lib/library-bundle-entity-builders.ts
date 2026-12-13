@@ -47,6 +47,7 @@ export const buildSource = (
   ...(source.lyrics !== undefined ? { lyrics: source.lyrics } : {}),
   ...(source.sheetMusic !== undefined ? { sheetMusic: source.sheetMusic } : {}),
   ...(source.markers !== undefined ? { markers: source.markers } : {}),
+  ...(source.intro !== undefined ? { intro: source.intro } : {}),
   ...(source.sourceLocation !== undefined
     ? { sourceLocation: source.sourceLocation }
     : {}),
@@ -76,6 +77,7 @@ export const buildLoop = (
   startMs: loop.startMs,
   endMs: loop.endMs,
   ...(loop.transform !== undefined ? { transform: loop.transform } : {}),
+  ...(loop.intro !== undefined ? { intro: loop.intro } : {}),
   createdAt: loop.createdAt,
   updatedAt: loop.updatedAt,
 });

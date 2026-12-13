@@ -50,6 +50,7 @@ export const createSourceFromBundle = (options: {
     ...(bundleSource.lyrics ? { lyrics: bundleSource.lyrics } : {}),
     ...(bundleSource.sheetMusic ? { sheetMusic: bundleSource.sheetMusic } : {}),
     ...(bundleSource.markers ? { markers: bundleSource.markers } : {}),
+    ...(bundleSource.intro ? { intro: bundleSource.intro } : {}),
     ...(bundleSource.sourceLocation
       ? { sourceLocation: bundleSource.sourceLocation }
       : {}),
@@ -72,8 +73,9 @@ const tagTimes = (tags: readonly string[], importedAt: string) =>
 
 /**
  * What a matching library track gains from the bundle: tags are merged and
- * lyrics, sheet music and markers fill only where the track has none, so
- * nothing the user made is overwritten. Returns `null` when nothing changes.
+ * lyrics, sheet music, markers and the intro fill only where the track has
+ * none, so nothing the user made is overwritten. Returns `null` when nothing
+ * changes.
  * The track's own provenance is never touched.
  */
 export const mergeBundleIntoExistingSource = (
@@ -94,12 +96,14 @@ export const mergeBundleIntoExistingSource = (
     !isMissingList(bundleSource.sheetMusic);
   const fillMarkers =
     isMissingList(existing.markers) && !isMissingList(bundleSource.markers);
+  const fillIntro = !existing.intro && bundleSource.intro;
 
   if (
     addedTags.length === 0 &&
     !fillLyrics &&
     !fillSheetMusic &&
-    !fillMarkers
+    !fillMarkers &&
+    !fillIntro
   ) {
     return null;
   }
@@ -118,6 +122,7 @@ export const mergeBundleIntoExistingSource = (
     ...(fillLyrics ? { lyrics: bundleSource.lyrics } : {}),
     ...(fillSheetMusic ? { sheetMusic: bundleSource.sheetMusic } : {}),
     ...(fillMarkers ? { markers: bundleSource.markers } : {}),
+    ...(fillIntro ? { intro: bundleSource.intro } : {}),
   };
 };
 

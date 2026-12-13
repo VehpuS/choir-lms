@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import {
+  createDriveTrackMovedFeedback,
   createDriveTrackSavedFeedback,
   isAcknowledgedTrackStillSaved,
   resolveNewlySavedSource,
@@ -22,6 +23,24 @@ describe('createDriveTrackSavedFeedback', () => {
       message: 'Alto warm-up',
       title: 'Saved to library',
     });
+  });
+});
+
+describe('createDriveTrackMovedFeedback', () => {
+  it('says where the track went and keeps that folder for Open', () => {
+    assert.deepEqual(
+      createDriveTrackMovedFeedback({
+        folder: { id: 'folder-concert', name: 'Concert' },
+        trackId: 'track-1',
+        trackName: 'Alto warm-up',
+      }),
+      {
+        folderId: 'folder-concert',
+        id: 'track-1',
+        message: 'Alto warm-up',
+        title: 'Moved to Concert',
+      },
+    );
   });
 });
 

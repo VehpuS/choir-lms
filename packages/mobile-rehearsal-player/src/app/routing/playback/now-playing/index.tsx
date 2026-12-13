@@ -32,6 +32,7 @@ import { nowPlayingStyles as styles } from './styles';
 import { NowPlayingTransportRow } from './now-playing-transport-row';
 import { darkScrollbarStyle } from '../../../components/dark-scrollbar';
 import { LEFT_TO_RIGHT_LINE_STYLE } from '../../../utils/bidi-isolate';
+import { LeadInCountHost } from '../../../library/intro/lead-in/lead-in-count-card';
 
 const LOOP_CHIP_ICON_SIZE = 16;
 
@@ -251,6 +252,8 @@ export const NowPlayingSurface = (props: NowPlayingSurfaceProps) => {
           playbackPositionSeconds={props.playbackPositionSeconds}
           progressRatio={summary.waveformProgressRatio}
         />
+
+        <LeadInCountHost />
 
         <NowPlayingTransportRow
           canSeekActivePlayback={props.canSeekActivePlayback}

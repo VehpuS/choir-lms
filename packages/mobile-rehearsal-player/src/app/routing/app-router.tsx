@@ -1,6 +1,7 @@
 import { aggregateRehearsalLibraryTags } from '@org/audio-library-runtime';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useGoogleDriveAuthorization } from '../auth/google-drive/hooks/use-authorization';
+import { IntroSheetHost } from '../library/intro/intro-sheet-host';
 import { LyricsHosts } from '../library/lyrics/components/lyrics-hosts';
 import {
   PlaybackMarkersProvider,
@@ -318,10 +319,20 @@ export const AppRouter = () => {
               authorization={authorization}
               isActive={isActive}
               libraryController={libraryController}
+              onOpenLibraryFolder={(folderId) => {
+                libraryController.savedLibrary.files.openFolder(folderId);
+                libraryViewRequest.request('files');
+                destinationRequest.request('library');
+              }}
             />
           )}
         />
         <LyricsHosts
+          library={libraryController.savedLibrary}
+          playback={playback}
+        />
+        <IntroSheetHost
+          getDriveAccessToken={() => authorization.authState.accessToken}
           library={libraryController.savedLibrary}
           playback={playback}
         />

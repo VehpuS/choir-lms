@@ -4,6 +4,9 @@ import { FeedbackCard } from '../feedback-card';
 import type { LibraryFilesSuccessFeedback } from './library-files-success-feedback';
 import { appTheme } from '../../../utils/theme';
 
+// Each control is named by its visible text.
+const DISMISS_LABEL = 'Dismiss';
+
 type LibraryFilesSuccessFeedbackCardProps = {
   feedback: LibraryFilesSuccessFeedback;
   // Wired to the card's interactive controls so an in-flight auto-dismiss
@@ -31,6 +34,7 @@ export const LibraryFilesSuccessFeedbackCard = ({
           <View style={styles.actions}>
             {feedback.action ? (
               <Pressable
+                accessibilityLabel={feedback.action.label}
                 accessibilityRole="button"
                 onBlur={onBlur}
                 onFocus={onFocus}
@@ -46,6 +50,7 @@ export const LibraryFilesSuccessFeedbackCard = ({
             ) : null}
             {feedback.undo ? (
               <Pressable
+                accessibilityLabel={feedback.undo.label}
                 accessibilityRole="button"
                 onBlur={onBlur}
                 onFocus={onFocus}
@@ -63,13 +68,14 @@ export const LibraryFilesSuccessFeedbackCard = ({
               </Pressable>
             ) : null}
             <Pressable
+              accessibilityLabel={DISMISS_LABEL}
               accessibilityRole="button"
               onBlur={onBlur}
               onFocus={onFocus}
               onPress={onDismiss}
               style={styles.secondaryAction}
             >
-              <Text style={styles.secondaryActionLabel}>Dismiss</Text>
+              <Text style={styles.secondaryActionLabel}>{DISMISS_LABEL}</Text>
             </Pressable>
           </View>
         }

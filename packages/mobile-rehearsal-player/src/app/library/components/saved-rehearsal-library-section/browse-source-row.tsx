@@ -31,6 +31,7 @@ import { ExplorerListRow } from '../explorer';
 import type { ExplorerRowSelection } from '../explorer/model';
 import { OptionsMenuSheet } from '../options-menu-sheet';
 import { createLyricsMenuState } from '../../lyrics/utils/lyrics-menu-action';
+import { createIntroMenuState } from '../../intro/intro-menu-action';
 import { createMarkersMenuState } from '../../markers/utils/markers-menu-action';
 import { createSourceRecordingsMenuState } from '../../recording/recordings-menu-action';
 import { createSheetMusicMenuState } from '../../sheet-music/utils/sheet-music-menu-action';
@@ -146,11 +147,12 @@ export const BrowseSourceRow = ({
   const offlineState = useOfflineState(source.driveFileId);
   // File-level reasons get a short chip; the full sentence stays in the menu.
   // While the session is disconnected neither shows, the banner covers it.
-  const accessChip = isDriveSessionDisconnected
-    ? null
-    : getSourceAccessChip(source);
+  // A track that stays available (its audio is stored on this device) plays
+  // without the session, so it does not show as disconnected.
+  const isSourceDisconnected = isDriveSessionDisconnected && !isAvailable;
+  const accessChip = isSourceDisconnected ? null : getSourceAccessChip(source);
   const availabilityMessage =
-    isDriveSessionDisconnected || accessChip
+    isSourceDisconnected || accessChip
       ? undefined
       : getSourceStatusMessage(source);
   const statusMessage =
@@ -182,6 +184,7 @@ export const BrowseSourceRow = ({
       }),
       sheetMusic: createSheetMusicMenuState({ id: source.id, kind: 'track' }),
       markers: createMarkersMenuState({ id: source.id, kind: 'track' }),
+      intro: createIntroMenuState({ id: source.id, kind: 'track' }),
       recordings: createSourceRecordingsMenuState(source, recordingCountFor),
       offline: createSourceOfflineMenuState(source),
       onAddToPlaylist: () => {
@@ -240,7 +243,7 @@ export const BrowseSourceRow = ({
       <ExplorerListRow
         actions={
           <>
-            {isDriveSessionDisconnected ? (
+            {isSourceDisconnected ? (
               <View style={styles.sessionIcon}>
                 <AppIcon
                   color={appTheme.colors.textFaint}
@@ -262,9 +265,9 @@ export const BrowseSourceRow = ({
         disabled={
           !isAvailable &&
           !selection?.isActive &&
-          !(isDriveSessionDisconnected && canReconnectSource)
+          !(isSourceDisconnected && canReconnectSource)
         }
-        dimmed={isDriveSessionDisconnected}
+        dimmed={isSourceDisconnected}
         leadingIcon={
           <Text
             style={[styles.index, isActive ? styles.indexActive : undefined]}
@@ -288,7 +291,7 @@ export const BrowseSourceRow = ({
           />
         }
         onPress={() => {
-          if (isDriveSessionDisconnected && !isAvailable) {
+          if (isSourceDisconnected) {
             onReconnectSource();
             return;
           }

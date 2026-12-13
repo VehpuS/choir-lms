@@ -124,6 +124,7 @@ describe('piano settings rows', () => {
       [
         'bulk-selections',
         'renaming',
+        'intros',
         'piano',
         'pitch',
         'microphone',
@@ -143,6 +144,7 @@ describe('piano settings rows', () => {
       [
         'bulk-selections',
         'renaming',
+        'intros',
         'my-parts',
         'search-sources',
         'offline-storage',

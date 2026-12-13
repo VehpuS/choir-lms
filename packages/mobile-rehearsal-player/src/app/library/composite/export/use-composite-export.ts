@@ -1,15 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import {
-  createFolderPickerNavigation,
-  toSaveFolder,
-  type DriveSaveFolder,
-} from '../../sheet-music/drive-picker/folder-mode-model';
-import type { DrivePickerNavigation } from '../../sheet-music/drive-picker/model';
-import {
-  rememberSaveFolder,
-  restoreSaveFolder,
-} from '../../sheet-music/drive-picker/save-folder-storage';
+import { restoreLastDriveExportFolder } from '../../drive/save-folder-picker/last-drive-export-folder';
 import {
   createExportRun,
   normalizeExportFileName,
@@ -18,7 +9,6 @@ import {
   type ExportRun,
   type ExportRunEvent,
 } from '../../recording/export/recording-export-model';
-import { EXPORT_FOLDER_KEY } from '../../recording/export/use-recording-export';
 import type { CompositeExportModel } from './composite-export-model';
 import {
   runCompositeExport,
@@ -56,11 +46,9 @@ export const useCompositeExport = ({
   const [destination, setDestination] = useState<ExportDestination>('drive');
   const [typedName, setTypedName] = useState<string | null>(null);
   const [folder, setFolder] = useState<ExportFolder>();
-  const [remembered, setRemembered] = useState<DriveSaveFolder>();
   const [run, setRun] = useState<ExportRun | null>(null);
   const controllerRef = useRef<AbortController | null>(null);
   const isMountedRef = useRef(true);
-  const chosenNavigation = useRef<DrivePickerNavigation | null>(null);
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -75,18 +63,9 @@ export const useCompositeExport = ({
     let isCurrent = true;
 
     // The folder last used for any export, so a repeat export is one tap.
-    void restoreSaveFolder(undefined, EXPORT_FOLDER_KEY).then((stored) => {
-      if (isCurrent) {
-        setRemembered(stored);
-
-        const last = stored?.path.at(-1);
-
-        if (last) {
-          setFolder(
-            (current) =>
-              current ?? { folderId: last.id, folderName: last.name },
-          );
-        }
+    void restoreLastDriveExportFolder().then((last) => {
+      if (isCurrent && last) {
+        setFolder((current) => current ?? last);
       }
     });
 
@@ -147,17 +126,8 @@ export const useCompositeExport = ({
 
   const start = useCallback(async () => {
     setRun(createExportRun([{ fileName, recordingId: compositeId }]));
-
-    if (destination === 'drive' && chosenNavigation.current) {
-      void rememberSaveFolder(
-        toSaveFolder(chosenNavigation.current),
-        undefined,
-        EXPORT_FOLDER_KEY,
-      );
-    }
-
     await execute();
-  }, [compositeId, destination, execute, fileName]);
+  }, [compositeId, execute, fileName]);
 
   const retry = useCallback(async () => {
     if (!run) {
@@ -170,13 +140,9 @@ export const useCompositeExport = ({
     await execute(resumeUri);
   }, [execute, run]);
 
-  const chooseFolder = useCallback(
-    (target: ExportFolder & { navigation: DrivePickerNavigation }) => {
-      chosenNavigation.current = target.navigation;
-      setFolder({ folderId: target.folderId, folderName: target.folderName });
-    },
-    [],
-  );
+  const chooseFolder = useCallback((target: ExportFolder) => {
+    setFolder({ folderId: target.folderId, folderName: target.folderName });
+  }, []);
 
   return {
     canWrite: hasWriteAccess,
@@ -184,7 +150,6 @@ export const useCompositeExport = ({
     chooseFolder,
     destination,
     folder,
-    folderPickerStart: createFolderPickerNavigation({ remembered }),
     nameValue: typedName ?? model.defaultFileName,
     retry,
     run,

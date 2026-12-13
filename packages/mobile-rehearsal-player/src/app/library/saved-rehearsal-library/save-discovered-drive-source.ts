@@ -1,35 +1,36 @@
 import type { DriveDiscoveredAudioSource } from '@org/google-drive';
 
-type SaveDiscoveredDriveSourceOptions = {
-  consumePendingFolderId: () => string | null;
-  linkSourceToFolder: (options: {
-    entityId: string;
-    entityKind: 'track';
-    parentFolderId: string;
-  }) => Promise<boolean>;
+export type SaveDiscoveredDriveSourceOptions = {
+  /** Clears the folder Add was opened from, once a save has used it. */
+  consumePendingFolderId: () => void;
+  /** The library folder to save into, if any (Add opened from Files, `Save to…`). */
+  getPendingFolderId: () => string | null;
   rootFolderId: string | null;
-  saveSource: (source: DriveDiscoveredAudioSource) => Promise<boolean>;
+  saveSource: (
+    source: DriveDiscoveredAudioSource,
+    parentFolderId?: string,
+  ) => Promise<boolean>;
   source: DriveDiscoveredAudioSource;
 };
 
+/**
+ * Saves a Drive track from Add. With a folder other than the root it is saved
+ * straight into that folder, so it is filed there only and not also at the
+ * root. The pending folder is used up only by a save that succeeds.
+ */
 export const saveDiscoveredDriveSource = async (
   options: SaveDiscoveredDriveSourceOptions,
 ) => {
-  const didSave = await options.saveSource(options.source);
+  const pendingFolderId = options.getPendingFolderId();
+  const parentFolderId =
+    pendingFolderId && pendingFolderId !== options.rootFolderId
+      ? pendingFolderId
+      : undefined;
+  const didSave = await options.saveSource(options.source, parentFolderId);
 
-  if (!didSave) {
-    return false;
+  if (didSave) {
+    options.consumePendingFolderId();
   }
 
-  const pendingFolderId = options.consumePendingFolderId();
-
-  if (!pendingFolderId || pendingFolderId === options.rootFolderId) {
-    return true;
-  }
-
-  return options.linkSourceToFolder({
-    entityId: options.source.id,
-    entityKind: 'track',
-    parentFolderId: pendingFolderId,
-  });
+  return didSave;
 };

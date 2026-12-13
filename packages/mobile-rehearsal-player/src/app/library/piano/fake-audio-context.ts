@@ -74,6 +74,7 @@ export const createFakeAudioContext = (
   const decoded: ArrayBuffer[] = [];
   const context = {
     currentTime: 0,
+    sampleRate: 48_000,
     state: 'suspended',
     destination: createNode(),
     gains,
@@ -159,6 +160,19 @@ export const createFakeAudioContext = (
       sources.push(source);
 
       return source;
+    },
+    createBuffer: (channels: number, length: number, sampleRate: number) => {
+      const data = Array.from(
+        { length: channels },
+        () => new Float32Array(length),
+      );
+
+      return {
+        duration: length / sampleRate,
+        length,
+        sampleRate,
+        getChannelData: (channel: number) => data[channel],
+      };
     },
     decodeAudioData: async (data: ArrayBuffer): Promise<AudioBufferLike> => {
       decoded.push(data);

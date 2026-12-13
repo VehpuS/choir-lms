@@ -13,6 +13,7 @@ import {
 } from './history.js';
 import {
   excludeCurrentRecents,
+  keepResumedRowWhileCurrent,
   getRecentItemCountLabel,
   getRecentRowMeta,
   getRecentRowPresentation,
@@ -241,6 +242,28 @@ describe('excludeCurrentRecents', () => {
     );
   });
 
+  it('keeps a row resumed from Recents listed while it is current', () => {
+    assert.deepEqual(
+      excludeCurrentRecents(history, {
+        activePlayableItemId: track.id,
+        activePlaylistId: null,
+        resumedRow: { id: track.id, kind: 'track' },
+      }),
+      history,
+    );
+  });
+
+  it('does not keep a resumed row that is not the current one', () => {
+    assert.deepEqual(
+      excludeCurrentRecents(history, {
+        activePlayableItemId: track.id,
+        activePlaylistId: null,
+        resumedRow: { id: playlist.id, kind: 'playlist' },
+      }),
+      [playlist],
+    );
+  });
+
   it('keeps everything when nothing is current, as after the app is reopened', () => {
     assert.deepEqual(
       excludeCurrentRecents(history, {
@@ -248,6 +271,53 @@ describe('excludeCurrentRecents', () => {
         activePlaylistId: null,
       }),
       history,
+    );
+  });
+});
+
+describe('keepResumedRowWhileCurrent', () => {
+  const track = buildRecent('track');
+  const playlist = buildRecent('playlist');
+  const history = [playlist, track];
+  const trackKey = { id: track.id, kind: 'track' } as const;
+
+  it('keeps the pin while the resumed row is what plays', () => {
+    assert.deepEqual(
+      keepResumedRowWhileCurrent(trackKey, history, {
+        activePlayableItemId: track.id,
+        activePlaylistId: null,
+      }),
+      trackKey,
+    );
+  });
+
+  it('drops the pin once something else is current', () => {
+    assert.equal(
+      keepResumedRowWhileCurrent(trackKey, history, {
+        activePlayableItemId: 'another-track',
+        activePlaylistId: null,
+      }),
+      null,
+    );
+  });
+
+  it('drops the pin when the row is no longer in the history', () => {
+    assert.equal(
+      keepResumedRowWhileCurrent(trackKey, [playlist], {
+        activePlayableItemId: track.id,
+        activePlaylistId: null,
+      }),
+      null,
+    );
+  });
+
+  it('has nothing to keep without a pin', () => {
+    assert.equal(
+      keepResumedRowWhileCurrent(null, history, {
+        activePlayableItemId: track.id,
+        activePlaylistId: null,
+      }),
+      null,
     );
   });
 });

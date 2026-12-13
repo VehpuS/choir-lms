@@ -1,4 +1,5 @@
 import type { ExplorerBreadcrumbItem } from '../../components/explorer/model';
+import { describeFolderNavigationEyebrow } from '../../components/folder-browser/model/navigation';
 import type { useRehearsalLibraryController } from '../../saved-rehearsal-library/use-rehearsal-library-controller';
 import {
   shouldShowDriveLoadingRows,
@@ -12,6 +13,10 @@ import {
   getDriveSearchSummary,
   type DriveSearchSummary,
 } from '../utils/drive-search-summary-model';
+
+/** What a Drive root belongs to, as every Drive folder browser says it. */
+const DRIVE_ROOT_EYEBROW = 'Google Drive';
+const SEARCH_SCOPE_EYEBROW = 'Current search scope';
 
 export type DriveDiscoveryPanelViewModel = {
   activeStatusCopy: ReturnType<
@@ -98,8 +103,11 @@ export const buildDriveDiscoveryPanelViewModel = (options: {
     isSearchMode,
     isStatusLoading,
     navigationEyebrow: isSearchMode
-      ? 'Current search scope'
-      : 'Current location',
+      ? SEARCH_SCOPE_EYEBROW
+      : describeFolderNavigationEyebrow(
+          controller.discovery.navigationStack.at(-2)?.name,
+          DRIVE_ROOT_EYEBROW,
+        ),
     onGoBack: () => {
       if (parentLocationIndex < 0) {
         return;

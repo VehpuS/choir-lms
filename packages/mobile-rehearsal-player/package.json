@@ -212,6 +212,7 @@
     "react-native-svg-transformer": "*",
     "react-native-track-player": "^4.1.2",
     "react-native-web": "*",
+    "realtime-bpm-analyzer": "^6.3.1",
     "shaka-player": "^4.16.39"
   },
   "devDependencies": {

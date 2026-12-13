@@ -153,24 +153,71 @@ export const isRecentRowPlaying = (options: {
   );
 };
 
+/** Identifies a Recents row; playlist and item ids live in separate spaces. */
+export type RecentRowKey = Pick<RecentRehearsalItem, 'id' | 'kind'>;
+
+export const isSameRecentRow = (
+  recentRehearsal: RecentRowKey,
+  key: RecentRowKey | null,
+) => {
+  return (
+    key !== null &&
+    key.kind === recentRehearsal.kind &&
+    key.id === recentRehearsal.id
+  );
+};
+
 /**
  * Recents leaves out what is current in the player (playing or paused): the
  * mini-player already shows it, and it is listed once it is no longer current,
  * for example after the app is reopened. Inside a saved playlist session the
- * playlist is the current item, not its tracks.
+ * playlist is the current item, not its tracks. A row the user resumed from
+ * Recents (`resumedRow`) stays listed while it is current: they chose it from
+ * this list, so it should not vanish under their finger.
  */
 export const excludeCurrentRecents = (
   history: readonly RecentRehearsalItem[],
   current: {
     activePlayableItemId: string | null;
     activePlaylistId: string | null;
+    resumedRow?: RecentRowKey | null;
   },
 ): RecentRehearsalItem[] =>
   history.filter(
     (recentRehearsal) =>
+      isSameRecentRow(recentRehearsal, current.resumedRow ?? null) ||
       !isRecentRowPlaying({
-        ...current,
+        activePlayableItemId: current.activePlayableItemId,
+        activePlaylistId: current.activePlaylistId,
         isPlaybackActive: current.activePlayableItemId !== null,
         recentRehearsal,
       }),
   );
+
+/**
+ * The resumed row to keep pinned after what is current changed: still the
+ * pinned row when it is what plays now, otherwise null so the row follows the
+ * usual rule again.
+ */
+export const keepResumedRowWhileCurrent = (
+  resumedRow: RecentRowKey | null,
+  history: readonly RecentRehearsalItem[],
+  current: {
+    activePlayableItemId: string | null;
+    activePlaylistId: string | null;
+  },
+): RecentRowKey | null => {
+  const resumed = history.find((item) => isSameRecentRow(item, resumedRow));
+
+  if (!resumed) {
+    return null;
+  }
+
+  const isCurrent = isRecentRowPlaying({
+    ...current,
+    isPlaybackActive: current.activePlayableItemId !== null,
+    recentRehearsal: resumed,
+  });
+
+  return isCurrent ? resumedRow : null;
+};

@@ -14,6 +14,7 @@ import { MAX_DRAG_SHIFT } from './pane-expand-model';
 import { SHELL_LAYERS } from '../shell-layers';
 import { usePaneExpandGesture } from './use-pane-expand-gesture';
 import type { MiniPlayerSummary } from '../shell-model';
+import { LeadInCountHost } from '../../../library/intro/lead-in/lead-in-count-card';
 
 const { colors, space } = appTheme;
 
@@ -157,6 +158,7 @@ export const NowPlayingPane = ({
             ]}
           />
         </View>
+        <LeadInCountHost />
         <NowPlayingTransportRow
           canSeekActivePlayback={false}
           canSkipNextItem={canSkipNextItem}

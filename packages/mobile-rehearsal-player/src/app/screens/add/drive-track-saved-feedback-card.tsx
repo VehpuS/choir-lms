@@ -16,17 +16,54 @@ type DriveTrackSavedFeedbackCardProps = {
   onBlur: () => void;
   onDismiss: () => void;
   onFocus: () => void;
+  /** Moves the saved track to another library folder (quick move). */
+  onMove: () => void;
+  /** Shows the track's folder in Library Files. */
+  onOpen: () => void;
 };
+
+type CardActionProps = {
+  accessibilityLabel: string;
+  label: string;
+  onBlur: () => void;
+  onFocus: () => void;
+  onPress: () => void;
+};
+
+const CardAction = ({
+  accessibilityLabel,
+  label,
+  onBlur,
+  onFocus,
+  onPress,
+}: CardActionProps) => (
+  <Pressable
+    accessibilityLabel={accessibilityLabel}
+    accessibilityRole="button"
+    onBlur={onBlur}
+    onFocus={onFocus}
+    onPress={onPress}
+    style={({ pressed }) => [
+      styles.action,
+      pressed ? styles.pressed : undefined,
+    ]}
+  >
+    <Text style={styles.actionLabel}>{label}</Text>
+  </Pressable>
+);
 
 // Screen 1e's save acknowledgment: an opaque card with an accent edge, a
 // filled check, `Saved to library` over the file name, and an explicit
-// Dismiss (mobile-rehearsal-player-usability requires one; 1e's `Open` is
-// not built).
+// Dismiss (mobile-rehearsal-player-usability requires one). Under the copy,
+// `Move…` places the track in another folder and `Open` shows its folder in
+// Files (unified-folder-browser 5.1).
 export const DriveTrackSavedFeedbackCard = ({
   feedback,
   onBlur,
   onDismiss,
   onFocus,
+  onMove,
+  onOpen,
 }: DriveTrackSavedFeedbackCardProps) => {
   return (
     <View
@@ -34,39 +71,65 @@ export const DriveTrackSavedFeedbackCard = ({
       accessibilityRole="summary"
       style={styles.card}
     >
-      <AppIcon
-        color={colors.accentText}
-        name="check-circle"
-        size={CHECK_ICON_SIZE}
-      />
-      <View style={styles.copy}>
-        <Text style={styles.title}>{feedback.title}</Text>
-        <Text numberOfLines={1} style={styles.message}>
-          {feedback.message}
-        </Text>
+      <View style={styles.summary}>
+        <AppIcon
+          color={colors.accentText}
+          name="check-circle"
+          size={CHECK_ICON_SIZE}
+        />
+        <View style={styles.copy}>
+          <Text style={styles.title}>{feedback.title}</Text>
+          <Text numberOfLines={1} style={styles.message}>
+            {feedback.message}
+          </Text>
+        </View>
+        <CardAction
+          accessibilityLabel={`Dismiss ${feedback.title}`}
+          label="Dismiss"
+          onBlur={onBlur}
+          onFocus={onFocus}
+          onPress={onDismiss}
+        />
       </View>
-      <Pressable
-        accessibilityLabel={`Dismiss ${feedback.title}`}
-        accessibilityRole="button"
-        onBlur={onBlur}
-        onFocus={onFocus}
-        onPress={onDismiss}
-        style={({ pressed }) => [
-          styles.dismissAction,
-          pressed ? styles.pressed : undefined,
-        ]}
-      >
-        <Text style={styles.dismissLabel}>Dismiss</Text>
-      </Pressable>
+      <View style={styles.actions}>
+        <CardAction
+          accessibilityLabel={`Move ${feedback.message} to another folder`}
+          label="Move…"
+          onBlur={onBlur}
+          onFocus={onFocus}
+          onPress={onMove}
+        />
+        <CardAction
+          accessibilityLabel={`Open the folder of ${feedback.message}`}
+          label="Open"
+          onBlur={onBlur}
+          onFocus={onFocus}
+          onPress={onOpen}
+        />
+      </View>
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  card: {
-    flexDirection: 'row',
+  action: {
+    minWidth: space.touchTarget,
+    minHeight: space.touchTarget,
     alignItems: 'center',
-    gap: space.md,
+    justifyContent: 'center',
+    paddingHorizontal: space.sm,
+  },
+  actionLabel: {
+    ...appTheme.type.button,
+    color: colors.accentText,
+  },
+  // Under the copy, past the check icon, so the actions read as the card's.
+  actions: {
+    flexDirection: 'row',
+    gap: space.xs,
+    paddingLeft: CHECK_ICON_SIZE + space.md - space.sm,
+  },
+  card: {
     paddingVertical: space.xs,
     paddingLeft: space.lg,
     paddingRight: space.xs,
@@ -80,20 +143,14 @@ const styles = StyleSheet.create({
     minWidth: 0,
     gap: 2,
   },
-  dismissAction: {
-    minWidth: space.touchTarget,
-    minHeight: space.touchTarget,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: space.sm,
-  },
-  dismissLabel: {
-    ...appTheme.type.button,
-    color: colors.accentText,
-  },
   message: {
     ...appTheme.type.rowMeta,
     fontSize: 13,
+  },
+  summary: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
   },
   pressed: {
     opacity: INTERACTION_STATE_OPACITY.pressed,

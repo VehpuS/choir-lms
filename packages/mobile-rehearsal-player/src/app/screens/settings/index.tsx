@@ -19,6 +19,7 @@ import {
   findSettingsCategory,
   visibleSettingsCategories,
 } from './model';
+import { IntrosSection } from './intros-section';
 import { MyPartsSection } from './my-parts-section';
 import { OfflineStorageSection } from './offline-storage-section';
 import { PianoSection } from './piano-section';
@@ -37,6 +38,8 @@ const renderCategoryPage = (page: SettingsCategoryKey) => {
   switch (page) {
     case 'bulk-selections':
       return <BulkSelectionsSection />;
+    case 'intros':
+      return <IntrosSection />;
     case 'piano':
       return <PianoSection />;
     case 'pitch':

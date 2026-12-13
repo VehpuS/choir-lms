@@ -1,6 +1,23 @@
-/** A sounding note; `release` starts its tail and is safe to call twice. */
+import type { AudioNodeLike } from './web-audio-types';
+
+/**
+ * A sounding note; `release` starts its tail and is safe to call twice. With
+ * `at` (context seconds, after the attack) the tail is scheduled to start then.
+ */
 export type PianoNoteHandle = {
-  release: () => void;
+  release: (at?: number) => void;
+};
+
+/**
+ * When and where one note sounds. Without them it starts now, through the
+ * voice's own volume. The lead-in schedules its tone ahead on the context's
+ * clock and sends it through its own level and fade instead.
+ */
+export type PianoNoteOptions = {
+  /** Context seconds; a time already past starts the note at once. */
+  at?: number;
+  /** Bypasses the voice's volume and goes here instead. */
+  destination?: AudioNodeLike;
 };
 
 /**
@@ -12,7 +29,11 @@ export type PianoVoice = {
   /** Fetches whatever the voice needs; resolves when it can sound. */
   load: () => Promise<void>;
   /** `velocity` is 0–1. */
-  noteOn: (midi: number, velocity: number) => PianoNoteHandle;
+  noteOn: (
+    midi: number,
+    velocity: number,
+    options?: PianoNoteOptions,
+  ) => PianoNoteHandle;
   /** 0–1, applied to notes already sounding as well as new ones. */
   setVolume: (volume: number) => void;
   dispose: () => void;

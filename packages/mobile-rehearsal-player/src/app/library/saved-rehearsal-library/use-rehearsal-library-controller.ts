@@ -3,11 +3,12 @@ import { useMemo } from 'react';
 import { Linking } from 'react-native';
 
 import { useDriveLibrary } from '../drive/hooks/use-drive-library';
-import { resolveDriveSourceActions } from '../drive/utils/drive-search-preview-actions';
 import { usePreparedLoopBuilderTrack } from '../loops/hooks/use-prepared-loop-builder-track';
 import { useSavedLoops } from '../loops/hooks/use-saved-loops';
 import { useSourceLyrics } from '../lyrics/hooks/use-source-lyrics';
 import { useSourceMarkers } from '../markers/hooks/use-source-markers';
+import { useItemIntros } from '../intro/use-item-intros';
+import { useIntroLookupSources } from '../intro/lead-in/intro-lookup-store';
 import { useSourceSheetMusic } from '../sheet-music/hooks/use-source-sheet-music';
 import type { useSavedTrackPlayback } from '../playback/hooks/use-saved-track-playback';
 import { getSavedTrackPlaybackStatusCopy } from '../playback/utils/saved-track-playback-view-model';
@@ -16,11 +17,12 @@ import {
   buildDriveDiscoveryView,
   buildDriveSearchView,
 } from './build-drive-views';
+import { createDriveSourceActions } from './drive-source-actions';
 import { createDriveImportControllerDependencies } from './drive-import-controller-dependencies';
 import { resolveDriveStatusCopies } from './resolve-drive-status-copies';
-import { saveDiscoveredDriveSource } from './save-discovered-drive-source';
 import { useClearStaleLoopSource } from './use-clear-stale-loop-source';
 import { useDriveImportController } from './use-drive-import-controller';
+import { useDriveSaveTo } from './use-drive-save-to';
 import { useLibraryFiles } from './use-library-files';
 import { useSavedLibrarySourcesInView } from './use-saved-library-sources-in-view';
 import { useOfflineRequestHandler } from '../offline/use-offline-request-handler';
@@ -76,11 +78,18 @@ export const useRehearsalLibraryController = ({
     savedSources: savedLibrary.savedSources,
   });
   const savedLoops = useSavedLoops();
+  useIntroLookupSources(savedLibrary.savedSources, savedLoops.savedLoops);
   const sourceLyrics = useSourceLyrics(savedLibrary);
   const sourceSheetMusic = useSourceSheetMusic(savedLibrary);
   const sourceMarkers = useSourceMarkers({
     ...savedLibrary,
     savedLoops: savedLoops.savedLoops,
+  });
+  const itemIntros = useItemIntros({
+    canMutateLibrary: savedLibrary.canMutateLibrary,
+    canMutateLoops: savedLoops.canMutateLoops,
+    refreshLoops: savedLoops.refreshLoops,
+    refreshSources: savedLibrary.refreshSources,
   });
   const playlists = useSavedPlaylists();
   const savedLibrarySources = useSavedLibrarySourcesInView({
@@ -181,46 +190,21 @@ export const useRehearsalLibraryController = ({
     setSelectedLoopSourceId: savedLibraryRemovalActions.setSelectedLoopSourceId,
   });
 
-  const getDriveSourceActions = (
-    source: (typeof driveLibrary.browseSnapshot.playableSources)[number],
-  ) => {
-    const isSaved = savedSourceIds.has(source.id);
-    const isPending = savedLibrary.pendingSourceId === source.id;
+  const saveTo = useDriveSaveTo({
+    rootFolderId: libraryFiles.rootFolderId,
+    saveSource: savedLibrary.saveSource,
+  });
 
-    const saveDiscoveredSource = () => {
-      return saveDiscoveredDriveSource({
-        consumePendingFolderId: libraryFiles.consumePendingDriveImportFolderId,
-        linkSourceToFolder: libraryFiles.linkEntityToFolder,
-        rootFolderId: libraryFiles.rootFolderId,
-        saveSource: savedLibrary.saveSource,
-        source,
-      });
-    };
-
-    return resolveDriveSourceActions({
-      activePlayableItem: playback.activePlayableItem,
-      canMutateLibrary: savedLibrary.canMutateLibrary,
-      isLibraryLoading: savedLibrary.isLoading,
-      isLibraryMutating: savedLibrary.pendingSourceId !== null,
-      isPreparingPlayback: playback.isPreparing,
-      isSaved,
-      isSavePending: isPending,
-      onOpenInGoogleDrive: () => {
-        originalLocationActions.openDriveSourceFileInGoogleDrive(source);
-      },
-      onPreviewPlayback: () => {
-        void playback.toggleSourcePlayback(source);
-      },
-      onRemoveSource: () => {
-        savedLibraryRemovalActions.confirmRemoveSource(source);
-      },
-      onSaveSource: () => {
-        void saveDiscoveredSource();
-      },
-      playbackState: playback.playbackState,
-      source,
-    });
-  };
+  const getDriveSourceActions = createDriveSourceActions({
+    libraryFiles,
+    onOpenInGoogleDrive:
+      originalLocationActions.openDriveSourceFileInGoogleDrive,
+    onRemoveSource: savedLibraryRemovalActions.confirmRemoveSource,
+    onSaveSourceTo: saveTo.open,
+    playback,
+    savedLibrary,
+    savedSourceIds,
+  });
 
   return {
     /** Reloads every list the screens hold, for when the library changed under them (import, restore). */
@@ -241,6 +225,8 @@ export const useRehearsalLibraryController = ({
       statusCopy: discoveryStatusCopy,
     }),
     getDriveSourceActions,
+    /** The Add row waiting for a library folder (`Save to…`). */
+    saveTo,
     getSourceMessage(
       source: (typeof driveLibrary.browseSnapshot.playableSources)[number],
     ) {
@@ -278,6 +264,7 @@ export const useRehearsalLibraryController = ({
       savedLibraryStatusCopy,
       lyrics: sourceLyrics,
       markers: sourceMarkers,
+      intros: itemIntros,
       sheetMusic: sourceSheetMusic,
       saveLoop: savedLoops.saveLoop,
       saveSource: savedLibrary.saveSource,

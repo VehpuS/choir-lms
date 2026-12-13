@@ -7,3 +7,5 @@
 .nx/self-healing
 # Vendored agent skill (installed by modern-web-guidance; overwritten on reinstall)
 /.agents/skills/modern-web-guidance
+# Vendored beat tracker build, kept byte-identical to the installed package
+/packages/mobile-rehearsal-player/assets/audio/realtime-bpm-analyzer.jslib

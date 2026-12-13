@@ -5,7 +5,12 @@ import { describe, it } from 'node:test';
 
 import { createSavedTrackDownloadProgressStore } from './saved-track-download-progress.js';
 import { savedTrackAudioCache } from './saved-track-audio-cache.js';
-import { patchSavedTrackPlayerWebRuntime } from './saved-track-player-web-load.js';
+import { subscribeToSavedTrackPlayBlocked } from './saved-track-play-blocked.js';
+import {
+  holdSavedTrackPlayerWebElementSource,
+  patchSavedTrackPlayerWebRuntime,
+  trySwapSavedTrackPlayerWebSourceInPlace,
+} from './saved-track-player-web-load.js';
 import { StoredCopyUnavailableError } from './stored-copy-unavailable-error.js';
 import { isSavedTrackDownloadAbortError } from './saved-track-web-download.js';
 
@@ -38,6 +43,12 @@ describe('patchSavedTrackPlayerWebRuntime', () => {
     let blobIndex = 0;
     const mediaElement = {
       loadCallCount: 0,
+      playError: null as Error | null,
+      async play(): Promise<void> {
+        if (mediaElement.playError) {
+          throw mediaElement.playError;
+        }
+      },
       src: '',
       load() {
         mediaElement.loadCallCount += 1;
@@ -333,5 +344,99 @@ describe('patchSavedTrackPlayerWebRuntime', () => {
     );
     assert.deepEqual(fetchCalls, []);
     assert.deepEqual(addCalls, []);
+  });
+  it('keeps the media source through a reset while it is held, then clears it again', async () => {
+    const { mediaElement, runtime } = createPatchedRuntime();
+
+    await runtime.setupPlayer();
+    mediaElement.src = 'blob:track-1';
+
+    const release = holdSavedTrackPlayerWebElementSource();
+
+    await runtime.reset();
+    release();
+
+    assert.equal(mediaElement.src, 'blob:track-1');
+    assert.equal(mediaElement.loadCallCount, 0);
+
+    await runtime.reset();
+
+    assert.equal(mediaElement.src, '');
+  });
+
+  it('reports a play the browser refuses and still rejects it', async () => {
+    const { mediaElement, runtime, trackPlayerWebPlayer } =
+      createPatchedRuntime();
+    let reports = 0;
+    const unsubscribe = subscribeToSavedTrackPlayBlocked(() => {
+      reports += 1;
+    });
+
+    await runtime.setupPlayer();
+    await trackPlayerWebPlayer.load('blob:track-1');
+
+    const refusal = new Error('refused');
+
+    refusal.name = 'NotAllowedError';
+    mediaElement.playError = refusal;
+
+    await assert.rejects(mediaElement.play(), refusal);
+    assert.equal(reports, 1);
+
+    mediaElement.playError = new Error('decode failed');
+    await assert.rejects(mediaElement.play());
+    assert.equal(reports, 1);
+
+    unsubscribe();
+  });
+  describe('swapping the playing element to cached bytes', () => {
+    const nextUrl =
+      'https://www.googleapis.com/drive/v3/files/next-file?alt=media';
+
+    it('points the element at the cached bytes, plays, and revokes the old blob', async () => {
+      const { mediaElement, revokedUrls, runtime } = createPatchedRuntime();
+      let playCalls = 0;
+
+      mediaElement.play = async () => {
+        playCalls += 1;
+      };
+      savedTrackAudioCache.set('next-file', 'v2', new Blob(['next']));
+
+      try {
+        await runtime.setupPlayer();
+        await runtime.load({
+          headers: { Authorization: 'Bearer token' },
+          url: 'https://example.com/first.mp3',
+        });
+
+        const didSwap = trySwapSavedTrackPlayerWebSourceInPlace({
+          sourceVersion: 'v2',
+          url: nextUrl,
+        });
+
+        assert.equal(didSwap, true);
+        assert.equal(mediaElement.src, 'blob:track-2');
+        assert.equal(playCalls, 1);
+        assert.deepEqual(revokedUrls, ['blob:track-1']);
+      } finally {
+        savedTrackAudioCache.clear();
+      }
+    });
+
+    it('does nothing when the next bytes are not cached', async () => {
+      const { mediaElement, runtime } = createPatchedRuntime();
+
+      await runtime.setupPlayer();
+      mediaElement.src = 'blob:track-1';
+
+      assert.equal(
+        trySwapSavedTrackPlayerWebSourceInPlace({
+          sourceVersion: 'v2',
+          url: nextUrl,
+        }),
+        false,
+      );
+      assert.equal(mediaElement.src, 'blob:track-1');
+    });
   });
 });

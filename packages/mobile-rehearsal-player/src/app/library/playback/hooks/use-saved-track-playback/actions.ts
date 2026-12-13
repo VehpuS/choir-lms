@@ -1,5 +1,6 @@
 import {
   createTrackPlayableItem,
+  type ItemIntro,
   type NamedLoop,
   type PlayableItem,
   type Playlist,
@@ -10,6 +11,7 @@ import type { DriveAuthorizationState } from '@org/google-drive';
 import type { Dispatch, MutableRefObject, SetStateAction } from 'react';
 
 import type { DriveLibrarySource } from '../../../drive/utils/drive-library-view-model';
+import { canPlayStoredCopies } from '../../../offline/stored-playback-support';
 import { type ActivePlaylistContext } from '../../../playlists/utils/playlist-session-mode';
 import {
   selectPlaylistPlaybackQueueItem,
@@ -21,6 +23,7 @@ import {
   type SavedTrackPlaybackIssue,
   type SavedTrackPlaybackState,
 } from '../../utils/saved-track-playback-view-model';
+import { startIntroPreview } from './intro-preview-action';
 import { createSavedTrackQueueEditActions } from './queue-edit-actions';
 import { startItemQueuePlayback } from './item-queue-playback-actions';
 import { startPlaylistPlayback } from './playlist-playback-actions';
@@ -62,7 +65,10 @@ export const createSavedTrackPlaybackActions = ({
   setPlaylistRepeatModeState,
 }: CreateSavedTrackPlaybackActionsOptions) => {
   const requestAuthorizationIfExpired = async () => {
-    if (authState.status !== 'expired') {
+    // Where audio is stored on the device, an expired session must not stand
+    // in the way: playback uses the stored copy, and a track without one
+    // reports that it needs Drive when its load finds that out.
+    if (canPlayStoredCopies || authState.status !== 'expired') {
       return false;
     }
 
@@ -141,6 +147,23 @@ export const createSavedTrackPlaybackActions = ({
 
       await playbackController.togglePlayableItemPlayback(playableItem);
     },
+    /** The `Intro` sheet's `Preview` of an edited intro (4.3). */
+    async previewIntro(item: PlayableItem, intro: ItemIntro) {
+      if (await requestAuthorizationIfExpired()) {
+        return;
+      }
+
+      await startIntroPreview({
+        activePlayableItemRef,
+        activePlaylistContextRef,
+        intro,
+        item,
+        playbackController,
+        setActivePlaylistSession,
+        setIsPreparing,
+        setIssue,
+      });
+    },
     async playQueueItem(index: number) {
       if (await requestAuthorizationIfExpired()) {
         return;
@@ -206,11 +229,19 @@ export const createSavedTrackPlaybackActions = ({
       loops: NamedLoop[];
       mode: RehearsalQueueMode;
       playlist: Playlist;
+      /** Applied as the session's repeat state; defaults to the current one. */
+      repeatMode?: RepeatMode;
       sources: DriveLibrarySource[];
       startEntryId?: string;
     }) {
       if (await requestAuthorizationIfExpired()) {
         return;
+      }
+
+      const sessionRepeatMode = options.repeatMode ?? playlistRepeatMode;
+
+      if (sessionRepeatMode !== playlistRepeatMode) {
+        setPlaylistRepeatModeState(sessionRepeatMode);
       }
 
       await startPlaylistPlayback({
@@ -219,7 +250,7 @@ export const createSavedTrackPlaybackActions = ({
         mode: options.mode,
         playbackController,
         playlist: options.playlist,
-        playlistRepeatMode,
+        playlistRepeatMode: sessionRepeatMode,
         setActivePlaylistSession,
         setIsPreparing,
         setIssue,

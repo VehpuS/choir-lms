@@ -26,6 +26,8 @@ export const RECORDING_STRIP_COPY = {
   disarmLabel: 'Disarm',
   playPunchLabel: 'Play',
   punchCountdownBody: 'Pre-roll playing.',
+  punchCountInTitle: 'Counting in…',
+  punchCountInBody: 'Count-in playing.',
   recordLabel: 'Record',
   refusedBody:
     'Export or delete recordings under “Settings”, then “Recordings”, to make room.',
@@ -128,8 +130,16 @@ export type RecordingStripInput = {
   hasTrack: boolean;
   session: RecordingSessionState;
   markers: MarkerContext;
-  /** An armed punch range and how to name its span, e.g. `Chorus → Bridge`. */
-  punch?: { state: PunchState; span: string; outLabel: string };
+  /**
+   * An armed punch range and how to name its span, e.g. `Chorus → Bridge`.
+   * `countingIn` is true while its count-in plays before the track does.
+   */
+  punch?: {
+    state: PunchState;
+    span: string;
+    outLabel: string;
+    countingIn?: boolean;
+  };
 };
 
 /** Beside the clock: the markers around the take, or where a punch range stops. */
@@ -182,6 +192,15 @@ const getPunchStrip = (
 
   if (!punch || !range) {
     return null;
+  }
+
+  if (punch.state.phase === 'armed' && punch.countingIn) {
+    return {
+      kind: 'punch-countdown',
+      title: RECORDING_STRIP_COPY.punchCountInTitle,
+      body: RECORDING_STRIP_COPY.punchCountInBody,
+      disarm: DISARM,
+    };
   }
 
   if (punch.state.phase === 'armed') {

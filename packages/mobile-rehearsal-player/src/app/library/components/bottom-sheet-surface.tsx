@@ -1,5 +1,9 @@
 import { ScrollView, StyleSheet, View } from 'react-native';
 
+import {
+  resolveBottomSheetSizeStyle,
+  type BottomSheetSize,
+} from './bottom-sheet-surface-model';
 import { ModalSurfaceBase } from './modal-surface-base';
 import { SectionHeading } from './section-heading';
 
@@ -23,6 +27,11 @@ type BottomSheetSurfaceProps = {
    * (a list, a text field) leaves this off so scrolling is not nested.
    */
   scrollable?: boolean;
+  /**
+   * `tall` keeps one fixed height: the content fills the space between the
+   * title and the footer, so the footer stays put (a folder picker).
+   */
+  size?: BottomSheetSize;
   title?: string;
   /** Lines before the title ellipsizes; 0 shows it in full. */
   titleNumberOfLines?: number;
@@ -38,6 +47,7 @@ export const BottomSheetSurface = ({
   isVisible,
   onClose,
   scrollable = false,
+  size = 'content',
   title,
   titleNumberOfLines = 1,
 }: BottomSheetSurfaceProps) => {
@@ -56,7 +66,11 @@ export const BottomSheetSurface = ({
       onRequestClose={onClose}
       placement="bottom"
       presentation={isSideSheet ? 'side-sheet' : 'default'}
-      surfaceStyle={[styles.sheet, isSideSheet ? styles.sideSheet : null]}
+      surfaceStyle={[
+        styles.sheet,
+        isSideSheet ? styles.sideSheet : null,
+        resolveBottomSheetSizeStyle(size, isSideSheet),
+      ]}
     >
       {isSideSheet ? null : <View style={styles.grabber} />}
       {eyebrow || title ? (
@@ -77,6 +91,8 @@ export const BottomSheetSurface = ({
         >
           {children}
         </ScrollView>
+      ) : size === 'tall' ? (
+        <View style={styles.tallBody}>{children}</View>
       ) : (
         children
       )}
@@ -133,6 +149,11 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 0,
     paddingTop: appTheme.space.md,
     paddingBottom: appTheme.space.md,
+  },
+  // Takes the height left between the title and the footer.
+  tallBody: {
+    flex: 1,
+    minHeight: 0,
   },
   title: {
     ...appTheme.type.sheetTitle,

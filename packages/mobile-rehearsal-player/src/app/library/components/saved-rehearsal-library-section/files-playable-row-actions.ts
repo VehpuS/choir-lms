@@ -6,6 +6,7 @@ import {
 } from '../saved-item-menu/saved-item-menus';
 import { createLyricsMenuState } from '../../lyrics/utils/lyrics-menu-action';
 import { createOfflineMenuState } from '../../offline/offline-menu-action';
+import { createIntroMenuState } from '../../intro/intro-menu-action';
 import { createMarkersMenuState } from '../../markers/utils/markers-menu-action';
 import {
   createLoopRecordingsMenuState,
@@ -101,6 +102,7 @@ export const resolveTrackMenuActions = (
         kind: 'track',
       }),
       markers: createMarkersMenuState({ id: row.source.id, kind: 'track' }),
+      intro: createIntroMenuState({ id: row.source.id, kind: 'track' }),
       recordings: createSourceRecordingsMenuState(
         row.source,
         options.recordingCountFor,
@@ -180,6 +182,10 @@ export const resolveLoopMenuActions = (
       markers:
         row.source !== null
           ? createMarkersMenuState({ id: row.loop.id, kind: 'loop' })
+          : undefined,
+      intro:
+        row.source !== null
+          ? createIntroMenuState({ id: row.loop.id, kind: 'loop' })
           : undefined,
       recordings: createLoopRecordingsMenuState(
         row.loop.id,

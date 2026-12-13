@@ -46,6 +46,38 @@ const summarize = (actions: ReturnType<typeof resolveDriveSourceActions>) => {
 };
 
 describe('drive search preview actions', () => {
+  it('offers Save to… in the menu and on a long press of Save, when there is a picker', () => {
+    let savedTo = 0;
+    const actions = resolveDriveSourceActions(
+      buildOptions({
+        onSaveSourceTo: () => {
+          savedTo += 1;
+        },
+      }),
+    );
+
+    assert.deepEqual(
+      actions
+        .filter(({ placement }) => placement === 'menu')
+        .map(({ label }) => label),
+      ['Play preview', 'Save to library', 'Save to…', 'Open in Google Drive'],
+    );
+    actions.find(({ label }) => label === 'Save')?.onLongPress?.();
+    actions.find(({ label }) => label === 'Save to…')?.onPress();
+    assert.equal(savedTo, 2);
+  });
+
+  it('offers no Save to… once the track is saved', () => {
+    const actions = resolveDriveSourceActions(
+      buildOptions({ isSaved: true, onSaveSourceTo: () => undefined }),
+    );
+
+    assert.equal(
+      actions.some(({ label }) => label === 'Save to…'),
+      false,
+    );
+  });
+
   it('gives an unsaved row a preview ring and Save pill inline, and a full menu', () => {
     const actions = resolveDriveSourceActions(buildOptions());
 

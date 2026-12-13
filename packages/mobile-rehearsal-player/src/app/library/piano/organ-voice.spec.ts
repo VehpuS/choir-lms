@@ -76,4 +76,52 @@ describe('organ voice', () => {
     );
     assert.equal(context.gains[0].disconnected, true);
   });
+
+  it('starts a scheduled note later, into the destination it is given', () => {
+    const context = createFakeAudioContext();
+    const voice = createOrganVoice(context);
+    const destination = context.createGain();
+
+    voice.noteOn(69, 1, { at: 2.5, destination });
+
+    const envelope = context.gains.find((gain) =>
+      gain.connections.includes(destination),
+    );
+
+    assert.ok(context.oscillators.every((osc) => osc.startedAt === 2.5));
+    assert.deepEqual(envelope?.gain.events.slice(0, 2), [
+      { kind: 'set', value: 0, time: 2.5 },
+      { kind: 'linear', value: 0.22, time: 2.52 },
+    ]);
+  });
+
+  it('starts a note scheduled in the past at once', () => {
+    const context = createFakeAudioContext();
+
+    context.currentTime = 3;
+    createOrganVoice(context).noteOn(60, 1, { at: 1 });
+
+    assert.ok(context.oscillators.every((osc) => osc.startedAt === 3));
+  });
+
+  it('schedules a release from the note level, keeping the attack', () => {
+    const context = createFakeAudioContext();
+    const note = createOrganVoice(context).noteOn(60, 1, { at: 1 });
+
+    note.release(5);
+
+    const envelope = context.gains.find((gain) =>
+      gain.gain.events.some((event) => event.time === 5),
+    );
+
+    assert.equal(
+      envelope?.gain.events.some((event) => event.kind === 'cancel'),
+      false,
+    );
+    assert.deepEqual(envelope?.gain.events.slice(2), [
+      { kind: 'set', value: 0.22, time: 5 },
+      { kind: 'linear', value: 0, time: 5.12 },
+    ]);
+    assert.ok(context.oscillators.every((osc) => (osc.stoppedAt ?? 0) > 5.12));
+  });
 });

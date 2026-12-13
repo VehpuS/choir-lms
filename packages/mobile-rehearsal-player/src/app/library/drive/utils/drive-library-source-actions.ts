@@ -11,6 +11,8 @@ export type DriveLibrarySourceAction = {
   accessibilityHint?: string;
   kind?: 'saved-toggle';
   label: string;
+  /** A second gesture on the same control (the Save pill's `Save to…`). */
+  onLongPress?: () => void;
   onPress: () => void;
   placement: DriveLibrarySourceActionPlacement;
   tone?: 'destructive' | 'neutral' | 'primary';

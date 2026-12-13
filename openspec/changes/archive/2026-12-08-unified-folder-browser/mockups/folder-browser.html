@@ -1,0 +1,2331 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Folder browser mock</title>
+    <meta
+      name="claude:search"
+      content="A UI mock-up of a reusable folder browser for a choir rehearsal app, shown as phone screens in a dark theme. It compares eight existing folder-browsing screens, annotates the shared component's anatomy, shows browse, pick-folder and pick-item modes over a library and a cloud drive, and a quick-move flow after adding files. Also a feature matrix; resembles a design spec or file picker mock."
+    />
+    <style>
+      :root {
+        --bg: #161826;
+        --behind: #101220;
+        --page: #0d0f1a;
+        --surface: #232532;
+        --raised: #1b1e2c;
+        --text: #e9e9ed;
+        --muted: #9397ab;
+        --faint: #8e92a6;
+        --icon: #b2b6ca;
+        --accent: #9184d9;
+        --accentText: #b5abfc;
+        --accentWash: #2b2741;
+        --warn: #e6c17a;
+        --danger: #f28b82;
+        --ok: #81c995;
+        --line: #2e3140;
+        --skeleton: #262938;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--page);
+        color: var(--text);
+        font:
+          14px/1.4 -apple-system,
+          system-ui,
+          'Segoe UI',
+          Roboto,
+          sans-serif;
+        padding: 28px 20px 48px;
+      }
+      h1 {
+        font-size: 22px;
+        margin: 0 0 6px;
+        text-wrap: balance;
+      }
+      h2.section {
+        font-size: 16px;
+        margin: 40px 0 4px;
+      }
+      p.lead,
+      p.section-lead {
+        color: var(--muted);
+        margin: 0 0 18px;
+        max-width: 860px;
+        text-wrap: pretty;
+      }
+      code {
+        font:
+          12px ui-monospace,
+          SFMono-Regular,
+          Menlo,
+          monospace;
+        color: var(--accentText);
+      }
+
+      /* Today vs unified */
+      .today {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+        gap: 10px;
+        max-width: 1240px;
+      }
+      .today-card {
+        background: var(--raised);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 10px 12px;
+      }
+      .today-card b {
+        display: block;
+        font-size: 13px;
+      }
+      .today-card span {
+        display: block;
+        color: var(--muted);
+        font-size: 12px;
+        margin-top: 2px;
+      }
+      .today-card em {
+        display: block;
+        font-style: normal;
+        color: var(--accentText);
+        font-size: 12px;
+        margin-top: 6px;
+      }
+
+      /* Layout */
+      .grid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 28px;
+        align-items: flex-start;
+      }
+      .col {
+        width: 390px;
+      }
+      .col h3 {
+        font-size: 14px;
+        margin: 0 0 4px;
+      }
+      .col p.caption {
+        color: var(--muted);
+        font-size: 12px;
+        margin: 0 0 10px;
+        min-height: 52px;
+        text-wrap: pretty;
+      }
+      .tag {
+        display: inline-block;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        border: 1px solid var(--line);
+        border-radius: 99px;
+        padding: 1px 7px;
+        color: var(--muted);
+        margin-right: 4px;
+        vertical-align: 2px;
+      }
+      .tag.mode {
+        color: var(--accentText);
+        border-color: #423a6a;
+      }
+
+      /* Phone */
+      .phone {
+        width: 390px;
+        height: 760px;
+        background: var(--bg);
+        border: 1px solid var(--line);
+        border-radius: 30px;
+        overflow: hidden;
+        position: relative;
+        display: flex;
+        flex-direction: column;
+      }
+      .status {
+        height: 30px;
+        flex: none;
+      }
+      .screen-title {
+        font-size: 24px;
+        font-weight: 700;
+        padding: 4px 16px 10px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .screen-title .icons {
+        display: flex;
+        gap: 6px;
+      }
+      .content {
+        padding: 0 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        flex: 1;
+        min-height: 0;
+      }
+      .dim::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: rgba(16, 18, 32, 0.72);
+      }
+
+      /* Icons */
+      svg.i {
+        width: 20px;
+        height: 20px;
+        flex: none;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.8;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      svg.i.sm {
+        width: 16px;
+        height: 16px;
+      }
+      .icon-btn {
+        width: 40px;
+        height: 40px;
+        border-radius: 999px;
+        border: 1px solid var(--line);
+        display: grid;
+        place-items: center;
+        color: var(--text);
+      }
+
+      /* Segmented view selector / root switcher */
+      .segmented {
+        display: flex;
+        background: var(--raised);
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        padding: 3px;
+        gap: 2px;
+      }
+      .segmented span {
+        flex: 1;
+        text-align: center;
+        padding: 7px 0;
+        border-radius: 999px;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .segmented span.on {
+        background: var(--accentWash);
+        color: var(--accentText);
+        font-weight: 600;
+      }
+
+      /* Navigation bar */
+      .navbar {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .navbar .back {
+        width: 40px;
+        height: 40px;
+        border-radius: 999px;
+        border: 1px solid var(--line);
+        display: grid;
+        place-items: center;
+        color: var(--text);
+        flex: none;
+      }
+      .navbar .back.off {
+        opacity: 0.35;
+      }
+      .navbar .copy {
+        flex: 1;
+        min-width: 0;
+      }
+      .eyebrow {
+        font-size: 11px;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--faint);
+      }
+      .navbar .title {
+        font-size: 17px;
+        font-weight: 650;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .pill {
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        padding: 7px 12px;
+        font-size: 13px;
+        color: var(--text);
+        white-space: nowrap;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .pill.accent {
+        border-color: var(--accent);
+        color: var(--accentText);
+      }
+      .pill.solid {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #14121f;
+        font-weight: 650;
+      }
+      .pill.off {
+        opacity: 0.4;
+      }
+
+      /* Breadcrumb */
+      .crumbs {
+        display: flex;
+        align-items: center;
+        gap: 2px;
+        white-space: nowrap;
+        overflow: hidden;
+        font-size: 13px;
+        color: var(--muted);
+        mask-image: linear-gradient(90deg, #000 88%, transparent);
+      }
+      .crumbs span {
+        padding: 6px 6px;
+        border-radius: 8px;
+      }
+      .crumbs i {
+        font-style: normal;
+        color: #3f424d;
+      }
+      .crumbs .cur {
+        color: var(--text);
+        font-weight: 600;
+      }
+      .crumbs.fit {
+        mask-image: none;
+      }
+
+      /* Search */
+      .search {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        background: var(--raised);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 9px 12px;
+        color: var(--muted);
+        font-size: 14px;
+      }
+      .search .q {
+        color: var(--text);
+        flex: 1;
+      }
+      .search .ph {
+        flex: 1;
+      }
+      .scope {
+        display: flex;
+        gap: 6px;
+        font-size: 12px;
+      }
+      .chip {
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        padding: 5px 10px;
+        font-size: 12px;
+        color: var(--text);
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        white-space: nowrap;
+      }
+      .chip.on {
+        border-color: var(--accent);
+        color: var(--accentText);
+        background: var(--accentWash);
+      }
+      .chips {
+        display: flex;
+        gap: 6px;
+        overflow: hidden;
+        align-items: center;
+      }
+      .chips .label {
+        font-size: 11px;
+        color: var(--faint);
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        margin-right: 2px;
+      }
+      .results-line {
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      /* Rows */
+      .list {
+        display: flex;
+        flex-direction: column;
+      }
+      .row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-height: 52px;
+        padding: 6px 0;
+        border-top: 1px solid var(--line);
+        position: relative;
+      }
+      .row:first-child {
+        border-top: 0;
+      }
+      .row .lead {
+        width: 24px;
+        display: grid;
+        place-items: center;
+        color: var(--icon);
+        flex: none;
+      }
+      .row .body {
+        flex: 1;
+        min-width: 0;
+      }
+      .row .t {
+        font-size: 15px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .row .m {
+        font-size: 12px;
+        color: var(--muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .row .trail {
+        color: var(--faint);
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .row.blocked .t,
+      .row.blocked .lead {
+        opacity: 0.42;
+      }
+      .row.blocked .m {
+        color: var(--warn);
+      }
+      .row.active::before {
+        content: '';
+        position: absolute;
+        left: -16px;
+        top: 14px;
+        bottom: 14px;
+        width: 3px;
+        border-radius: 3px;
+        background: var(--accent);
+      }
+      .row .lead.sel {
+        color: var(--accent);
+      }
+      mark {
+        background: none;
+        color: var(--accentText);
+        font-weight: 650;
+      }
+      .save-pill {
+        width: 88px;
+        justify-content: center;
+      }
+      .ring {
+        width: 30px;
+        height: 30px;
+        border-radius: 999px;
+        border: 1px solid var(--line);
+        display: grid;
+        place-items: center;
+        color: var(--text);
+      }
+
+      /* Skeleton */
+      .sk {
+        height: 52px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        border-top: 1px solid var(--line);
+      }
+      .sk:first-child {
+        border-top: 0;
+      }
+      .sk b {
+        width: 22px;
+        height: 22px;
+        border-radius: 6px;
+        background: var(--skeleton);
+      }
+      .sk span {
+        height: 10px;
+        border-radius: 6px;
+        background: var(--skeleton);
+      }
+
+      /* Selection bar */
+      .selbar {
+        border: 1px solid var(--line);
+        background: var(--raised);
+        border-radius: 14px;
+        padding: 10px 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .selbar .top {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .selbar .count {
+        font-weight: 650;
+        flex: 1;
+      }
+      .selbar .help {
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      /* Sheet */
+      /* Picker sheets use one fixed height (the tall detent), whatever they
+         hold: the list fills and scrolls, the footer is pinned to the bottom. */
+      .sheet {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 96px;
+        bottom: 0;
+        z-index: 2;
+        background: var(--surface);
+        border-radius: 22px 22px 0 0;
+        border-top: 1px solid var(--line);
+        padding: 8px 16px 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .grabber {
+        width: 36px;
+        height: 5px;
+        border-radius: 3px;
+        background: #3f424d;
+        margin: 0 auto 2px;
+      }
+      .sheet-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 10px;
+      }
+      .sheet-head .t {
+        font-size: 18px;
+        font-weight: 700;
+      }
+      .sheet .list {
+        background: transparent;
+        flex: 1;
+        min-height: 0;
+        overflow: hidden;
+      }
+      .sheet .footer {
+        margin-top: auto;
+        padding-bottom: 6px;
+      }
+      .footer {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        border-top: 1px solid var(--line);
+        padding-top: 10px;
+      }
+      .footer .where {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .footer .where b {
+        color: var(--text);
+        font-weight: 600;
+      }
+      .footer .why {
+        font-size: 12px;
+        color: var(--warn);
+        display: flex;
+        gap: 6px;
+        align-items: center;
+      }
+      .footer .actions {
+        display: flex;
+        gap: 8px;
+      }
+      .footer .actions .pill {
+        flex: 1;
+        justify-content: center;
+        padding: 11px 12px;
+        font-size: 14px;
+      }
+      .footer .actions .pill.grow {
+        flex: 2;
+      }
+
+      /* Cards */
+      .card {
+        border: 1px solid var(--line);
+        background: var(--raised);
+        border-radius: 14px;
+        padding: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .card.ok {
+        border-color: rgba(129, 201, 149, 0.4);
+      }
+      .card.err {
+        border-color: rgba(242, 139, 130, 0.4);
+      }
+      .card .ct {
+        font-weight: 650;
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      .card .cm {
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .card .ca {
+        display: flex;
+        gap: 8px;
+        margin-top: 4px;
+        flex-wrap: wrap;
+      }
+      .toast {
+        position: absolute;
+        left: 14px;
+        right: 14px;
+        bottom: 92px;
+        z-index: 3;
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+        background: #22253a;
+      }
+      .dock {
+        margin-top: auto;
+        border-top: 1px solid var(--line);
+        display: flex;
+        justify-content: space-around;
+        padding: 10px 0 18px;
+        font-size: 11px;
+        color: var(--faint);
+        flex: none;
+      }
+      .dock span {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 3px;
+      }
+      .dock .on {
+        color: var(--accentText);
+      }
+      .fab {
+        position: absolute;
+        right: 18px;
+        bottom: 84px;
+        width: 54px;
+        height: 54px;
+        border-radius: 999px;
+        background: var(--accent);
+        color: #14121f;
+        display: grid;
+        place-items: center;
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+      }
+      .section-kicker {
+        font-size: 11px;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--faint);
+      }
+      .embedded {
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 10px 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .note {
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      /* Anatomy callouts */
+      .anatomy {
+        position: relative;
+      }
+      .callout {
+        position: absolute;
+        left: 400px;
+        width: 340px;
+        font-size: 12px;
+        line-height: 1.35;
+        color: var(--muted);
+        border-left: 2px solid var(--accent);
+        padding-left: 8px;
+      }
+      .callout b {
+        color: var(--text);
+        display: block;
+        font-size: 12px;
+      }
+      .callout::before {
+        content: '';
+        position: absolute;
+        left: -26px;
+        top: 8px;
+        width: 24px;
+        border-top: 1px dashed var(--accent);
+      }
+      .col.wide {
+        width: 760px;
+      }
+
+      /* Matrix */
+      table.matrix {
+        border-collapse: collapse;
+        font-size: 12px;
+        max-width: 1240px;
+        width: 100%;
+      }
+      .matrix th,
+      .matrix td {
+        border-bottom: 1px solid var(--line);
+        padding: 7px 8px;
+        text-align: left;
+        vertical-align: top;
+      }
+      .matrix th {
+        color: var(--faint);
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        font-size: 10px;
+      }
+      .matrix td.y {
+        color: var(--ok);
+      }
+      .matrix td.n {
+        color: #4b4e5c;
+      }
+    </style>
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <symbol id="folder" viewBox="0 0 24 24">
+        <path
+          d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"
+        />
+      </symbol>
+      <symbol id="note" viewBox="0 0 24 24">
+        <path d="M9 18V5l11-2v13" />
+        <circle cx="6" cy="18" r="3" />
+        <circle cx="17" cy="16" r="3" />
+      </symbol>
+      <symbol id="loop" viewBox="0 0 24 24">
+        <path d="M17 2l4 4-4 4" />
+        <path d="M3 11V9a3 3 0 0 1 3-3h15" />
+        <path d="M7 22l-4-4 4-4" />
+        <path d="M21 13v2a3 3 0 0 1-3 3H3" />
+      </symbol>
+      <symbol id="list" viewBox="0 0 24 24">
+        <path d="M4 6h12M4 12h12M4 18h8" />
+        <circle cx="19" cy="17" r="2" />
+        <path d="M21 17V9" />
+      </symbol>
+      <symbol id="pdf" viewBox="0 0 24 24">
+        <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" />
+        <path d="M14 3v6h6" />
+      </symbol>
+      <symbol id="left" viewBox="0 0 24 24">
+        <path d="M15 18l-6-6 6-6" />
+      </symbol>
+      <symbol id="right" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6" /></symbol>
+      <symbol id="search" viewBox="0 0 24 24">
+        <circle cx="11" cy="11" r="7" />
+        <path d="M20 20l-3.5-3.5" />
+      </symbol>
+      <symbol id="more" viewBox="0 0 24 24">
+        <circle cx="5" cy="12" r="1" />
+        <circle cx="12" cy="12" r="1" />
+        <circle cx="19" cy="12" r="1" />
+      </symbol>
+      <symbol id="play" viewBox="0 0 24 24">
+        <path d="M8 5l11 7-11 7z" />
+      </symbol>
+      <symbol id="plus" viewBox="0 0 24 24">
+        <path d="M12 5v14M5 12h14" />
+      </symbol>
+      <symbol id="close" viewBox="0 0 24 24">
+        <path d="M6 6l12 12M18 6L6 18" />
+      </symbol>
+      <symbol id="circle" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9" />
+      </symbol>
+      <symbol id="check" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M8 12.5l2.7 2.7L16 10" />
+      </symbol>
+      <symbol id="minus" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M8 12h8" />
+      </symbol>
+      <symbol id="select" viewBox="0 0 24 24">
+        <rect x="4" y="4" width="16" height="16" rx="4" />
+        <path d="M8 12.5l2.7 2.7L16 10" />
+      </symbol>
+      <symbol id="clock" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 7v5l3 2" />
+      </symbol>
+      <symbol id="warn" viewBox="0 0 24 24">
+        <path d="M12 3l10 18H2z" />
+        <path d="M12 10v4M12 17.5v.5" />
+      </symbol>
+      <symbol id="move" viewBox="0 0 24 24">
+        <path
+          d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"
+        />
+        <path d="M10 13h6M13.5 10.5L16 13l-2.5 2.5" />
+      </symbol>
+      <symbol id="folderplus" viewBox="0 0 24 24">
+        <path
+          d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"
+        />
+        <path d="M12 10v6M9 13h6" />
+      </symbol>
+      <symbol id="cloud" viewBox="0 0 24 24">
+        <path
+          d="M7 18h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6 11a3.5 3.5 0 0 0 1 7z"
+        />
+      </symbol>
+      <symbol id="lib" viewBox="0 0 24 24">
+        <path d="M4 4v16M9 4v16M14 4l5 16" />
+      </symbol>
+      <symbol id="home" viewBox="0 0 24 24">
+        <path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z" />
+      </symbol>
+      <symbol id="queue" viewBox="0 0 24 24">
+        <path d="M4 6h16M4 12h16M4 18h10" />
+      </symbol>
+    </svg>
+
+    <h1>
+      Folder browser: one component for every place the app browses folders
+    </h1>
+    <p class="lead">
+      OpenSpec change <code>unified-folder-browser</code>. Today the app browses
+      folders in eight places, built five ways. One
+      <code>FolderBrowser</code> takes each surface's best feature. It runs over
+      the library tree or Google Drive in three modes (<code>browse</code>,
+      <code>pick-folder</code>, <code>pick-item</code>) and shows inline,
+      embedded or in a sheet. The new <em>quick move after adding</em> flow is
+      then a few lines at the call site. Rendered at 390&nbsp;pt in the Nocturne
+      palette.
+    </p>
+
+    <!-- ===================== TODAY ===================== -->
+    <h2 class="section">Today: eight surfaces, five paradigms</h2>
+    <p class="section-lead">
+      Each card is replaced by the folder browser. The purple line is the
+      feature it contributes.
+    </p>
+    <div class="today">
+      <div class="today-card">
+        <b>Library Files</b
+        ><span>Explorer nav bar, breadcrumb, rich rows, selection</span
+        ><em>Breadcrumb jump, partial selection</em>
+      </div>
+      <div class="today-card">
+        <b>Add from Drive</b
+        ><span>Explorer chrome + root switcher + basket</span
+        ><em>Skeleton rows, results return, covered rows</em>
+      </div>
+      <div class="today-card">
+        <b>Files row Move / Copy</b
+        ><span>Options menu: “Back to …” + subfolder rows</span
+        ><em>Inline name-conflict recovery</em>
+      </div>
+      <div class="today-card">
+        <b>Bulk Move / Copy</b><span>A second options-menu picker</span
+        ><em>Blocked targets, “(current folder)”</em>
+      </div>
+      <div class="today-card">
+        <b>Drive import destination</b
+        ><span>Flat radio list of every folder path</span
+        ><em>Full path always visible</em>
+      </div>
+      <div class="today-card">
+        <b>Bundle import destination</b
+        ><span>Indented radio tree of every folder</span><em>Tree context</em>
+      </div>
+      <div class="today-card">
+        <b>Save to Drive folder</b
+        ><span>Sheet: root buttons, text path, “Up”</span
+        ><em>Remembers last folder</em>
+      </div>
+      <div class="today-card">
+        <b>Sheet music from Drive</b><span>Same sheet + search</span
+        ><em>Scoped search, widen, refusal note</em>
+      </div>
+    </div>
+
+    <!-- ===================== ANATOMY ===================== -->
+    <h2 class="section">Anatomy</h2>
+    <p class="section-lead">
+      Every part is optional by source and mode. A one-root source hides the
+      switcher, a source that can’t search hides search, and
+      <code>browse</code> has no footer.
+    </p>
+    <div class="grid">
+      <div class="col wide anatomy">
+        <div class="phone">
+          <div class="status"></div>
+          <div class="sheet">
+            <div class="grabber"></div>
+            <div class="sheet-head">
+              <div>
+                <div class="eyebrow">Move 1 track</div>
+                <div class="t">Choose a folder</div>
+              </div>
+              <div class="icon-btn">
+                <svg class="i"><use href="#close" /></svg>
+              </div>
+            </div>
+            <div class="segmented"><span class="on">Files</span></div>
+            <div class="navbar">
+              <div class="back">
+                <svg class="i"><use href="#left" /></svg>
+              </div>
+              <div class="copy">
+                <div class="eyebrow">Choir 2026</div>
+                <div class="title">Spring concert</div>
+              </div>
+              <div class="icon-btn">
+                <svg class="i"><use href="#search" /></svg>
+              </div>
+            </div>
+            <div class="crumbs fit" role="navigation" aria-label="Folder path">
+              <span>Files</span><i>/</i><span>Choir 2026</span><i>/</i
+              ><span class="cur">Spring concert</span>
+            </div>
+            <div class="chips">
+              <span class="label">Recent</span>
+              <span class="chip"
+                ><svg class="i sm"><use href="#clock" /></svg>Warm-ups</span
+              >
+              <span class="chip"
+                ><svg class="i sm"><use href="#clock" /></svg>Mozart
+                Requiem</span
+              >
+            </div>
+            <div class="list">
+              <div class="row">
+                <div class="lead">
+                  <svg class="i"><use href="#folder" /></svg>
+                </div>
+                <div class="body">
+                  <div class="t">Altos</div>
+                  <div class="m">3 folders · 14 tracks</div>
+                </div>
+                <div class="trail">
+                  <svg class="i"><use href="#right" /></svg>
+                </div>
+              </div>
+              <div class="row">
+                <div class="lead">
+                  <svg class="i"><use href="#folder" /></svg>
+                </div>
+                <div class="body">
+                  <div class="t">Mozart Requiem</div>
+                  <div class="m">22 tracks</div>
+                </div>
+                <div class="trail">
+                  <svg class="i"><use href="#right" /></svg>
+                </div>
+              </div>
+              <div class="row blocked">
+                <div class="lead">
+                  <svg class="i"><use href="#folder" /></svg>
+                </div>
+                <div class="body">
+                  <div class="t">Sopranos</div>
+                  <div class="m">Being moved — can’t move into itself</div>
+                </div>
+                <div class="trail">
+                  <svg class="i"><use href="#right" /></svg>
+                </div>
+              </div>
+              <div class="row">
+                <div class="lead">
+                  <svg class="i"><use href="#folder" /></svg>
+                </div>
+                <div class="body">
+                  <div class="t">Tenors &amp; basses</div>
+                  <div class="m">9 tracks</div>
+                </div>
+                <div class="trail">
+                  <svg class="i"><use href="#right" /></svg>
+                </div>
+              </div>
+            </div>
+            <div class="footer">
+              <div class="where">
+                Move to <b>Files / Choir 2026 / Spring concert</b>
+              </div>
+              <div class="actions">
+                <span class="pill"
+                  ><svg class="i sm"><use href="#folderplus" /></svg>New
+                  folder</span
+                >
+                <span class="pill solid grow">Move here</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="callout" style="top: 118px">
+          <b>Sheet header</b>Purpose as eyebrow (“Move 1 track”), one title,
+          close.
+        </div>
+        <div class="callout" style="top: 170px">
+          <b>Root switcher</b>Only for 2+ roots (My Drive · Shared with me);
+          hidden for the library.
+        </div>
+        <div class="callout" style="top: 222px">
+          <b>Navigation bar</b>Back to parent, parent as eyebrow, folder as
+          title, search toggle.
+        </div>
+        <div class="callout" style="top: 274px">
+          <b>Breadcrumb</b>Tappable, scrolls sideways. Replaces “Up”, text
+          paths, “Back to …”.
+        </div>
+        <div class="callout" style="top: 326px">
+          <b>Recent destinations</b>Up to 5 per purpose. A chip navigates; it
+          never commits.
+        </div>
+        <div class="callout" style="top: 416px">
+          <b>Rows</b><code>ExplorerListRow</code>: glyph, name, meta, chevron. A
+          blocked folder dims and its meta line gives the reason.
+        </div>
+        <div class="callout" style="top: 660px">
+          <b>Footer</b>Full target path, one labeled commit (<code
+            >Move here</code
+          >), <code>New folder</code> when the source can create. A disabled
+          commit shows its reason above it. Pinned to the bottom of a
+          fixed-height sheet, so the buttons never move.
+        </div>
+      </div>
+      <div class="col">
+        <h3>States, the same everywhere</h3>
+        <p class="caption">
+          Skeleton rows while loading. Mode-specific empty copy. Failure
+          classified into Reconnect or Try again. These come from Add and the
+          Drive pickers.
+        </p>
+        <div class="phone" style="height: auto; padding-bottom: 16px">
+          <div class="content" style="padding-top: 16px">
+            <div class="section-kicker">Loading</div>
+            <div class="list" aria-busy="true">
+              <div class="sk"><b></b><span style="width: 52%"></span></div>
+              <div class="sk"><b></b><span style="width: 38%"></span></div>
+              <div class="sk"><b></b><span style="width: 61%"></span></div>
+            </div>
+            <div class="section-kicker">Empty (pick-folder)</div>
+            <div class="note" style="padding: 8px 0">
+              No folders here. Move here, or make a new folder.
+            </div>
+            <div class="section-kicker">Failure</div>
+            <div class="card err">
+              <div class="ct">
+                <svg class="i"><use href="#cloud" /></svg>Drive access is needed
+              </div>
+              <div class="cm">Reconnect, then this folder loads again.</div>
+              <div class="ca">
+                <span class="pill accent">Reconnect Drive</span>
+              </div>
+            </div>
+            <div class="card err">
+              <div class="ct">
+                <svg class="i"><use href="#warn" /></svg>Google Drive could not
+                be reached
+              </div>
+              <div class="cm">Check your connection and try again.</div>
+              <div class="ca"><span class="pill accent">Try again</span></div>
+            </div>
+            <div class="section-kicker">Paging</div>
+            <div class="note">Loading more…</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================== BROWSE ===================== -->
+    <h2 class="section">
+      Browse mode: Files and Add share the chrome; rows stay theirs
+    </h2>
+    <p class="section-lead">
+      The caller renders item rows (<code>renderRow</code>), so Files keeps
+      tap-to-play and menus and Add keeps the Save pill. Navigation, search,
+      states and selection come from the folder browser.
+    </p>
+    <div class="grid">
+      <div class="col">
+        <h3>
+          <span class="tag mode">browse</span
+          ><span class="tag">library</span>Library · Files
+        </h3>
+        <p class="caption">
+          Unchanged for the user, apart from scoped search (“in Spring concert”,
+          widen to all of Files). The floating + stays a Files concern.
+        </p>
+        <div class="phone">
+          <div class="status"></div>
+          <div class="screen-title">
+            Library
+            <div class="icons">
+              <div class="icon-btn">
+                <svg class="i"><use href="#search" /></svg>
+              </div>
+              <div class="icon-btn">
+                <svg class="i"><use href="#more" /></svg>
+              </div>
+            </div>
+          </div>
+          <div class="content">
+            <div class="segmented">
+              <span class="on">Files</span><span>Tracks</span><span>Loops</span
+              ><span>Playlists</span>
+            </div>
+            <div class="navbar">
+              <div class="back">
+                <svg class="i"><use href="#left" /></svg>
+              </div>
+              <div class="copy">
+                <div class="eyebrow">Choir 2026</div>
+                <div class="title">Spring concert</div>
+              </div>
+              <div class="icon-btn">
+                <svg class="i"><use href="#select" /></svg>
+              </div>
+            </div>
+            <div class="crumbs fit">
+              <span>Files</span><i>/</i><span>Choir 2026</span><i>/</i
+              ><span class="cur">Spring concert</span>
+            </div>
+            <div class="list">
+              <div class="row">
+                <div class="lead">
+                  <svg class="i"><use href="#folder" /></svg>
+                </div>
+                <div class="body">
+                  <div class="t">Altos</div>
+                  <div class="m">3 folders · 14 tracks</div>
+                </div>
+                <div class="trail">
+                  <svg class="i"><use href="#more" /></svg>
+                </div>
+              </div>
+              <div class="row">
+                <div class="lead">
+                  <svg class="i"><use href="#folder" /></svg>
+                </div>
+                <div class="body">
+                  <div class="t">Sopranos</div>
+                  <div class="m">11 tracks</div>
+                </div>
+                <div class="trail">
+                  <svg class="i"><use href="#more" /></svg>
+                </div>
+              </div>
+              <div class="row active">
+                <div class="lead" style="color: var(--accentText)">
+                  <svg class="i"><use href="#note" /></svg>
+                </div>
+                <div class="body">
+                  <div class="t">Ave verum corpus — full</div>
+                  <div class="m">3:12 · Playing</div>
+                </div>
+                <div class="trail">
+                  <svg class="i"><use href="#more" /></svg>
+                </div>
+              </div>
+              <div class="row">
+                <div class="lead">
+                  <svg class="i"><use href="#loop" /></svg>
+                </div>
+                <div class="body">
+                  <div class="t">Ave verum · bars 17–32</div>
+                  <div class="m">Loop · 0:48</div>
+                </div>
+                <div class="trail">
+                  <svg class="i"><use href="#more" /></svg>
+                </div>
+              </div>
+              <div class="row">
+                <div class="lead">
+                  <svg class="i"><use href="#list" /></svg>
+                </div>
+                <div class="body">
+                  <div class="t">Thursday run-through</div>
+                  <div class="m">Playlist · 8 items</div>
+                </div>
+                <div class="trail">
+                  <svg class="i"><use href="#more" /></svg>
+                </div>
+              </div>
+              <div class="row">
+                <div class="lead">
+                  <svg class="i"><use href="#note" /></svg>
+                </div>
+                <div class="body">
+                  <div class="t">Locus iste — alto</div>
+                  <div class="m">2:41</div>
+                </div>
+                <div class="trail">
+                  <svg class="i"><use href="#more" /></svg>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="fab">
+            <svg class="i"><use href="#plus" /></svg>
+          </div>
+          <div class="dock">
+            <span
+              ><svg class="i"><use href="#home" /></svg>Recents</span
+            ><span
+              ><svg class="i"><use href="#cloud" /></svg>Add</span
+            ><span class="on"
+              ><svg class="i"><use href="#lib" /></svg>Library</span
+            ><span
+              ><svg class="i"><use href="#queue" /></svg>Queue</span
+            >
+          </div>
+        </div>
+      </div>
+
+      <div class="col">
+        <h3>
+          <span class="tag mode">browse</span><span class="tag">drive</span>Add
+          from Drive, searching
+        </h3>
+        <p class="caption">
+          Root switcher, scoped search with widen and recent terms, highlighted
+          matches with the path as meta. The Search results pill returns here
+          after opening a folder.
+        </p>
+        <div class="phone">
+          <div class="status"></div>
+          <div class="screen-title">
+            Add
+            <div class="icons">
+              <div class="icon-btn">
+                <svg class="i"><use href="#more" /></svg>
+              </div>
+            </div>
+          </div>
+          <div class="content">
+            <div class="segmented">
+              <span class="on">My Drive</span><span>Shared with me</span>
+            </div>
+            <div class="search">
+              <svg class="i sm"><use href="#search" /></svg
+              ><span class="q">ave</span
+              ><svg class="i sm"><use href="#close" /></svg>
+            </div>
+            <div class="scope">
+              <span class="chip on">In Choir 2026</span
+              ><span class="chip">Everywhere</span>
+            </div>
+            <div class="navbar">
+              <div class="back">
+                <svg class="i"><use href="#left" /></svg>
+              </div>
+              <div class="copy">
+                <div class="eyebrow">My Drive</div>
+                <div class="title">Choir 2026</div>
+              </div>
+              <div class="icon-btn">
+                <svg class="i"><use href="#select" /></svg>
+              </div>
+            </div>
+            <div class="results-line">
+              5 results for “ave” in Choir 2026 and its subfolders
+            </div>
+            <div class="list">
+              <div class="row">
+                <div class="lead">
+                  <svg class="i"><use href="#folder" /></svg>
+                </div>
+                <div class="body">
+                  <div class="t"><mark>Ave</mark> Maria (Biebl)</div>
+                  <div class="m">Choir 2026 / Spring</div>
+                </div>
+                <div class="trail">
+                  <svg class="i"><use href="#right" /></svg>
+                </div>
+              </div>
+              <div class="row">
+                <div class="ring">
+                  <svg class="i sm"><use href="#play" /></svg>
+                </div>
+                <div class="body">
+                  <div class="t"><mark>Ave</mark> verum — full</div>
+                  <div class="m">Choir 2026 / Spring · 3:12</div>
+                </div>
+                <span class="pill neutral save-pill">✓ Saved</span>
+              </div>
+              <div class="row">
+                <div class="ring">
+                  <svg class="i sm"><use href="#play" /></svg>
+                </div>
+                <div class="body">
+                  <div class="t"><mark>Ave</mark> verum — alto</div>
+                  <div class="m">Choir 2026 / Spring / Altos · 3:12</div>
+                </div>
+                <span class="pill accent save-pill">Save</span>
+              </div>
+              <div class="row">
+                <div class="ring">
+                  <svg class="i sm"><use href="#play" /></svg>
+                </div>
+                <div class="body">
+                  <div class="t"><mark>Ave</mark> verum — tenor</div>
+                  <div class="m">Choir 2026 / Spring / Tenors · 3:12</div>
+                </div>
+                <span class="pill accent save-pill">Save</span>
+              </div>
+              <div class="row">
+                <div class="ring">
+                  <svg class="i sm"><use href="#play" /></svg>
+                </div>
+                <div class="body">
+                  <div class="t">Sal<mark>ve</mark> Regina</div>
+                  <div class="m">Choir 2026 / Archive · 4:05</div>
+                </div>
+                <span class="pill accent save-pill">Save</span>
+              </div>
+            </div>
+          </div>
+          <div class="dock">
+            <span
+              ><svg class="i"><use href="#home" /></svg>Recents</span
+            ><span class="on"
+              ><svg class="i"><use href="#cloud" /></svg>Add</span
+            ><span
+              ><svg class="i"><use href="#lib" /></svg>Library</span
+            ><span
+              ><svg class="i"><use href="#queue" /></svg>Queue</span
+            >
+          </div>
+        </div>
+      </div>
+
+      <div class="col">
+        <h3>
+          <span class="tag mode">browse</span><span class="tag">drive</span>Add,
+          selecting
+        </h3>
+        <p class="caption">
+          The shared selection model: a selected folder covers its contents
+          (“Included with …”), partial folders show a minus, and Select all and
+          Review stay in the selection bar.
+        </p>
+        <div class="phone">
+          <div class="status"></div>
+          <div class="screen-title">Add</div>
+          <div class="content">
+            <div class="segmented">
+              <span class="on">My Drive</span><span>Shared with me</span>
+            </div>
+            <div class="navbar">
+              <div class="back">
+                <svg class="i"><use href="#left" /></svg>
+              </div>
+              <div class="copy">
+                <div class="eyebrow">Choir 2026</div>
+                <div class="title">Spring</div>
+              </div>
+            </div>
+            <div class="crumbs fit">
+              <span>My Drive</span><i>/</i><span>Choir 2026</span><i>/</i
+              ><span class="cur">Spring</span>
+            </div>
+            <div class="selbar">
+              <div class="top">
+                <span class="count">3 selected</span
+                ><span class="pill">Select all</span
+                ><span class="pill">Cancel</span
+                ><span class="pill solid">Review</span>
+              </div>
+              <div class="help">
+                Selected folders include everything inside them. Tap a folder’s
+                arrow to open it.
+              </div>
+            </div>
+            <div class="list">
+              <div class="row active">
+                <div class="lead sel">
+                  <svg class="i"><use href="#check" /></svg>
+                </div>
+                <div class="body">
+                  <div class="t">Altos</div>
+                  <div class="m">Folder · 6 files</div>
+                </div>
+                <div class="trail">
+                  <svg class="i"><use href="#right" /></svg>
+                </div>
+              </div>
+              <div class="row">
+                <div class="lead sel">
+                  <svg class="i"><use href="#minus" /></svg>
+                </div>
+                <div class="body">
+                  <div class="t">Tenors</div>
+                  <div class="m">1 of 5 selected</div>
+                </div>
+                <div class="trail">
+                  <svg class="i"><use href="#right" /></svg>
+                </div>
+              </div>
+              <div class="row">
+                <div class="lead">
+                  <svg class="i"><use href="#circle" /></svg>
+                </div>
+                <div class="body">
+                  <div class="t">Basses</div>
+                  <div class="m">Folder · 5 files</div>
+                </div>
+                <div class="trail">
+                  <svg class="i"><use href="#right" /></svg>
+                </div>
+              </div>
+              <div class="row active">
+                <div class="lead sel">
+                  <svg class="i"><use href="#check" /></svg>
+                </div>
+                <div class="body">
+                  <div class="t">Ave Maria — full.mp3</div>
+                  <div class="m">3:40</div>
+                </div>
+              </div>
+              <div class="row">
+                <div class="lead">
+                  <svg class="i"><use href="#circle" /></svg>
+                </div>
+                <div class="body">
+                  <div class="t">Rehearsal notes.pdf</div>
+                  <div class="m">Not audio · skipped</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="dock">
+            <span
+              ><svg class="i"><use href="#home" /></svg>Recents</span
+            ><span class="on"
+              ><svg class="i"><use href="#cloud" /></svg>Add</span
+            ><span
+              ><svg class="i"><use href="#lib" /></svg>Library</span
+            ><span
+              ><svg class="i"><use href="#queue" /></svg>Queue</span
+            >
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================== PICKERS ===================== -->
+    <h2 class="section">
+      Pick modes: every destination and file chooser is the same sheet
+    </h2>
+    <p class="section-lead">
+      Rows always open folders. The footer is the only commit and always names
+      the folder. These replace two options-menu pickers, two show-everything
+      lists and two Drive sheets.
+    </p>
+    <div class="grid">
+      <div class="col">
+        <h3>
+          <span class="tag mode">pick-folder</span
+          ><span class="tag">library</span>Bulk move with a blocked folder
+        </h3>
+        <p class="caption">
+          The folder being moved can’t be chosen and the reason is shown. The
+          commit is disabled here because this is the selection’s own folder.
+          Replaces both options-menu pickers.
+        </p>
+        <div class="phone dim">
+          <div class="status"></div>
+          <div class="screen-title">Library</div>
+          <div class="sheet">
+            <div class="grabber"></div>
+            <div class="sheet-head">
+              <div>
+                <div class="eyebrow">Move 4 items</div>
+                <div class="t">Choose a folder</div>
+              </div>
+              <div class="icon-btn">
+                <svg class="i"><use href="#close" /></svg>
+              </div>
+            </div>
+            <div class="navbar">
+              <div class="back">
+                <svg class="i"><use href="#left" /></svg>
+              </div>
+              <div class="copy">
+                <div class="eyebrow">Choir 2026</div>
+                <div class="title">Spring concert</div>
+              </div>
+              <div class="icon-btn">
+                <svg class="i"><use href="#search" /></svg>
+              </div>
+            </div>
+            <div class="crumbs fit">
+              <span>Files</span><i>/</i><span>Choir 2026</span><i>/</i
+              ><span class="cur">Spring concert</span>
+            </div>
+            <div class="list">
+              <div class="row">
+                <div class="lead">
+                  <svg class="i"><use href="#folder" /></svg>
+                </div>
+                <div class="body"><div class="t">Altos</div></div>
+                <div class="trail">
+                  <svg class="i"><use href="#right" /></svg>
+                </div>
+              </div>
+              <div class="row blocked">
+                <div class="lead">
+                  <svg class="i"><use href="#folder" /></svg>
+                </div>
+                <div class="body">
+                  <div class="t">Sopranos</div>
+                  <div class="m">
+                    Selected — a folder can’t move into itself
+                  </div>
+                </div>
+              </div>
+              <div class="row">
+                <div class="lead">
+                  <svg class="i"><use href="#folder" /></svg>
+                </div>
+                <div class="body"><div class="t">Tenors &amp; basses</div></div>
+                <div class="trail">
+                  <svg class="i"><use href="#right" /></svg>
+                </div>
+              </div>
+            </div>
+            <div class="footer">
+              <div class="why">
+                <svg class="i sm"><use href="#warn" /></svg>The selection is
+                already here.
+              </div>
+              <div class="actions">
+                <span class="pill"
+                  ><svg class="i sm"><use href="#folderplus" /></svg>New
+                  folder</span
+                ><span class="pill solid grow off"
+                  >Move here (current folder)</span
+                >
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col">
+        <h3>
+          <span class="tag mode">pick-folder</span
+          ><span class="tag">drive</span>Save to Drive, Shared root
+        </h3>
+        <p class="caption">
+          Sheet music, recording and composite exports. Same chrome over Drive,
+          with the root switcher. You can’t save at the Shared with me root, and
+          the footer says so.
+        </p>
+        <div class="phone dim">
+          <div class="status"></div>
+          <div class="screen-title">Sheet music</div>
+          <div class="sheet">
+            <div class="grabber"></div>
+            <div class="sheet-head">
+              <div>
+                <div class="eyebrow">Save to Drive</div>
+                <div class="t">Choose a Drive folder</div>
+              </div>
+              <div class="icon-btn">
+                <svg class="i"><use href="#close" /></svg>
+              </div>
+            </div>
+            <div class="segmented">
+              <span>My Drive</span><span class="on">Shared with me</span>
+            </div>
+            <div class="navbar">
+              <div class="back off">
+                <svg class="i"><use href="#left" /></svg>
+              </div>
+              <div class="copy">
+                <div class="eyebrow">Drive</div>
+                <div class="title">Shared with me</div>
+              </div>
+              <div class="icon-btn">
+                <svg class="i"><use href="#search" /></svg>
+              </div>
+            </div>
+            <div class="chips">
+              <span class="label">Recent</span
+              ><span class="chip"
+                ><svg class="i sm"><use href="#clock" /></svg>Choir scores</span
+              ><span class="chip"
+                ><svg class="i sm"><use href="#clock" /></svg>My Drive /
+                Exports</span
+              >
+            </div>
+            <div class="list">
+              <div class="row">
+                <div class="lead">
+                  <svg class="i"><use href="#folder" /></svg>
+                </div>
+                <div class="body">
+                  <div class="t">Choir scores</div>
+                  <div class="m">Shared by Dana</div>
+                </div>
+                <div class="trail">
+                  <svg class="i"><use href="#right" /></svg>
+                </div>
+              </div>
+              <div class="row">
+                <div class="lead">
+                  <svg class="i"><use href="#folder" /></svg>
+                </div>
+                <div class="body">
+                  <div class="t">Section leaders</div>
+                  <div class="m">Shared by Sam</div>
+                </div>
+                <div class="trail">
+                  <svg class="i"><use href="#right" /></svg>
+                </div>
+              </div>
+            </div>
+            <div class="footer">
+              <div class="why">
+                <svg class="i sm"><use href="#warn" /></svg>Open a shared folder
+                to save into it.
+              </div>
+              <div class="actions">
+                <span class="pill">Cancel</span
+                ><span class="pill solid grow off">Save here</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col">
+        <h3>
+          <span class="tag mode">pick-item</span
+          ><span class="tag">drive</span>Sheet music from Drive
+        </h3>
+        <p class="caption">
+          Folder-scoped search with widen. Only usable types are listed, and a
+          note says so. A duplicate is refused with the reason and the sheet
+          stays open.
+        </p>
+        <div class="phone dim">
+          <div class="status"></div>
+          <div class="screen-title">Ave verum</div>
+          <div class="sheet">
+            <div class="grabber"></div>
+            <div class="sheet-head">
+              <div>
+                <div class="eyebrow">Sheet music</div>
+                <div class="t">Choose from Google Drive</div>
+              </div>
+              <div class="icon-btn">
+                <svg class="i"><use href="#close" /></svg>
+              </div>
+            </div>
+            <div class="segmented">
+              <span class="on">My Drive</span><span>Shared with me</span>
+            </div>
+            <div class="navbar">
+              <div class="back">
+                <svg class="i"><use href="#left" /></svg>
+              </div>
+              <div class="copy">
+                <div class="eyebrow">Choir 2026</div>
+                <div class="title">Scores</div>
+              </div>
+            </div>
+            <div class="crumbs fit">
+              <span>My Drive</span><i>/</i><span>Choir 2026</span><i>/</i
+              ><span class="cur">Scores</span>
+            </div>
+            <div class="search">
+              <svg class="i sm"><use href="#search" /></svg
+              ><span class="ph">Search in Scores</span>
+            </div>
+            <div class="list">
+              <div class="row">
+                <div class="lead">
+                  <svg class="i"><use href="#folder" /></svg>
+                </div>
+                <div class="body"><div class="t">Mozart</div></div>
+                <div class="trail">
+                  <svg class="i"><use href="#right" /></svg>
+                </div>
+              </div>
+              <div class="row">
+                <div class="lead">
+                  <svg class="i"><use href="#pdf" /></svg>
+                </div>
+                <div class="body">
+                  <div class="t">Ave verum — full score.pdf</div>
+                  <div class="m" style="color: var(--warn)">
+                    Already added to this track
+                  </div>
+                </div>
+              </div>
+              <div class="row">
+                <div class="lead">
+                  <svg class="i"><use href="#pdf" /></svg>
+                </div>
+                <div class="body">
+                  <div class="t">Ave verum — vocal.musicxml</div>
+                  <div class="m">MusicXML</div>
+                </div>
+              </div>
+              <div class="row">
+                <div class="lead">
+                  <svg class="i"><use href="#pdf" /></svg>
+                </div>
+                <div class="body">
+                  <div class="t">Ave verum.mid</div>
+                  <div class="m">MIDI</div>
+                </div>
+              </div>
+            </div>
+            <div class="footer">
+              <div class="note">
+                Only PDF, MusicXML, MIDI and MuseScore files are shown.
+              </div>
+              <div class="actions"><span class="pill">Cancel</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col">
+        <h3>
+          <span class="tag mode">pick-folder</span
+          ><span class="tag">embedded</span>Drive import review
+        </h3>
+        <p class="caption">
+          The flat list of every folder path becomes an embedded browser. The
+          full path of the choice stays above the import action.
+        </p>
+        <div class="phone">
+          <div class="status"></div>
+          <div class="screen-title">Review import</div>
+          <div class="content">
+            <div class="card">
+              <div class="ct">3 folders, 41 tracks</div>
+              <div class="cm">
+                2 folders to create · 38 new tracks · 3 already saved
+              </div>
+            </div>
+            <div class="section-kicker">Destination</div>
+            <div class="embedded">
+              <div class="navbar">
+                <div class="back">
+                  <svg class="i"><use href="#left" /></svg>
+                </div>
+                <div class="copy">
+                  <div class="eyebrow">Files</div>
+                  <div class="title">Choir 2026</div>
+                </div>
+                <div class="icon-btn">
+                  <svg class="i"><use href="#folderplus" /></svg>
+                </div>
+              </div>
+              <div class="crumbs fit">
+                <span>Files</span><i>/</i><span class="cur">Choir 2026</span>
+              </div>
+              <div class="list">
+                <div class="row">
+                  <div class="lead">
+                    <svg class="i"><use href="#folder" /></svg>
+                  </div>
+                  <div class="body"><div class="t">Spring concert</div></div>
+                  <div class="trail">
+                    <svg class="i"><use href="#right" /></svg>
+                  </div>
+                </div>
+                <div class="row">
+                  <div class="lead">
+                    <svg class="i"><use href="#folder" /></svg>
+                  </div>
+                  <div class="body"><div class="t">Warm-ups</div></div>
+                  <div class="trail">
+                    <svg class="i"><use href="#right" /></svg>
+                  </div>
+                </div>
+                <div class="row">
+                  <div class="lead">
+                    <svg class="i"><use href="#folder" /></svg>
+                  </div>
+                  <div class="body"><div class="t">Archive</div></div>
+                  <div class="trail">
+                    <svg class="i"><use href="#right" /></svg>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="section-kicker">Folder structure</div>
+            <div class="segmented">
+              <span class="on">Keep Drive folders</span><span>Flatten</span>
+            </div>
+            <div class="footer" style="margin-top: auto; padding-bottom: 20px">
+              <div class="where">Import into <b>Files / Choir 2026</b></div>
+              <div class="actions">
+                <span class="pill solid grow">Import 41 tracks</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================== QUICK MOVE ===================== -->
+    <h2 class="section">New use case: quick move after adding from Drive</h2>
+    <p class="section-lead">
+      Built on the folder picker with no new browsing UI. Single saves get a
+      toast with <code>Move…</code>. Saves can choose the folder up front with
+      <code>Save to…</code>. Bulk imports end with <code>Move N items…</code>.
+      Recent destinations make a repeat move two taps. Tracks only: sheet music
+      is attached to a track and is not a library file, so it gets no quick
+      move.
+    </p>
+    <div class="grid">
+      <div class="col">
+        <h3>1 · Save, then Move…</h3>
+        <p class="caption">
+          The existing Library success toast pattern, shown in Add. Open goes to
+          the new item in Files. Move… opens the picker.
+        </p>
+        <div class="phone">
+          <div class="status"></div>
+          <div class="screen-title">Add</div>
+          <div class="content">
+            <div class="segmented">
+              <span class="on">My Drive</span><span>Shared with me</span>
+            </div>
+            <div class="navbar">
+              <div class="back">
+                <svg class="i"><use href="#left" /></svg>
+              </div>
+              <div class="copy">
+                <div class="eyebrow">Spring</div>
+                <div class="title">Altos</div>
+              </div>
+              <div class="icon-btn">
+                <svg class="i"><use href="#select" /></svg>
+              </div>
+            </div>
+            <div class="crumbs fit">
+              <span>My Drive</span><i>/</i><span>Choir 2026</span><i>/</i
+              ><span>Spring</span><i>/</i><span class="cur">Altos</span>
+            </div>
+            <div class="list">
+              <div class="row">
+                <div class="ring">
+                  <svg class="i sm"><use href="#play" /></svg>
+                </div>
+                <div class="body">
+                  <div class="t">Ave verum — alto</div>
+                  <div class="m">3:12</div>
+                </div>
+                <span class="pill neutral save-pill">✓ Saved</span>
+              </div>
+              <div class="row">
+                <div class="ring">
+                  <svg class="i sm"><use href="#play" /></svg>
+                </div>
+                <div class="body">
+                  <div class="t">Locus iste — alto</div>
+                  <div class="m">2:41</div>
+                </div>
+                <span class="pill accent save-pill">Save</span>
+              </div>
+              <div class="row">
+                <div class="ring">
+                  <svg class="i sm"><use href="#play" /></svg>
+                </div>
+                <div class="body">
+                  <div class="t">Ave Maria — alto</div>
+                  <div class="m">3:40</div>
+                </div>
+                <span class="pill accent save-pill">Save</span>
+              </div>
+            </div>
+          </div>
+          <div class="card ok toast">
+            <div class="ct">
+              <svg class="i" style="color: var(--ok)"><use href="#check" /></svg
+              >Saved to Library
+            </div>
+            <div class="cm">“Ave verum — alto” is in Files.</div>
+            <div class="ca">
+              <span class="pill accent"
+                ><svg class="i sm"><use href="#move" /></svg>Move…</span
+              ><span class="pill">Open</span>
+            </div>
+          </div>
+          <div class="dock">
+            <span
+              ><svg class="i"><use href="#home" /></svg>Recents</span
+            ><span class="on"
+              ><svg class="i"><use href="#cloud" /></svg>Add</span
+            ><span
+              ><svg class="i"><use href="#lib" /></svg>Library</span
+            ><span
+              ><svg class="i"><use href="#queue" /></svg>Queue</span
+            >
+          </div>
+        </div>
+      </div>
+
+      <div class="col">
+        <h3>2 · Picker opens at the last move</h3>
+        <p class="caption">
+          Library source, <code>library-move</code> purpose (shared by Move and
+          Copy). It opens where the last move went, so Move here finishes it.
+          The other recent chips are one tap away.
+        </p>
+        <div class="phone dim">
+          <div class="status"></div>
+          <div class="screen-title">Add</div>
+          <div class="sheet">
+            <div class="grabber"></div>
+            <div class="sheet-head">
+              <div>
+                <div class="eyebrow">Move “Ave verum — alto”</div>
+                <div class="t">Choose a folder</div>
+              </div>
+              <div class="icon-btn">
+                <svg class="i"><use href="#close" /></svg>
+              </div>
+            </div>
+            <div class="navbar">
+              <div class="back">
+                <svg class="i"><use href="#left" /></svg>
+              </div>
+              <div class="copy">
+                <div class="eyebrow">Spring concert</div>
+                <div class="title">Altos</div>
+              </div>
+              <div class="icon-btn">
+                <svg class="i"><use href="#search" /></svg>
+              </div>
+            </div>
+            <div class="crumbs fit">
+              <span>Files</span><i>/</i><span>Choir 2026</span><i>/</i
+              ><span>Spring concert</span><i>/</i><span class="cur">Altos</span>
+            </div>
+            <div class="chips">
+              <span class="label">Recent</span
+              ><span class="chip on"
+                ><svg class="i sm"><use href="#clock" /></svg>Altos</span
+              ><span class="chip"
+                ><svg class="i sm"><use href="#clock" /></svg>Warm-ups</span
+              ><span class="chip"
+                ><svg class="i sm"><use href="#clock" /></svg>Archive</span
+              >
+            </div>
+            <div class="list">
+              <div class="row">
+                <div class="lead">
+                  <svg class="i"><use href="#folder" /></svg>
+                </div>
+                <div class="body"><div class="t">Part tracks</div></div>
+                <div class="trail">
+                  <svg class="i"><use href="#right" /></svg>
+                </div>
+              </div>
+              <div class="row">
+                <div class="lead">
+                  <svg class="i"><use href="#folder" /></svg>
+                </div>
+                <div class="body"><div class="t">Sectionals</div></div>
+                <div class="trail">
+                  <svg class="i"><use href="#right" /></svg>
+                </div>
+              </div>
+            </div>
+            <div class="footer">
+              <div class="where">
+                Move to <b>Files / Choir 2026 / Spring concert / Altos</b>
+              </div>
+              <div class="actions">
+                <span class="pill"
+                  ><svg class="i sm"><use href="#folderplus" /></svg>New
+                  folder</span
+                ><span class="pill solid grow">Move here</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col">
+        <h3>3 · Confirmed, or chosen up front</h3>
+        <p class="caption">
+          The toast confirms with Open. Long-pressing Save (or the row menu)
+          offers Save to…, the same picker labeled Save here.
+        </p>
+        <div class="phone">
+          <div class="status"></div>
+          <div class="screen-title">Add</div>
+          <div class="content">
+            <div class="segmented">
+              <span class="on">My Drive</span><span>Shared with me</span>
+            </div>
+            <div class="navbar">
+              <div class="back">
+                <svg class="i"><use href="#left" /></svg>
+              </div>
+              <div class="copy">
+                <div class="eyebrow">Spring</div>
+                <div class="title">Altos</div>
+              </div>
+            </div>
+            <div class="list">
+              <div class="row">
+                <div class="ring">
+                  <svg class="i sm"><use href="#play" /></svg>
+                </div>
+                <div class="body">
+                  <div class="t">Ave verum — alto</div>
+                  <div class="m">3:12</div>
+                </div>
+                <span class="pill neutral save-pill">✓ Saved</span>
+              </div>
+              <div
+                class="row"
+                style="
+                  background: var(--raised);
+                  border-radius: 12px;
+                  padding: 6px 8px;
+                  margin: 0 -8px;
+                "
+              >
+                <div class="ring">
+                  <svg class="i sm"><use href="#play" /></svg>
+                </div>
+                <div class="body">
+                  <div class="t">Locus iste — alto</div>
+                  <div class="m">2:41</div>
+                </div>
+                <span class="pill accent save-pill">Save</span>
+              </div>
+            </div>
+            <div class="card" style="margin-left: 120px">
+              <div class="row" style="min-height: 40px; border: 0">
+                <div class="lead">
+                  <svg class="i"><use href="#plus" /></svg>
+                </div>
+                <div class="body">
+                  <div class="t">Save</div>
+                  <div class="m">To Files</div>
+                </div>
+              </div>
+              <div class="row" style="min-height: 40px">
+                <div class="lead">
+                  <svg class="i"><use href="#move" /></svg>
+                </div>
+                <div class="body">
+                  <div class="t">Save to…</div>
+                  <div class="m">Choose a folder</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="card ok toast">
+            <div class="ct">
+              <svg class="i" style="color: var(--ok)"><use href="#check" /></svg
+              >Moved to Altos
+            </div>
+            <div class="cm">Files / Choir 2026 / Spring concert / Altos</div>
+            <div class="ca"><span class="pill">Open</span></div>
+          </div>
+          <div class="dock">
+            <span
+              ><svg class="i"><use href="#home" /></svg>Recents</span
+            ><span class="on"
+              ><svg class="i"><use href="#cloud" /></svg>Add</span
+            ><span
+              ><svg class="i"><use href="#lib" /></svg>Library</span
+            ><span
+              ><svg class="i"><use href="#queue" /></svg>Queue</span
+            >
+          </div>
+        </div>
+      </div>
+
+      <div class="col">
+        <h3>4 · After a bulk import</h3>
+        <p class="caption">
+          Completion offers Move 41 items…, which moves the items the import
+          created at its top level (folders keep their contents) with the Files
+          bulk-move plan and its conflict rules.
+        </p>
+        <div class="phone">
+          <div class="status"></div>
+          <div class="screen-title">Import</div>
+          <div class="content">
+            <div class="card ok">
+              <div class="ct">
+                <svg class="i" style="color: var(--ok)">
+                  <use href="#check" /></svg
+                >Import finished
+              </div>
+              <div class="cm">41 tracks added to Files / Choir 2026.</div>
+              <div class="ca">
+                <span class="pill accent"
+                  ><svg class="i sm"><use href="#move" /></svg>Move 41
+                  items…</span
+                ><span class="pill">Open</span>
+              </div>
+            </div>
+            <div class="list">
+              <div class="row">
+                <div class="body"><div class="t">Folders created</div></div>
+                <div class="trail" style="color: var(--text)">2</div>
+              </div>
+              <div class="row">
+                <div class="body"><div class="t">New tracks</div></div>
+                <div class="trail" style="color: var(--text)">38</div>
+              </div>
+              <div class="row">
+                <div class="body"><div class="t">Reused tracks</div></div>
+                <div class="trail" style="color: var(--text)">3</div>
+              </div>
+              <div class="row">
+                <div class="body"><div class="t">Failed</div></div>
+                <div class="trail" style="color: var(--text)">0</div>
+              </div>
+            </div>
+          </div>
+          <div class="dock">
+            <span
+              ><svg class="i"><use href="#home" /></svg>Recents</span
+            ><span class="on"
+              ><svg class="i"><use href="#cloud" /></svg>Add</span
+            ><span
+              ><svg class="i"><use href="#lib" /></svg>Library</span
+            ><span
+              ><svg class="i"><use href="#queue" /></svg>Queue</span
+            >
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================== MATRIX ===================== -->
+    <h2 class="section">Feature matrix: today → folder browser</h2>
+    <table class="matrix">
+      <thead>
+        <tr>
+          <th>Feature</th>
+          <th>Files</th>
+          <th>Add</th>
+          <th>Row move</th>
+          <th>Bulk move</th>
+          <th>Import dest.</th>
+          <th>Bundle dest.</th>
+          <th>Save to Drive</th>
+          <th>Sheet music</th>
+          <th>Folder browser</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Tappable breadcrumb</td>
+          <td class="y">✓</td>
+          <td class="y">✓</td>
+          <td class="n">–</td>
+          <td class="n">–</td>
+          <td class="n">–</td>
+          <td class="n">–</td>
+          <td class="n">text</td>
+          <td class="n">text</td>
+          <td class="y">all</td>
+        </tr>
+        <tr>
+          <td>Root switcher</td>
+          <td class="n">n/a</td>
+          <td class="y">✓</td>
+          <td class="n">n/a</td>
+          <td class="n">n/a</td>
+          <td class="n">n/a</td>
+          <td class="n">n/a</td>
+          <td class="y">✓</td>
+          <td class="y">✓</td>
+          <td class="y">when 2+ roots</td>
+        </tr>
+        <tr>
+          <td>Search (scoped, widen)</td>
+          <td class="y">global</td>
+          <td class="y">scoped</td>
+          <td class="n">–</td>
+          <td class="n">–</td>
+          <td class="n">–</td>
+          <td class="n">–</td>
+          <td class="n">–</td>
+          <td class="y">✓ widen</td>
+          <td class="y">all</td>
+        </tr>
+        <tr>
+          <td>Skeleton loading / paging</td>
+          <td class="n">n/a</td>
+          <td class="y">✓</td>
+          <td class="n">n/a</td>
+          <td class="n">n/a</td>
+          <td class="n">n/a</td>
+          <td class="n">n/a</td>
+          <td class="n">text</td>
+          <td class="n">text</td>
+          <td class="y">all</td>
+        </tr>
+        <tr>
+          <td>Reconnect / Try again</td>
+          <td class="n">n/a</td>
+          <td class="y">card</td>
+          <td class="n">n/a</td>
+          <td class="n">n/a</td>
+          <td class="n">n/a</td>
+          <td class="n">n/a</td>
+          <td class="y">✓</td>
+          <td class="y">✓</td>
+          <td class="y">all</td>
+        </tr>
+        <tr>
+          <td>Multi-selection (partial, covered)</td>
+          <td class="y">✓</td>
+          <td class="y">✓</td>
+          <td class="n">–</td>
+          <td class="n">–</td>
+          <td class="n">–</td>
+          <td class="n">–</td>
+          <td class="n">–</td>
+          <td class="n">–</td>
+          <td class="y">browse</td>
+        </tr>
+        <tr>
+          <td>Blocked targets with reason</td>
+          <td class="n">n/a</td>
+          <td class="n">n/a</td>
+          <td class="n">–</td>
+          <td class="y">disabled</td>
+          <td class="n">–</td>
+          <td class="n">–</td>
+          <td class="y">note</td>
+          <td class="n">n/a</td>
+          <td class="y">pick-folder</td>
+        </tr>
+        <tr>
+          <td>“(current folder)”</td>
+          <td class="n">n/a</td>
+          <td class="n">n/a</td>
+          <td class="n">–</td>
+          <td class="y">✓</td>
+          <td class="n">–</td>
+          <td class="n">–</td>
+          <td class="n">–</td>
+          <td class="n">n/a</td>
+          <td class="y">pick-folder</td>
+        </tr>
+        <tr>
+          <td>Conflict recovery inline</td>
+          <td class="n">n/a</td>
+          <td class="n">n/a</td>
+          <td class="y">✓</td>
+          <td class="n">review</td>
+          <td class="n">–</td>
+          <td class="n">–</td>
+          <td class="n">–</td>
+          <td class="n">n/a</td>
+          <td class="y">pick-folder</td>
+        </tr>
+        <tr>
+          <td>Remember / recent destinations</td>
+          <td class="n">n/a</td>
+          <td class="n">n/a</td>
+          <td class="n">–</td>
+          <td class="n">–</td>
+          <td class="n">–</td>
+          <td class="n">–</td>
+          <td class="y">last</td>
+          <td class="n">–</td>
+          <td class="y">5 recent</td>
+        </tr>
+        <tr>
+          <td>New folder in picker</td>
+          <td class="y">+ menu</td>
+          <td class="n">n/a</td>
+          <td class="n">–</td>
+          <td class="n">–</td>
+          <td class="n">–</td>
+          <td class="n">–</td>
+          <td class="n">–</td>
+          <td class="n">n/a</td>
+          <td class="y">pick-folder</td>
+        </tr>
+        <tr>
+          <td>Scales to deep trees</td>
+          <td class="y">✓</td>
+          <td class="y">✓</td>
+          <td class="y">✓</td>
+          <td class="y">✓</td>
+          <td class="n">flat list</td>
+          <td class="n">full tree</td>
+          <td class="y">✓</td>
+          <td class="y">✓</td>
+          <td class="y">all</td>
+        </tr>
+      </tbody>
+    </table>
+  </body>
+</html>

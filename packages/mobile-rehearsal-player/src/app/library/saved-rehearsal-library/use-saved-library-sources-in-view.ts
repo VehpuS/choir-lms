@@ -3,6 +3,11 @@ import { useMemo } from 'react';
 
 import type { useDriveLibrary } from '../drive/hooks/use-drive-library';
 import type { DriveLibrarySource } from '../drive/utils/drive-library-view-model';
+import { canPlayStoredCopies } from '../offline/stored-playback-support';
+import {
+  offlineStateStore,
+  useOfflineRevision,
+} from '../offline/offline-state';
 import { resolveSavedRehearsalLibrarySources } from './view-model';
 
 // The saved tracks, each resolved against the Drive rows now on screen so a
@@ -14,6 +19,8 @@ export const useSavedLibrarySourcesInView = (options: {
 }) => {
   const { authState, driveLibrary, savedSources } = options;
   const { browseSnapshot, searchSnapshot } = driveLibrary;
+  // Re-resolve when a file is stored or removed.
+  const offlineRevision = useOfflineRevision();
   const visibleSources = useMemo(() => {
     return [
       ...browseSnapshot.playableSources,
@@ -31,8 +38,15 @@ export const useSavedLibrarySourcesInView = (options: {
   return useMemo(() => {
     return resolveSavedRehearsalLibrarySources({
       authState,
+      hasStoredCopy: (source) => {
+        return (
+          canPlayStoredCopies &&
+          offlineStateStore.getState(source.driveFileId) !== 'none'
+        );
+      },
       savedSources,
       visibleSources,
     });
-  }, [authState, savedSources, visibleSources]);
+    // `offlineRevision` is read through the store inside `hasStoredCopy`.
+  }, [authState, offlineRevision, savedSources, visibleSources]);
 };

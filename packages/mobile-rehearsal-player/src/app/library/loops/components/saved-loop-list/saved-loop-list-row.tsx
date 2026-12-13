@@ -12,6 +12,7 @@ import { resolveSavedLoopMenu } from '../../../components/saved-item-menu/saved-
 import { createLyricsMenuState } from '../../../lyrics/utils/lyrics-menu-action';
 import { createOfflineMenuState } from '../../../offline/offline-menu-action';
 import { useOfflineState } from '../../../offline/offline-state';
+import { createIntroMenuState } from '../../../intro/intro-menu-action';
 import { createMarkersMenuState } from '../../../markers/utils/markers-menu-action';
 import { createLoopRecordingsMenuState } from '../../../recording/recordings-menu-action';
 import { createSheetMusicMenuState } from '../../../sheet-music/utils/sheet-music-menu-action';
@@ -150,6 +151,10 @@ export const SavedLoopListRow = ({
       markers:
         playableItem !== null
           ? createMarkersMenuState({ id: loopCard.loop.id, kind: 'loop' })
+          : undefined,
+      intro:
+        playableItem !== null
+          ? createIntroMenuState({ id: loopCard.loop.id, kind: 'loop' })
           : undefined,
       recordings: createLoopRecordingsMenuState(
         loopCard.loop.id,

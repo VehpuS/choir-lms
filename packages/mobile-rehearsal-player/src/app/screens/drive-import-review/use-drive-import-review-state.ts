@@ -6,14 +6,13 @@ import type { DriveImportMode } from '../../library/saved-rehearsal-library/driv
 import {
   hasFolderInSelection,
   resolveDriveImportReviewMode,
-  sortDriveImportDestinationFolders,
-  type DriveImportDestinationFolderOption,
 } from './drive-import-review-model';
 
 const SELECTION_KEY_SEPARATOR = '|';
 
 type UseDriveImportReviewStateOptions = {
-  destinationFolders: readonly DriveImportDestinationFolderOption[];
+  /** The folder Files staged for this import; the destination starts there. */
+  initialDestinationFolderId?: string | null;
   driveImport: DriveImportController;
   rootFolderId: string | null;
   selectedResults: readonly DriveDiscoveryResult[];
@@ -24,7 +23,7 @@ export const useDriveImportReviewState = (
 ) => {
   const hasFolderSelection = hasFolderInSelection(options.selectedResults);
   const [destinationFolderId, setDestinationFolderId] = useState<string | null>(
-    options.rootFolderId,
+    options.initialDestinationFolderId ?? options.rootFolderId,
   );
   const [selectedMode, setSelectedMode] = useState<DriveImportMode | null>(
     null,
@@ -58,9 +57,6 @@ export const useDriveImportReviewState = (
 
   return {
     destinationFolderId,
-    destinationFolders: sortDriveImportDestinationFolders(
-      options.destinationFolders,
-    ),
     hasFolderSelection,
     mode: resolvedMode,
     selectDestinationFolder: setDestinationFolderId,

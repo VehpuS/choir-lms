@@ -223,6 +223,7 @@ export const useLibraryFiles = (
 
       return stagedFolderId;
     },
+    getPendingDriveImportFolderId: () => pendingDriveImportFolderIdRef.current,
     createFileLinkCopy: operations.createFileLinkCopy,
     createFolder: operations.createFolder,
     deleteFileLink: operations.deleteFileLink,

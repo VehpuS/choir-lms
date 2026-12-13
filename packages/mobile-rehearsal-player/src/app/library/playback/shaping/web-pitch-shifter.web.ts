@@ -1,6 +1,7 @@
 import { SoundTouchNode } from '@soundtouchjs/audio-worklet';
 import { Asset } from 'expo-asset';
 
+import { getPlaybackAudioGraph } from '../audio-graph/playback-audio-graph';
 import { canShapePitchOnPlatform } from './playback-shaping-capabilities';
 import type { PlaybackPitchShifter } from './playback-shaping-types';
 import {
@@ -22,7 +23,6 @@ type WebAudioContext = Parameters<
 >[0];
 
 type WebScope = {
-  AudioContext?: new () => WebAudioContext;
   AudioWorkletNode?: unknown;
   window?: {
     rntp?: {
@@ -52,10 +52,10 @@ export const loadProcessorModuleUrl = async () => {
 
 export const createDefaultPitchShifter = (): PlaybackPitchShifter | null => {
   const scope = getWebScope();
-  const AudioContextConstructor = scope.AudioContext;
+  const graph = getPlaybackAudioGraph();
 
   if (
-    !AudioContextConstructor ||
+    !graph ||
     !canShapePitchOnPlatform({
       hasAudioWorklet: scope.AudioWorkletNode !== undefined,
       platformOs: 'web',
@@ -65,10 +65,11 @@ export const createDefaultPitchShifter = (): PlaybackPitchShifter | null => {
   }
 
   return createWebPitchShifter({
-    createAudioContext: () => new AudioContextConstructor(),
+    getContext: () => graph.getContext() as unknown as WebAudioContext,
     createPitchNode: (context) =>
       new SoundTouchNode({ context: context as never }) as never,
     getMediaElement: () => scope.window?.rntp?.getMediaElement?.() ?? null,
+    routeElement: (element) => graph.routeElement(element) as never,
     registerProcessor: async (context) => {
       const moduleUrl = await loadProcessorModuleUrl();
 

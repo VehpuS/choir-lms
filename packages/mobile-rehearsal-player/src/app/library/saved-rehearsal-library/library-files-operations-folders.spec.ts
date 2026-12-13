@@ -110,6 +110,42 @@ describe('library-files folder operations', () => {
     assert.equal(capturedIssues.length, 1);
   });
 
+  it('creates a folder in a given parent and reports its id (a picker’s New folder)', async () => {
+    const savedFolders: RehearsalLibraryFolderNode[] = [];
+    const repository = {
+      async saveLibraryFolderNode(
+        _ownerId: string,
+        folder: RehearsalLibraryFolderNode,
+      ) {
+        savedFolders.push(folder);
+        return createTree();
+      },
+    } as unknown as AsyncStoragePracticeRepository;
+    const operations = createLibraryFilesOperations({
+      explorer: null,
+      options: {
+        ...createNoopRefreshCallbacks(),
+        savedLoops: [],
+        savedPlaylists: [],
+        savedSources: [SOURCE],
+      },
+      practiceRepository: repository,
+      setCurrentFolderId: () => undefined,
+      setIssue: () => undefined,
+      setTree: () => undefined,
+      tree: createTree(),
+    });
+
+    const result = await operations.createFolder(' Concert ', {
+      parentFolderId: 'folder-warmups',
+    });
+
+    assert.equal(result.didComplete, true);
+    assert.equal(savedFolders[0]?.parentFolderId, 'folder-warmups');
+    assert.equal(savedFolders[0]?.name, 'Concert');
+    assert.equal(result.createdFolderId, savedFolders[0]?.id);
+  });
+
   it('saves updated folder tags and refreshes the tree', async () => {
     const savedFolders: unknown[] = [];
     const nextTree = createTree();

@@ -33,7 +33,22 @@ const createGraphFake = (
       targets,
     };
   };
-  const gains = [createGain('dry'), createGain('wet')];
+  // The pitch shifter creates only its wet gain; the route brings the dry one.
+  const gains = [createGain('wet')];
+  const dry = createGain('dry');
+  const routed = new Map<object, ReturnType<typeof createRoute>>();
+  const createRoute = () => {
+    calls.push('createMediaElementSource');
+
+    return {
+      dry,
+      output: {},
+      source: {
+        connect: () => void calls.push('source.connect'),
+        disconnect: () => void calls.push('source.disconnect'),
+      },
+    };
+  };
   const node = {
     connect: () => void calls.push('node.connect'),
     pitchSemitones: { value: 0 },
@@ -46,15 +61,7 @@ const createGraphFake = (
       calls.push('createGain');
       return next as NonNullable<typeof next>;
     },
-    createMediaElementSource: () => {
-      calls.push('createMediaElementSource');
-      return {
-        connect: () => void calls.push('source.connect'),
-        disconnect: () => void calls.push('source.disconnect'),
-      };
-    },
     currentTime: 1,
-    destination: {},
     resume: async () => {
       calls.push('resume');
       context.state = 'running';
@@ -65,8 +72,8 @@ const createGraphFake = (
   const elements = options.elements ?? [{ preservesPitch: false }];
   let elementCall = 0;
   const dependencies: WebPitchShifterDependencies = {
-    createAudioContext: () => {
-      calls.push('createAudioContext');
+    getContext: () => {
+      calls.push('getContext');
       return context;
     },
     createPitchNode: () => {
@@ -81,8 +88,14 @@ const createGraphFake = (
         throw new Error('processor failed');
       }
     },
+    routeElement: (element) => {
+      calls.push('routeElement');
+      const route = routed.get(element) ?? createRoute();
+      routed.set(element, route);
+      return route;
+    },
   };
-  const [dry, wet] = gains as [(typeof gains)[0], (typeof gains)[1]];
+  const [wet] = gains as [(typeof gains)[0]];
   const lastTarget = (gain: typeof dry) => gain.targets.at(-1)?.target;
 
   return {
@@ -125,13 +138,14 @@ describe('web pitch shifter', () => {
 
     await shifter.setSemitones(3);
 
-    assert.deepEqual(calls.slice(0, 7), [
-      'createAudioContext',
+    assert.deepEqual(calls.slice(0, 8), [
+      'getContext',
       'registerProcessor',
       'createPitchNode',
       'createGain',
-      'createGain',
       'node.connect',
+      'routeElement',
+      'createMediaElementSource',
       'wet.connect',
     ]);
     assert.ok(

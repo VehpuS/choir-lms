@@ -13,6 +13,7 @@ import { useCompositeLoopSync } from '../../../composite/playback/use-composite-
 import type { PlaylistPlaybackSession } from '../../../playlists/utils/saved-playlist-playback-view-model';
 import type { SavedTrackPlaybackController } from '../../utils/saved-track-playback-controller';
 import type { SavedTrackPlaybackControllerOptions } from '../../utils/saved-track-playback-controller/shared';
+import { subscribeToSavedTrackPlayBlocked } from '../../utils/saved-track-play-blocked';
 import { registerSavedTrackPlaybackRemoteCommandHandlers } from '../../utils/saved-track-playback-remote-controls';
 import {
   createSavedTrackPlaybackRuntimeIssue,
@@ -182,6 +183,27 @@ export const useSavedTrackPlaybackEffects = ({
       });
     });
   }, [activePlayableItem, progressDurationSeconds, setActivePlayableItem]);
+
+  // The browser refused to start the item (autoplay policy). Say so, so the
+  // queue does not look like it is playing; pressing play is a tap, which the
+  // browser accepts, and clears this.
+  useEffect(() => {
+    return subscribeToSavedTrackPlayBlocked(() => {
+      const currentPlayableItem = activePlayableItemRef.current;
+
+      if (!currentPlayableItem) {
+        return;
+      }
+
+      resetPreparing();
+      setIssue({
+        playableItemId: currentPlayableItem.id,
+        sourceId: currentPlayableItem.sourceId,
+        title: 'Tap play to continue',
+        message: `The browser paused "${currentPlayableItem.title}" before it started. Press play to continue.`,
+      });
+    });
+  }, [activePlayableItemRef, resetPreparing, setIssue]);
 
   useEffect(() => {
     return registerSavedTrackPlaybackRemoteCommandHandlers({

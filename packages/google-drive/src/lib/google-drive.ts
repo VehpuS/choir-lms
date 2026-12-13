@@ -15,3 +15,4 @@ export * from './drive-file-access';
 export * from './drive-library-bundle-listing';
 export * from './drive-library-bundle-prune';
 export * from './drive-file-bytes';
+export * from './drive-folder-search';

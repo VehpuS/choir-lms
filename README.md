@@ -120,6 +120,16 @@ A singer can record their own voice over a playing track, then play the take bac
 
 The sync, mixing and punch logic is in `packages/audio-mixing`; the app side is `packages/mobile-rehearsal-player/src/app/library/recording/`. The overlay path is described in `docs/mobile-cross-platform-audio-playback.md`.
 
+## Intros
+
+A track or a loop can start with an intro: a count in the song's tempo, the singer's starting note, or a short silence, so the music never starts cold. Like recording it plays on the web only for now; native starts the track at once (tracked in `native-playback-follow-ups`).
+
+- **Setting one up:** `Intro` in a saved track's or loop's menu opens a sheet with `Lead-in` (a count of bars or beats, or a silence), `Tempo` (typed, tapped, read from the track's MusicXML or MIDI file, or from an audio check of the opening), `Starting note` (suggested from your part in the score, or picked on the piano) and `Start point` (where the music begins, with nudges, `Align to first beat` and `Preview`).
+- **When it plays:** starting an item, a queue or playlist advance, and Previous back to an item's start play the intro; resume, seek, a marker jump, a loop going round and repeat-one do not. A card above the transport shows the bar and beat and has `Skip intro`; Pause stops the count. The count follows the item's speed and the note its pitch. `Play intros` in Settings (`Intros`) turns them all off.
+- **Punch-in:** the punch sheet's `Before you sing` adds `Count in` and `Starting note` to the pre-roll, using the track's intro or a tempo typed or tapped there. When `In` is close to the start, a count plays before the track.
+
+The plan and the timing logic are in `packages/audio-mixing`, the intro record in `packages/audio-library-models`, and the app side is `packages/mobile-rehearsal-player/src/app/library/intro/`. How the count joins the music in each browser is in `docs/mobile-cross-platform-audio-playback.md`.
+
 ## Composite tracks
 
 A composite plays several stems (one track per voice) together as one item, so a singer can mute their own part, hear the others and rehearse against them. Like recording it is web-only for now.
@@ -131,6 +141,17 @@ A composite plays several stems (one track per voice) together as one item, so a
 - **Export:** `Export…` renders the current mix, speed and pitch as a 16-bit WAV, to a download or to Drive.
 
 The mixing, offline render and mix logic are in `packages/audio-mixing`, the record and its rules in `packages/audio-library-models`, and the app side is `packages/mobile-rehearsal-player/src/app/library/composite/`. The engine and the player wrapper are described in `docs/mobile-cross-platform-audio-playback.md`.
+
+## Folders and moving
+
+Every place that browses folders, in the library or in Google Drive, uses one folder browser: the folder path (the current folder marked), a search inside the folder that can widen to everything, and, in a picker, recent destinations, `New folder` where it is allowed, and one commit button named for the action and the folder (`Move here, Concerts`). A picker opens where you chose last for that kind of action: library moves and copies share one list, imports have another, and saving sheet music to Drive and exporting recordings each keep their own. A folder an action cannot use (a folder into itself, the folder an item is already in) is shown and refused with why.
+
+After adding from Drive, the new item can be put away without leaving Add:
+
+- Saving a track shows `Saved to library` with `Move…` (the library picker, so a second move to the same folder is two taps) and `Open` (the folder in Files).
+- A long press on `Save`, or `Save to…` in the row menu, saves the track straight into a chosen folder.
+- A finished import offers `Move N items…` for the folders and tracks it put at the top of its destination; they move as a Files bulk move does, folders with their contents.
+- Sheet music added from Drive belongs to its track, not to Files, so it is not offered a move.
 
 ## Backup, restore and sharing
 

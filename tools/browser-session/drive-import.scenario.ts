@@ -1,17 +1,23 @@
-import { buildMockSource } from '../../packages/mobile-rehearsal-player/src/test-support/mock-library/mock-library-fixtures';
+import {
+  buildMockFolder,
+  buildMockSource,
+} from '../../packages/mobile-rehearsal-player/src/test-support/mock-library/mock-library-fixtures';
 import { openTab, visibleText, waitUntil } from './page-helpers';
 import { runScenario } from './scenario-runner';
 
 // Adding from Drive: save one track from the Add tab, then select a folder and
 // a track and review the import (what will be created, what is already in the
-// library), flatten or keep the folder structure, and confirm. Each step is
-// checked on screen and in what the app saved.
+// library), flatten or keep the folder structure, browse to the library
+// folder to import into, and confirm, then move what the import created with
+// `Move N items…` (unified-folder-browser 5.4), undo it, move again and open
+// the folder (F.6). Each step is checked on screen and in what the app saved.
 const OWNER = 'local-device-user';
 const SOURCES_KEY = `choirlms:practice:sources:${OWNER}`;
 const TREE_KEY = `choirlms:practice:library-tree:${OWNER}`;
 const WAIT_MS = 5000;
 const FOLDER_MIME = 'application/vnd.google-apps.folder';
 const FOLDER_ID = 'folder-rehearsal';
+const RECENT_IMPORTS_KEY = 'choirlms.folder-browser.recent.library-import';
 
 const mp3 = (id: string, name: string, parents?: string[]) => ({
   fileExtension: 'mp3',
@@ -38,11 +44,21 @@ const savedAlto = buildMockSource('Alto Part.mp3', {
 });
 
 type StoredSource = { driveFileId: string; name: string };
-type Tree = { folders: { name: string }[] };
+const concerts = buildMockFolder('Concerts');
+const archive = buildMockFolder('Archive');
+
+type Tree = {
+  fileLinks: { entityId: string; parentFolderId: string }[];
+  folders: { id: string; name: string; parentFolderId: string | null }[];
+};
 
 void runScenario({
   drive: { files, state: 'authorized' },
-  library: { playlists: [], sources: [savedAlto] },
+  library: {
+    folders: [concerts, archive],
+    playlists: [],
+    sources: [savedAlto],
+  },
   steps: async ({ page, pass, session, shot }) => {
     const savedDriveIds = async () =>
       ((await session.readStored<StoredSource[]>(SOURCES_KEY)) ?? [])
@@ -115,6 +131,19 @@ void runScenario({
       'Preserve structure did not bring the folder back',
     );
 
+    // The destination is the library folder shown; Concerts holds no Alto.
+    await page.getByLabel('Open folder Concerts').click();
+    await page
+      .getByRole('navigation', { name: 'Folder path' })
+      .waitFor({ timeout: WAIT_MS });
+    await waitUntil(
+      async () =>
+        (await summary('Already in destination').textContent()) === '0',
+      'the review did not replan for the Concerts folder',
+    );
+    await shot('4b-destination');
+    pass('Opening a library folder makes it the import destination');
+
     // Confirm: the tracks and the folder are saved.
     await page.getByText('Confirm import', { exact: true }).click();
     await waitUntil(async () => {
@@ -125,12 +154,27 @@ void runScenario({
 
     const tree = await session.readStored<Tree>(TREE_KEY);
 
-    if (!tree?.folders.some(({ name }) => name === 'Rehearsal Audio')) {
-      throw new Error('the Rehearsal Audio folder was not created');
+    const created = tree?.folders.find(
+      ({ name }) => name === 'Rehearsal Audio',
+    );
+
+    if (created?.parentFolderId !== concerts.id) {
+      throw new Error('the Rehearsal Audio folder was not created in Concerts');
     }
 
     await shot('5-imported');
     pass('Confirm import saves the new tracks and creates the folder');
+
+    const recents =
+      (await session.readStored<{ path: { id: string }[] }[]>(
+        RECENT_IMPORTS_KEY,
+      )) ?? [];
+
+    if (recents[0]?.path.at(-1)?.id !== concerts.id) {
+      throw new Error('the import destination was not remembered');
+    }
+
+    pass('The import destination is remembered for next time');
 
     // Alto was not added a second time.
     const ids = await savedDriveIds();
@@ -140,5 +184,78 @@ void runScenario({
     }
 
     pass('A track that is already in the library is not added twice');
+
+    // Move what the import created at Concerts: its folder and Alto's link.
+    const moveImported = page.getByLabel('Move 2 items…');
+
+    await moveImported.click();
+    await page
+      .getByLabel('Open folder Archive')
+      .filter({ visible: true })
+      .last()
+      .click();
+    await page.getByLabel('Move here, Archive').click();
+    await page
+      .getByText('2 items moved to Archive.', { exact: true })
+      .waitFor({ timeout: WAIT_MS });
+    await waitUntil(async () => {
+      const moved = await session.readStored<Tree>(TREE_KEY);
+      const folder = moved?.folders.find(({ id }) => id === created.id);
+      const altoLinks = (moved?.fileLinks ?? []).filter(
+        ({ entityId }) => entityId === savedAlto.id,
+      );
+
+      return (
+        folder?.parentFolderId === archive.id &&
+        altoLinks.some(({ parentFolderId }) => parentFolderId === archive.id) &&
+        !altoLinks.some(({ parentFolderId }) => parentFolderId === concerts.id)
+      );
+    }, 'the imported folder and track were not moved to Archive');
+
+    if (await moveImported.isVisible()) {
+      throw new Error('Move 2 items… is still offered after the move');
+    }
+
+    await shot('6-moved');
+    pass('Move N items… moves what the import created into another folder');
+
+    // Undo puts them back, and the move is offered again; Open shows the
+    // folder they went to (unified-folder-browser F.6).
+    const parentOfCreated = async () =>
+      (await session.readStored<Tree>(TREE_KEY))?.folders.find(
+        ({ id }) => id === created.id,
+      )?.parentFolderId;
+
+    await page.getByLabel('Undo', { exact: true }).click();
+    await page
+      .getByText('The change was reversed.', { exact: true })
+      .waitFor({ timeout: WAIT_MS });
+    await waitUntil(
+      async () => (await parentOfCreated()) === concerts.id,
+      'Undo did not put the imported folder back in Concerts',
+    );
+    await moveImported.waitFor({ timeout: WAIT_MS });
+    pass('Undo puts the moved items back and offers the move again');
+
+    await moveImported.click();
+    await page
+      .getByLabel('Open folder Archive')
+      .filter({ visible: true })
+      .last()
+      .click();
+    await page.getByLabel('Move here, Archive').click();
+    await waitUntil(
+      async () => (await parentOfCreated()) === archive.id,
+      'the second move did not reach Archive',
+    );
+    await page.getByLabel('Open Archive', { exact: true }).click();
+    await page
+      .getByRole('navigation', { name: 'Folder path' })
+      .filter({ visible: true })
+      .first()
+      .locator('[aria-current="location"]', { hasText: 'Archive' })
+      .waitFor({ timeout: WAIT_MS });
+    await shot('7-opened');
+    pass('Open shows the folder the imported items went to in Files');
   },
 });

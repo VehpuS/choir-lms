@@ -59,7 +59,12 @@ void runScenario({
     // Files keeps its folder while you look at another chip.
     await pressChip(page, 'Files');
     await pressChip(page, 'Rehearsal');
-    await waitForText(page, /current folder/i);
+    // Inside a folder, Files shows its folder path (no `Current folder` eyebrow now).
+    await page
+      .getByRole('navigation', { name: 'Folder path' })
+      .filter({ visible: true })
+      .first()
+      .waitFor({ timeout: WAIT_MS });
     await pressChip(page, 'Tracks');
     await pressChip(page, 'Files');
     await waitForText(page, 'Rehearsal');

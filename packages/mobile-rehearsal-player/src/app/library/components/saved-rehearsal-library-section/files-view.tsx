@@ -210,7 +210,7 @@ export const SavedRehearsalLibraryFilesView = ({
       ) : null}
       <ExplorerNavigationBar
         canGoBack={viewModel.canGoBack}
-        eyebrow="Current folder"
+        eyebrow={viewModel.navigationEyebrow}
         onGoBack={() => {
           files.goToParentFolder();
         }}

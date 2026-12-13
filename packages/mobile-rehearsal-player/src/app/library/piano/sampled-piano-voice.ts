@@ -2,6 +2,7 @@ import { nearestSample, SAMPLE_MIDIS } from './piano-samples';
 import {
   pianoVolumeToGain,
   type PianoNoteHandle,
+  type PianoNoteOptions,
   type PianoVoice,
 } from './piano-voice';
 import type { AudioBufferLike, AudioContextLike } from './web-audio-types';
@@ -81,25 +82,30 @@ export const createSampledPianoVoice = (
     return loading;
   };
 
-  const playSample = (midi: number, velocity: number): PianoNoteHandle => {
+  const playSample = (
+    midi: number,
+    velocity: number,
+    noteOptions: PianoNoteOptions,
+  ): PianoNoteHandle => {
     const { playbackRate, sampleMidi } = nearestSample(midi);
-    const now = context.currentTime;
+    const now = Math.max(
+      noteOptions.at ?? context.currentTime,
+      context.currentTime,
+    );
+    const level = NOTE_LEVEL * velocity;
     const source = context.createBufferSource();
     const envelope = context.createGain();
 
     source.buffer = buffers.get(sampleMidi) ?? null;
     source.playbackRate.value = playbackRate;
     envelope.gain.setValueAtTime(0, now);
-    envelope.gain.linearRampToValueAtTime(
-      NOTE_LEVEL * velocity,
-      now + ATTACK_SECONDS,
-    );
+    envelope.gain.linearRampToValueAtTime(level, now + ATTACK_SECONDS);
     source.connect(envelope);
-    envelope.connect(master);
+    envelope.connect(noteOptions.destination ?? master);
     source.start(now);
 
     let released = false;
-    const release = () => {
+    const release = (releaseAt?: number) => {
       if (released) {
         return;
       }
@@ -107,12 +113,28 @@ export const createSampledPianoVoice = (
       released = true;
       live.delete(release);
 
-      const at = context.currentTime;
+      // As in the organ: a scheduled tail starts from the note's level.
+      const isScheduled =
+        releaseAt !== undefined &&
+        releaseAt >= now + ATTACK_SECONDS &&
+        releaseAt > context.currentTime;
+      const from = isScheduled ? releaseAt : context.currentTime;
 
-      envelope.gain.cancelScheduledValues(at);
-      envelope.gain.setValueAtTime(Math.max(envelope.gain.value, SILENCE), at);
-      envelope.gain.exponentialRampToValueAtTime(SILENCE, at + RELEASE_SECONDS);
-      source.stop(at + RELEASE_SECONDS + STOP_MARGIN_SECONDS);
+      if (isScheduled) {
+        envelope.gain.setValueAtTime(level, from);
+      } else {
+        envelope.gain.cancelScheduledValues(from);
+        envelope.gain.setValueAtTime(
+          Math.max(envelope.gain.value, SILENCE),
+          from,
+        );
+      }
+
+      envelope.gain.exponentialRampToValueAtTime(
+        SILENCE,
+        from + RELEASE_SECONDS,
+      );
+      source.stop(from + RELEASE_SECONDS + STOP_MARGIN_SECONDS);
     };
 
     // The recording ends by itself; free the nodes whichever way it stops.
@@ -125,9 +147,13 @@ export const createSampledPianoVoice = (
     return { release };
   };
 
-  const noteOn = (midi: number, velocity: number): PianoNoteHandle => {
+  const noteOn = (
+    midi: number,
+    velocity: number,
+    noteOptions: PianoNoteOptions = {},
+  ): PianoNoteHandle => {
     if (state === 'ready') {
-      return playSample(midi, velocity);
+      return playSample(midi, velocity, noteOptions);
     }
 
     // Not ready: start (or retry) the load, and sound this note now.
@@ -135,7 +161,7 @@ export const createSampledPianoVoice = (
       void load();
     }
 
-    return options.fallback.noteOn(midi, velocity);
+    return options.fallback.noteOn(midi, velocity, noteOptions);
   };
 
   return {

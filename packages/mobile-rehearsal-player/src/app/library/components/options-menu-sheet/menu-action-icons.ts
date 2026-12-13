@@ -27,6 +27,7 @@ export const MENU_ACTION_ICONS: Readonly<Record<string, AppIconName>> = {
   'Edit lyrics': 'text-align-left',
   'Edit tags': 'tag-outline',
   'Editing…': 'pencil-outline',
+  Intro: 'music-note-outline',
   'Keep all stems offline': 'offline-kept',
   'Keep offline': 'offline-kept',
   'Keep track offline': 'offline-kept',

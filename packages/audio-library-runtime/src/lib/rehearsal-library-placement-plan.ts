@@ -1,11 +1,12 @@
-import type {
-  RehearsalLibraryFileLinkNode,
-  RehearsalLibraryFileTree,
-  RehearsalLibraryFolderNode,
+import {
+  indexRehearsalLibraryFolders,
+  isFolderInsideAny,
+  type RehearsalLibraryFileLinkNode,
+  type RehearsalLibraryFileTree,
+  type RehearsalLibraryFolderNode,
 } from '@org/audio-library-models';
 
 import {
-  collectDescendantFolderIds,
   normalizeRehearsalLibraryNodeName,
   resolveRehearsalLibraryAvailableNodeName,
   resolveRehearsalLibraryFileLinkName,
@@ -59,6 +60,7 @@ export const planRehearsalLibraryPlacement = (options: {
     parentFolderId: destinationFolderId,
     tree,
   });
+  const foldersById = indexRehearsalLibraryFolders(tree.folders);
   const taken = new Map<string, number>();
   const take = (name: string) => {
     const key = normalizeRehearsalLibraryNodeName(name);
@@ -95,10 +97,11 @@ export const planRehearsalLibraryPlacement = (options: {
 
     if (
       item.kind === 'folder' &&
-      (destinationFolderId === item.folder.id ||
-        collectDescendantFolderIds(tree, item.folder.id).has(
-          destinationFolderId,
-        ))
+      isFolderInsideAny(
+        destinationFolderId,
+        new Set([item.folder.id]),
+        foldersById,
+      )
     ) {
       return {
         invalidReason: 'folder-into-itself',

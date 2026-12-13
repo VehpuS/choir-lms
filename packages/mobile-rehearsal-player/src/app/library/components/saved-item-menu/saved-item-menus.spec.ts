@@ -48,6 +48,7 @@ const withoutFilesViewActions = (actions: OptionsMenuAction[]) => {
 const NO_LYRICS = { hasLyrics: false, onEditLyrics: () => undefined };
 const SHEET_MUSIC = { onOpenSheetMusic: () => undefined };
 const MARKERS = { onOpenMarkers: () => undefined };
+const INTRO = { onOpenIntro: () => undefined };
 
 const trackContext = (
   overrides: Partial<SavedTrackMenuContext> = {},
@@ -60,6 +61,7 @@ const trackContext = (
   lyrics: NO_LYRICS,
   sheetMusic: SHEET_MUSIC,
   markers: MARKERS,
+  intro: INTRO,
   isLoopBuilderPreparing: false,
   isLoopMutating: false,
   isPendingLoopSource: false,
@@ -91,6 +93,7 @@ const loopContext = (): SavedLoopMenuContext => ({
   lyrics: NO_LYRICS,
   sheetMusic: SHEET_MUSIC,
   markers: MARKERS,
+  intro: INTRO,
   isEditingLoop: false,
   isLoopMutating: false,
   isPendingRemoval: false,
@@ -213,6 +216,7 @@ describe('shared saved-item menus', () => {
       'Lyrics',
       'Sheet music',
       'Markers',
+      'Intro',
       'Remove from library',
     ]);
   });
@@ -249,6 +253,7 @@ describe('shared saved-item menus', () => {
         'Lyrics',
         'Sheet music',
         'Markers',
+        'Intro',
         'Remove from library',
       ],
     );

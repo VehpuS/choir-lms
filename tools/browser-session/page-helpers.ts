@@ -101,3 +101,23 @@ export const waitUntil = async (
  */
 export const visibleText = (page: Page, text: string) =>
   page.getByText(text, { exact: true }).filter({ visible: true }).first();
+
+/**
+ * Waits until no animation that ends is running (an endless one, a loading
+ * spinner, never does). On the web a sheet becomes the modal that keeps focus
+ * only when its opening fade ends; until then the sheet beneath it can take
+ * focus back, so typing into a sheet that is still fading in can land on the
+ * one under it. The check stays an inline function: tsx would wrap a named one
+ * in a helper the page lacks, and the app's CSP refuses a string.
+ */
+export const waitForAnimationsToFinish = async (page: Page) => {
+  await page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .every(
+        (animation) =>
+          animation.playState !== 'running' ||
+          animation.effect?.getTiming().iterations === Infinity,
+      ),
+  );
+};

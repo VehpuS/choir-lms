@@ -1,6 +1,7 @@
 import type { DriveBundleListing } from '@org/google-drive';
 
-import type { FolderChoice } from './folder-choices';
+import type { RehearsalLibraryFileTree } from '@org/audio-library-models';
+
 import type { ImportPreview } from './import-bundle';
 import type { ReadBundleResult } from './read-bundle';
 import type { BundlePhase } from './bundle-service-types';
@@ -26,8 +27,8 @@ export type RestoreImportState =
       step: 'destination';
       read: ReadOk;
       preview: ImportPreview;
-      folders: FolderChoice[];
-      destinationId: string;
+      /** The library as it was when the picker opened; the picker browses it. */
+      tree: RehearsalLibraryFileTree;
       restoreRecordings: boolean;
     }
   | {

@@ -59,6 +59,10 @@ import {
 import { deleteSourceFromRepository } from './delete-source-from-repository';
 import { saveSource } from './save-source';
 import {
+  saveLoopIntroToRepository,
+  saveSourceIntroToRepository,
+} from './item-intro-save';
+import {
   saveSourceLyricsToRepository,
   type SourceLyricsChange,
 } from './source-lyrics-storage';
@@ -237,6 +241,16 @@ export class AsyncStoragePracticeRepository implements PracticeRepository {
 
   async clearSourceLyrics(ownerId: string, sourceId: string) {
     return saveSourceLyricsToRepository(this, ownerId, sourceId, null);
+  }
+
+  /** Sets a track's own intro, or removes it with `null`. */
+  async saveSourceIntro(ownerId: string, sourceId: string, intro: unknown) {
+    return saveSourceIntroToRepository(this, ownerId, sourceId, intro);
+  }
+
+  /** Sets a loop's own intro, or removes it with `null`. */
+  async saveLoopIntro(ownerId: string, loopId: string, intro: unknown) {
+    return saveLoopIntroToRepository(this, ownerId, loopId, intro);
   }
 
   async addMarker(ownerId: string, sourceId: string, addition: MarkerAddition) {

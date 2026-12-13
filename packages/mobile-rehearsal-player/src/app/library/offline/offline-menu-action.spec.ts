@@ -53,11 +53,11 @@ describe('offline menu actions', () => {
     ]);
   });
 
-  it('sits after Markers in the track and loop item order', () => {
+  it('sits after Intro in the track and loop item order', () => {
     for (const kind of ['track', 'loop'] as const) {
       const order = SAVED_ITEM_ACTION_ORDER[kind];
 
-      assert.equal(order.indexOf('Keep offline'), order.indexOf('Markers') + 1);
+      assert.equal(order.indexOf('Keep offline'), order.indexOf('Intro') + 1);
     }
   });
 });
