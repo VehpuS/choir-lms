@@ -104,7 +104,7 @@ void runScenario({
     await strip.click();
     await page.getByRole('button', { name: 'Pause', exact: true }).click();
     await page
-      .getByText('Paused. Kept files stay kept; Resume goes on from here.')
+      .getByText('Paused. Kept files stay kept; “Resume” goes on from here.')
       .waitFor({ timeout: WAIT_MS });
     await page.reload();
     await waitForTrack(page, 'Alto Part');

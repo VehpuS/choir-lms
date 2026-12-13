@@ -85,7 +85,7 @@ const describeCurrent = (names: readonly string[]) => {
 const PAUSE_TEXT: Record<SavePauseReason, string> = {
   offline: "Paused: no connection. It goes on when you're back online.",
   session: 'Paused: your Google Drive session ended. Reconnect to go on.',
-  user: 'Paused. Kept files stay kept; Resume goes on from here.',
+  user: 'Paused. Kept files stay kept; “Resume” goes on from here.',
 };
 
 const PAUSE_SHORT_TEXT: Record<SavePauseReason, string> = {

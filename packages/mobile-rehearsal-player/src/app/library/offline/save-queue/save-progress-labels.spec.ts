@@ -266,7 +266,7 @@ describe('a paused save', () => {
     );
     assert.equal(
       describeSaveProgress({ ...paused, pauseReason: 'user' }).paused,
-      'Paused. Kept files stay kept; Resume goes on from here.',
+      'Paused. Kept files stay kept; “Resume” goes on from here.',
     );
   });
 });

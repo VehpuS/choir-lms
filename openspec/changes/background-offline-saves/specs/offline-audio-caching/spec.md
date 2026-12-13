@@ -111,7 +111,7 @@ The system SHALL remember a running or paused save on the device and continue it
 #### Scenario: Pausing stops the downloads under way
 
 - **WHEN** the user presses `Pause` while three files are downloading
-- **THEN** those downloads stop without counting as failed, the view says `Paused. Kept files stay kept; Resume goes on from here.`, and `Resume` starts them again
+- **THEN** those downloads stop without counting as failed, the view says `Paused. Kept files stay kept; “Resume” goes on from here.`, and `Resume` starts them again
 
 #### Scenario: Clear all forgets an unfinished save
 
