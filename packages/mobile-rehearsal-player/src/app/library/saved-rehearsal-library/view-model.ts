@@ -147,11 +147,24 @@ export const getSavedRehearsalLibraryStatusCopy = (
   const availableSourceCount = savedSourceCount - unavailableSourceCount;
 
   // A failed `Keep offline` is shown here too, so it is seen from any view.
-  if (options.issue?.kind === 'storage' || options.issue?.kind === 'offline') {
+  if (options.issue?.kind === 'storage') {
     return {
       title: options.issue.title,
       message: options.issue.message,
       tone: 'error',
+    };
+  }
+
+  // A keep that did not finish can be tried again or put away; one where only
+  // the sheet music is missing is a warning, since the track plays offline.
+  if (options.issue?.kind === 'offline') {
+    return {
+      title: options.issue.title,
+      message: options.issue.message,
+      tone: options.issue.isPartial ? 'warning' : 'error',
+      ...(options.issue.sourceId
+        ? { retryKeepOfflineSourceId: options.issue.sourceId }
+        : {}),
     };
   }
 

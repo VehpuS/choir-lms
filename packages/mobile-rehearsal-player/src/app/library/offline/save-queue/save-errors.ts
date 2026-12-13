@@ -1,4 +1,5 @@
 import type { SaveFailureReason } from './save-queue-types';
+import { SAVE_STALL_ERROR_NAME } from './save-stall-watch';
 
 /**
  * What to do about a failed file: try it again later (`retry`), stop for a
@@ -85,6 +86,11 @@ export const classifySaveError = (error: unknown): SaveErrorClass => {
 
   if (errorLike.name === ABORT_ERROR_NAME) {
     return { kind: 'abort' };
+  }
+
+  // A file that stopped moving is tried again, like a dropped connection.
+  if (errorLike.name === SAVE_STALL_ERROR_NAME) {
+    return { kind: 'retry', message, reason: 'connection' };
   }
 
   if (errorLike.name === QUOTA_ERROR_NAME) {

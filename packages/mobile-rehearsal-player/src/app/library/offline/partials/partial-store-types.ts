@@ -26,4 +26,10 @@ export type PartialStore = {
   remove: (driveFileId: string) => Promise<void>;
   /** Bytes held by every part-way file, for the storage figures. */
   totalBytes: () => Promise<number>;
+  /**
+   * Removes a file whose parts are not all there, and parts no file owns;
+   * lists the files removed. Optional: a store that cannot be left half
+   * written needs none.
+   */
+  repair?: () => Promise<{ removed: string[] }>;
 };

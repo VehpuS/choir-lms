@@ -20,7 +20,10 @@ import {
   toOfflineBatchResultFor,
   toSourceSaveFile,
 } from './save-queue/source-save';
+import { launchCacheRepair } from '../playback/audio-cache';
 import { findSourcesWithNewScores } from './kept-score-changes';
+import { subscribeToDismissOfflineIssue } from './offline-issue-requests';
+import { shouldReportScoreIssue } from './reported-score-issues';
 import { offlineStateStore } from './offline-state';
 
 type OfflineRequestHandlerOptions = {
@@ -118,6 +121,32 @@ export const useOfflineRequestHandler = (
     };
   }, []);
 
+  // A kept track whose stored bytes the launch check had to remove (an
+  // interrupted save left it half written) is kept again, once the library
+  // and Drive are ready, so it is offline again without another tap.
+  const isRekeepDone = useRef(false);
+  const canRekeep =
+    !options.isLibraryLoading &&
+    options.savedLibrarySources.length > 0 &&
+    Boolean(options.accessToken);
+
+  useEffect(() => {
+    if (!canRekeep || isRekeepDone.current) {
+      return;
+    }
+
+    isRekeepDone.current = true;
+    void launchCacheRepair.then(({ keptTracksRemoved }) => {
+      const sources = latest.current.savedLibrarySources.filter((source) =>
+        keptTracksRemoved.includes(source.driveFileId),
+      );
+
+      if (sources.length > 0) {
+        offlineSaveSession.keep(sources, { openView: false });
+      }
+    });
+  }, [canRekeep]);
+
   useRestoreUnfinishedSave({
     isLibraryLoading: options.isLibraryLoading ?? false,
     sources: options.savedLibrarySources,
@@ -142,7 +171,7 @@ export const useOfflineRequestHandler = (
     for (const source of changed) {
       keepSourceOffline(source, accessToken).then(
         (result) => {
-          if (result === 'kept-partial') {
+          if (result === 'kept-partial' && shouldReportScoreIssue(source)) {
             reportIssue(source, new Error(SCORES_SKIPPED_MESSAGE));
           }
         },
@@ -152,6 +181,12 @@ export const useOfflineRequestHandler = (
       );
     }
   }, [options.savedLibrarySources]);
+
+  useEffect(() => {
+    return subscribeToDismissOfflineIssue(() => {
+      latest.current.clearIssue();
+    });
+  }, []);
 
   useEffect(() => {
     return subscribeToSavedItemRequests((request) => {

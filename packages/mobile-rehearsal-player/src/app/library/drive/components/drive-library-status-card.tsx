@@ -9,6 +9,8 @@ type DriveLibraryStatusCardProps = {
   /** A button under the message, for a status the user can act on. */
   action?: { label: string; onPress: () => void };
   isLoading: boolean;
+  /** A quieter second button beside `action` (for example `Dismiss`). */
+  secondaryAction?: { label: string; onPress: () => void };
   loadingLabel?: string;
   statusCopy: DriveLibraryStatusCopy;
 };
@@ -19,6 +21,7 @@ export const DriveLibraryStatusCard = ({
   action,
   isLoading,
   loadingLabel = 'Refreshing Google Drive…',
+  secondaryAction,
   statusCopy,
 }: DriveLibraryStatusCardProps) => {
   return (
@@ -30,7 +33,18 @@ export const DriveLibraryStatusCard = ({
             <Text style={styles.loadingLabel}>{loadingLabel}</Text>
           </View>
         ) : action ? (
-          <OutlinedActionButton label={action.label} onPress={action.onPress} />
+          <View style={styles.actionRow}>
+            <OutlinedActionButton
+              label={action.label}
+              onPress={action.onPress}
+            />
+            {secondaryAction ? (
+              <OutlinedActionButton
+                label={secondaryAction.label}
+                onPress={secondaryAction.onPress}
+              />
+            ) : null}
+          </View>
         ) : null
       }
       message={statusCopy.message}
@@ -50,6 +64,11 @@ const styles = StyleSheet.create({
     ...appTheme.type.body,
     color: SECONDARY_TEXT,
     lineHeight: BODY_LINE_HEIGHT,
+  },
+  actionRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: appTheme.space.sm,
   },
   loadingRow: {
     flexDirection: 'row',

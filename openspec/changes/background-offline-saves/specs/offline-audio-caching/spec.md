@@ -145,3 +145,35 @@ The system SHALL show the bytes of files stored part way in the offline files vi
 
 - **WHEN** a save is waiting with 4 MB of a file stored part way and the user opens the offline files view
 - **THEN** the storage figures read `Part-way downloads: 4.0 MB`, and the line goes once the save ends
+
+### Requirement: A save recovers from storage that stops answering
+
+The system SHALL limit how long it waits on the device storage, so that a storage change the browser abandons or never answers fails rather than blocking later keeps. The system SHALL give up a file in a save that shows no progress for 90 s and try it again as after a lost connection.
+
+#### Scenario: The browser abandons a storage change
+
+- **WHEN** the browser aborts a write to the offline files while a save runs
+- **THEN** that file is retried or reported, and the other files in the save carry on
+
+#### Scenario: A file stops moving
+
+- **WHEN** a file in a save shows no progress for 90 s
+- **THEN** the file is given up and tried again, and the save does not stay at `0 of N`
+
+### Requirement: The offline files are checked at launch
+
+The system SHALL check the offline files once at launch, before any keep, and SHALL remove what an interrupted save left unusable: a file recorded without its bytes, bytes without a record, sheet music no kept track uses, and part-way files missing a part. A kept track removed this way SHALL be kept again once the library has loaded and Drive is connected.
+
+#### Scenario: A kept track was left half written
+
+- **WHEN** the app opens and a kept track's record has no stored bytes
+- **THEN** the record is removed, so the track no longer shows as kept without playing offline, and the track is kept again in the background
+
+### Requirement: A Keep offline notice can be tried again or dismissed
+
+The system SHALL offer `Try again` and `Dismiss` on the Library's `Keep offline` notice. When only a track's sheet music could not be kept, the notice SHALL say the track is kept offline and SHALL be a warning, and sheet music added to a kept track that cannot be kept SHALL be reported once rather than at every launch.
+
+#### Scenario: Sheet music could not be kept
+
+- **WHEN** a track is kept offline but one of its score files cannot be fetched
+- **THEN** the Library shows `Sheet music not kept offline` with `Try again` and `Dismiss`, and `Try again` fetches only the missing sheet music
