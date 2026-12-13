@@ -2,6 +2,10 @@ import {
   resolveAudioCacheBudget,
   type AudioCacheBudget,
 } from './audio-cache-budget';
+import {
+  repairAudioCache,
+  type AudioCacheRepairResult,
+} from './audio-cache-repair';
 import type { AudioStore, AudioStoreEntry } from './audio-store-types';
 
 /** Files fall out of use rather than being rewritten on every read. */
@@ -39,6 +43,14 @@ export type PersistentAudioCache = {
   /** Runs after any change to what is stored; returns an unsubscribe. */
   subscribe: (listener: () => void) => () => void;
   unpin: (driveFileId: string) => Promise<void>;
+  /**
+   * Checks what is stored and removes what cannot be used: what the store's
+   * own repair finds (an entry without its bytes, bytes without an entry)
+   * and score files no kept track uses any more. Resolves with how many
+   * files were removed and which kept tracks lost their bytes (so they can
+   * be kept again); never throws.
+   */
+  repair: () => Promise<AudioCacheRepairResult>;
   /**
    * Stores a file. `keep` stores it pinned even when it is larger than the
    * whole cache size: kept files are not part of the automatic cache. `name`
@@ -205,6 +217,16 @@ export const createPersistentAudioCache = ({
         listeners.delete(listener);
       };
     },
+    repair: () =>
+      enqueue(async () => {
+        const result = await repairAudioCache(store);
+
+        if (result.removed > 0) {
+          notify();
+        }
+
+        return result;
+      }),
     unpin: (driveFileId) =>
       enqueue(async () => {
         await store.setPinned(driveFileId, false).catch(() => undefined);

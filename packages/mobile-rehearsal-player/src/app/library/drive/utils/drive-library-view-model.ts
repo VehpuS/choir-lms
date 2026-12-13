@@ -32,6 +32,11 @@ export type DriveLibraryStatusCopy = {
   title: string;
   message: string;
   tone: DriveLibraryStatusTone;
+  /**
+   * A `Keep offline` that can be tried again from the card: the saved track's
+   * id. The card then offers `Try again` and `Dismiss`.
+   */
+  retryKeepOfflineSourceId?: string;
 };
 
 type DriveLibraryStatusOptions = {

@@ -31,6 +31,13 @@
 - [ ] 4.1 iPhone home-screen app: keep a few hundred files; the progress reads right, the screen stays on, locking the phone pauses and opening the app continues, a reload resumes
 - [ ] 4.2 Android Chrome or desktop: the same, plus hiding the tab for a few minutes
 
+## 5. Recovery after an interrupted save (its own pull request)
+
+- [x] 5.1 Storage kit for the offline IndexedDB stores: a transaction settles on abort, time limits on opening and on each operation, a fresh connection after a time-out or a close; the audio cache and part-way store use it, with specs (design 9)
+- [x] 5.2 A file with no progress for 90 s is retried as a passing connection failure, with specs
+- [x] 5.3 Launch check of the audio cache and the part-way store (broken entries, stray bytes and parts, unused score files); kept tracks it removed are kept again, with specs
+- [x] 5.4 `Keep offline` notice: sheet-music wording as a warning, `Try again` and `Dismiss` on the Library card, sheet music added to a kept track reported once, with specs
+
 ## Follow-ups
 
 - F.1 Background Fetch on Android and desktop Chromium, so a save can carry on after the tab is closed. Needs a service worker, which the web app does not have; a change of its own (found 2026-12-13 while planning).

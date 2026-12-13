@@ -15,6 +15,8 @@ import {
   getSavedRehearsalLibraryStatusCopy,
   resolveSavedRehearsalLibrarySources,
 } from './view-model.js';
+import { createOfflineIssue } from './use-saved-rehearsal-library.js';
+import { SCORES_SKIPPED_MESSAGE } from '../offline/save-queue/single-keep-issue.js';
 
 describe('saved rehearsal library view-model', () => {
   it('marks saved tracks unavailable until Drive access is restored', () => {
@@ -308,6 +310,29 @@ describe('saved rehearsal library view-model', () => {
 
     assert.equal(copy.tone, 'error');
     assert.equal(copy.title, 'Could not keep offline');
+    // The card offers Try again and Dismiss for that track.
+    assert.equal(copy.retryKeepOfflineSourceId, PLAYABLE_SOURCE.id);
+  });
+
+  it('shows missing sheet music as a warning, since the track plays offline', () => {
+    const copy = getSavedRehearsalLibraryStatusCopy({
+      authState: AUTHORIZED_STATE,
+      isLoading: false,
+      issue: createOfflineIssue(
+        PLAYABLE_SOURCE.id,
+        'Angels Fall First.mp3',
+        new Error(SCORES_SKIPPED_MESSAGE),
+      ),
+      savedSources: [],
+    });
+
+    assert.equal(copy.tone, 'warning');
+    assert.equal(copy.title, 'Sheet music not kept offline');
+    assert.equal(
+      copy.message,
+      '"Angels Fall First.mp3" is kept offline, but some of its sheet music could not be kept.',
+    );
+    assert.equal(copy.retryKeepOfflineSourceId, PLAYABLE_SOURCE.id);
   });
 
   it('keeps save-specific failures off the section status card', () => {

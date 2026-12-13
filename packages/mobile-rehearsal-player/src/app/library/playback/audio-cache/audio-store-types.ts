@@ -34,4 +34,10 @@ export type AudioStore = {
   /** Marks a file as recently used without rewriting its bytes. */
   touch: (driveFileId: string, touchedAt: number) => Promise<void>;
   write: (entry: AudioStoreEntry, blob: Blob) => Promise<void>;
+  /**
+   * Removes what an interrupted write left unusable (an entry without its
+   * bytes, bytes without an entry) and lists the ids it removed. Optional:
+   * a store that cannot be left half written needs none.
+   */
+  repair?: () => Promise<{ removed: string[] }>;
 };

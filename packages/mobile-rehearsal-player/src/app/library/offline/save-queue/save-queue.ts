@@ -9,6 +9,7 @@ import {
   PUBLISH_INTERVAL_MS,
 } from './save-queue-publisher';
 import { createSaveQueueTally } from './save-queue-tally';
+import { watchForStall } from './save-stall-watch';
 import type {
   KeepOne,
   SaveCarry,
@@ -28,6 +29,8 @@ export type SaveQueueDependencies<File extends SaveQueueFile> =
     keepOne: KeepOne<File>;
     now: () => number;
     retryDelaysMs?: readonly number[];
+    /** No progress this long gives a file up for a retry (`SAVE_STALL_MS`). */
+    stallMs?: number;
     /** Resolves after `delayMs`, or rejects at once when `signal` aborts. */
     wait: (delayMs: number, signal: AbortSignal) => Promise<void>;
     setTimer: (callback: () => void, delayMs: number) => unknown;
@@ -145,13 +148,23 @@ export const createSaveQueue = <File extends SaveQueueFile>(
     publishNow();
 
     try {
-      const result = await keepOne(file, {
-        onProgress: (receivedBytes, totalBytes) => {
-          fileTally.progressFile(file, receivedBytes, totalBytes);
-          publishSoon();
+      const result = await watchForStall(
+        (onActivity) =>
+          keepOne(file, {
+            onProgress: (receivedBytes, totalBytes) => {
+              onActivity();
+              fileTally.progressFile(file, receivedBytes, totalBytes);
+              publishSoon();
+            },
+            signal: controller.signal,
+          }),
+        {
+          clearTimer: dependencies.clearTimer,
+          onStall: stopFile,
+          setTimer: dependencies.setTimer,
+          stallMs: dependencies.stallMs,
         },
-        signal: controller.signal,
-      });
+      );
 
       if (result === 'not-stored') {
         fileTally.failFile(file, 'storage-full');
