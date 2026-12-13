@@ -1,4 +1,4 @@
-import type { RecordingPunch } from '@org/audio-library-models';
+import type { IntroTempo, RecordingPunch } from '@org/audio-library-models';
 
 /**
  * The punch range as a value and the rules for editing it (rehearsal-recording
@@ -38,6 +38,12 @@ export type PunchDraft = {
   keepPlayingAfterOut: boolean;
   /** Set while the points are still the active loop's, so the take is a loop recording. */
   loop?: PunchLoop;
+  /** `Count in`: a count that ends on `In` (track-lead-in 5.1). */
+  countIn?: boolean;
+  /** `Starting note`: the track intro's starting note before `In`. */
+  startingNote?: boolean;
+  /** A tempo set in the sheet, for a track whose intro has none. */
+  tempo?: IntroTempo;
 };
 
 export const createPunchDraft = (): PunchDraft => ({
@@ -277,6 +283,15 @@ export type PunchRange = {
   preRollMs: number;
   keepPlayingAfterOut: boolean;
   loop?: PunchLoop;
+  countIn?: boolean;
+  startingNote?: boolean;
+  tempo?: IntroTempo;
+  /**
+   * Where the track starts playing when it has a lead-in (track-lead-in 5.2):
+   * a count longer than the pre-roll starts it earlier, and one that is
+   * synthesized before the track starts it at 0.
+   */
+  playFromMs?: number;
 };
 
 export const toPunchRange = (
@@ -290,14 +305,21 @@ export const toPunchRange = (
         inMs: draft.inMs,
         keepPlayingAfterOut: draft.keepPlayingAfterOut,
         ...(draft.loop ? { loop: draft.loop } : {}),
+        ...(draft.countIn ? { countIn: true } : {}),
+        ...(draft.startingNote ? { startingNote: true } : {}),
+        ...(draft.tempo ? { tempo: draft.tempo } : {}),
         outMs: draft.outMs,
         preRollMs: draft.preRollMs,
       }
     : null;
 
-/** Where playback starts when armed: the pre-roll before `In`, never before the start of the track. */
-export const getPlayFromMs = (range: Pick<PunchRange, 'inMs' | 'preRollMs'>) =>
-  Math.max(0, range.inMs - range.preRollMs);
+/**
+ * Where playback starts when armed: the pre-roll before `In`, never before
+ * the start of the track, or where its lead-in starts the track.
+ */
+export const getPlayFromMs = (
+  range: Pick<PunchRange, 'inMs' | 'preRollMs' | 'playFromMs'>,
+) => range.playFromMs ?? Math.max(0, range.inMs - range.preRollMs);
 
 /** What is stored on the recording. */
 export const toRecordingPunch = (range: PunchRange): RecordingPunch => ({
