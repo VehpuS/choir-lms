@@ -1,0 +1,189 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+
+import { createDebugLog, type DebugLogValue } from './debug-log-core';
+import {
+  installDebugLogWatchers,
+  SAMPLE_HEARTBEAT_TICKS,
+  type DebugLogScope,
+  type ScopeListener,
+  type WatchedTarget,
+} from './debug-log-watchers';
+
+const setup = () => {
+  const clock = { perf: 0 };
+  const log = createDebugLog({ now: () => clock.perf, wallNow: () => 0 });
+  const listeners = new Map<string, ScopeListener>();
+  const timers: Array<{ callback: () => void; cleared: boolean }> = [];
+  const state = {
+    visibility: 'visible',
+    samples: { audio: { player: 'media element' } } as Record<
+      string,
+      DebugLogValue
+    >,
+    devices: [{ kind: 'audioinput', label: 'Phone' }],
+  };
+  const scope: DebugLogScope = {
+    on: (target: WatchedTarget, type, listener) => {
+      const key = `${target}:${type}`;
+
+      listeners.set(key, listener);
+
+      return () => listeners.delete(key);
+    },
+    visibilityState: () => state.visibility,
+    audioSessionState: () => 'active',
+    listDevices: async () => state.devices,
+    setTimer: (callback) => {
+      const timer = { callback, cleared: false };
+
+      timers.push(timer);
+
+      return timer;
+    },
+    clearTimer: (handle) => {
+      (handle as { cleared: boolean }).cleared = true;
+    },
+  };
+
+  log.setRecording(true);
+
+  const uninstall = installDebugLogWatchers({
+    log,
+    scope,
+    readSamples: () => state.samples,
+  });
+  const events = () =>
+    log
+      .read()
+      .entries.filter((entry) => entry.area !== 'log')
+      .map((entry) => `${entry.area}:${entry.event}`);
+  const tick = () => {
+    const live = timers.filter((timer) => !timer.cleared);
+
+    live.at(-1)?.callback();
+  };
+
+  return { events, listeners, log, scope, state, tick, timers, uninstall };
+};
+const settle = () => new Promise((resolve) => setImmediate(resolve));
+
+describe('debug log watchers', () => {
+  it('logs the page state, the devices and the first sample when installed', async () => {
+    const t = setup();
+
+    await settle();
+
+    assert.deepEqual(t.events().sort(), [
+      'devices:listed',
+      'page:visibility',
+      'sample:state',
+    ]);
+  });
+
+  it('logs errors by file name only, and rejections as text', () => {
+    const t = setup();
+
+    t.listeners.get('window:error')?.({
+      message: 'boom',
+      filename: 'https://example.com/assets/app.js?token=secret',
+      lineno: 12,
+      colno: 3,
+    });
+    t.listeners.get('window:unhandledrejection')?.({
+      reason: new TypeError('nope'),
+    });
+
+    const [error, rejection] = t.log
+      .read()
+      .entries.filter(
+        (entry) => entry.area === 'page' && entry.event !== 'visibility',
+      );
+
+    assert.deepEqual(error.data, {
+      message: 'boom',
+      source: 'app.js',
+      line: 12,
+      column: 3,
+    });
+    assert.deepEqual(rejection.data, { reason: 'TypeError: nope' });
+  });
+
+  it('logs the page being hidden, shown, frozen and resumed', () => {
+    const t = setup();
+
+    t.state.visibility = 'hidden';
+    t.listeners.get('document:visibilitychange')?.({});
+    t.listeners.get('window:pagehide')?.({ persisted: true });
+    t.listeners.get('window:pageshow')?.({ persisted: false });
+    t.listeners.get('document:freeze')?.({});
+    t.listeners.get('document:resume')?.({});
+
+    const page = t.log
+      .read()
+      .entries.filter((entry) => entry.area === 'page')
+      .slice(1)
+      .map((entry) => [entry.event, entry.data]);
+
+    assert.deepEqual(page, [
+      ['visibility', { state: 'hidden' }],
+      ['pagehide', { persisted: true }],
+      ['pageshow', { persisted: false }],
+      ['freeze', undefined],
+      ['resume', undefined],
+    ]);
+  });
+
+  it('lists the devices again when they change, and logs the audio session state', async () => {
+    const t = setup();
+
+    await settle();
+    t.state.devices = [{ kind: 'audioinput', label: 'Earbuds' }];
+    t.listeners.get('devices:devicechange')?.({});
+    t.listeners.get('audioSession:statechange')?.({});
+    await settle();
+
+    const changed = t.log
+      .read()
+      .entries.find((entry) => entry.event === 'changed');
+    const state = t.log
+      .read()
+      .entries.find((entry) => entry.area === 'audio-session');
+
+    assert.deepEqual(changed?.data, {
+      devices: [{ kind: 'audioinput', label: 'Earbuds' }],
+    });
+    assert.deepEqual(state?.data, { state: 'active' });
+  });
+
+  it('samples each second, writing only a change and a heartbeat', () => {
+    const t = setup();
+    const samples = () =>
+      t.log.read().entries.filter((entry) => entry.area === 'sample').length;
+
+    assert.equal(samples(), 1);
+
+    t.tick();
+    t.tick();
+    assert.equal(samples(), 1);
+
+    t.state.samples = { audio: { player: 'engine' } };
+    t.tick();
+    assert.equal(samples(), 2);
+
+    for (let index = 0; index < SAMPLE_HEARTBEAT_TICKS; index += 1) {
+      t.tick();
+    }
+
+    assert.equal(samples(), 3);
+  });
+
+  it('stops listening and sampling when removed', () => {
+    const t = setup();
+
+    t.uninstall();
+
+    assert.equal(t.listeners.size, 0);
+    assert.ok(t.timers.every((timer) => timer.cleared));
+  });
+});

@@ -1,5 +1,6 @@
 import type { PlayableItem } from '@org/audio-library-models';
 
+import { logDebug } from '../../../../components/debug-log/debug-log-instance';
 import { getActiveEngineKind } from '../../../composite/playback/active-composite';
 import { loadCompositeItemIntoPlayer } from '../../../composite/playback/load-composite-item';
 import {
@@ -87,6 +88,13 @@ export const createControllerListeningHandover = (core: {
         heldProgress: heldProgressAt(snapshot.positionSeconds),
       });
     },
+    log: (event, data) =>
+      logDebug('listening', event, {
+        ...data,
+        rule: getListeningRuleState(),
+        player: getActiveEngineKind() ?? 'media-element',
+      }),
+    now: () => globalThis.performance?.now?.() ?? Date.now(),
     onStayedOnElement: (item, error) => fallbacks.report(item.source.id, error),
     onFailure: (item, error) =>
       options.setIssue(createSavedTrackPlaybackRuntimeIssue(item, error)),

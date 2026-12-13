@@ -24,8 +24,21 @@ export type AudioSessionLease = {
 const PLAYBACK = 'playback';
 const PLAY_AND_RECORD = 'play-and-record';
 
+/** Why the session type was looked at, for the debug log. */
+export type SessionChangeReason =
+  | 'capture-opened'
+  | 'capture-closed'
+  | 'piano-requested'
+  | 'piano-released';
+
+export type AudioSessionLog = (
+  event: string,
+  data: Record<string, string | number | boolean | null>,
+) => void;
+
 export const createAudioSessionArbiter = (
   getSession: () => AudioSessionLike | undefined,
+  log: AudioSessionLog = () => undefined,
 ) => {
   let wantsPlayback = false;
   // One entry per open capture; each is released once.
@@ -36,15 +49,35 @@ export const createAudioSessionArbiter = (
   let hasCaptured = false;
   const captureListeners = new Set<() => void>();
 
-  const setType = (session: AudioSessionLike, type: string) => {
+  const setType = (
+    session: AudioSessionLike,
+    type: string,
+    reason: SessionChangeReason,
+  ) => {
+    const from = session.type;
+
     try {
       session.type = type;
-    } catch {
+      log('type', {
+        from,
+        to: type,
+        // What the browser kept, which can differ from what was asked.
+        now: session.type,
+        reason,
+        captures: holds.size,
+      });
+    } catch (error) {
       // A browser that refuses the type; things go on as they were.
+      log('type-refused', {
+        from,
+        asked: type,
+        reason,
+        error: error instanceof Error ? error.message : 'unknown',
+      });
     }
   };
 
-  const apply = () => {
+  const apply = (reason: SessionChangeReason) => {
     const session = getSession();
 
     if (!session) {
@@ -61,7 +94,7 @@ export const createAudioSessionArbiter = (
         previousType = session.type;
       }
 
-      setType(session, wanted);
+      setType(session, wanted, reason);
 
       return;
     }
@@ -76,7 +109,7 @@ export const createAudioSessionArbiter = (
       const type = hasCaptured ? PLAYBACK : previousType;
 
       previousType = null;
-      setType(session, type);
+      setType(session, type, reason);
     }
   };
 
@@ -93,13 +126,13 @@ export const createAudioSessionArbiter = (
       request: () => {
         if (!wantsPlayback) {
           wantsPlayback = true;
-          apply();
+          apply('piano-requested');
         }
       },
       release: () => {
         if (wantsPlayback) {
           wantsPlayback = false;
-          apply();
+          apply('piano-released');
         }
       },
     }),
@@ -113,12 +146,14 @@ export const createAudioSessionArbiter = (
 
       hasCaptured = true;
       holds.add(hold);
-      apply();
+      log('capture', { open: true, captures: holds.size });
+      apply('capture-opened');
       notifyCapture(wasCapturing);
 
       return () => {
         if (holds.delete(hold)) {
-          apply();
+          log('capture', { open: false, captures: holds.size });
+          apply('capture-closed');
           notifyCapture(true);
         }
       };

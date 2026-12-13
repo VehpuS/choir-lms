@@ -1,3 +1,4 @@
+import { debugLogId } from '../../../../components/debug-log/debug-log-core';
 import {
   isCompositeSource,
   type PlayableItem,
@@ -6,6 +7,7 @@ import {
 import { getActiveCompositeEngine } from '../../../composite/playback/active-composite';
 import { loadCompositeEngine } from '../../../composite/playback/composite-engine-loader';
 import { loadCompositeItemIntoPlayer } from '../../../composite/playback/load-composite-item';
+import { logDebug } from '../../../../components/debug-log/debug-log-instance';
 import { createControllerListeningHandover } from './listening-handover';
 import { setAppListeningHandover } from '../../listening-engine/handover';
 import { getListeningFallbackStore } from '../../listening-engine/listening-fallback-state';
@@ -163,6 +165,11 @@ export const createSavedTrackPlaybackRuntimeCore = (
     getListeningTrackLoads().supersede();
     getListeningFallbackStore().clear();
     cancelActiveLeadIn();
+    logDebug('playback', 'load', {
+      item: debugLogId(playableItem.source.id),
+      kind: isCompositeSource(playableItem.source) ? 'composite' : 'track',
+      rule: getListeningRuleState(),
+    });
 
     // A composite has no Drive file or media element: it loads through its own
     // engine (task 3.5), after the player is reset to release the last track.
@@ -222,6 +229,11 @@ export const createSavedTrackPlaybackRuntimeCore = (
           playbackRequest.playableItem.source.id,
           error,
         ),
+    });
+
+    logDebug('playback', 'load-player', {
+      item: debugLogId(playbackRequest.playableItem.source.id),
+      player: isOnEngine ? 'engine' : 'media-element',
     });
 
     if (isOnEngine) {

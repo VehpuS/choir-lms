@@ -1,9 +1,11 @@
+import { debugLogId } from '../../../components/debug-log/debug-log-core';
 import {
   checkCompositeStorageFit,
   type DriveAudioSource,
   type StorageEstimator,
 } from '@org/audio-library-models';
 
+import { logDebug } from '../../../components/debug-log/debug-log-instance';
 import { getBrowserEstimator } from '../../composite/create/use-composite-storage-fit';
 import { COMPOSITE_UNAVAILABLE_MESSAGE } from '../../composite/composite-capabilities';
 import type { CompositeEngine } from '../../composite/engine/composite-engine';
@@ -149,6 +151,17 @@ export const createListeningAudio = (
       getTrack: (trackId) => (trackId === track.id ? track : undefined),
     });
     const isFirstTime = await needsPreparing(stemLoaderDependencies);
+    const startedAt = globalThis.performance?.now?.() ?? Date.now();
+    const elapsed = () =>
+      Math.round((globalThis.performance?.now?.() ?? Date.now()) - startedAt);
+
+    logDebug('listening', 'prepare-start', {
+      track: debugLogId(track.id),
+      firstTime: isFirstTime,
+      showsProgress,
+      durationMs: track.durationMs ?? null,
+      contextRate: context.sampleRate,
+    });
 
     if (isFirstTime) {
       const { fit, bytesNeeded } = await checkCompositeStorageFit(
@@ -196,8 +209,19 @@ export const createListeningAudio = (
         await makeRoom(0);
       }
 
+      logDebug('listening', 'prepare-done', {
+        track: debugLogId(track.id),
+        firstTime: isFirstTime,
+        ms: elapsed(),
+      });
+
       return reader;
     } catch (error) {
+      logDebug('listening', 'prepare-failed', {
+        track: debugLogId(track.id),
+        ms: elapsed(),
+        error,
+      });
       throw isStorageFullError(error) ? new ListeningNoRoomError() : error;
     } finally {
       progress?.end();

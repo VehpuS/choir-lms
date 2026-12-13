@@ -1,6 +1,8 @@
+import { debugLogId } from '../../../components/debug-log/debug-log-core';
 import { useSyncExternalStore } from 'react';
 
 import { isDeviceOffline } from '../../offline/device-connection';
+import { logDebug } from '../../../components/debug-log/debug-log-instance';
 import { ListeningNoRoomError } from './create-listening-engine-loader';
 
 /**
@@ -83,10 +85,17 @@ export const createListeningFallbackStore = (
   return {
     /** The track stays on the media element because of `error`. */
     report: (trackId: string, error: unknown) => {
+      const reason = classifyListeningFallback(error, isOffline());
+
       stopTimer();
+      logDebug('listening', 'fallback', {
+        track: debugLogId(trackId),
+        reason,
+        error,
+      });
       publish({
         trackId,
-        reason: classifyListeningFallback(error, isOffline()),
+        reason,
         isNoticeVisible: true,
       });
       noticeTimer = timers.setTimer(() => {

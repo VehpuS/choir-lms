@@ -1,3 +1,4 @@
+import { debugLogId } from '../../../components/debug-log/debug-log-core';
 import type { PlayableItem } from '@org/audio-library-models';
 
 import type { CompositeEngine } from '../../composite/engine/composite-engine';
@@ -45,6 +46,9 @@ export type ListeningHandoverDependencies = {
   onStayedOnElement: (item: PlayableItem, error: unknown) => void;
   /** A switch that started and could not be finished. */
   onFailure: (item: PlayableItem, error: unknown) => void;
+  /** For the debug log: each decision and step, with the item's id and what the rule said. */
+  log?: (event: string, data: Record<string, unknown>) => void;
+  now?: () => number;
 };
 
 export type ListeningHandover = {
@@ -54,27 +58,43 @@ export type ListeningHandover = {
   whenSettled: () => Promise<void>;
 };
 
+/** The item's track as the debug log names it, matching the other events about it. */
+const itemKey = (item: PlayableItem) => debugLogId(item.source?.id ?? item.id);
+
 export const createListeningHandover = (
   dependencies: ListeningHandoverDependencies,
 ): ListeningHandover => {
   let queue: Promise<void> = Promise.resolve();
+  const log = dependencies.log ?? (() => undefined);
+  const now = dependencies.now ?? (() => Date.now());
 
   const isStillCurrent = (item: PlayableItem) =>
     dependencies.getItem()?.id === item.id && !dependencies.isLoadInFlight();
 
   const toEngine = async (item: PlayableItem) => {
     let engine: CompositeEngine;
+    const startedAt = now();
+
+    log('to-engine-preparing', { item: itemKey(item) });
 
     try {
       engine = await dependencies.prepareEngine(item);
     } catch (error) {
       // Superseded by a newer load, which applies the rule itself.
       if (!isSavedTrackDownloadAbortError(error)) {
+        log('stayed-on-element', { item: itemKey(item), error });
         dependencies.onStayedOnElement(item, error);
+      } else {
+        log('to-engine-superseded', { item: itemKey(item) });
       }
 
       return;
     }
+
+    log('to-engine-prepared', {
+      item: itemKey(item),
+      ms: now() - startedAt,
+    });
 
     // Preparing can take seconds: only switch if nothing changed meanwhile.
     if (
@@ -82,6 +102,12 @@ export const createListeningHandover = (
       !dependencies.wantsEngine(item) ||
       dependencies.getEngineKind() !== null
     ) {
+      log('to-engine-dropped', {
+        item: itemKey(item),
+        isCurrent: isStillCurrent(item),
+        wantsEngine: dependencies.wantsEngine(item),
+        engine: dependencies.getEngineKind(),
+      });
       engine.dispose();
 
       return;
@@ -90,19 +116,27 @@ export const createListeningHandover = (
     const snapshot = await dependencies.readSnapshot();
 
     if (!snapshot) {
+      log('to-engine-dropped', {
+        item: itemKey(item),
+        reason: 'no-snapshot',
+      });
       engine.dispose();
 
       return;
     }
 
+    log('to-engine-switching', { item: itemKey(item), ...snapshot });
     await dependencies.playOnEngine(item, engine, snapshot);
+    log('to-engine-switched', { item: itemKey(item) });
   };
 
   const toElement = async (item: PlayableItem) => {
     const snapshot = await dependencies.readSnapshot();
 
     if (snapshot) {
+      log('to-element-switching', { item: itemKey(item), ...snapshot });
       await dependencies.playOnElement(item, snapshot);
+      log('to-element-switched', { item: itemKey(item) });
     }
   };
 
@@ -116,6 +150,8 @@ export const createListeningHandover = (
     const kind = dependencies.getEngineKind();
     const wantsEngine = dependencies.wantsEngine(item);
 
+    log('sync', { item: itemKey(item), engine: kind, wantsEngine });
+
     try {
       if (wantsEngine && kind === null) {
         await toEngine(item);
@@ -125,6 +161,7 @@ export const createListeningHandover = (
     } catch (error) {
       // Superseded by a newer load, which applies the rule itself.
       if (!isSavedTrackDownloadAbortError(error)) {
+        log('failed', { item: itemKey(item), error });
         dependencies.onFailure(item, error);
       }
     }

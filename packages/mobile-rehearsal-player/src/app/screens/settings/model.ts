@@ -5,6 +5,7 @@ import {
   type SearchTemplateProblem,
 } from '@org/audio-library-models';
 
+import { DEBUG_LOG_COPY } from '../../components/debug-log/debug-log-copy';
 import { INTRO_SETTINGS_COPY } from '../../library/intro/intro-preferences';
 import { RECORDINGS_STORAGE_COPY } from '../../library/recording/recordings-storage-model';
 import { formatPresetSize } from '../../library/offline/format-byte-size';
@@ -84,9 +85,15 @@ export const SETTINGS_CATEGORIES: readonly SettingsCategory[] = [
     summary: RECORDINGS_STORAGE_COPY.settingsSummary,
     title: RECORDINGS_STORAGE_COPY.settingsTitle,
   },
+  {
+    key: 'debug-log',
+    summary: DEBUG_LOG_COPY.settingsSummary,
+    title: DEBUG_LOG_COPY.settingsTitle,
+  },
 ];
 
 export type SettingsCategoryAvailability = {
+  canShareDebugLog: boolean;
   canListenForPitch: boolean;
   canPlayPiano: boolean;
   canStoreOffline: boolean;
@@ -97,10 +104,11 @@ export type SettingsCategoryAvailability = {
  * Piano settings only exist where the piano can play, Pitch detection only
  * where the microphone can be listened to, and Offline storage only where
  * audio can be stored (web, until native follows). Recordings, likewise, only
- * where they can be stored.
+ * where they can be stored. The Debug log only where it can be downloaded.
  */
 export const visibleSettingsCategories = ({
   canListenForPitch,
+  canShareDebugLog,
   canPlayPiano,
   canStoreOffline,
   canStoreRecordings,
@@ -116,6 +124,10 @@ export const visibleSettingsCategories = ({
 
     if (category.key === 'recordings') {
       return canStoreRecordings;
+    }
+
+    if (category.key === 'debug-log') {
+      return canShareDebugLog;
     }
 
     return category.key !== 'offline-storage' || canStoreOffline;
