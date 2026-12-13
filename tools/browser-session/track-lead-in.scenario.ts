@@ -104,7 +104,11 @@ const sunday = withMockPlaylistItems(buildMockPlaylist('Sunday Set'), [
   { source: soprano },
 ]);
 
-const countCard = (page: Page) => page.getByLabel(/^Intro, /).first();
+const countCard = (page: Page) =>
+  page
+    .getByLabel(/^Intro, /)
+    .filter({ visible: true })
+    .first();
 
 const position = async (page: Page) =>
   (await readMediaState(page))?.currentTime ?? NaN;
@@ -116,14 +120,22 @@ const isPlaying = async (page: Page) => {
 };
 
 /** Waits for the count card, then for it to go; returns how long it showed, in s. */
-const timeCount = async (page: Page) => {
+/** When the count card appeared. */
+const countShownAt = async (page: Page) => {
   await countCard(page).waitFor({ timeout: WAIT_MS });
-  const shownAt = Date.now();
 
-  await countCard(page).waitFor({ state: 'detached', timeout: 20_000 });
+  return Date.now();
+};
+
+/** Seconds from `shownAt` until the count card goes. */
+const countEndsAfter = async (page: Page, shownAt: number) => {
+  await countCard(page).waitFor({ state: 'hidden', timeout: 20_000 });
 
   return (Date.now() - shownAt) / 1000;
 };
+
+const timeCount = async (page: Page) =>
+  countEndsAfter(page, await countShownAt(page));
 
 const expectStartedNear = async (page: Page, seconds: number, what: string) => {
   await waitUntil(() => isPlaying(page), `${what} did not start playing`);
@@ -154,14 +166,15 @@ void runScenario({
 
     // A track with an intro: the count, then the music from the start point.
     await page.getByLabel('Play Soprano Part').first().click();
-    await countCard(page).waitFor({ timeout: WAIT_MS });
+    const firstShownAt = await countShownAt(page);
+
     await shot('1-count');
 
     if ((await isPlaying(page)) && (await position(page)) < TRIM_S - 0.5) {
       throw new Error('the track played from the top during its count');
     }
 
-    const shown = await timeCount(page);
+    const shown = await countEndsAfter(page, firstShownAt);
 
     if (shown < COUNT_S - 1 || shown > COUNT_S + 1.5) {
       throw new Error(
@@ -208,7 +221,7 @@ void runScenario({
     const skippedAt = Date.now();
 
     await page.getByLabel('Skip intro').first().click();
-    await countCard(page).waitFor({ state: 'detached', timeout: WAIT_MS });
+    await countCard(page).waitFor({ state: 'hidden', timeout: WAIT_MS });
     await expectStartedNear(page, TRIM_S, 'Soprano Part after Skip intro');
 
     if (Date.now() - skippedAt > 2500) {
@@ -229,32 +242,8 @@ void runScenario({
     await expectStartedNear(page, 10, 'Tenor verse');
     pass('A loop counts in with its own intro and starts at the loop’s start');
 
-    // At half speed the count takes twice as long.
-    await page.getByLabel(/^Now playing:/).click();
-    await page.getByLabel('Speed 1.00×. Open speed and pitch').click();
-    await page.getByLabel('Speed', { exact: true }).focus();
-    for (let press = 0; press < SPEED_STEP_PRESSES; press += 1) {
-      await page.keyboard.press('ArrowLeft');
-    }
-
-    await page.getByLabel('Speed 0.50×').waitFor({ timeout: WAIT_MS });
-    await page.getByLabel('Close speed and pitch').click();
-    await closePlaybackView(page);
-    await page.getByText('Tracks', { exact: true }).first().click();
-    await visible(page, 'Play Soprano Part').click();
-    const halfSpeed = await timeCount(page);
-
-    if (halfSpeed < COUNT_S * 2 - 1.5) {
-      throw new Error(
-        `at 0.50× the count showed for ${halfSpeed.toFixed(1)} s, not about ${COUNT_S * 2} s`,
-      );
-    }
-
-    await expectStartedNear(page, TRIM_S, 'Soprano Part at half speed');
-    pass('At 0.50× the count is twice as long and lands on the start point');
-
     // The Intro sheet's tap pad reads a tapped tempo.
-    await visible(page, 'Pause Soprano Part').click();
+    await page.getByText('Tracks', { exact: true }).first().click();
     await visible(page, 'Soprano Part options').click();
     await chooseMenuItem(page, 'Intro');
     await page.getByText('Tap the tempo', { exact: true }).click();
@@ -276,6 +265,38 @@ void runScenario({
     await shot('3-tap-tempo');
     pass('Tapping at 120 BPM offers Use 120');
     await page.getByText('Cancel', { exact: true }).first().click();
+
+    // At half speed the count takes twice as long. A new start from the
+    // library goes back to 1.00×, so the speed is set during a playlist and
+    // kept through Next.
+    await page.getByText('Playlists', { exact: true }).first().click();
+    await visible(page, 'Play Sunday Set').click();
+    await page
+      .getByText(/Playing · Sunday Set · 1 of 2/)
+      .first()
+      .waitFor({ timeout: 10_000 });
+    await page.getByLabel(/^Now playing:/).click();
+    await page.getByLabel('Speed 1.00×. Open speed and pitch').click();
+    await page.getByLabel('Speed', { exact: true }).focus();
+    for (let press = 0; press < SPEED_STEP_PRESSES; press += 1) {
+      await page.keyboard.press('ArrowLeft');
+    }
+
+    await page.getByLabel('Speed 0.50×').waitFor({ timeout: WAIT_MS });
+    await page.getByLabel('Close speed and pitch').click();
+    await page.getByLabel('Next queue item').click();
+    const halfShownAt = await countShownAt(page);
+    const halfSpeed = await countEndsAfter(page, halfShownAt);
+
+    if (halfSpeed < COUNT_S * 2 - 1.5) {
+      throw new Error(
+        `at 0.50× the count showed for ${halfSpeed.toFixed(1)} s, not about ${COUNT_S * 2} s`,
+      );
+    }
+
+    await expectStartedNear(page, TRIM_S, 'Soprano Part at half speed');
+    pass('At 0.50× the count is twice as long and lands on the start point');
+    await closePlaybackView(page);
 
     // Play intros off: no count, and the track starts from the top.
     await page.evaluate(() => {

@@ -1,7 +1,11 @@
 import type { ItemIntro } from '@org/audio-library-models';
 import type { Page } from 'playwright';
 
-import { buildMockSource } from '../../packages/mobile-rehearsal-player/src/test-support/mock-library/mock-library-fixtures';
+import { withMockPlaylistItems } from '../../packages/mobile-rehearsal-player/src/test-support/mock-library/mock-library-entities';
+import {
+  buildMockPlaylist,
+  buildMockSource,
+} from '../../packages/mobile-rehearsal-player/src/test-support/mock-library/mock-library-fixtures';
 import {
   readAudioOutput,
   resetAudioOutput,
@@ -31,19 +35,6 @@ const OFF_LEVEL = 0.01;
 const MIN_QUIET_MS = 120;
 const FIRST_QUIET_MS = 20;
 
-// Escape closes the playback view; a first press can land on a panel that
-// is still closing, so press until the view is gone.
-const closePlaybackView = async (page: Page) => {
-  const tools = page.getByLabel('Playback practice tools');
-
-  for (let press = 0; press < 3 && (await tools.count()) > 0; press += 1) {
-    await page.keyboard.press('Escape');
-    await page.waitForTimeout(400);
-  }
-
-  await tools.waitFor({ state: 'detached', timeout: WAIT_MS });
-};
-
 const intro: ItemIntro = {
   leadIn: {
     accentDownbeat: true,
@@ -62,6 +53,12 @@ const soprano = {
 const tenor = buildMockSource('Tenor Part', {
   durationMs: TONE_SECONDS * 1000,
 });
+// A new start from the library goes back to 1.00×, so the half-speed start is
+// a playlist's Next, which keeps the speed set during the first item.
+const timingSet = withMockPlaylistItems(buildMockPlaylist('Timing Set'), [
+  { source: tenor },
+  { source: soprano },
+]);
 
 /** The times, in ms from the capture's start, where sound begins after quiet. */
 const findOnsetsMs = ({ samples, sampleRate }: AudioOutput) => {
@@ -155,7 +152,7 @@ void runScenario({
     },
     state: 'authorized',
   },
-  library: { playlists: [], sources: [soprano, tenor] },
+  library: { playlists: [timingSet], sources: [soprano, tenor] },
   mediaProbe: true,
   steps: async ({ page, pass }) => {
     await waitForTrack(page, 'Soprano Part');
@@ -178,8 +175,17 @@ void runScenario({
       `At 1.00× the clicks are 500 ms apart and the music comes in on the beat (${lateMs.toFixed(1)} ms)`,
     );
 
-    // Half speed, set from the playback sheet.
-    await page.getByLabel('Pause Soprano Part').first().click();
+    // Half speed, set from the playback sheet during the playlist's first item.
+    await page.getByText('Playlists', { exact: true }).first().click();
+    await page
+      .getByLabel('Play Timing Set')
+      .filter({ visible: true })
+      .first()
+      .click();
+    await page
+      .getByText(/Playing · Timing Set · 1 of 2/)
+      .first()
+      .waitFor({ timeout: 10_000 });
     await page.getByLabel(/^Now playing:/).click();
     await page.getByLabel('Speed 1.00×. Open speed and pitch').click();
     await page.getByLabel('Speed', { exact: true }).focus();
@@ -189,18 +195,12 @@ void runScenario({
 
     await page.getByLabel('Speed 0.50×').waitFor({ timeout: WAIT_MS });
     await page.getByLabel('Close speed and pitch').click();
-    await closePlaybackView(page);
-    // Another item first, so Soprano starts again from its intro.
-    await page.getByLabel('Play Tenor Part').first().click();
-    await waitUntil(() => isPlaying(page), 'Tenor Part did not play');
-    await page.getByLabel('Pause Tenor Part').first().click();
-    await waitUntil(
-      async () => !(await isPlaying(page)),
-      'Tenor Part did not pause',
-    );
     await page.waitForTimeout(500);
+    await resetAudioOutput(page);
+    await page.getByLabel('Next queue item').click();
+    await page.waitForTimeout(10_000);
 
-    const atHalf = await captureStart(page, 10);
+    const atHalf = await readAudioOutput(page);
     const halfLateMs = expectTiming(atHalf, 1000, 'At 0.50×');
 
     pass(
