@@ -85,11 +85,13 @@ const describeCurrent = (names: readonly string[]) => {
 const PAUSE_TEXT: Record<SavePauseReason, string> = {
   offline: "Paused: no connection. It goes on when you're back online.",
   session: 'Paused: your Google Drive session ended. Reconnect to go on.',
+  user: 'Paused. Kept files stay kept; “Resume” goes on from here.',
 };
 
 const PAUSE_SHORT_TEXT: Record<SavePauseReason, string> = {
   offline: 'Paused: no connection',
   session: 'Paused: reconnect Google Drive',
+  user: 'Paused',
 };
 
 export type SaveProgressLines = {
@@ -137,7 +139,10 @@ export const describeSaveProgress = (
  * The shell's one-line indicator for a save whose view is hidden:
  * `Saving offline · 123 of 535`, or why it is paused.
  */
-export const describeSaveIndicator = (snapshot: SaveQueueSnapshot) => {
+export const describeSaveIndicator = (
+  snapshot: SaveQueueSnapshot,
+  options: { resumed?: boolean } = {},
+) => {
   const { files } = snapshot;
   const settled = files.kept + files.failed;
   const counts = `${settled} of ${files.total}`;
@@ -146,7 +151,7 @@ export const describeSaveIndicator = (snapshot: SaveQueueSnapshot) => {
     percent: getSaveProgressPercent(snapshot),
     text: snapshot.pauseReason
       ? `${PAUSE_SHORT_TEXT[snapshot.pauseReason]} · ${counts}`
-      : `Saving offline · ${counts}`,
+      : `${options.resumed ? 'Resumed saving offline' : 'Saving offline'} · ${counts}`,
   };
 };
 

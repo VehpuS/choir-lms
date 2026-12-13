@@ -9,6 +9,8 @@ import {
 import { keepSourceOffline, removeSourceOffline } from './offline-actions';
 import { setOfflineBatchRunner } from './offline-batch';
 import { offlineSaveSession } from './save-queue/offline-save-session';
+import type { SaveStartOptions } from './save-queue/save-queue-types';
+import { useRestoreUnfinishedSave } from './save-queue/use-restore-unfinished-save';
 import {
   describeSingleKeepIssue,
   SCORES_SKIPPED_MESSAGE,
@@ -24,6 +26,8 @@ import { offlineStateStore } from './offline-state';
 type OfflineRequestHandlerOptions = {
   accessToken?: string;
   clearIssue: () => void;
+  /** While true the library is still loading, so no save is picked up yet. */
+  isLibraryLoading?: boolean;
   reportIssue: (source: DriveAudioSource, error: unknown) => void;
   savedLibrarySources: readonly DriveAudioSource[];
   savedLoops: readonly NamedLoop[];
@@ -61,13 +65,20 @@ export const useOfflineRequestHandler = (
   useEffect(() => {
     const isStored = (driveFileId: string) =>
       offlineStateStore.getState(driveFileId) === 'available';
-    const startSave = (sources: readonly DriveAudioSource[]) => {
-      return startSourceSave(sources, {
-        getAccessToken: () => latest.current.accessToken,
-        isStored,
-        keepSource: keepSourceOffline,
-        markQueued: offlineStateStore.markQueued,
-      });
+    const startSave = (
+      sources: readonly DriveAudioSource[],
+      startOptions?: SaveStartOptions,
+    ) => {
+      return startSourceSave(
+        sources,
+        {
+          getAccessToken: () => latest.current.accessToken,
+          isStored,
+          keepSource: keepSourceOffline,
+          markQueued: offlineStateStore.markQueued,
+        },
+        startOptions,
+      );
     };
 
     offlineSaveSession.configure({
@@ -98,7 +109,7 @@ export const useOfflineRequestHandler = (
           }),
         );
       },
-      startSave,
+      startSave: (sources) => startSave(sources),
     });
 
     return () => {
@@ -106,6 +117,11 @@ export const useOfflineRequestHandler = (
       setOfflineBatchRunner(null);
     };
   }, []);
+
+  useRestoreUnfinishedSave({
+    isLibraryLoading: options.isLibraryLoading ?? false,
+    sources: options.savedLibrarySources,
+  });
 
   // A score added to a track that is already kept is kept with it, without
   // another Keep offline. The first pass only records what is there.

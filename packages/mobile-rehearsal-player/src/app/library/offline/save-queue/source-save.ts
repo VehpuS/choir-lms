@@ -3,7 +3,11 @@ import type { DriveAudioSource } from '@org/audio-library-models';
 import type { KeepOfflineOptions, KeepOfflineResult } from '../offline-keeping';
 import type { OfflineBatchResult } from '../offline-batch';
 import { createSaveQueue, type SaveQueue } from './save-queue';
-import type { SaveQueueFile, SaveQueueSnapshot } from './save-queue-types';
+import type {
+  SaveQueueFile,
+  SaveQueueSnapshot,
+  SaveStartOptions,
+} from './save-queue-types';
 import { waitFor } from './wait-for';
 import {
   isBrowserOnline,
@@ -63,6 +67,7 @@ export const toSourceSaveFile = (
 export const startSourceSave = (
   sources: readonly DriveAudioSource[],
   options: SourceSaveOptions,
+  startOptions: SaveStartOptions = {},
 ): StartedSave => {
   const clearQueued = new Map<string, () => void>();
   const queue = createSaveQueue<SourceSaveFile>({
@@ -98,7 +103,7 @@ export const startSourceSave = (
     return toSourceSaveFile(source, options.isStored);
   });
 
-  return { finished: queue.start(files), queue };
+  return { finished: queue.start(files, startOptions), queue };
 };
 
 /** The older one-line result, for callers that report only the end. */

@@ -11,8 +11,10 @@ import {
 import { createSaveQueueTally } from './save-queue-tally';
 import type {
   KeepOne,
+  SaveCarry,
   SaveQueueFile,
   SaveQueueSnapshot,
+  SaveStartOptions,
   SaveStopReason,
 } from './save-queue-types';
 
@@ -163,6 +165,10 @@ export const createSaveQueue = <File extends SaveQueueFile>(
 
       if (queued.wasCancelled(file.driveFileId)) {
         fileTally.removeFile(file);
+      } else if (queued.wasHeld(file.driveFileId)) {
+        // Held by the person: it starts again from the front once released.
+        fileTally.cancelFile(file);
+        queued.requeue(entry, true);
       } else if (outcome.kind === 'abort' || stopController.signal.aborted) {
         fileTally.cancelFile(file);
         fileTally.dropFile(file);
@@ -239,8 +245,32 @@ export const createSaveQueue = <File extends SaveQueueFile>(
     getSnapshot: publisher.getSnapshot,
     /** True while the file waits or downloads in this save. */
     has: queued.has,
+    /** Holds the save: downloads stop and start again on `resumeByUser`. */
+    pauseByUser(): boolean {
+      if (status !== 'running' || !pause.holdByUser()) {
+        return false;
+      }
+
+      queued.abortForHold();
+
+      return true;
+    },
+    resumeByUser: (): boolean => pause.releaseByUser(),
+    /** What is left and what is done, for picking the save up later. */
+    readJob: (): {
+      carried: SaveCarry | undefined;
+      files: File[];
+      isPausedByUser: boolean;
+    } => ({
+      carried: tally?.readCarry(),
+      files: queued.remaining(),
+      isPausedByUser: pause.isHeld(),
+    }),
     /** Runs the save to its end and returns the last snapshot. */
-    async start(files: readonly File[]): Promise<SaveQueueSnapshot> {
+    async start(
+      files: readonly File[],
+      options: SaveStartOptions = {},
+    ): Promise<SaveQueueSnapshot> {
       if (status !== 'idle') {
         throw new Error('This save has already started.');
       }
@@ -250,6 +280,14 @@ export const createSaveQueue = <File extends SaveQueueFile>(
       status = 'running';
       tally = createSaveQueueTally<File>([], startedAt);
       meter = createSaveProgressMeter(startedAt);
+
+      if (options.carried) {
+        tally.carryOver(options.carried);
+      }
+
+      if (options.startPaused) {
+        pause.holdByUser();
+      }
 
       const unique = queued.enqueue(files);
 

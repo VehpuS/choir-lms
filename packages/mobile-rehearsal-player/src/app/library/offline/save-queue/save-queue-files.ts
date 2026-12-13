@@ -11,26 +11,27 @@ export const createSaveQueueFiles = <File extends SaveQueueFile>(
   onFileWaiting?: (file: File, isWaiting: boolean) => void,
 ) => {
   const pending: QueuedFile<File>[] = [];
-  const ids = new Set<string>();
+  const files = new Map<string, File>();
   const controllers = new Map<string, AbortController>();
   const cancelledIds = new Set<string>();
+  const heldIds = new Set<string>();
 
   const leave = (file: File) => {
-    ids.delete(file.driveFileId);
+    files.delete(file.driveFileId);
     onFileWaiting?.(file, false);
   };
 
   return {
     /** Adds the files not in the save yet and returns them. */
-    enqueue(files: readonly File[]): File[] {
+    enqueue(joining: readonly File[]): File[] {
       const added: File[] = [];
 
-      files.forEach((file) => {
-        if (ids.has(file.driveFileId)) {
+      joining.forEach((file) => {
+        if (files.has(file.driveFileId)) {
           return;
         }
 
-        ids.add(file.driveFileId);
+        files.set(file.driveFileId, file);
         added.push(file);
         pending.push({ attempt: 0, file });
         onFileWaiting?.(file, true);
@@ -47,7 +48,9 @@ export const createSaveQueueFiles = <File extends SaveQueueFile>(
         pending.push(queued);
       }
     },
-    has: (driveFileId: string) => ids.has(driveFileId),
+    has: (driveFileId: string) => files.has(driveFileId),
+    /** Every file not done yet, waiting or downloading. */
+    remaining: () => [...files.values()],
     isPending: (file: File) => pending.some((entry) => entry.file === file),
     /** Takes a waiting file out of the list, if it is waiting. */
     takePending(driveFileId: string): File | undefined {
@@ -71,6 +74,7 @@ export const createSaveQueueFiles = <File extends SaveQueueFile>(
     },
     untrack(driveFileId: string) {
       controllers.delete(driveFileId);
+      heldIds.delete(driveFileId);
     },
     /** Stops a downloading file; true when it was downloading. */
     abortFile(driveFileId: string): boolean {
@@ -87,5 +91,14 @@ export const createSaveQueueFiles = <File extends SaveQueueFile>(
     },
     /** True once for a file stopped by `abortFile`. */
     wasCancelled: (driveFileId: string) => cancelledIds.delete(driveFileId),
+    /** Stops every downloading file, to start again once a hold ends. */
+    abortForHold() {
+      controllers.forEach((controller, driveFileId) => {
+        heldIds.add(driveFileId);
+        controller.abort();
+      });
+    },
+    /** True once for a file stopped by `abortForHold`. */
+    wasHeld: (driveFileId: string) => heldIds.delete(driveFileId),
   };
 };

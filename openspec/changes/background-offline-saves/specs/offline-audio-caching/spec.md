@@ -101,12 +101,27 @@ The system SHALL remember a running or paused save on the device and continue it
 #### Scenario: Reload during a save
 
 - **WHEN** the app is reloaded while a save of 10 files has kept 4
-- **THEN** after the library loads the save continues with the remaining 6, without downloading the 4 again, and the indicator says it resumed
+- **THEN** after the library loads the save continues with the remaining 6, without downloading the 4 again, and the indicator reads `Resumed saving offline · 4 of 10`
 
 #### Scenario: Paused stays paused
 
 - **WHEN** the user pauses a save and reopens the app
-- **THEN** the save is shown paused and nothing downloads until the user resumes it
+- **THEN** the save is shown paused (`Paused · 4 of 10`) and nothing downloads until the user resumes it
+
+#### Scenario: Pausing stops the downloads under way
+
+- **WHEN** the user presses `Pause` while three files are downloading
+- **THEN** those downloads stop without counting as failed, the view says `Paused. Kept files stay kept; “Resume” goes on from here.`, and `Resume` starts them again
+
+#### Scenario: Clear all forgets an unfinished save
+
+- **WHEN** the user clears all offline files, or forgets the Drive session, while a save is unfinished
+- **THEN** the save stops and does not come back after a reload
+
+#### Scenario: Two tabs
+
+- **WHEN** a second tab of the web app opens while the first is running a save
+- **THEN** the second tab leaves the save alone, and takes it over only once the first tab has closed or been silent for 15 s
 
 ### Requirement: A large file continues from where it stopped
 

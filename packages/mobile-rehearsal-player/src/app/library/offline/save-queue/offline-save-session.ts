@@ -2,14 +2,20 @@ import type { DriveAudioSource } from '@org/audio-library-models';
 import { useSyncExternalStore } from 'react';
 
 import type { SaveQueue } from './save-queue';
-import type { SaveQueueSnapshot } from './save-queue-types';
+import type { SaveJobKeeper } from './save-job-keeper';
+import { createSaveJobKeeper } from './save-job-keeper';
+import { getBrowserSaveJobStorage } from './save-job-record';
+import type { SaveQueueSnapshot, SaveStartOptions } from './save-queue-types';
 import type { SourceSaveFile, StartedSave } from './source-save';
 
 type Listener = () => void;
 
 /** What the app needs to start a save; set by the Library controller. */
 export type OfflineSaveStarter = {
-  startSave: (sources: readonly DriveAudioSource[]) => StartedSave;
+  startSave: (
+    sources: readonly DriveAudioSource[],
+    options?: SaveStartOptions,
+  ) => StartedSave;
   toFile: (source: DriveAudioSource) => SourceSaveFile;
 };
 
@@ -20,7 +26,18 @@ export type OfflineSaveSessionState = {
   isViewOpen: boolean;
   /** How the last save ended, until it is dismissed. */
   finish: SaveQueueSnapshot | null;
+  /** The save was picked up from an earlier launch. */
+  resumed: boolean;
 };
+
+/** What `restoreUnfinished` found. */
+export type RestoreOutcome =
+  /** Picked up and running (or held, as the person left it). */
+  | 'resumed'
+  /** Another open tab is running it; try again later. */
+  | 'busy'
+  /** Nothing to pick up, or a save is running already. */
+  | 'none';
 
 export type KeepInSaveResult = {
   /** The files that joined; files already in the save are not added twice. */
@@ -34,6 +51,7 @@ const IDLE_STATE: OfflineSaveSessionState = {
   finish: null,
   isViewOpen: false,
   queue: null,
+  resumed: false,
 };
 
 /**
@@ -41,9 +59,13 @@ const IDLE_STATE: OfflineSaveSessionState = {
  * the first starts a save, later ones join it, so a file is never downloaded
  * twice at once. The save does not belong to the screen that started it: its
  * view can be hidden and reopened, and it keeps going while the person moves
- * around the app.
+ * around the app. With a `keeper` the save is written down as it goes, so it
+ * can be picked up after the app is closed (`restoreUnfinished`).
  */
-export const createOfflineSaveSession = () => {
+export const createOfflineSaveSession = (
+  options: { keeper?: SaveJobKeeper } = {},
+) => {
+  const { keeper } = options;
   const listeners = new Set<Listener>();
   let starter: OfflineSaveStarter | null = null;
   let current: StartedSave | null = null;
@@ -65,12 +87,33 @@ export const createOfflineSaveSession = () => {
     }
 
     current = null;
+    keeper?.end(started.queue);
     update({
       finish: announcesFinish ? snapshot : null,
       isViewOpen: false,
       queue: null,
+      resumed: false,
     });
     announcesFinish = false;
+  };
+
+  const begin = (
+    started: StartedSave,
+    patch: Pick<OfflineSaveSessionState, 'isViewOpen' | 'resumed'>,
+  ) => {
+    current = started;
+    keeper?.follow(started.queue as SaveQueue);
+    update({ ...patch, finish: null, queue: started.queue });
+    started.finished.then(
+      (snapshot) => {
+        end(started, snapshot);
+      },
+      () => {
+        end(started, null);
+      },
+    );
+
+    return started;
   };
 
   return {
@@ -111,28 +154,68 @@ export const createOfflineSaveSession = () => {
         };
       }
 
-      const started = starter.startSave(sources);
-
-      current = started;
-      update({
-        finish: null,
+      const started = begin(starter.startSave(sources), {
         isViewOpen: options.openView,
-        queue: started.queue,
+        resumed: false,
       });
-      started.finished.then(
-        (snapshot) => {
-          end(started, snapshot);
-        },
-        () => {
-          end(started, null);
-        },
-      );
 
       return {
         added: started.queue.getSnapshot().files.total,
         finished: started.finished,
         joined: false,
       };
+    },
+    /**
+     * Picks up the save an earlier launch left unfinished. `findSource` looks
+     * each file up in the library; files no longer there are left out.
+     */
+    restoreUnfinished(
+      findSource: (driveFileId: string) => DriveAudioSource | undefined,
+    ): RestoreOutcome {
+      const record = keeper?.read();
+
+      if (!starter || !keeper || current || !record) {
+        return 'none';
+      }
+
+      if (!keeper.isFree(record)) {
+        return 'busy';
+      }
+
+      const sources = record.files.flatMap(({ driveFileId }) => {
+        const source = findSource(driveFileId);
+
+        return source ? [source] : [];
+      });
+
+      if (sources.length === 0) {
+        keeper.discard();
+
+        return 'none';
+      }
+
+      announcesFinish = true;
+      begin(
+        starter.startSave(sources, {
+          carried: record.carried,
+          startPaused: record.isPausedByUser,
+        }),
+        { isViewOpen: false, resumed: true },
+      );
+
+      return 'resumed';
+    },
+    /** Holds the running save until `resumeSave`, even across a relaunch. */
+    pauseSave: () => current?.queue.pauseByUser() ?? false,
+    resumeSave: () => current?.queue.resumeByUser() ?? false,
+    /** Stops the save and forgets it (Clear all, forgetting the session). */
+    discard() {
+      current?.queue.stop();
+      keeper?.discard();
+    },
+    /** The page is going away; the next launch picks the save up at once. */
+    release: () => {
+      keeper?.release();
     },
     /** Takes a file out of the running save; true when it was in it. */
     cancel: (driveFileId: string) =>
@@ -154,7 +237,31 @@ export const createOfflineSaveSession = () => {
 
 export type OfflineSaveSession = ReturnType<typeof createOfflineSaveSession>;
 
-export const offlineSaveSession = createOfflineSaveSession();
+const createOwnerId = () =>
+  `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+
+export const offlineSaveSession = createOfflineSaveSession({
+  keeper: createSaveJobKeeper({
+    clearInterval: (handle) => {
+      clearInterval(handle as ReturnType<typeof setInterval>);
+    },
+    now: () => Date.now(),
+    ownerId: createOwnerId(),
+    setInterval: (callback, delayMs) => setInterval(callback, delayMs),
+    storage: getBrowserSaveJobStorage(),
+  }),
+});
+
+// A reload or a closed tab frees the save for the next launch at once.
+const page = globalThis as {
+  addEventListener?: (type: string, listener: () => void) => void;
+};
+
+if (typeof page.addEventListener === 'function') {
+  page.addEventListener('pagehide', () => {
+    offlineSaveSession.release();
+  });
+}
 
 export const useOfflineSaveSession = (
   session: OfflineSaveSession = offlineSaveSession,

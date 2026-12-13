@@ -1,4 +1,5 @@
 import type {
+  SaveCarry,
   SaveFailure,
   SaveFailureReason,
   SaveQueueFile,
@@ -70,6 +71,22 @@ export const createSaveQueueTally = <File extends SaveQueueFile>(
   };
 
   return {
+    /** What an earlier run of this save did, counted as done. */
+    carryOver(carried: SaveCarry) {
+      fileTotal += carried.kept + carried.failures.length;
+      keptCount += carried.kept;
+      keptBytes += carried.keptBytes;
+      totalBytes += carried.keptBytes;
+      failures.push(...carried.failures);
+      scoresSkippedFileIds.push(...carried.scoresSkippedFileIds);
+    },
+    /** What this save has done, for a later run to carry on from. */
+    readCarry: (): SaveCarry => ({
+      failures: [...failures],
+      kept: keptCount,
+      keptBytes,
+      scoresSkippedFileIds: [...scoresSkippedFileIds],
+    }),
     /** Files joining a running save. */
     addFiles(added: readonly File[]) {
       countIn(added);

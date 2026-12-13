@@ -13,6 +13,8 @@ const PERCENT = 100;
 export const SAVE_PROGRESS_TITLE = 'Keeping files offline';
 export const STOP_SAVE_LABEL = 'Stop';
 export const HIDE_SAVE_LABEL = 'Hide';
+export const PAUSE_SAVE_LABEL = 'Pause';
+export const RESUME_SAVE_LABEL = 'Resume';
 export const SAVE_PROGRESS_BAR_LABEL = 'Offline save progress';
 export const KEEP_SCREEN_ON_LABEL = 'Keep screen on while saving';
 export const STAY_IN_APP_NOTE =
@@ -21,6 +23,9 @@ export const STAY_IN_APP_NOTE =
 type SaveProgressViewProps = {
   /** Hides the view; the save goes on and the shell shows its progress. */
   onHide?: () => void;
+  /** Holds the save; Pause and Resume show only when both are given. */
+  onPause?: () => void;
+  onResume?: () => void;
   onStop: () => void;
   snapshot: SaveQueueSnapshot;
   /** The keep-screen-on choice; the switch shows only when this is given. */
@@ -39,12 +44,15 @@ type SaveProgressViewProps = {
 export const SaveProgressView = ({
   keepScreenOn,
   onHide,
+  onPause,
+  onResume,
   onStop,
   snapshot,
 }: SaveProgressViewProps) => {
   const lines = describeSaveProgress(snapshot);
   const isStopping =
     snapshot.status !== 'running' && snapshot.status !== 'paused';
+  const isHeld = snapshot.pauseReason === 'user';
 
   return (
     <View style={styles.body}>
@@ -96,6 +104,13 @@ export const SaveProgressView = ({
       <View style={styles.actions}>
         {onHide ? (
           <OutlinedActionButton label={HIDE_SAVE_LABEL} onPress={onHide} />
+        ) : null}
+        {onPause && onResume ? (
+          <OutlinedActionButton
+            disabled={isStopping}
+            label={isHeld ? RESUME_SAVE_LABEL : PAUSE_SAVE_LABEL}
+            onPress={isHeld ? onResume : onPause}
+          />
         ) : null}
         <OutlinedActionButton
           disabled={isStopping}

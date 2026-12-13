@@ -253,5 +253,20 @@ describe('a paused save', () => {
       }).text,
       'Saving offline · 12 of 40',
     );
+    assert.equal(
+      describeSaveIndicator(
+        { ...paused, pauseReason: undefined, status: 'running' },
+        { resumed: true },
+      ).text,
+      'Resumed saving offline · 12 of 40',
+    );
+    assert.equal(
+      describeSaveIndicator({ ...paused, pauseReason: 'user' }).text,
+      'Paused · 12 of 40',
+    );
+    assert.equal(
+      describeSaveProgress({ ...paused, pauseReason: 'user' }).paused,
+      'Paused. Kept files stay kept; “Resume” goes on from here.',
+    );
   });
 });

@@ -48,8 +48,25 @@ export type SaveQueueStatus =
   | 'finished'
   | 'stopped';
 
-/** What a paused save waits for. */
-export type SavePauseReason = 'offline' | 'session';
+/** What a paused save waits for: the connection, a session, or a person. */
+export type SavePauseReason = 'offline' | 'session' | 'user';
+
+/**
+ * What an earlier run of the same save already did, carried into the next
+ * run when a save resumes after the app was closed.
+ */
+export type SaveCarry = {
+  failures: SaveFailure[];
+  kept: number;
+  keptBytes: number;
+  scoresSkippedFileIds: string[];
+};
+
+export type SaveStartOptions = {
+  carried?: SaveCarry;
+  /** Starts held, as the person left it before the app closed. */
+  startPaused?: boolean;
+};
 
 export type SaveStopReason = 'session' | 'storage-full' | 'user';
 
