@@ -36,19 +36,23 @@ export const formatTimeLeft = (seconds: number): string => {
     : `About ${hours} h ${rest} min left`;
 };
 
-/** Done as a share of the total: bytes when known, else files. */
+/**
+ * Done as a share of the total: bytes when every size is known, else files
+ * (an unknown size would make the bytes read as all done). Never 100 while a
+ * file is still unsettled.
+ */
 export const getSaveProgressPercent = (snapshot: SaveQueueSnapshot) => {
   const { bytes, files } = snapshot;
-
-  if (bytes.total > 0) {
-    return Math.min(PERCENT, Math.floor((bytes.done / bytes.total) * PERCENT));
-  }
-
   const settled = files.kept + files.failed;
+  const share =
+    bytes.total > 0 && bytes.unknownSizeFiles === 0
+      ? bytes.done / bytes.total
+      : files.total > 0
+        ? settled / files.total
+        : 0;
+  const percent = Math.min(PERCENT, Math.floor(share * PERCENT));
 
-  return files.total > 0
-    ? Math.min(PERCENT, Math.floor((settled / files.total) * PERCENT))
-    : 0;
+  return settled < files.total ? Math.min(PERCENT - 1, percent) : percent;
 };
 
 const describeBytes = (snapshot: SaveQueueSnapshot) => {

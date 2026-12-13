@@ -90,6 +90,44 @@ describe('a running save', () => {
   });
 });
 
+describe('the progress share', () => {
+  it('counts files while a size is unknown, so it never reads as done early', () => {
+    assert.equal(
+      getSaveProgressPercent(
+        snapshot({
+          bytes: { done: 5 * MB, total: 5 * MB, unknownSizeFiles: 1 },
+          files: {
+            downloading: 1,
+            failed: 1,
+            kept: 4,
+            scoresSkipped: 0,
+            total: 6,
+          },
+        }),
+      ),
+      83,
+    );
+  });
+
+  it('stays below 100 until every file is settled', () => {
+    assert.equal(
+      getSaveProgressPercent(
+        snapshot({
+          bytes: { done: 10 * MB, total: 10 * MB, unknownSizeFiles: 0 },
+          files: {
+            downloading: 1,
+            failed: 0,
+            kept: 1,
+            scoresSkipped: 0,
+            total: 2,
+          },
+        }),
+      ),
+      99,
+    );
+  });
+});
+
 describe('the end of a save', () => {
   it('says everything was kept', () => {
     assert.deepEqual(
