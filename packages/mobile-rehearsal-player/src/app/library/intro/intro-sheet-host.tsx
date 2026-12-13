@@ -10,6 +10,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { subscribeToSavedItemRequests } from '../components/saved-item-menu/saved-item-requests';
 import type { DriveLibrarySource } from '../drive/utils/drive-library-view-model';
+import type { useSavedTrackPlayback } from '../playback/hooks/use-saved-track-playback';
 import type { useSourceSheetMusic } from '../sheet-music/hooks/use-source-sheet-music';
 import { startIntroAnalysis } from './analysis/start-intro-analysis';
 import type { StartAudioCheck } from './analysis/use-intro-analysis';
@@ -26,6 +27,7 @@ type IntroSheetHostProps = {
     savedLoops: readonly NamedLoop[];
     sheetMusic: ReturnType<typeof useSourceSheetMusic>;
   };
+  playback: Pick<ReturnType<typeof useSavedTrackPlayback>, 'previewIntro'>;
 };
 
 type OpenIntro = {
@@ -97,6 +99,7 @@ const resolveOpenIntro = (
 export const IntroSheetHost = ({
   getDriveAccessToken,
   library,
+  playback,
 }: IntroSheetHostProps) => {
   const [open, setOpen] = useState<OpenIntro | null>(null);
   const { tempos: scoreTempos, tone: scoreTone } = useIntroScoreFacts({
@@ -156,6 +159,11 @@ export const IntroSheetHost = ({
       itemName={open.itemName}
       key={`${open.target.kind}:${open.target.id}`}
       onClose={close}
+      onPreview={(intro) => {
+        if (open.startPointTrack) {
+          void playback.previewIntro(open.startPointTrack.item, intro);
+        }
+      }}
       onRemove={() => save(undefined)}
       onSave={save}
       scoreTempos={scoreTempos}

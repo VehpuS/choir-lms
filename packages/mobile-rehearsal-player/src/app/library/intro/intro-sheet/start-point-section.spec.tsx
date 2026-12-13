@@ -71,4 +71,21 @@ describe('the intro start point section', () => {
 
     assert.deepEqual(actions, [{ ms: 1412, type: 'trim-set' }]);
   });
+
+  it('previews the start point', () => {
+    const previews: string[] = [];
+
+    render(
+      <StartPointSection
+        dispatch={() => undefined}
+        draft={createIntroDraft({ intro: { trimStartMs: 1160 } })}
+        onPreview={() => previews.push('preview')}
+        track={{ durationMs: 120_000, item: createTrackPlayableItem(SOURCE) }}
+      />,
+    );
+
+    fireEvent.press(screen.getByLabelText('Preview'));
+
+    assert.deepEqual(previews, ['preview']);
+  });
 });

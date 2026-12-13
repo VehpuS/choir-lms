@@ -7,7 +7,10 @@ import type {
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { resolveItemLeadIn } from './item-lead-in.js';
+import {
+  resolveIntroPreviewLeadIn,
+  resolveItemLeadIn,
+} from './item-lead-in.js';
 
 const noLookup: IntroLookup = { track: () => undefined, loop: () => undefined };
 
@@ -41,6 +44,17 @@ const resolve = (item: PlayableItem, overrides = {}) =>
     pitchSemitones: 0,
     ...overrides,
   });
+
+const twoBars: ItemIntro = {
+  ...count,
+  leadIn: {
+    kind: 'count',
+    unit: 'bars',
+    length: 2,
+    accentDownbeat: true,
+    showVisualCount: true,
+  },
+};
 
 describe('item lead-in', () => {
   it('plans the count and starts the track at its start point', () => {
@@ -89,5 +103,21 @@ describe('item lead-in', () => {
 
     assert.equal(leadIn?.startSeconds, 12);
     assert.equal(leadIn?.plan?.totalMs, 2_000);
+  });
+});
+
+describe('intro preview lead-in', () => {
+  it("plays the edited intro's last bar to its start point, at the item's speed", () => {
+    const leadIn = resolveIntroPreviewLeadIn({
+      item: track(undefined),
+      intro: twoBars,
+      speedMultiplier: 0.5,
+      pitchSemitones: 0,
+    });
+
+    assert.equal(leadIn.startSeconds, 1.16);
+    assert.equal(leadIn.plan?.beats.length, 4);
+    assert.equal(leadIn.plan?.beats[0]?.bar, 2);
+    assert.equal(leadIn.plan?.totalMs, 4_000);
   });
 });

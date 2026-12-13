@@ -39,6 +39,8 @@ export type IntroSheetProps = {
   onRemove: () => Promise<void> | void;
   /** Saves the edited intro, or `undefined` when nothing is left to keep. */
   onSave: (intro: ItemIntro | undefined) => Promise<void> | void;
+  /** Plays the edited intro's last bar into the music, for the start point. */
+  onPreview?: (intro: ItemIntro) => void;
   /** A track's audio for the `Start point`; loops have none (their start is their own). */
   startPointTrack?: StartPointTrack;
   /** The opening tempos the track's score files give. */
@@ -59,6 +61,7 @@ export const IntroSheet = ({
   itemName,
   onClose,
   onRemove,
+  onPreview,
   onSave,
   scoreTempos = NO_TEMPOS,
   startAudioCheck,
@@ -221,6 +224,13 @@ export const IntroSheet = ({
             dispatch={dispatch}
             draft={draft}
             firstBeatMs={analysis?.firstBeatMs}
+            onPreview={
+              onPreview
+                ? () => {
+                    onPreview(introFromDraft(draft) ?? {});
+                  }
+                : undefined
+            }
             track={startPointTrack}
           />
         ) : null}

@@ -85,6 +85,17 @@ const dependencies = (
   ...overrides,
 });
 
+const twoBars: ItemIntro = {
+  ...count,
+  leadIn: {
+    kind: 'count',
+    unit: 'bars',
+    length: 2,
+    accentDownbeat: true,
+    showVisualCount: true,
+  },
+};
+
 describe('startItemFromBeginning', () => {
   afterEach(() => {
     cancelActiveLeadIn();
@@ -200,5 +211,57 @@ describe('startItemFromBeginning', () => {
     assert.deepEqual(calls, ['seek 1.5', 'pause']);
     assert.deepEqual(cancelled, ['cancel']);
     assert.equal(getActiveLeadIn(), null);
+  });
+
+  it("previews an edited intro's last bar, then stops in the music", async () => {
+    const { calls, player } = createPlayer();
+    const requests: LeadInRequest[] = [];
+    const timers: { run: () => void; ms: number }[] = [];
+    const result = await startItemFromBeginning(
+      { item: track(), kind: 'start', player, plainStartSeconds: 0 },
+      dependencies(async () => pendingPlayback(), requests, {
+        // Intros are off, and the item has none saved: the preview plays anyway.
+        getIntroContext: () => ({
+          lookup: { track: () => undefined, loop: () => undefined },
+          playIntros: false,
+        }),
+        takePreview: () => twoBars,
+        now: () => 100,
+        setTimeout: (run, ms) => {
+          timers.push({ run, ms });
+        },
+      }),
+    );
+
+    assert.equal(result, 'lead-in');
+    assert.equal(requests[0]?.plan.beats.length, 4);
+    assert.equal(requests[0]?.plan.beats[0]?.bar, 2);
+    // Music comes in at 2 100 ms; the preview stops 4 s after.
+    assert.equal(timers[0]?.ms, 6_000);
+
+    timers[0]?.run();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    assert.deepEqual(calls, ['seek 1.5', 'pause', 'pause', 'seek 1.5']);
+    assert.equal(getActiveLeadIn(), null);
+  });
+
+  it('leaves the item playing when it was paused before the preview stops', async () => {
+    const { calls, player } = createPlayer();
+    const timers: (() => void)[] = [];
+
+    await startItemFromBeginning(
+      { item: track(count), kind: 'start', player, plainStartSeconds: 0 },
+      dependencies(async () => pendingPlayback(), [], {
+        takePreview: () => count,
+        setTimeout: (run) => {
+          timers.push(run);
+        },
+      }),
+    );
+    cancelActiveLeadIn();
+    timers[0]?.();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    assert.deepEqual(calls, ['seek 1.5', 'pause']);
   });
 });
