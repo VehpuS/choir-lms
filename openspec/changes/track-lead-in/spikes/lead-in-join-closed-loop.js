@@ -170,8 +170,9 @@
     trials = TRIALS,
     rates = RATES,
     corrections = CORRECTIONS,
+    unlocked,
   } = {}) => {
-    const rig = await spike.setUp();
+    const rig = await spike.setUp(unlocked);
     const rows = [];
     const summary = [];
 

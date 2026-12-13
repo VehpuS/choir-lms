@@ -140,9 +140,36 @@
     return src;
   };
 
-  const setUp = async () => {
-    const src = getAppSourceUrl();
+  /** Safari may not fire `canplaythrough` for a blob until it plays. */
+  const waitForReady = (element) =>
+    element.readyState >= 3
+      ? Promise.resolve()
+      : Promise.race([
+          waitFor(element, 'canplaythrough'),
+          waitFor(element, 'canplay'),
+        ]);
+
+  /**
+   * iOS Safari only starts an `AudioContext` and a media element from a user
+   * gesture. Call this synchronously in a tap handler, then `run({ unlocked })`.
+   */
+  const unlock = () => {
     const context = new AudioContext({ latencyHint: 'interactive' });
+    context.resume();
+    const element = new Audio();
+    element.src = getAppSourceUrl();
+    element.muted = true;
+    element.play().then(
+      () => element.pause(),
+      () => undefined,
+    );
+    return { context, element };
+  };
+
+  const setUp = async (unlocked) => {
+    const src = getAppSourceUrl();
+    const context =
+      unlocked?.context ?? new AudioContext({ latencyHint: 'interactive' });
     await context.resume();
 
     const moduleUrl = URL.createObjectURL(
@@ -151,15 +178,19 @@
     await context.audioWorklet.addModule(moduleUrl);
     URL.revokeObjectURL(moduleUrl);
 
-    const element = new Audio();
+    const element = unlocked?.element ?? new Audio();
+    element.pause();
+    element.muted = false;
     // An element's volume applies before `createMediaElementSource`, so a
     // muting patch on `play()` (used to keep the preview silent) must skip
     // this element, or the tap sees only zeros. The graph is silent anyway.
     element.leadInSpike = true;
     element.volume = 1;
     element.preservesPitch = true;
-    element.src = src;
-    await waitFor(element, 'canplaythrough');
+    if (element.src !== src) {
+      element.src = src;
+    }
+    await waitForReady(element);
 
     const source = context.createMediaElementSource(element);
     const tap = new AudioWorkletNode(context, 'lead-in-tap');
@@ -277,7 +308,7 @@
     element.pause();
     if (condition === 'cold') {
       element.src = rig.src;
-      await waitFor(element, 'canplaythrough');
+      await waitForReady(element);
     } else {
       // Play briefly so the decoder and the output path are running.
       element.playbackRate = rate;
@@ -400,8 +431,8 @@
     return median(latencies) / 1000;
   };
 
-  const run = async ({ trials = TRIALS, rates = RATES } = {}) => {
-    const rig = await setUp();
+  const run = async ({ trials = TRIALS, rates = RATES, unlocked } = {}) => {
+    const rig = await setUp(unlocked);
     const rows = [];
     const summary = [];
 
@@ -461,6 +492,7 @@
     run,
     runTrial,
     setUp,
+    unlock,
     // Shared with `lead-in-join-closed-loop.js` (strategy C).
     calibrate,
     prepareElement,
