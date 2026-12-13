@@ -117,6 +117,7 @@ describe('piano settings rows', () => {
     assert.deepEqual(
       visibleSettingsCategories({
         canListenForPitch: true,
+        canShareDebugLog: true,
         canPlayPiano: true,
         canStoreOffline: true,
         canStoreRecordings: true,
@@ -132,11 +133,13 @@ describe('piano settings rows', () => {
         'search-sources',
         'offline-storage',
         'recordings',
+        'debug-log',
       ],
     );
     assert.deepEqual(
       visibleSettingsCategories({
         canListenForPitch: false,
+        canShareDebugLog: false,
         canPlayPiano: false,
         canStoreOffline: true,
         canStoreRecordings: true,
@@ -157,6 +160,7 @@ describe('piano settings rows', () => {
     assert.equal(
       visibleSettingsCategories({
         canListenForPitch: false,
+        canShareDebugLog: false,
         canPlayPiano: true,
         canStoreOffline: true,
         canStoreRecordings: true,
@@ -169,6 +173,7 @@ describe('piano settings rows', () => {
     assert.equal(
       visibleSettingsCategories({
         canListenForPitch: true,
+        canShareDebugLog: true,
         canPlayPiano: true,
         canStoreOffline: false,
         canStoreRecordings: true,
@@ -181,6 +186,7 @@ describe('piano settings rows', () => {
     const keys = (canStoreOffline: boolean, canStoreRecordings: boolean) =>
       visibleSettingsCategories({
         canListenForPitch: true,
+        canShareDebugLog: true,
         canPlayPiano: true,
         canStoreOffline,
         canStoreRecordings,
@@ -196,5 +202,19 @@ describe('piano settings rows', () => {
       OFFLINE_CACHE_SIZE_OPTIONS.map((option) => option.label),
       ['100 MB', '250 MB', '500 MB', '1 GB', '2 GB'],
     );
+  });
+
+  it('shows the Debug log only where it can be downloaded', () => {
+    const keys = (canShareDebugLog: boolean) =>
+      visibleSettingsCategories({
+        canListenForPitch: true,
+        canShareDebugLog,
+        canPlayPiano: true,
+        canStoreOffline: true,
+        canStoreRecordings: true,
+      }).map((category) => category.key);
+
+    assert.ok(keys(true).includes('debug-log'));
+    assert.equal(keys(false).includes('debug-log'), false);
   });
 });

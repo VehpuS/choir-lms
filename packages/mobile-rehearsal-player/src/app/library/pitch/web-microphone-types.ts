@@ -4,6 +4,11 @@
  * piano does the same in `piano/web-audio-types.ts`).
  */
 export type MediaStreamTrackLike = {
+  /** What the browser opened; the debug log reads these. */
+  label?: string;
+  readyState?: string;
+  muted?: boolean;
+  getSettings?: () => Record<string, unknown>;
   stop: () => void;
   addEventListener: (type: string, listener: () => void) => void;
   removeEventListener: (type: string, listener: () => void) => void;
@@ -45,6 +50,8 @@ export type WorkletNodeLike = MicAudioNodeLike & {
 
 export type MicAudioContextLike = {
   sampleRate: number;
+  baseLatency?: number;
+  outputLatency?: number;
   state: string;
   destination: MicAudioNodeLike;
   audioWorklet: { addModule: (url: string) => Promise<void> };

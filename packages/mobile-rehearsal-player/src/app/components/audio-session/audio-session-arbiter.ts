@@ -24,57 +24,60 @@ export type AudioSessionLease = {
 const PLAYBACK = 'playback';
 const PLAY_AND_RECORD = 'play-and-record';
 
-/**
- * What the session is while the microphone is open (a Settings experiment, to
- * find what keeps Bluetooth earbuds out of iOS's thin call mode):
- *  - `play-and-record`: the type for playing and capturing at once (default);
- *  - `auto`: the page asks for nothing; the browser decides;
- *  - `playback-after-open`: `play-and-record` only to start the capture, then
- *    `playback` once the stream is running (some iOS versions keep capturing).
- */
-export type AudioRoute = 'play-and-record' | 'auto' | 'playback-after-open';
+/** Why the session type was looked at, for the debug log. */
+export type SessionChangeReason =
+  | 'capture-opened'
+  | 'capture-closed'
+  | 'piano-requested'
+  | 'piano-released';
 
-export const DEFAULT_AUDIO_ROUTE: AudioRoute = 'play-and-record';
-
-/** Release it when the microphone closes; `opened` says the stream is running. */
-export type CaptureHold = (() => void) & { opened: () => void };
-
-type Hold = { route: AudioRoute; isOpened: boolean };
+export type AudioSessionLog = (
+  event: string,
+  data: Record<string, string | number | boolean | null>,
+) => void;
 
 export const createAudioSessionArbiter = (
   getSession: () => AudioSessionLike | undefined,
+  log: AudioSessionLog = () => undefined,
 ) => {
   let wantsPlayback = false;
-  const holds = new Set<Hold>();
+  // One entry per open capture; each is released once.
+  const holds = new Set<object>();
   let previousType: string | null = null;
+  // Once a microphone has been open, the page rests at `playback`, not at the
+  // type it had before (see `apply`).
+  let hasCaptured = false;
+  const captureListeners = new Set<() => void>();
 
-  const setType = (session: AudioSessionLike, type: string) => {
+  const setType = (
+    session: AudioSessionLike,
+    type: string,
+    reason: SessionChangeReason,
+  ) => {
+    const from = session.type;
+
     try {
       session.type = type;
-    } catch {
+      log('type', {
+        from,
+        to: type,
+        // What the browser kept, which can differ from what was asked.
+        now: session.type,
+        reason,
+        captures: holds.size,
+      });
+    } catch (error) {
       // A browser that refuses the type; things go on as they were.
+      log('type-refused', {
+        from,
+        asked: type,
+        reason,
+        error: error instanceof Error ? error.message : 'unknown',
+      });
     }
   };
 
-  const wantedWhileCapturing = (): string | null => {
-    const types = [...holds].map((hold) => {
-      if (hold.route === 'auto') {
-        return null;
-      }
-
-      return hold.route === 'playback-after-open' && hold.isOpened
-        ? PLAYBACK
-        : PLAY_AND_RECORD;
-    });
-
-    if (types.includes(PLAY_AND_RECORD)) {
-      return PLAY_AND_RECORD;
-    }
-
-    return types.includes(PLAYBACK) ? PLAYBACK : null;
-  };
-
-  const apply = () => {
+  const apply = (reason: SessionChangeReason) => {
     const session = getSession();
 
     if (!session) {
@@ -84,23 +87,36 @@ export const createAudioSessionArbiter = (
     // Capturing needs input (and so wins over the piano's request); with no
     // capture the piano's request; otherwise nothing.
     const wanted =
-      holds.size > 0 ? wantedWhileCapturing() : wantsPlayback ? PLAYBACK : null;
+      holds.size > 0 ? PLAY_AND_RECORD : wantsPlayback ? PLAYBACK : null;
 
     if (wanted !== null) {
       if (previousType === null) {
         previousType = session.type;
       }
 
-      setType(session, wanted);
+      setType(session, wanted, reason);
 
       return;
     }
 
     if (previousType !== null) {
-      const type = previousType;
+      // After a capture the page rests at `playback`, not `auto`. On iOS,
+      // Safari keeps the session in play-and-record's call mode (Bluetooth
+      // earbuds in their thin hands-free sound) after the microphone closes for
+      // as long as something audible plays, and `auto` does not release it;
+      // an explicit `playback` does, at once. Seen on a phone with the Sound
+      // check (clear-playback-while-listening, design Findings 6).
+      const type = hasCaptured ? PLAYBACK : previousType;
 
       previousType = null;
-      setType(session, type);
+      setType(session, type, reason);
+    }
+  };
+
+  // Only the edges matter to listeners: the first hold, and the last release.
+  const notifyCapture = (wasCapturing: boolean) => {
+    if (wasCapturing !== holds.size > 0) {
+      captureListeners.forEach((listener) => listener());
     }
   };
 
@@ -110,39 +126,47 @@ export const createAudioSessionArbiter = (
       request: () => {
         if (!wantsPlayback) {
           wantsPlayback = true;
-          apply();
+          apply('piano-requested');
         }
       },
       release: () => {
         if (wantsPlayback) {
           wantsPlayback = false;
-          apply();
+          apply('piano-released');
         }
       },
     }),
     /**
-     * The microphone is open: the session follows `route` until the returned
-     * function is called (once), whatever else is playing.
+     * The microphone is open: the session is `play-and-record` until the
+     * returned function is called (once), whatever else is playing.
      */
-    holdCapture: (route: AudioRoute = DEFAULT_AUDIO_ROUTE): CaptureHold => {
-      const hold: Hold = { route, isOpened: false };
+    holdCapture: (): (() => void) => {
+      const hold = {};
+      const wasCapturing = holds.size > 0;
 
+      hasCaptured = true;
       holds.add(hold);
-      apply();
+      log('capture', { open: true, captures: holds.size });
+      apply('capture-opened');
+      notifyCapture(wasCapturing);
 
-      const release = () => {
+      return () => {
         if (holds.delete(hold)) {
-          apply();
+          log('capture', { open: false, captures: holds.size });
+          apply('capture-closed');
+          notifyCapture(true);
         }
       };
-      const opened = () => {
-        if (holds.has(hold) && !hold.isOpened) {
-          hold.isOpened = true;
-          apply();
-        }
-      };
+    },
+    /** Whether any microphone is open now. */
+    isCapturing: (): boolean => holds.size > 0,
+    /** Called when the first microphone opens and when the last one closes. */
+    subscribeCapture: (listener: () => void) => {
+      captureListeners.add(listener);
 
-      return Object.assign(release, { opened });
+      return () => {
+        captureListeners.delete(listener);
+      };
     },
   };
 };

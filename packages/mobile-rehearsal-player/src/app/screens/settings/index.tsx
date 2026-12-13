@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
+import { canShareDebugLog } from '../../components/debug-log/debug-log-share';
 import { DestinationHeader } from '../../components/destination-header';
 import { useEscapeToDismiss } from '../../components/escape-to-dismiss/use-escape-to-dismiss';
 import { useFocusOnMount } from '../../components/focus-on-mount/use-focus-on-mount';
@@ -13,6 +14,7 @@ import { scrollGutterStyles } from '../../components/scroll-gutter';
 import { darkScrollbarStyle } from '../../components/dark-scrollbar';
 import { appTheme } from '../../utils/theme';
 import { BulkSelectionsSection } from './bulk-selections-section';
+import { DebugLogSection } from './debug-log-section';
 import { CategoryList } from './category-list';
 import {
   SETTINGS_COPY,
@@ -40,6 +42,8 @@ const renderCategoryPage = (page: SettingsCategoryKey) => {
       return <BulkSelectionsSection />;
     case 'intros':
       return <IntrosSection />;
+    case 'debug-log':
+      return <DebugLogSection />;
     case 'piano':
       return <PianoSection />;
     case 'pitch':
@@ -119,6 +123,7 @@ export const SettingsScreen = () => {
           <CategoryList
             categories={visibleSettingsCategories({
               canListenForPitch: pitchCapabilities().canListen,
+              canShareDebugLog: canShareDebugLog(),
               canPlayPiano: pianoCapabilities().canPlay,
               canStoreOffline: isOfflineStorageSupported,
               canStoreRecordings: recordingsStorageSupported(),

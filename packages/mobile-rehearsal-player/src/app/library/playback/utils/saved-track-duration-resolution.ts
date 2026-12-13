@@ -27,6 +27,8 @@ export type LoadPlayableItemIntoPlayer = (
     initialPositionSeconds?: number;
     shouldPlay?: boolean;
     syncActivePlayableItem?: boolean;
+    /** Keeps showing this while loading: the same item moving to another player. */
+    heldProgress?: { buffered: number; duration: number; position: number };
     /**
      * Which start this is, for the item's intro (track-lead-in 3.2). Without
      * one, a load from the item's start is `start` and any other is not one.

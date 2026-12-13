@@ -13,6 +13,7 @@ export type SettingsCategoryKey =
   | 'piano'
   | 'pitch'
   | 'microphone'
+  | 'debug-log'
   | 'my-parts'
   | 'search-sources'
   | 'offline-storage'

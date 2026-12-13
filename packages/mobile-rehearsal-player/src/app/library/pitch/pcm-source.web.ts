@@ -12,10 +12,11 @@ import {
 } from './shared-pcm-source';
 import type {
   BrowserMicrophoneGlobals,
+  MediaStreamTrackLike,
   MicAudioContextLike,
 } from './web-microphone-types';
 import { resolveMicrophoneInput } from './microphone-choice/resolve-microphone-input.default';
-import { audioRouteStore } from '../../components/audio-session/audio-route-store';
+import { logDebug } from '../../components/debug-log/debug-log-instance';
 import { webAudioSession } from '../../components/audio-session/web-audio-session';
 
 const PROCESSOR_NAME = 'choirlms-pcm-tap';
@@ -103,6 +104,23 @@ export const toWallMs = (
   );
 };
 
+/** The settings a track really opened with, without the device's identifiers. */
+const describeTracks = (tracks: MediaStreamTrackLike[]) =>
+  tracks.map((track) => {
+    const settings = track.getSettings?.() ?? {};
+
+    return {
+      label: track.label ?? null,
+      readyState: track.readyState ?? null,
+      muted: track.muted ?? null,
+      sampleRate: settings.sampleRate ?? null,
+      channelCount: settings.channelCount ?? null,
+      echoCancellation: settings.echoCancellation ?? null,
+      noiseSuppression: settings.noiseSuppression ?? null,
+      autoGainControl: settings.autoGainControl ?? null,
+    };
+  });
+
 const openMicrophone = async (emitter: PcmEmitter): Promise<OpenMicrophone> => {
   const {
     navigator,
@@ -116,12 +134,9 @@ const openMicrophone = async (emitter: PcmEmitter): Promise<OpenMicrophone> => {
 
   // The piano may hold the audio session at `playback` (so it is audible on an
   // iPhone's silent switch), which has no microphone input: while the
-  // microphone is open the session goes back to the browser's choice.
-  // The audio route is a Settings experiment; read it before the capture starts.
-  await audioRouteStore.hydrate();
-
-  const audioHold = webAudioSession.holdCapture(audioRouteStore.getSnapshot());
-  const releaseAudioSession = audioHold;
+  // microphone is open the session is `play-and-record`.
+  logDebug('mic', 'open-requested');
+  const releaseAudioSession = webAudioSession.holdCapture();
   const getUserMedia = navigator.mediaDevices.getUserMedia.bind(
     navigator.mediaDevices,
   );
@@ -144,9 +159,12 @@ const openMicrophone = async (emitter: PcmEmitter): Promise<OpenMicrophone> => {
     )
     .catch((error: unknown) => {
       releaseAudioSession();
+      logDebug('mic', 'open-failed', { error });
       throw toPcmSourceError(error);
     });
   const tracks = stream.getTracks();
+
+  logDebug('mic', 'stream-opened', { tracks: describeTracks(tracks) });
   let context: InstanceType<typeof ContextCtor>;
 
   try {
@@ -157,7 +175,15 @@ const openMicrophone = async (emitter: PcmEmitter): Promise<OpenMicrophone> => {
     throw toPcmSourceError(error);
   }
 
+  logDebug('mic', 'context-created', {
+    sampleRate: context.sampleRate,
+    state: context.state,
+    baseLatency: context.baseLatency ?? null,
+    outputLatency: context.outputLatency ?? null,
+  });
+
   const closeAll = () => {
+    logDebug('mic', 'closed');
     tracks.forEach((track) => track.stop());
     void context.close().catch(() => undefined);
     releaseAudioSession();
@@ -166,9 +192,13 @@ const openMicrophone = async (emitter: PcmEmitter): Promise<OpenMicrophone> => {
   try {
     await loadWorklet(context);
     await context.resume();
-    // The stream is running; the `playback-after-open` route settles here.
-    audioHold.opened();
+    logDebug('mic', 'context-running', {
+      state: context.state,
+      sampleRate: context.sampleRate,
+      outputLatency: context.outputLatency ?? null,
+    });
   } catch (error) {
+    logDebug('mic', 'start-failed', { error });
     closeAll();
     throw toPcmSourceError(error);
   }
@@ -180,11 +210,18 @@ const openMicrophone = async (emitter: PcmEmitter): Promise<OpenMicrophone> => {
   // through a silent gain.
   const silent = context.createGain();
   const handleEnded = () => {
+    logDebug('mic', 'track-ended');
     closeAll();
     emitter.ended();
   };
-  const handleMute = () => emitter.interrupted();
-  const handleUnmute = () => emitter.recovered();
+  const handleMute = () => {
+    logDebug('mic', 'track-muted');
+    emitter.interrupted();
+  };
+  const handleUnmute = () => {
+    logDebug('mic', 'track-unmuted');
+    emitter.recovered();
+  };
 
   silent.gain.value = 0;
   tap.port.onmessage = ({ data }) => {
@@ -221,6 +258,8 @@ const openMicrophone = async (emitter: PcmEmitter): Promise<OpenMicrophone> => {
   });
   // Safari reports a phone call or Siri as an `interrupted` context state.
   context.onstatechange = () => {
+    logDebug('mic', 'context-state', { state: context.state });
+
     if (context.state === 'running') {
       emitter.recovered();
     } else if (context.state !== 'closed') {

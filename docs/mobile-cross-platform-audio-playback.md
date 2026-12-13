@@ -242,3 +242,12 @@ Update this document whenever any of the following changes:
 - the recording overlay path (the transport, the voice, the sync controller, or how the track's volume and shaping are shared with it)
 - the composite path (the engine graph, the player wrapper, prepared stems and their store, the stem loader, or the mix export)
 - the lead-in path (the plan, the lead-in sound, the shared playback graph, the Chromium or WebKit join, the active lead-in, or the item starts that play an intro)
+
+## Debugging audio on a phone
+
+Settings > Debug log (web) records a timestamped log of what the app does with audio, for problems that only show on a phone with Bluetooth earbuds (see `openspec/changes/clear-playback-while-listening/`). Off by default; the switch and the log are kept across launches.
+
+- **What is written:** the audio session type with the reason it changed (`components/audio-session/audio-session-arbiter.ts`), the microphone's life and the settings its track opened with (`library/pitch/pcm-source.web.ts`), loads and which player each track is on, every hand-over between the media element and the engine with the rule's inputs, preparing and its duration, fallbacks (`library/playback/listening-engine/`), the media element's events, the page's visibility and lifecycle, device changes, and a once-a-second sample of the audio state that is written only when it changes (`audio-debug-log.ts`).
+- **Adding to it:** call `logDebug(area, event, data)` from `components/debug-log/debug-log-instance.ts` (free while recording is off), register header facts with `registerDebugLogHeader` and sampled state with `registerDebugLogSampler`. Name items with `debugLogId`; strings are scrubbed of addresses and long identifiers.
+- **Marks:** `Sound is thin`, `Sound is clear` and `Mark` in the bar while recording put what a person hears on the same timeline.
+- **The Sound check** (Settings > Microphone) plays a test sound through each audio path and sets the audio session type by hand, to separate causes.

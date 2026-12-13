@@ -54,6 +54,7 @@ export type SavedTrackPlaybackRuntimeCommands = {
   seekActivePlaybackToPosition: (positionSeconds: number) => Promise<void>;
   setPlaybackVolume: (nextVolumeLevel: number) => Promise<void>;
   syncActivePlayableItem: (playableItem: PlayableItem) => Promise<boolean>;
+  syncListeningPlayer: () => Promise<void>;
   togglePlayableItemPlayback: (playableItem: PlayableItem) => Promise<void>;
   tryAdvanceInPlace: (playableItem: PlayableItem) => boolean;
 };
@@ -75,6 +76,7 @@ export const createSavedTrackPlaybackRuntimeCommands = (
   } = runtimeCore;
 
   return {
+    syncListeningPlayer: runtimeCore.syncListeningPlayer,
     canLoadPlayableItem,
     tryAdvanceInPlace,
     loadPlayableItem,
