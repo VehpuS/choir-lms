@@ -1,0 +1,6 @@
+## 1. Remember the library folder from other ways into Add
+
+Recorded on 2026-12-13 while landing #122 (the Drive import review now opens at the folder `Add tracks from Drive` staged). Nothing here is scheduled.
+
+- [ ] 1.1 **List the ways into Add from the library and decide which should carry a folder (decide with the user).** `Add tracks from Drive` in Files stages the folder shown (`library-files-create-controls.tsx`, `stageDriveImportForCurrentFolder`); other entry points such as `Show in Add` on a track's row menu (`saved-item-menu/model.ts`) open Add without staging anything, so a save or bulk import from there goes to the library root or the last import destination. Repro: in Files, open a folder, open a track's menu, choose `Show in Add`, select a neighbouring track and save or import it; it is not filed in the folder you started from. Decide per entry point whether that is wanted.
+- [ ] 1.2 **Stage the folder for each entry point that should carry one, with a browser scenario per flow.** Reuse the staging in `use-library-files.ts` and the review's staged start (`screens/drive-import-review/staged-destination-path.ts`); extend or copy `tools/browser-session/drive-import-staged-folder.scenario.ts`.
