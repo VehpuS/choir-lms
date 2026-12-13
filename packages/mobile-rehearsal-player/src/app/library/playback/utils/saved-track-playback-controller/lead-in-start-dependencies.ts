@@ -13,8 +13,8 @@ import type { LeadInStartDependencies } from './lead-in-start';
  * `Intro` sheet's preview request.
  */
 export const leadInStartDependencies: LeadInStartDependencies = {
-  getIntroContext: () => {
-    ensureIntroPreferencesRestored();
+  getIntroContext: async () => {
+    await ensureIntroPreferencesRestored();
 
     return {
       lookup: getIntroLookup(),

@@ -155,6 +155,36 @@ describe('startItemFromBeginning', () => {
     assert.deepEqual(intros.calls, ['seek 0', 'play']);
   });
 
+  it('waits for the stored Play intros choice before deciding', async () => {
+    const { calls, player } = createPlayer();
+    const requests: LeadInRequest[] = [];
+
+    assert.equal(
+      await startItemFromBeginning(
+        {
+          item: track(count),
+          kind: 'start',
+          player,
+          plainStartSeconds: 0,
+        },
+        dependencies(async () => pendingPlayback(), requests, {
+          // As after a reload: the stored choice is read asynchronously.
+          getIntroContext: async () => {
+            await new Promise((resolve) => setTimeout(resolve, 5));
+
+            return {
+              lookup: { track: () => undefined, loop: () => undefined },
+              playIntros: false,
+            };
+          },
+        }),
+      ),
+      'plain',
+    );
+    assert.deepEqual(calls, ['seek 0', 'play']);
+    assert.equal(requests.length, 0);
+  });
+
   it('starts the item itself when the lead-in was skipped before it began', async () => {
     const { calls, player } = createPlayer();
 
