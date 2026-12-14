@@ -176,6 +176,42 @@ describe('createListeningEngineLoader', () => {
   });
 });
 
+describe('listening audio and the context rate', () => {
+  it('prepares a track again when the context runs at another rate than it was prepared at', async () => {
+    const memory = createMemoryPreparedStemsBackend();
+    const store = createPreparedStemStore(memory.backend);
+    const fetched: string[] = [];
+    const loaderAt = (rate: number) =>
+      createListeningEngineLoader({
+        getContext: () => ({
+          sampleRate: rate,
+          decodeAudioData: async () => ({
+            numberOfChannels: 1,
+            sampleRate: rate,
+            getChannelData: () => new Float32Array(rate).fill(0.1),
+          }),
+        }),
+        store,
+        loadState: createCompositeLoadStore(),
+        estimator: undefined,
+        fetchBlob: async (source) => {
+          fetched.push(`${source.id}@${rate}`);
+
+          return new Blob([source.id]);
+        },
+        createEngine: async () => createTestEngine().engine,
+      });
+
+    await loaderAt(16_000)(track('t1'));
+    // The same context rate again: prepared already.
+    await loaderAt(16_000)(track('t1'));
+    // A context at the playback rate: the 16 kHz copy is not the one asked for.
+    await loaderAt(48_000)(track('t1'));
+
+    assert.deepEqual(fetched, ['t1@16000', 't1@48000']);
+  });
+});
+
 describe('createListeningAudio', () => {
   const RATE_HZ = 8000;
   const build = () => {

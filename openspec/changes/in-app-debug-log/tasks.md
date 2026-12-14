@@ -28,6 +28,10 @@
 - [x] 5.1 README and `docs/mobile-cross-platform-audio-playback.md`
 - [ ] 5.2 Maintainer, on the phone: record, play with pitch detection, mark thin and clear, download; send the file
 
+## 6. Fixes after use
+
+- [x] 6.1 The first log from a phone showed the log freezing the app (a sampler timer that doubled every second). One interval per recording, a rate limit in the core, and a spec on the real browser timers (design Decision 8)
+
 ## Follow-ups
 
 - [ ] F1 The log's Drive and library events (sign-in, sync, downloads) write nothing yet; add them when a bug needs them

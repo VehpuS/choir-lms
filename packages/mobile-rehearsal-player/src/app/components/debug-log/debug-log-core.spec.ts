@@ -4,6 +4,7 @@ import { describe, it } from 'node:test';
 import {
   createDebugLog,
   debugLogId,
+  MAX_EVENTS_PER_WINDOW,
   scrubLogText,
   toLogValue,
   type DebugLogEntry,
@@ -136,6 +137,54 @@ describe('debug log buffer', () => {
     assert.equal(calls, 1);
     assert.notEqual(log.getSnapshot(), before);
     assert.equal(log.getSnapshot(), log.getSnapshot());
+  });
+});
+
+describe('debug log rate limit', () => {
+  it('keeps the first events of a flood, drops and counts the rest, and says so once', () => {
+    const { clock, log } = setup(5000);
+
+    log.setRecording(true);
+    for (let index = 0; index < MAX_EVENTS_PER_WINDOW + 100; index += 1) {
+      log.record('a', 'flood');
+    }
+
+    assert.equal(log.read().entries.length, MAX_EVENTS_PER_WINDOW);
+
+    clock.perf += 1000;
+    log.record('a', 'later');
+
+    const events = log.read().entries.map((entry) => entry.event);
+    const marker = log
+      .read()
+      .entries.find((entry) => entry.event === 'rate-limited');
+
+    assert.equal(events.filter((event) => event === 'rate-limited').length, 1);
+    assert.deepEqual(marker?.data, {
+      skipped: 101,
+      perSecondLimit: MAX_EVENTS_PER_WINDOW,
+    });
+    assert.equal(events.at(-1), 'later');
+    assert.equal(log.getSnapshot().dropped >= 101, true);
+  });
+
+  it('lets a steady log through, however long it runs', () => {
+    const { clock, log } = setup(5000);
+
+    log.setRecording(true);
+    for (let second = 0; second < 5; second += 1) {
+      for (let index = 0; index < 50; index += 1) {
+        log.record('a', 'steady');
+      }
+
+      clock.perf += 1000;
+    }
+
+    assert.equal(
+      log.read().entries.filter((entry) => entry.event === 'steady').length,
+      250,
+    );
+    assert.equal(log.getSnapshot().dropped, 0);
   });
 });
 

@@ -33,3 +33,10 @@ The log holds no audio, no track, file, playlist or folder names, no Drive ids a
 - **Volume:** a long recording fills the buffer and drops the oldest events. Fine for a session; the header says how many were dropped.
 - **Storage writes while recording:** debounced to once a second, and a failed write (a full device) is ignored and noted once.
 - **Leaving it on:** the Settings page shows that recording is on, and so does the mark bar.
+
+### Decision 8: The log must not be able to slow the app (added 2026-12-14)
+
+The first log from a phone showed the log itself freezing the app: the sampler's timer chain doubled every second (see `clear-playback-while-listening` design Findings 7). Two guards, so a mistake in a writer can never cost the app:
+
+- **One interval per recording.** The watchers use an interval scope (`repeat` and `stopRepeating`), started once; nothing schedules the next tick from inside a tick.
+- **A rate limit in the core.** More than 300 events in one second are counted and dropped, and one `rate-limited` event per second says how many. A runaway writer then costs a counter, not the main thread.

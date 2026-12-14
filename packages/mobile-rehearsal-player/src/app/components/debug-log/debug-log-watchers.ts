@@ -20,8 +20,9 @@ export type DebugLogScope = {
   visibilityState: () => string;
   audioSessionState: () => string | null;
   listDevices: () => Promise<Array<{ kind: string; label: string }>>;
-  setTimer: (callback: () => void, ms: number) => unknown;
-  clearTimer: (handle: unknown) => void;
+  /** Calls `callback` every `ms` until stopped: an interval, not a one-shot timer. */
+  repeat: (callback: () => void, ms: number) => unknown;
+  stopRepeating: (handle: unknown) => void;
 };
 
 export const SAMPLE_INTERVAL_MS = 1000;
@@ -110,23 +111,15 @@ export const installDebugLogWatchers = (options: {
       log.record('sample', 'state', samples);
     }
   };
-  let timer: unknown = null;
-  const schedule = () => {
-    timer = scope.setTimer(() => {
-      sample();
-      schedule();
-    }, SAMPLE_INTERVAL_MS);
-  };
-
   sample();
-  schedule();
+
+  // One interval for the whole recording. (A timer that schedules the next one
+  // from inside its own callback, on a scope whose timer repeats, doubles
+  // every second: that froze the app until the system closed it.)
+  const timer = scope.repeat(sample, SAMPLE_INTERVAL_MS);
 
   return () => {
     removers.splice(0).forEach((remove) => remove());
-
-    if (timer !== null) {
-      scope.clearTimer(timer);
-      timer = null;
-    }
+    scope.stopRepeating(timer);
   };
 };

@@ -58,8 +58,8 @@ export const createBrowserDebugLogScope = (): DebugLogScope | null => {
       (await browser().navigator?.mediaDevices?.enumerateDevices?.())?.map(
         ({ kind, label }) => ({ kind, label }),
       ) ?? [],
-    setTimer: (callback, ms) => setInterval(callback, ms),
-    clearTimer: (handle) =>
+    repeat: (callback, ms) => setInterval(callback, ms),
+    stopRepeating: (handle) =>
       clearInterval(handle as ReturnType<typeof setInterval>),
   };
 };

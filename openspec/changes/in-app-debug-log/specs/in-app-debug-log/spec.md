@@ -78,3 +78,17 @@ While recording, the app SHALL log the audio session type with the reason it cha
 
 - **WHEN** pitch detection is turned on while a track plays
 - **THEN** the log shows the session type change, the microphone opening, the hand-over decision and the player the track ended on, in order
+
+### Requirement: The log cannot slow the app
+
+Recording SHALL NOT make the app unresponsive, whatever writes to the log.
+
+#### Scenario: A writer floods the log
+
+- **WHEN** more than 300 events are written in one second
+- **THEN** the rest are dropped and counted, and one event says how many were skipped
+
+#### Scenario: The sampler runs for a long recording
+
+- **WHEN** recording runs for minutes
+- **THEN** one sample timer is running, and the number of events written stays steady

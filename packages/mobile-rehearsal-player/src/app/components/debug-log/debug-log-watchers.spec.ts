@@ -34,14 +34,14 @@ const setup = () => {
     visibilityState: () => state.visibility,
     audioSessionState: () => 'active',
     listDevices: async () => state.devices,
-    setTimer: (callback) => {
+    repeat: (callback) => {
       const timer = { callback, cleared: false };
 
       timers.push(timer);
 
       return timer;
     },
-    clearTimer: (handle) => {
+    stopRepeating: (handle) => {
       (handle as { cleared: boolean }).cleared = true;
     },
   };
@@ -59,9 +59,9 @@ const setup = () => {
       .entries.filter((entry) => entry.area !== 'log')
       .map((entry) => `${entry.area}:${entry.event}`);
   const tick = () => {
-    const live = timers.filter((timer) => !timer.cleared);
-
-    live.at(-1)?.callback();
+    for (const timer of timers.filter((item) => !item.cleared)) {
+      timer.callback();
+    }
   };
 
   return { events, listeners, log, scope, state, tick, timers, uninstall };
@@ -176,6 +176,16 @@ describe('debug log watchers', () => {
     }
 
     assert.equal(samples(), 3);
+  });
+
+  it('starts exactly one repeating timer, however many ticks run', () => {
+    const t = setup();
+
+    for (let index = 0; index < 20; index += 1) {
+      t.tick();
+    }
+
+    assert.equal(t.timers.length, 1);
   });
 
   it('stops listening and sampling when removed', () => {
