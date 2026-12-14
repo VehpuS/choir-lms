@@ -6,7 +6,10 @@ import {
   createMemoryAudioStore,
 } from '../playback/audio-cache/audio-cache-test-helpers.js';
 import { createPersistentAudioCache } from '../playback/audio-cache/persistent-audio-cache.js';
-import { createOfflineKeeping } from './offline-keeping.js';
+import {
+  createOfflineKeeping,
+  type KeepOfflineOptions,
+} from './offline-keeping.js';
 
 const REQUEST = {
   driveFileId: 'file-a',
@@ -22,7 +25,7 @@ const SCORE = {
 
 const setup = (options: {
   budgetBytes?: number;
-  download?: () => Blob;
+  download?: (options?: KeepOfflineOptions) => Blob;
   downloadScore?: (request: { driveFileId: string }) => Blob;
 }) => {
   const memory = createMemoryAudioStore();
@@ -33,14 +36,14 @@ const setup = (options: {
   const calls = { downloads: 0, dropped: [] as string[], downloading: 0 };
   const keeping = createOfflineKeeping({
     cache,
-    download: async () => {
+    download: async (_request, downloadOptions) => {
       calls.downloads += 1;
 
       if (!options.download) {
         throw new Error('network');
       }
 
-      return options.download();
+      return options.download(downloadOptions);
     },
     downloadScore: async (request) => {
       if (!options.downloadScore) {
@@ -69,6 +72,41 @@ const setup = (options: {
 };
 
 describe('keeping a file offline', () => {
+  it('hands the save its progress and stop signal for the download', async () => {
+    const controller = new AbortController();
+    const seen: KeepOfflineOptions[] = [];
+    const onProgress = () => undefined;
+    const { keeping } = setup({
+      download: (downloadOptions) => {
+        seen.push(downloadOptions ?? {});
+
+        return blobOf(10);
+      },
+    });
+
+    await keeping.keepOffline(REQUEST, {
+      onProgress,
+      signal: controller.signal,
+    });
+
+    assert.equal(seen[0]?.onProgress, onProgress);
+    assert.equal(seen[0]?.signal, controller.signal);
+  });
+
+  it('starts no download once the save has stopped', async () => {
+    const controller = new AbortController();
+    const { calls, keeping } = setup({ download: () => blobOf(10) });
+
+    controller.abort();
+
+    await assert.rejects(
+      keeping.keepOffline(REQUEST, { signal: controller.signal }),
+      { name: 'AbortError' },
+    );
+    assert.equal(calls.downloads, 0);
+    assert.equal(calls.downloading, 0);
+  });
+
   it('downloads an uncached file, stores it and pins it', async () => {
     const { calls, keeping, memory } = setup({ download: () => blobOf(10) });
 

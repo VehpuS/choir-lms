@@ -22,7 +22,11 @@ import type { FileLinkLibraryFilesRow } from './files-row-actions-model';
 import { createTrackRemoveFromLibraryConfirmation } from './library-files-delete-copy';
 import { requestLibraryFilesDeleteConfirmation } from './library-files-delete-flow';
 import { LibraryFilesDestinationPickerSheet } from './library-files-destination-picker-sheet';
-import { getRowSource, getTrackRowSource } from './files-row-identity';
+import {
+  getRowSource,
+  getTrackRowSource,
+  showTrackRowSourceInAdd,
+} from './files-row-identity';
 import { useLibraryFilesPlacementFlow } from './use-library-files-placement-flow';
 import { LibraryFilesRenameDialog } from './library-files-rename-dialog';
 import { TrackRenameCopiesDialog } from './track-rename-copies-dialog';
@@ -230,15 +234,11 @@ export const useLibraryFilesRowActionFlows = ({
         onRemovePlaylist,
         onViewTrackLoops,
         onShowSourceInAdd(sourceId) {
-          const source = getTrackRowSource(row, sourceId);
-
-          if (source && row.kind !== 'folder') {
-            // Saves made in Add go into the folder this row is in.
-            originalLocationActions.showSourceInAdd(
-              source,
-              row.fileLink.parentFolderId,
-            );
-          }
+          showTrackRowSourceInAdd({
+            row,
+            showSourceInAdd: originalLocationActions.showSourceInAdd,
+            sourceId,
+          });
         },
         pendingSourceLocationAction:
           originalLocationActions.pendingSourceLocationAction,

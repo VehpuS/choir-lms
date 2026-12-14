@@ -1,5 +1,7 @@
 import { NO_ROOM_TO_PREPARE_MESSAGE } from '../../composite/loading/load-composite-engine';
 import { requestClearOfflineFiles } from '../../offline/clear-offline-files-request';
+import { requestDismissOfflineIssue } from '../../offline/offline-issue-requests';
+import { requestSavedItemAction } from '../saved-item-menu/saved-item-requests';
 import { DriveSessionBanner } from '../../drive/components/drive-session-banner';
 import { getDriveSessionBannerCopy } from '../../drive/utils/drive-access-copy';
 import { DriveLibraryStatusCard } from '../../drive/components/drive-library-status-card';
@@ -8,6 +10,31 @@ import {
   shouldShowSavedLibraryStatusCard,
 } from './status-card-visibility';
 import type { SavedRehearsalLibrarySectionProps } from './types';
+
+/**
+ * A `Keep offline` notice is never a dead end: `Try again` keeps the track
+ * again (a kept track only fetches what is missing), and `Dismiss` puts the
+ * notice away.
+ */
+const getOfflineRecoveryActions = (sourceId: string | undefined) =>
+  sourceId
+    ? {
+        action: {
+          label: 'Try again',
+          onPress: () => {
+            requestSavedItemAction({
+              action: 'keep-offline',
+              id: sourceId,
+              kind: 'track',
+            });
+          },
+        },
+        secondaryAction: {
+          label: 'Dismiss',
+          onPress: requestDismissOfflineIssue,
+        },
+      }
+    : {};
 
 type SavedRehearsalLibraryStatusCardsProps = {
   authorization?: SavedRehearsalLibrarySectionProps['authorization'];
@@ -63,6 +90,9 @@ export const SavedRehearsalLibraryStatusCards = ({
         />
       ) : shouldShowSavedLibraryStatus ? (
         <DriveLibraryStatusCard
+          {...getOfflineRecoveryActions(
+            savedLibraryStatusCopy.retryKeepOfflineSourceId,
+          )}
           isLoading={false}
           statusCopy={savedLibraryStatusCopy}
         />

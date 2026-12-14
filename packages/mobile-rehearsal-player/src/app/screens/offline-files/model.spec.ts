@@ -6,6 +6,8 @@ import {
   getAutomaticUsageLabel,
   getClearAllConfirmation,
   getKeptUsageLabel,
+  getPartialUsageLabel,
+  getSummaryLines,
   getRemoveSelectionConfirmation,
 } from './model.js';
 
@@ -29,6 +31,21 @@ describe('offline files copy', () => {
 
     assert.equal(getAutomaticUsageLabel(summary), '4.0 MB of 250 MB');
     assert.equal(getKeptUsageLabel(summary), '300 MB kept');
+    assert.equal(
+      getPartialUsageLabel(12 * MEGABYTE),
+      'Part-way downloads: 12 MB',
+    );
+    assert.deepEqual(
+      getSummaryLines(summary, { isNotPersistent: false, partialBytes: 0 }),
+      ['Automatic cache: 4.0 MB of 250 MB', '300 MB kept'],
+    );
+    assert.equal(
+      getSummaryLines(summary, {
+        isNotPersistent: false,
+        partialBytes: 12 * MEGABYTE,
+      })[2],
+      'Part-way downloads: 12 MB',
+    );
     assert.equal(
       getAutomaticUsageLabel({ ...summary, budgetBytes: 1024 * MEGABYTE }),
       '4.0 MB of 1 GB',

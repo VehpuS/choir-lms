@@ -1,3 +1,5 @@
+import type { AbortSignalLike } from '../../offline/offline-keeping';
+import type { ResumableDownload } from '../../offline/partials/resumable-download';
 import {
   persistentAudioCache,
   type PersistentAudioCache,
@@ -103,6 +105,16 @@ export type StartSavedTrackDownloadOptions = {
   name?: string;
   /** Drive content version; without one the bytes are never reused. */
   version?: string;
+  /**
+   * Continues a part-way download and stores parts as it goes (keeps only).
+   * Used only when this call starts the download.
+   */
+  resume?: ResumableDownload;
+  /**
+   * Cancels this caller only: its wait rejects with an abort error, and the
+   * download stops unless another caller still waits on it.
+   */
+  signal?: AbortSignalLike;
 };
 
 /**
@@ -155,7 +167,7 @@ export const startSavedTrackDownload = async (
       }
 
       const blob = await downloadSavedTrackBlob(
-        { ...request, signal: controller.signal },
+        { ...request, resume: options.resume, signal: controller.signal },
         { ...resolveDownloadDependencies(dependencies), store: progress },
       );
 
@@ -196,6 +208,7 @@ export const startSavedTrackDownload = async (
   }
 
   const sharedDownload = download;
+  const { signal } = options;
 
   return new Promise<Blob>((resolve, reject) => {
     const store = dependencies.store ?? savedTrackDownloadProgressStore;
@@ -220,7 +233,28 @@ export const startSavedTrackDownload = async (
       store,
     };
 
+    const onAbort = () => {
+      if (sharedDownload.waiters.has(waiter)) {
+        waiter.release();
+      }
+    };
+    const stopListening = () => {
+      signal?.removeEventListener('abort', onAbort);
+    };
+
+    if (signal?.aborted) {
+      // Joined nothing: an aborted caller must not start or hold a download.
+      if (sharedDownload.waiters.size === 0) {
+        sharedDownload.controller.abort();
+      }
+
+      reject(createAbortError());
+
+      return;
+    }
+
     sharedDownload.waiters.add(waiter);
+    signal?.addEventListener('abort', onAbort, { once: true });
 
     // Joining a download already under way: show where it is now.
     const joined = sharedDownload.progress.getSnapshot();
@@ -231,10 +265,12 @@ export const startSavedTrackDownload = async (
 
     sharedDownload.promise.then(
       (blob) => {
+        stopListening();
         sharedDownload.waiters.delete(waiter);
         resolve(blob);
       },
       (error: unknown) => {
+        stopListening();
         sharedDownload.waiters.delete(waiter);
         reject(error);
       },

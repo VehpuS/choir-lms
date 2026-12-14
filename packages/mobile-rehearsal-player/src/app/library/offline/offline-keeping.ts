@@ -26,12 +26,32 @@ export type KeepOfflineRequest = {
   version: string;
 };
 
+/** The slice of `AbortSignal` the keep uses (no DOM library in this config). */
+export type AbortSignalLike = {
+  aborted: boolean;
+  addEventListener: (
+    type: 'abort',
+    listener: () => void,
+    options?: { once?: boolean },
+  ) => void;
+  removeEventListener: (type: 'abort', listener: () => void) => void;
+};
+
+/** How a caller follows and cancels one keep (a save of many files does). */
+export type KeepOfflineOptions = {
+  onProgress?: (receivedBytes: number, totalBytes: number | null) => void;
+  signal?: AbortSignalLike;
+};
+
 export type OfflineKeepingDependencies = {
   cache: Pick<
     PersistentAudioCache,
     'detachOwner' | 'pin' | 'read' | 'remove' | 'write'
   >;
-  download: (request: KeepOfflineRequest) => Promise<Blob>;
+  download: (
+    request: KeepOfflineRequest,
+    options?: KeepOfflineOptions,
+  ) => Promise<Blob>;
   /** Fetches one score file; a failure leaves that score out. */
   downloadScore?: (request: KeepScoreRequest) => Promise<Blob>;
   /** The in-memory copy, dropped with the stored one so nothing lingers. */
@@ -44,6 +64,14 @@ export type OfflineKeepingDependencies = {
  * `not-stored`: the device refused the file (storage full or unavailable).
  */
 export type KeepOfflineResult = 'kept' | 'kept-partial' | 'not-stored';
+
+const createKeepAbortError = () => {
+  const error = new Error('Keeping the file offline was stopped.');
+
+  error.name = 'AbortError';
+
+  return error;
+};
 
 export const createOfflineKeeping = ({
   cache,
@@ -93,15 +121,22 @@ export const createOfflineKeeping = ({
      * (through the shared download, so a download already running is joined).
      * A failed download throws and leaves nothing pinned.
      */
-    async keepOffline(request: KeepOfflineRequest): Promise<KeepOfflineResult> {
+    async keepOffline(
+      request: KeepOfflineRequest,
+      options: KeepOfflineOptions = {},
+    ): Promise<KeepOfflineResult> {
       if (await cache.pin(request.driveFileId)) {
         return resultFor(await keepScores(request));
+      }
+
+      if (options.signal?.aborted) {
+        throw createKeepAbortError();
       }
 
       const finish = state.markDownloading(request.driveFileId);
 
       try {
-        const blob = await download(request);
+        const blob = await download(request, options);
 
         // The shared download also stores the file, without waiting and
         // without keeping it; storing it kept here (writes run in order) makes

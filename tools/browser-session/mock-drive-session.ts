@@ -1,6 +1,7 @@
 import type { BrowserContext, Route } from 'playwright';
 
 import { fulfillMedia, type MockMedia } from './mock-media';
+import type { MockMediaGate } from './mock-media-gate';
 import {
   MOCK_DRIVE_USER,
   MockDriveStore,
@@ -60,6 +61,8 @@ export type MockDriveAccount =
       files?: unknown[];
       /** Bytes Drive serves for `files/<id>?alt=media`, by Drive file id. */
       media?: Record<string, MockMedia>;
+      /** Holds or fails media downloads on the scenario's say (`mock-media-gate.ts`). */
+      mediaGate?: MockMediaGate;
       /** Whether the sign-in already granted saving to Drive (backup, share). */
       writeAccess?: boolean;
     };
@@ -154,6 +157,8 @@ export const installMockDriveRoutes = async (
     store,
   };
   const media = account.state === 'authorized' ? (account.media ?? {}) : {};
+  const mediaGate =
+    account.state === 'authorized' ? account.mediaGate : undefined;
 
   if (account.state === 'authorized') {
     for (const file of account.files ?? []) {
@@ -304,7 +309,19 @@ export const installMockDriveRoutes = async (
         ? { body: record.content, contentType: record.mimeType }
         : media[fileId ?? ''];
 
-      return content ? fulfillMedia(route, content) : notFound(route);
+      const failStatus = await mediaGate?.pass({
+        fileId: fileId ?? '',
+        range: request.headers()['range'],
+      });
+
+      if (failStatus) {
+        return json(route, { error: { code: failStatus } }, failStatus);
+      }
+
+      const answer = content ? fulfillMedia(route, content) : notFound(route);
+
+      // A held download the app gave up on (Stop) can no longer be answered.
+      return mediaGate ? answer.catch(() => undefined) : answer;
     }
 
     return json(route, record ? store.toJson(record) : { id: fileId });

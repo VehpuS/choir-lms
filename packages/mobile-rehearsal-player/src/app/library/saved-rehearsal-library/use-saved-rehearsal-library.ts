@@ -4,6 +4,7 @@ import { omit } from 'es-toolkit/compat';
 import { useEffect, useState } from 'react';
 
 import type { DriveLibrarySource } from '../drive/utils/drive-library-view-model';
+import { SCORES_SKIPPED_MESSAGE } from '../offline/save-queue/single-keep-issue';
 import { buildTrackFileLink } from './track-file-link';
 import {
   LOCAL_REHEARSAL_LIBRARY_OWNER_ID,
@@ -16,6 +17,8 @@ type SavedRehearsalLibraryReader = Pick<
 >;
 
 export type SavedRehearsalLibraryIssue = {
+  /** The track is kept offline; only part of what goes with it is not. */
+  isPartial?: boolean;
   kind: 'offline' | 'remove' | 'save' | 'storage';
   message: string;
   sourceId?: string;
@@ -65,13 +68,27 @@ const createMutationIssue = (
   };
 };
 
-/** A `Keep offline` that did not finish; the track itself is unaffected. */
+/**
+ * A `Keep offline` that did not finish; the track itself is unaffected. When
+ * only its sheet music was not kept, the track still plays offline, so the
+ * notice says so rather than calling the keep a failure.
+ */
 export const createOfflineIssue = (
   sourceId: string,
   sourceName: string,
   error: unknown,
 ): SavedRehearsalLibraryIssue => {
   const detail = error instanceof Error ? error.message.trim() : '';
+
+  if (detail === SCORES_SKIPPED_MESSAGE) {
+    return {
+      isPartial: true,
+      kind: 'offline',
+      title: 'Sheet music not kept offline',
+      message: `"${sourceName}" is kept offline, but some of its sheet music could not be kept.`,
+      sourceId,
+    };
+  }
 
   return {
     kind: 'offline',

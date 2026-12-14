@@ -12,10 +12,13 @@ import { createSavedTrackPlaybackRequest } from '../playback/utils/saved-track-p
 import { startSavedTrackDownload } from '../playback/utils/saved-track-web-download';
 import {
   createOfflineKeeping,
+  type KeepOfflineOptions,
   type KeepOfflineResult,
   type KeepScoreRequest,
 } from './offline-keeping';
 import { offlineStateStore } from './offline-state';
+import { partialStore } from './partials/partial-store';
+import { createResumableDownload } from './partials/resumable-download';
 import { fetchScoreVersion } from './score-version';
 
 export const isOfflineStorageSupported = true;
@@ -25,20 +28,50 @@ export const isOfflineStorageSupported = true;
 // starting playback elsewhere does not cancel it.
 const keeping = createOfflineKeeping({
   cache: persistentAudioCache,
-  download: ({ headers, name, url, version }) => {
-    return startSavedTrackDownload(
-      { headers, url },
-      {
-        clearTimer: (handle) => {
-          clearTimeout(handle as ReturnType<typeof setTimeout>);
+  download: async (
+    { driveFileId, headers, name, url, version },
+    options = {},
+  ) => {
+    const store = createSavedTrackDownloadProgressStore();
+    const { onProgress } = options;
+    // The keep's own store also receives a download it joined part way.
+    const unsubscribe = onProgress
+      ? store.subscribe(() => {
+          const progress = store.getSnapshot();
+
+          if (progress.status === 'downloading') {
+            onProgress(progress.receivedBytes, progress.totalBytes);
+          }
+        })
+      : undefined;
+
+    try {
+      return await startSavedTrackDownload(
+        { headers, url },
+        {
+          clearTimer: (handle) => {
+            clearTimeout(handle as ReturnType<typeof setTimeout>);
+          },
+          fetch: globalThis.fetch.bind(globalThis),
+          now: () => Date.now(),
+          setTimer: (callback, delayMs) => setTimeout(callback, delayMs),
+          store,
         },
-        fetch: globalThis.fetch.bind(globalThis),
-        now: () => Date.now(),
-        setTimer: (callback, delayMs) => setTimeout(callback, delayMs),
-        store: createSavedTrackDownloadProgressStore(),
-      },
-      { cancelOnReset: false, name, version },
-    );
+        {
+          cancelOnReset: false,
+          name,
+          // A kept file over the resumable size stores its parts, so a save
+          // stopped part way continues from the last part on the next try.
+          resume: version
+            ? createResumableDownload(partialStore, driveFileId, version)
+            : undefined,
+          signal: options.signal,
+          version,
+        },
+      );
+    } finally {
+      unsubscribe?.();
+    }
   },
   downloadScore: async ({ headers, url }) => {
     const response = await fetch(url, { headers });
@@ -85,6 +118,7 @@ const collectDriveScores = async (
 export const keepSourceOffline = async (
   source: DriveAudioSource,
   accessToken: string,
+  options: KeepOfflineOptions = {},
 ): Promise<KeepOfflineResult> => {
   const { track } = createSavedTrackPlaybackRequest({
     accessToken,
@@ -95,14 +129,17 @@ export const keepSourceOffline = async (
     throw new Error('This file has no Drive version yet.');
   }
 
-  return keeping.keepOffline({
-    driveFileId: source.driveFileId,
-    headers: track.headers,
-    name: source.name,
-    scores: await collectDriveScores(source, accessToken),
-    url: track.url,
-    version: track.sourceVersion,
-  });
+  return keeping.keepOffline(
+    {
+      driveFileId: source.driveFileId,
+      headers: track.headers,
+      name: source.name,
+      scores: await collectDriveScores(source, accessToken),
+      url: track.url,
+      version: track.sourceVersion,
+    },
+    options,
+  );
 };
 
 export const removeSourceOffline = (driveFileId: string): Promise<void> => {

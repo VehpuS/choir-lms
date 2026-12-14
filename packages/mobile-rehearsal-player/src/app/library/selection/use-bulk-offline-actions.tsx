@@ -11,6 +11,8 @@ import {
   type OfflineBatchResult,
 } from '../offline/offline-batch';
 import { formatByteSize } from '../offline/format-byte-size';
+import { formatFileCount } from '../offline/save-queue/save-progress-labels';
+import { offlineSaveSession } from '../offline/save-queue/offline-save-session';
 import { isOfflineStorageSupported } from '../offline/offline-actions';
 import { offlineStateStore } from '../offline/offline-state';
 import {
@@ -48,9 +50,6 @@ type UseBulkOfflineActionsOptions = {
   /** Called after an action finished, so the surface can leave selection mode. */
   onCompleted: () => void;
 };
-
-const formatFileCount = (count: number) =>
-  `${count} ${count === 1 ? 'file' : 'files'}`;
 
 /** What keeping these files will download: only files not stored yet count. */
 export const describeKeepDownload = (
@@ -171,8 +170,36 @@ export const useBulkOfflineActions = ({
     [collections, context, items, onAcknowledge, resolveChoices],
   );
 
+  // The save runs app-wide: its progress opens over the app, and the
+  // selection ends at once, since the save no longer needs this screen.
+  // The shell reports how it ended.
+  const keep = useCallback(
+    (sources: readonly DriveAudioSource[]) => {
+      const started = offlineSaveSession.keep(sources, { openView: true });
+
+      setPending(null);
+
+      if (!started) {
+        onAcknowledge({
+          message: 'Reconnect Google Drive and try again.',
+          title: 'Could not keep offline',
+        });
+      }
+
+      onCompleted();
+    },
+    [onAcknowledge, onCompleted],
+  );
+
   const confirm = useCallback(async () => {
     const action = pending;
+
+    if (action?.kind === 'keep') {
+      keep(action.sources);
+
+      return;
+    }
+
     const runner = getOfflineBatchRunner();
 
     if (!action || !runner) {
@@ -184,28 +211,22 @@ export const useBulkOfflineActions = ({
     setIsRunning(true);
 
     try {
-      if (action.kind === 'remove') {
-        await runner.removeSources(action.sources);
-        onAcknowledge({
-          message: `${formatFileCount(action.sources.length)} removed from offline.`,
-          title: 'Removed from offline',
-        });
-      } else {
-        onAcknowledge(
-          getKeepResultAcknowledgment(await runner.keepSources(action.sources)),
-        );
-      }
+      await runner.removeSources(action.sources);
+      onAcknowledge({
+        message: `${formatFileCount(action.sources.length)} removed from offline.`,
+        title: 'Removed from offline',
+      });
     } catch (error) {
       onAcknowledge({
         message: error instanceof Error ? error.message : 'Try again.',
-        title: 'Could not keep offline',
+        title: 'Could not remove from offline',
       });
     } finally {
       setIsRunning(false);
       setPending(null);
       onCompleted();
     }
-  }, [onAcknowledge, onCompleted, pending]);
+  }, [keep, onAcknowledge, onCompleted, pending]);
 
   const dialogContent =
     useMemo<LibraryFilesConfirmationDialogContent | null>(() => {
