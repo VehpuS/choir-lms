@@ -1,3 +1,4 @@
+import { createPlaybackAudioContext } from '../../components/audio-session/create-playback-audio-context';
 import { useEffect, useSyncExternalStore } from 'react';
 
 import { webAudioSession } from '../../components/audio-session/web-audio-session';
@@ -12,14 +13,16 @@ import type { AudioContextLike } from './web-audio-types';
 
 // The app's TypeScript config carries no DOM library, so the browser
 // constructor is described structurally.
-type WebScope = { AudioContext?: new () => AudioContextLike };
+type WebScope = {
+  AudioContext?: new (options?: { sampleRate?: number }) => AudioContextLike;
+};
 
 const createWebContext = (): AudioContextLike | null => {
   const AudioContextConstructor = (globalThis as unknown as WebScope)
     .AudioContext;
 
   return pianoCapabilities().canPlay && AudioContextConstructor
-    ? new AudioContextConstructor()
+    ? createPlaybackAudioContext(AudioContextConstructor, 'piano')
     : null;
 };
 

@@ -23,7 +23,11 @@ export type AudioOutput = { sampleRate: number; samples: Float32Array };
  */
 const buildTapScript = (blockSamples: number, forcedSampleRate: number) => `
 (() => {
-  const state = { blocks: [], sampleRate: 0 };
+  // rates[i] is the rate of the context that produced blocks[i]: the app
+  // runs contexts at different rates (the playback contexts are asked for
+  // 48 kHz, the microphone's is the browser's own), so one rate for the page is
+  // not enough to read a frequency off the blocks.
+  const state = { blocks: [], rates: [], sampleRate: 0 };
   window.__audioTap = state;
 
   const BaseContext = window.AudioContext;
@@ -90,7 +94,10 @@ const buildTapScript = (blockSamples: number, forcedSampleRate: number) => `
         const silent = this.createGain();
 
         silent.gain.value = 0;
-        node.port.onmessage = (event) => state.blocks.push(event.data);
+        node.port.onmessage = (event) => {
+          state.blocks.push(event.data);
+          state.rates.push(this.sampleRate);
+        };
         originalConnect.call(node, silent);
         originalConnect.call(silent, this.destination);
         this.__tapNode = node;
@@ -131,9 +138,14 @@ export const installAudioOutputTap = async (
 /** Forgets what was captured so far. */
 export const resetAudioOutput = (page: Page) =>
   page.evaluate(() => {
-    (
-      window as unknown as { __audioTap: { blocks: unknown[] } }
-    ).__audioTap.blocks = [];
+    const tap = (
+      window as unknown as {
+        __audioTap: { blocks: unknown[]; rates: number[] };
+      }
+    ).__audioTap;
+
+    tap.blocks = [];
+    tap.rates = [];
   });
 
 /**
@@ -157,19 +169,50 @@ export const hasAudioSignal = (page: Page): Promise<boolean> =>
     return peak > 0.005;
   });
 
-/** What reached the speakers since the last reset, as one mono signal. */
+/**
+ * What reached the speakers since the last reset, as one mono signal: the
+ * blocks of the contexts running at the rate that carried the most sound (the
+ * others are silent taps, such as the microphone's), at that rate.
+ */
 export const readAudioOutput = async (page: Page): Promise<AudioOutput> => {
   const captured = await page.evaluate(() => {
     const tap = (
       window as unknown as {
-        __audioTap: { blocks: Float32Array[]; sampleRate: number };
+        __audioTap: {
+          blocks: Float32Array[];
+          rates: number[];
+          sampleRate: number;
+        };
       }
     ).__audioTap;
-    const total = tap.blocks.reduce((sum, block) => sum + block.length, 0);
+    const energy = new Map<number, number>();
+
+    tap.blocks.forEach((block, index) => {
+      let sum = 0;
+
+      for (let sample = 0; sample < block.length; sample += 1) {
+        sum += block[sample] * block[sample];
+      }
+
+      energy.set(tap.rates[index], (energy.get(tap.rates[index]) ?? 0) + sum);
+    });
+
+    let rate = tap.sampleRate;
+    let best = -1;
+
+    energy.forEach((value, candidate) => {
+      if (value > best) {
+        best = value;
+        rate = candidate;
+      }
+    });
+
+    const blocks = tap.blocks.filter((_, index) => tap.rates[index] === rate);
+    const total = blocks.reduce((sum, block) => sum + block.length, 0);
     const joined = new Float32Array(total);
     let offset = 0;
 
-    for (const block of tap.blocks) {
+    for (const block of blocks) {
       joined.set(block, offset);
       offset += block.length;
     }
@@ -183,7 +226,7 @@ export const readAudioOutput = async (page: Page): Promise<AudioOutput> => {
       binary += String.fromCharCode(...bytes.subarray(index, index + chunk));
     }
 
-    return { base64: btoa(binary), sampleRate: tap.sampleRate };
+    return { base64: btoa(binary), sampleRate: rate };
   });
   const buffer = Buffer.from(captured.base64, 'base64');
 

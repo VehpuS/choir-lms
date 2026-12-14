@@ -45,10 +45,12 @@ export const preparedKeyFor = (
   compositeId: string,
   stemId: string,
   track: StemTrack,
+  sampleRate?: number,
 ): PreparedStemKey => ({
   compositeId,
   stemId,
   contentVersion: track.version ?? UNVERSIONED,
+  ...(sampleRate === undefined ? {} : { sampleRate }),
 });
 
 /**
@@ -60,7 +62,7 @@ export const preparedKeyFor = (
 export const needsPreparing = async <Track extends StemTrack>(
   dependencies: Pick<
     StemLoaderDependencies<Track>,
-    'compositeId' | 'stems' | 'getTrack' | 'store'
+    'compositeId' | 'stems' | 'getTrack' | 'store' | 'targetSampleRate'
   >,
 ): Promise<boolean> => {
   for (const stem of dependencies.stems) {
@@ -73,7 +75,12 @@ export const needsPreparing = async <Track extends StemTrack>(
     const isPrepared =
       track.version !== undefined &&
       (await dependencies.store.has(
-        preparedKeyFor(dependencies.compositeId, stem.id, track),
+        preparedKeyFor(
+          dependencies.compositeId,
+          stem.id,
+          track,
+          dependencies.targetSampleRate,
+        ),
       ));
 
     if (!isPrepared) {
@@ -104,7 +111,12 @@ export const createStemLoader = <Track extends StemTrack>(
       throw new StemMissingError(stemId);
     }
 
-    const key = preparedKeyFor(dependencies.compositeId, stemId, track);
+    const key = preparedKeyFor(
+      dependencies.compositeId,
+      stemId,
+      track,
+      dependencies.targetSampleRate,
+    );
 
     if (track.version !== undefined && (await dependencies.store.has(key))) {
       const prepared = await dependencies.store.open(key);

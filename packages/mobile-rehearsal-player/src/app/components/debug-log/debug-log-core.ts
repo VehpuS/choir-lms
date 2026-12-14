@@ -50,6 +50,9 @@ const MAX_STRING_LENGTH = 200;
 const MAX_ARRAY_LENGTH = 50;
 const MAX_DEPTH = 4;
 const TENTH = 10;
+/** More events than this in one second are a runaway writer, not a log: the rest are counted and dropped. */
+export const MAX_EVENTS_PER_WINDOW = 300;
+export const RATE_WINDOW_MS = 1000;
 
 const URL_PATTERN = /https?:\/\/([^\s/"')]+)[^\s"')]*/g;
 /** A Drive file id, a token, a blob name: long runs of letters, digits, `-` and `_`. */
@@ -171,7 +174,38 @@ export const createDebugLog = (dependencies: DebugLogDependencies) => {
     listeners.forEach((listener) => listener());
   };
 
+  let windowStart = dependencies.now();
+  let windowCount = 0;
+  let windowSkipped = 0;
+
   const push = (area: string, event: string, data?: unknown) => {
+    const nowMs = dependencies.now();
+
+    if (nowMs - windowStart >= RATE_WINDOW_MS) {
+      const skipped = windowSkipped;
+
+      windowStart = nowMs;
+      windowCount = 0;
+      windowSkipped = 0;
+
+      if (skipped > 0) {
+        // Once a window, so a flood leaves one line saying how big it was.
+        push('log', 'rate-limited', {
+          skipped,
+          perSecondLimit: MAX_EVENTS_PER_WINDOW,
+        });
+      }
+    }
+
+    if (windowCount >= MAX_EVENTS_PER_WINDOW) {
+      windowSkipped += 1;
+      dropped += 1;
+
+      return;
+    }
+
+    windowCount += 1;
+
     const entry: DebugLogEntry = {
       t: Math.round((dependencies.now() - sessionStartedPerf) * TENTH) / TENTH,
       at: dependencies.wallNow(),
