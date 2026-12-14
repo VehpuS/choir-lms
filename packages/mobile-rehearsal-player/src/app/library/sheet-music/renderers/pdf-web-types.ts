@@ -64,8 +64,23 @@ export type PdfDocument = {
   getPage(pageNumber: number): Promise<PdfPage>;
   numPages: number;
 };
+/** What pdf.js resolves a loading task to; it has no `destroy` since 4.0. */
+export type PdfLoadedDocument = Omit<PdfDocument, 'destroy'>;
+/** Extra `getDocument` options that differ between the web build and Node. */
+export type PdfDocumentSourceOptions = {
+  /** Constructed by pdf.js; its `fetch` answers the worker's file requests. */
+  BinaryDataFactory?: new (urls: unknown) => {
+    fetch(request: { filename: string; kind: string }): Promise<Uint8Array>;
+  };
+};
 export type PdfJs = {
-  getDocument(source: { data: Uint8Array; isEvalSupported?: boolean }): {
-    promise: Promise<PdfDocument>;
+  getDocument(
+    source: {
+      data: Uint8Array;
+      isEvalSupported?: boolean;
+    } & PdfDocumentSourceOptions,
+  ): {
+    destroy(): Promise<void>;
+    promise: Promise<PdfLoadedDocument>;
   };
 };

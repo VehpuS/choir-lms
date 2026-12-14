@@ -1,5 +1,9 @@
 {
-  "babelrcRoots": [
-    "*"
+  "babelrcRoots": ["*"],
+  "overrides": [
+    {
+      "test": "**/node_modules/pdfjs-dist/**",
+      "plugins": ["./tools/babel/pdfjs-import-meta.cjs"]
+    }
   ]
 }
