@@ -83,6 +83,7 @@ session that has the pre-installed browser.
 - `settings.scenario.ts` — the Settings categories, Bulk selections and Renaming preferences (change, saved, kept after a reload, reset to Ask each time).
 - `add-to-playlist-snackbar.scenario.ts` — issue #36.
 - `sheet-music-pdf.scenario.ts` — opens a real four-page PDF as a track's sheet music; the score is a web link whose bytes `webFiles` serves (CORS open), so no Drive is needed.
+- `sheet-music-pdf-jpeg2000.scenario.ts` — a PDF holding only a JPEG 2000 image (as scanned scores often do) draws on the page canvas, and pdf.js's OpenJPEG decoder is fetched from the app's own origin.
 - `sheet-music-scores.scenario.ts` — the full MusicXML arrangement as `.musicxml` and as `.mxl` (zipped in the scenario) and the MIDI arrangement turned into notation; each opens in the viewer with a chip per part.
 - `score-pitch-marks.scenario.ts` — with the stem as the microphone and Pitch detection on, the open MusicXML and MIDI-derived scores mark the noteheads (`data-midi` 64, 61, 60 in the `style[data-score-pitch-marks]` rules) for E4, C♯4, C4 in turn, the marked notehead is painted in the accent colour, and Show other-octave matches adds more marks.
 - `track-lead-in.scenario.ts` — track intros: the count and the start point, Resume with no intro, a playlist's next item counting in and `Skip intro`, a loop's own intro from the loop's start, a count twice as long at 0.50×, the Intro sheet's tap pad reading a tapped 120 BPM, and `Play intros` off.

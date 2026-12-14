@@ -69,7 +69,7 @@ Both still work (finding 7). Moving `render` to the `canvas` parameter is a foll
 
 ## Risks / Trade-offs
 
-- **Bigger lazy chunks** (about +180 kB gzip, finding 9) → they load only when a PDF opens; the offline service caches them like any other chunk.
+- **Bigger lazy chunks** (about +180 kB gzip, finding 9) → they load only when a PDF opens, and the browser caches them like any other hashed chunk.
 - **Expo's transform is internal API** (`babel-preset-expo/build/import-meta-transform-plugin`) → a moved file fails `require` at bundle time, so CI's `build` and `browser` jobs catch it; the design and the plugin's comment say where it came from.
 - **`@napi-rs/canvas` in the lockfile** → an optional, Node-only native package; it adds install time but nothing to the web or native bundles (pdf.js loads it through `createRequire`, which Metro does not follow).
 - **JBIG2 has no automated fixture** (no encoder is available to make one) → the JPEG 2000 scenario covers the shared decoder path; a scanned score is in the manual check.
