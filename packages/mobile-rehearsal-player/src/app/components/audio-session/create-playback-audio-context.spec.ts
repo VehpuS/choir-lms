@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
+import { debugLog } from '../debug-log/debug-log-instance';
 import {
   createPlaybackAudioContext,
   PLAYBACK_SAMPLE_RATE,
@@ -39,5 +40,32 @@ describe('createPlaybackAudioContext', () => {
 
     assert.deepEqual(calls, [{ sampleRate: PLAYBACK_SAMPLE_RATE }, undefined]);
     assert.equal(context.sampleRate, 44_100);
+  });
+
+  it('logs when the context changes state', () => {
+    let fire: () => void = () => undefined;
+    const Constructor = class {
+      sampleRate = 48_000;
+      state = 'running';
+      addEventListener(_type: string, listener: () => void) {
+        fire = listener;
+      }
+    };
+
+    debugLog.clear();
+    debugLog.setRecording(true);
+    createPlaybackAudioContext(Constructor, 'engine');
+    fire();
+    debugLog.setRecording(false);
+
+    const entry = debugLog
+      .read()
+      .entries.find(
+        (item) => item.area === 'audio-context' && item.event === 'state',
+      );
+
+    debugLog.clear();
+
+    assert.deepEqual(entry?.data, { purpose: 'engine', state: 'running' });
   });
 });
