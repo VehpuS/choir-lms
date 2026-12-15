@@ -33,6 +33,8 @@ export const SAMPLE_INTERVAL_MS = 1000;
 export const LAG_LIMIT_MS = 250;
 /** The audio clock is written every this many ticks. */
 export const CLOCK_EVERY_TICKS = 3;
+/** The device list is read every this many ticks, to catch a change that raised no event. */
+export const DEVICE_POLL_TICKS = 5;
 /** A sample is written when it changed, and at least this often. */
 export const SAMPLE_HEARTBEAT_TICKS = 10;
 
@@ -65,10 +67,14 @@ export const installDebugLogWatchers = (options: {
   ) => {
     removers.push(scope.on(target, type, listener));
   };
+  let knownDevices = '';
   const logDevices = (event: string) => {
     void scope
       .listDevices()
-      .then((devices) => log.record('devices', event, { devices }))
+      .then((devices) => {
+        knownDevices = JSON.stringify(devices);
+        log.record('devices', event, { devices });
+      })
       .catch((error: unknown) =>
         log.record('devices', 'list-failed', { error: reasonText(error) }),
       );
@@ -137,6 +143,19 @@ export const installDebugLogWatchers = (options: {
     }
 
     sample();
+
+    if (ticks % DEVICE_POLL_TICKS === 0) {
+      void scope
+        .listDevices()
+        .then((devices) => {
+          // Only a difference from what was last logged is news.
+          if (JSON.stringify(devices) !== knownDevices) {
+            knownDevices = JSON.stringify(devices);
+            log.record('devices', 'changed-without-event', { devices });
+          }
+        })
+        .catch(() => undefined);
+    }
 
     if (ticks % CLOCK_EVERY_TICKS === 0) {
       const clock = options.readClock?.() ?? null;

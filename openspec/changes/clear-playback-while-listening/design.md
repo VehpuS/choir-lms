@@ -125,6 +125,8 @@ The log (one session, 75 s, with an audio degradation heard while it ran, and no
 
 **Maintainer's answer (2026-12-15): the sound was thin and muffled like a phone call**, so it is the headset's hands-free link, not glitching, and he saw the mark bar. Something changed while playback was running that the page does not see.
 
+Also in the sample: the open microphone's track settings (label, ready state, muted, sample rate) and its context's state and rate, and a check every five seconds of the device list that logs a difference as `changed-without-event`, since a headset switching to its hands-free link may change either without an event the page hears.
+
 The log now also records the engine's transport (`engine` `change` with the state and position, `active`, `cleared`, `stem-unavailable`), audio context state changes, a timer's lateness (`page` `event-loop-lag`, over 250 ms), the engine context's clock against the wall clock every three seconds (`clock` `tick`: a context that falls behind has dropped audio), and the session type with each `audioSession` state change. Next device check: say whether the sound is thin and muffled or crackly and skipping, and mark it.
 
 ## Goals / Non-Goals

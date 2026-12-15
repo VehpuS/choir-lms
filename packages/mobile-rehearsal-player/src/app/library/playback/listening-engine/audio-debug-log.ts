@@ -1,3 +1,4 @@
+import { describeOpenMicrophone } from '../../pitch/pcm-source';
 import { webAudioSession } from '../../../components/audio-session/web-audio-session';
 import { logDebug } from '../../../components/debug-log/debug-log-instance';
 import {
@@ -109,6 +110,7 @@ export const readAudioState = () => {
     sessionType: navigator?.audioSession?.type ?? null,
     sessionState: navigator?.audioSession?.state ?? null,
     isCapturing: webAudioSession.isCapturing(),
+    microphone: describeOpenMicrophone(),
     player: getActiveEngineKind() ?? 'media-element',
     rule: getListeningRuleState(),
     fallback: getListeningFallbackStore().get()?.reason ?? null,

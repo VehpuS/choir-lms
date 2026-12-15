@@ -4,6 +4,7 @@ import { describe, it } from 'node:test';
 import { createDebugLog, type DebugLogValue } from './debug-log-core';
 import {
   CLOCK_EVERY_TICKS,
+  DEVICE_POLL_TICKS,
   installDebugLogWatchers,
   LAG_LIMIT_MS,
   SAMPLE_HEARTBEAT_TICKS,
@@ -225,6 +226,45 @@ describe('debug log watchers', () => {
     }
 
     assert.equal(clocks(), 2);
+  });
+
+  it('notices a device change that raised no event, once', async () => {
+    const t = setup();
+
+    await settle();
+    t.state.devices = [{ kind: 'audiooutput', label: 'Speaker' }];
+
+    for (let index = 0; index < DEVICE_POLL_TICKS * 2; index += 1) {
+      t.tick();
+      await settle();
+    }
+
+    const found = t.log
+      .read()
+      .entries.filter((entry) => entry.event === 'changed-without-event');
+
+    assert.equal(found.length, 1);
+    assert.deepEqual(found[0].data, {
+      devices: [{ kind: 'audiooutput', label: 'Speaker' }],
+    });
+  });
+
+  it('does not report the devices again when they are as they were logged', async () => {
+    const t = setup();
+
+    await settle();
+
+    for (let index = 0; index < DEVICE_POLL_TICKS * 2; index += 1) {
+      t.tick();
+      await settle();
+    }
+
+    assert.equal(
+      t.log
+        .read()
+        .entries.some((entry) => entry.event === 'changed-without-event'),
+      false,
+    );
   });
 
   it('starts exactly one repeating timer, however many ticks run', () => {
