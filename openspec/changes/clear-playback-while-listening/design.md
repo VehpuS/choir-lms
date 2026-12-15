@@ -123,6 +123,8 @@ The log (one session, 75 s, with an audio degradation heard while it ran, and no
 - Three `devicechange` events during the microphone's opening (34.9 to 38.7 s) show the headset renegotiating its route: the default output flipped to `Speaker` for about 0.1 s and back to `soundcore P40i`, and the default input to the earbuds' microphone for about 3.7 s and back to the iPhone's. All of it finished 13 s before the track started.
 - From the engine starting (51.6 s) to the last event (67.1 s) **nothing was logged**: no device change, session type change, context state change, microphone track mute or fallback; the samples at 52 s and 62 s are identical. So whatever degraded is not in what the page could see: either it is the headset's route (which the page cannot observe) or it is glitching (dropouts, stutter) that the log did not yet measure.
 
+**Maintainer's answer (2026-12-15): the sound was thin and muffled like a phone call**, so it is the headset's hands-free link, not glitching, and he saw the mark bar. Something changed while playback was running that the page does not see.
+
 The log now also records the engine's transport (`engine` `change` with the state and position, `active`, `cleared`, `stem-unavailable`), audio context state changes, a timer's lateness (`page` `event-loop-lag`, over 250 ms), the engine context's clock against the wall clock every three seconds (`clock` `tick`: a context that falls behind has dropped audio), and the session type with each `audioSession` state change. Next device check: say whether the sound is thin and muffled or crackly and skipping, and mark it.
 
 ## Goals / Non-Goals
