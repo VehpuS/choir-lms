@@ -1,3 +1,4 @@
+import { logDebug } from '../../../components/debug-log/debug-log-instance';
 import type {
   CompositeEngine,
   CompositeEngineState,
@@ -53,6 +54,14 @@ const watchForEnd = (engine: CompositeEngine) => {
   return engine.subscribe(() => {
     const current = engine.getState();
 
+    // Every play, pause, seek, loop wrap and end, with where the engine is.
+    logDebug('engine', 'change', {
+      state: current,
+      previous,
+      positionMs: Math.round(engine.getPositionMs()),
+      rate: engine.getRate(),
+    });
+
     if (current === 'ended' && previous !== 'ended') {
       endedListeners.forEach((listener) => listener());
     }
@@ -70,6 +79,8 @@ export const setActiveCompositeEngine = (
   if (engine === active && nextKind === activeKind) {
     return;
   }
+
+  logDebug('engine', engine ? 'active' : 'cleared', { kind: nextKind });
 
   if (engine === active) {
     // The same engine under another kind: nothing to dispose or watch again.

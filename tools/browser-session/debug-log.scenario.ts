@@ -112,6 +112,9 @@ void runScenario({
     await shot('2-marked');
     pass('A mark can be put from the library while a track plays');
 
+    // Long enough for the audio clock to be written (every few seconds).
+    await page.waitForTimeout(4500);
+
     // Download the log and read it.
     await openDebugLog(page);
 
@@ -184,6 +187,8 @@ void runScenario({
     );
 
     for (const expected of [
+      'engine:active',
+      'clock:tick',
       'log:recording-started',
       'page:visibility',
       'sample:state',

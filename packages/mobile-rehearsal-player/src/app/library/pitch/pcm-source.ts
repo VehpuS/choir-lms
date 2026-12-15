@@ -12,3 +12,6 @@ const nativePcmSource: PcmSource = {
 };
 
 export const getPcmSource = (): PcmSource => nativePcmSource;
+
+/** Native has no microphone to describe yet. */
+export const describeOpenMicrophone = (): null => null;

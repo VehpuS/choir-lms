@@ -1,3 +1,4 @@
+import { logDebug } from '../../../components/debug-log/debug-log-instance';
 import { createPlaybackAudioContext } from '../../../components/audio-session/create-playback-audio-context';
 import { SoundTouchNode } from '@soundtouchjs/audio-worklet';
 
@@ -147,5 +148,7 @@ export const createWebCompositeEngine = async (options: {
     initialGains: options.initialGains,
     limiter: limiter as never,
     pitchStage,
+    onStemUnavailable: (stemId, error) =>
+      logDebug('engine', 'stem-unavailable', { stem: stemId, error }),
   });
 };

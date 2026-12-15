@@ -4,7 +4,11 @@ import { createDebugLog } from './debug-log-core';
 import { createBrowserDebugLogScope } from './debug-log-browser';
 import { buildDebugLogDump, serializeDebugLogDump } from './debug-log-dump';
 import { describeDebugLogEnvironment } from './debug-log-environment';
-import { collectDebugLogHeader, readDebugLogSamples } from './debug-log-header';
+import {
+  collectDebugLogHeader,
+  readDebugLogClocks,
+  readDebugLogSamples,
+} from './debug-log-header';
 import {
   loadDebugLogState,
   startDebugLogPersistence,
@@ -32,6 +36,7 @@ bindWatchersToRecording(debugLog, () => {
         log: debugLog,
         scope,
         readSamples: readDebugLogSamples,
+        readClock: readDebugLogClocks,
       })
     : null;
 });

@@ -37,6 +37,19 @@ export const createPlaybackAudioContext = <Context extends object>(
     state?: string;
   };
 
+  // A suspended or interrupted context is silence or a cut, which the page
+  // can see even when the headset's route cannot be.
+  (
+    context as {
+      addEventListener?: (type: string, listener: () => void) => void;
+    }
+  ).addEventListener?.('statechange', () =>
+    logDebug('audio-context', 'state', {
+      purpose,
+      state: (context as { state?: string }).state ?? null,
+    }),
+  );
+
   logDebug('audio-context', 'created', {
     purpose,
     requested,
