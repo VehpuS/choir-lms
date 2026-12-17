@@ -6,6 +6,6 @@ import type { OriginalRecordingEmbedFrame } from '../original-recording-model';
  */
 export const CAN_EMBED_ORIGINAL_RECORDING = false;
 
-export const OriginalRecordingEmbed = (_props: {
+export const OriginalRecordingEmbed: (props: {
   frame: OriginalRecordingEmbedFrame;
-}) => null;
+}) => null = () => null;
