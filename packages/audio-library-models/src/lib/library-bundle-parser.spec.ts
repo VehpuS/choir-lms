@@ -39,6 +39,60 @@ describe('parseLibraryBundle', () => {
     assert.deepEqual(result.bundle, createLibraryBundleFixture());
   });
 
+  it('keeps a YouTube track, which has no Drive file', () => {
+    const result = expectOk(
+      parse(
+        damaged((bundle) => {
+          bundle.sources.push({
+            id: 'yt',
+            driveFileId: '',
+            name: 'Original',
+            mimeType: 'video/x-youtube',
+            youtubeVideoId: 'dQw4w9WgXcQ',
+            createdAt: '2026-12-18T00:00:00.000Z',
+          });
+        }),
+      ),
+    );
+    const track = result.bundle.sources.find((source) => source.id === 'yt');
+
+    assert.equal(result.droppedTotal, 0);
+    assert.equal(track?.driveFileId, '');
+    assert.equal(track?.youtubeVideoId, 'dQw4w9WgXcQ');
+  });
+
+  it('drops a track with neither a Drive file nor a valid YouTube video', () => {
+    const entry = (id: string, extra: Record<string, string>) => ({
+      id,
+      driveFileId: '',
+      name: id,
+      createdAt: '2026-12-18T00:00:00.000Z',
+      ...extra,
+    });
+    const result = expectOk(
+      parse(
+        damaged((bundle) => {
+          bundle.sources.push(
+            entry('no-file', { mimeType: 'audio/mpeg' }),
+            entry('bad-id', {
+              mimeType: 'video/x-youtube',
+              youtubeVideoId: 'not a video',
+            }),
+            entry('not-youtube', {
+              mimeType: 'audio/mpeg',
+              youtubeVideoId: 'dQw4w9WgXcQ',
+            }),
+          );
+        }),
+      ),
+    );
+
+    assert.deepEqual(
+      result.bundle.sources.map((source) => source.id),
+      createLibraryBundleFixture().sources.map((source) => source.id),
+    );
+  });
+
   it('ignores fields it does not know', () => {
     const result = expectOk(
       parse(

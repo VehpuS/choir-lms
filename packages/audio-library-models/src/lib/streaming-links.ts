@@ -91,6 +91,10 @@ const readQueryValue = (query: string, key: string): string | undefined => {
   return undefined;
 };
 
+/** Whether a value has the shape of a YouTube video id. */
+export const isYouTubeVideoId = (value: unknown): value is string =>
+  typeof value === 'string' && YOUTUBE_VIDEO_ID_PATTERN.test(value);
+
 const toVideoId = (candidate: string | undefined): string | undefined => {
   return candidate !== undefined && YOUTUBE_VIDEO_ID_PATTERN.test(candidate)
     ? candidate

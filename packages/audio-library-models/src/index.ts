@@ -24,6 +24,7 @@ export * from './lib/source-sheet-music-drive-copy.ts';
 export * from './lib/source-sheet-music.ts';
 export * from './lib/source-sheet-music-list.ts';
 export * from './lib/streaming-links.ts';
+export * from './lib/youtube-source.ts';
 export * from './lib/marker-sections.ts';
 export * from './lib/track-marker-list.ts';
 export * from './lib/track-markers.ts';

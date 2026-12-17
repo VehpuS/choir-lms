@@ -71,6 +71,8 @@ export type LibraryBundleSource = {
   sheetMusic?: SheetMusicSource[];
   markers?: TrackMarker[];
   originalLinks?: OriginalRecordingLink[];
+  /** The video a YouTube track plays; such a track has an empty `driveFileId`. */
+  youtubeVideoId?: string;
   intro?: ItemIntro;
   sourceLocation?: DriveSourceLocation;
   adjustment?: LibraryBundleAdjustment;
