@@ -104,7 +104,7 @@ export const AppRouterRecentsScreen = ({
     return excludeCurrentRecents(existing, {
       activePlayableItemId,
       activePlaylistId,
-      resumedRow,
+      resumedRow: null,
     });
   }, [
     activePlayableItemId,
