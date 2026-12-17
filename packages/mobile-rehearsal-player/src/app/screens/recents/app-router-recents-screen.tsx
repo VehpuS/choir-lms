@@ -187,7 +187,6 @@ export const AppRouterRecentsScreen = ({
         void playback.togglePlaylistPlayback({
           ...library,
           mode: recentRehearsal.queueMode,
-          repeatMode: recentRehearsal.repeatMode,
           startEntryId: resolvePlaylistResumeEntryId(recentRehearsal, library),
         });
       }}
