@@ -4,7 +4,7 @@
 
 ## 1. Original recording links (option 2)
 
-- [ ] 1.1 `OriginalRecordingLink` model and URL parsing for YouTube, YouTube Music, Spotify and web links (`audio-library-models`), with specs
+- [x] 1.1 `OriginalRecordingLink` model and URL parsing for YouTube, YouTube Music, Spotify and web links (`audio-library-models`), with specs
 - [ ] 1.2 `originalLinks` on saved tracks, read through loops and adjusted tracks, in bundles (format, parser, upgrade), with specs
 - [ ] 1.3 Links manager sheet (`Original recording` after `Sheet music` in the track, loop and playback menus)
 - [ ] 1.4 `Listen to the original` sheet: official embed for YouTube and Spotify, pauses the practice track, `Open in <service>`
