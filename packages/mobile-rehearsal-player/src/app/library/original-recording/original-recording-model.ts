@@ -2,6 +2,7 @@ import {
   MAX_ORIGINAL_RECORDING_LINKS,
   STREAMING_SERVICE_LABELS,
   getDefaultOriginalRecordingLabel,
+  getOriginalRecordingEmbedUrl,
   type OriginalRecordingLink,
 } from '@org/audio-library-models';
 
@@ -58,4 +59,45 @@ export const describeOriginalRecordingRow = (
       : `${serviceLabel} · Opens in ${serviceLabel}`,
     openLabel: `Open in ${serviceLabel}`,
   };
+};
+
+export type OriginalRecordingEmbedFrame = {
+  /** The service's official embed address. */
+  url: string;
+  /** What the frame is, for screen readers. */
+  title: string;
+  /** A video keeps its 16:9 shape; Spotify's player has a fixed height. */
+  shape: { kind: 'aspect'; ratio: number } | { kind: 'height'; px: number };
+  /** Names the service whose player this is. */
+  sourceLine: string;
+};
+
+const SPOTIFY_EMBED_HEIGHT_PX = 352;
+const VIDEO_ASPECT_RATIO = 16 / 9;
+
+/** How the listen sheet frames a link's official player, or null without one. */
+export const getOriginalRecordingEmbedFrame = (
+  link: OriginalRecordingLink,
+): OriginalRecordingEmbedFrame | null => {
+  if (!link.embed) {
+    return null;
+  }
+
+  const url = getOriginalRecordingEmbedUrl(link.embed);
+
+  return link.embed.kind === 'youtube'
+    ? {
+        shape: { kind: 'aspect', ratio: VIDEO_ASPECT_RATIO },
+        sourceLine:
+          'Plays in YouTube’s own player. Your practice track is paused.',
+        title: `${link.label} on YouTube`,
+        url,
+      }
+    : {
+        shape: { kind: 'height', px: SPOTIFY_EMBED_HEIGHT_PX },
+        sourceLine:
+          'Plays in the Spotify player: a preview, or the whole song when you are signed in to Spotify. Your practice track is paused.',
+        title: `${link.label} on Spotify`,
+        url,
+      };
 };

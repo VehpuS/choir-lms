@@ -22,6 +22,17 @@ describe('web content security policy', () => {
     assert.match(WEB_CONTENT_SECURITY_POLICY, /object-src 'none'/);
   });
 
+  it('frames only the official YouTube and Spotify players', () => {
+    const frameDirective = WEB_CONTENT_SECURITY_POLICY.split('; ').find(
+      (directive) => directive.startsWith('frame-src '),
+    );
+
+    assert.equal(
+      frameDirective,
+      'frame-src https://www.youtube-nocookie.com https://open.spotify.com',
+    );
+  });
+
   it('is added right after the charset tag', () => {
     const result = addContentSecurityPolicy(PAGE);
 

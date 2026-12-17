@@ -7,6 +7,7 @@ import {
   ORIGINAL_RECORDING_LIMIT_MESSAGE,
   describeOriginalLinkAddStatus,
   describeOriginalRecordingRow,
+  getOriginalRecordingEmbedFrame,
 } from './original-recording-model';
 
 const link = (
@@ -69,5 +70,47 @@ describe('describeOriginalLinkAddStatus', () => {
       /already has that link/,
     );
     assert.match(describeOriginalLinkAddStatus('refused') ?? '', /http/);
+  });
+});
+
+describe('getOriginalRecordingEmbedFrame', () => {
+  it('frames a YouTube video at 16:9 from the privacy-enhanced domain', () => {
+    const frame = getOriginalRecordingEmbedFrame(
+      link({
+        embed: { kind: 'youtube', videoId: 'dQw4w9WgXcQ' },
+        label: 'Official video',
+        service: 'youtube',
+      }),
+    );
+
+    assert.equal(
+      frame?.url,
+      'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ',
+    );
+    assert.deepEqual(frame?.shape, { kind: 'aspect', ratio: 16 / 9 });
+    assert.equal(frame?.title, 'Official video on YouTube');
+  });
+
+  it('frames a Spotify track at the player height', () => {
+    const frame = getOriginalRecordingEmbedFrame(
+      link({
+        embed: {
+          kind: 'spotify',
+          entity: 'track',
+          id: '4uLU6hMCjMI75M1A2tKUQC',
+        },
+        service: 'spotify',
+      }),
+    );
+
+    assert.equal(
+      frame?.url,
+      'https://open.spotify.com/embed/track/4uLU6hMCjMI75M1A2tKUQC',
+    );
+    assert.deepEqual(frame?.shape, { kind: 'height', px: 352 });
+  });
+
+  it('has no frame for a link without an official player', () => {
+    assert.equal(getOriginalRecordingEmbedFrame(link({})), null);
   });
 });

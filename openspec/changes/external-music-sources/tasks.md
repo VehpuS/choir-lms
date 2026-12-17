@@ -7,9 +7,9 @@
 - [x] 1.1 `OriginalRecordingLink` model and URL parsing for YouTube, YouTube Music, Spotify and web links (`audio-library-models`), with specs
 - [x] 1.2 `originalLinks` on saved tracks, read through loops and adjusted tracks, in bundles (format, parser, upgrade), with specs
 - [x] 1.3 Links manager sheet (`Original recording` after `Sheet music` in the track, loop and playback menus)
-- [ ] 1.4 `Listen to the original` sheet: official embed for YouTube and Spotify, pauses the practice track, `Open in <service>`
-- [ ] 1.5 CSP `frame-src` for `www.youtube-nocookie.com` and `open.spotify.com`, with the CSP spec updated
-- [ ] 1.6 Browser scenarios for the manager and the embed sheet (embed hosts declared, iframe stubbed)
+- [x] 1.4 `Listen to the original` sheet: official embed for YouTube and Spotify, pauses the practice track, `Open in <service>`
+- [x] 1.5 CSP `frame-src` for `www.youtube-nocookie.com` and `open.spotify.com`, with the CSP spec updated
+- [x] 1.6 Browser scenarios for the manager and the embed sheet (embed hosts declared, iframe stubbed)
 
 ## 2. Device files (option 1)
 

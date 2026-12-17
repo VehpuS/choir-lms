@@ -342,7 +342,10 @@ export const AppRouter = () => {
           library={libraryController.savedLibrary}
           playback={playback}
         />
-        <OriginalRecordingHost library={libraryController.savedLibrary} />
+        <OriginalRecordingHost
+          library={libraryController.savedLibrary}
+          playback={playback}
+        />
         <MarkerHosts
           library={libraryController.savedLibrary}
           playback={playback}
