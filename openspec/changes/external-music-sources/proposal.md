@@ -1,0 +1,40 @@
+## Why
+
+Singers find practice tracks on YouTube (part-predominant videos made by arrangers and other choirs) and want to rehearse against the original recording, which is usually on Spotify, YouTube or YouTube Music. Today every library track is a Google Drive audio file, so none of these can be added.
+
+**Status: exploration, waiting on a decision.** Nothing here is built. This change records what each service allows, the options, and a recommendation. `design.md` has the research and sources. `tasks.md` is written for the recommended path and starts with the decision.
+
+## The short version
+
+The app's practice features (pitch shift, the waveform, intros, recording over a track, composites, offline) all work because the app holds the audio itself. YouTube and Spotify only let another app _control_ their own player (play, pause, seek, and on YouTube the speed). They never hand over the sound, and both forbid saving a copy. So a YouTube or Spotify track can be in the library, but only as a lighter kind of item, and a saved copy of their audio is off the table.
+
+## Options
+
+1. **Add a file from this device (recommended, first).** `Add` gets `From this device`: pick an audio file (MP3, M4A, WAV, ...), the app uploads it to the user's Drive (`Choir LMS / Uploads` by default, `drive.file` scope) and saves it as an ordinary track. Every feature works, offline included. This covers practice tracks that come as files (from the director, the arranger, a bought download, a creator's own download link) and is the legal path for "keep a copy". It reuses the sheet music `Save to Drive` device-file flow and the resumable uploader recordings already use.
+2. **Original-recording links on a track (recommended, first).** A saved track can carry up to a few links to the original on YouTube, YouTube Music or Spotify, like it carries sheet music links. `Listen to the original` opens it in the service's own app, or in the official embedded player inside a sheet. Cheap, inside every service's terms, and it answers "practice with the original" for most singers, who compare by ear rather than sing over it.
+3. **YouTube link tracks (optional, second).** A new library item kind that plays a YouTube (or YouTube Music) video through the official IFrame player shown on the playback screen. It can play, pause, seek, change speed (0.25x to 2x, whatever the video offers), loop A to B, and take markers and lyrics. It cannot shift pitch, draw a waveform, play intros in sync, record over, join a composite, play offline, or keep playing with the screen off or the app in the background. The player must stay visible and at least 200 by 200 px.
+4. **Spotify link tracks (not recommended).** Full songs play in-app only for Spotify Premium listeners, and the SDK route needs every singer authorised in the app's Spotify developer account (five users in development mode) until Spotify grants extended access. No speed or pitch control, and Spotify's policy forbids mixing its audio with other audio, which rules out recording over or count-ins. Option 2 already covers Spotify well.
+5. **Download a copy from YouTube or Spotify (ruled out).** Both services' terms forbid it (YouTube Terms of Service, YouTube API Services Developer Policies III.E.1 and III.I.7; Spotify User Guidelines, Spotify Developer Terms IV.2.2.3), it needs scraping or ripping tools that break often, and the recordings are copyrighted. The app will not offer it.
+
+**Recommendation:** build 1 and 2 now, decide on 3 after using them for a while. 1 and 2 keep every practice feature working and stay within the services' rules; 3 is worth it only if many practice tracks exist _only_ on YouTube.
+
+## What Changes (for the recommended options 1 and 2)
+
+- `Add` gains `From this device`, which uploads an audio file to Drive and saves it as a track, then offers the existing `Move…` / `Open`.
+- A track gains `Original recording` links (YouTube, YouTube Music, Spotify, or any web address), shown in the track, loop and playback menus after `Sheet music`, carried by loops and adjusted tracks like lyrics, and included in bundles.
+- `Listen to the original` opens a link in the service's app or browser, or plays the official embed in a sheet, which pauses the practice track while it plays.
+
+Not included: YouTube link tracks (option 3), Spotify playback in the app (option 4), and any download from a streaming service (option 5).
+
+## Capabilities
+
+### Modified Capabilities
+
+- `mobile-practice-library`: adding audio from the device; original-recording links on a track.
+
+## Impact
+
+- `audio-library-models`: an `originalLinks` field on a saved track (URL, detected service, label), link parsing for YouTube, YouTube Music and Spotify URLs, bundle format and parser.
+- `google-drive`: reuse the resumable uploader for audio into an app folder.
+- `mobile-rehearsal-player`: `From this device` in Add (web file input; native document picker later), the links manager sheet, the `Listen to the original` sheet with the official embeds, CSP `frame-src` for `www.youtube-nocookie.com` and `open.spotify.com`.
+- Browser scenarios: device upload into the mock Drive, links manager, embed sheet with the embed hosts declared.
