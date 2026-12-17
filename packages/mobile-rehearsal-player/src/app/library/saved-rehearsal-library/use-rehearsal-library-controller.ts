@@ -10,6 +10,7 @@ import { useSourceMarkers } from '../markers/hooks/use-source-markers';
 import { useItemIntros } from '../intro/use-item-intros';
 import { useIntroLookupSources } from '../intro/lead-in/intro-lookup-store';
 import { useSourceSheetMusic } from '../sheet-music/hooks/use-source-sheet-music';
+import { useSourceOriginalLinks } from '../original-recording/hooks/use-source-original-links';
 import type { useSavedTrackPlayback } from '../playback/hooks/use-saved-track-playback';
 import { getSavedTrackPlaybackStatusCopy } from '../playback/utils/saved-track-playback-view-model';
 import { useSavedPlaylists } from '../playlists/hooks/use-saved-playlists';
@@ -82,6 +83,7 @@ export const useRehearsalLibraryController = ({
   useIntroLookupSources(savedLibrary.savedSources, savedLoops.savedLoops);
   const sourceLyrics = useSourceLyrics(savedLibrary);
   const sourceSheetMusic = useSourceSheetMusic(savedLibrary);
+  const sourceOriginalLinks = useSourceOriginalLinks(savedLibrary);
   const sourceMarkers = useSourceMarkers({
     ...savedLibrary,
     savedLoops: savedLoops.savedLoops,
@@ -273,6 +275,7 @@ export const useRehearsalLibraryController = ({
       markers: sourceMarkers,
       intros: itemIntros,
       sheetMusic: sourceSheetMusic,
+      originalLinks: sourceOriginalLinks,
       saveLoop: savedLoops.saveLoop,
       saveSource: savedLibrary.saveSource,
       saveResolvedSourceDuration: savedLibrary.saveResolvedSourceDuration,

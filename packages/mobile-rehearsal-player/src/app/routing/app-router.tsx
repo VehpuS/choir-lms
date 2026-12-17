@@ -11,6 +11,7 @@ import { MarkerHosts } from '../library/markers/components/marker-hosts';
 import { CompositeHost } from '../library/composite/composite-host';
 import { RecordingHosts } from '../library/recording/components/recording-hosts';
 import { SheetMusicHost } from '../library/sheet-music/manager/sheet-music-host';
+import { OriginalRecordingHost } from '../library/original-recording/original-recording-host';
 import { SavedItemAvailabilityProvider } from '../library/components/saved-item-menu/saved-item-availability-context';
 import { isLoopPreviewItem } from '../library/playback/utils/loop-preview-item';
 import { useSavedTrackPlayback } from '../library/playback/hooks/use-saved-track-playback';
@@ -341,6 +342,7 @@ export const AppRouter = () => {
           library={libraryController.savedLibrary}
           playback={playback}
         />
+        <OriginalRecordingHost library={libraryController.savedLibrary} />
         <MarkerHosts
           library={libraryController.savedLibrary}
           playback={playback}

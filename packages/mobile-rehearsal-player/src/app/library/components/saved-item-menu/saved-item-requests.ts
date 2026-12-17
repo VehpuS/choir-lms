@@ -18,6 +18,7 @@ export type SavedItemRequestAction =
   | 'keep-offline'
   | 'make-loop'
   | 'markers'
+  | 'original-recording'
   | 'recordings'
   | 'remove-from-library'
   | 'remove-offline'
@@ -62,6 +63,7 @@ const listeners = new Set<Listener>();
 export const ADD_LYRICS_LABEL = 'Lyrics';
 export const EDIT_LYRICS_LABEL = 'Edit lyrics';
 export const SHEET_MUSIC_LABEL = 'Sheet music';
+export const ORIGINAL_RECORDING_LABEL = 'Original recording';
 export const MARKERS_LABEL = 'Markers';
 export const INTRO_LABEL = 'Intro';
 export const KEEP_OFFLINE_LABEL = 'Keep offline';
@@ -161,6 +163,11 @@ export const resolveSavedItemShortcuts = (options: {
       id: 'sheet-music',
       label: SHEET_MUSIC_LABEL,
       request: { action: 'sheet-music', id, kind },
+    },
+    {
+      id: 'original-recording',
+      label: ORIGINAL_RECORDING_LABEL,
+      request: { action: 'original-recording', id, kind },
     },
     {
       id: 'markers',

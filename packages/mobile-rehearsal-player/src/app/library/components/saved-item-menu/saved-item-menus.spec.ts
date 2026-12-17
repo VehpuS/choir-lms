@@ -47,6 +47,7 @@ const withoutFilesViewActions = (actions: OptionsMenuAction[]) => {
 // Files rows always offer lyrics, so the shared menus are built with them too.
 const NO_LYRICS = { hasLyrics: false, onEditLyrics: () => undefined };
 const SHEET_MUSIC = { onOpenSheetMusic: () => undefined };
+const ORIGINAL_RECORDING = { onOpenOriginalRecording: () => undefined };
 const MARKERS = { onOpenMarkers: () => undefined };
 const INTRO = { onOpenIntro: () => undefined };
 
@@ -60,6 +61,7 @@ const trackContext = (
   canReconnect: true,
   lyrics: NO_LYRICS,
   sheetMusic: SHEET_MUSIC,
+  originalRecording: ORIGINAL_RECORDING,
   markers: MARKERS,
   intro: INTRO,
   isLoopBuilderPreparing: false,
@@ -92,6 +94,7 @@ const loopContext = (): SavedLoopMenuContext => ({
   hasPlayableItem: true,
   lyrics: NO_LYRICS,
   sheetMusic: SHEET_MUSIC,
+  originalRecording: ORIGINAL_RECORDING,
   markers: MARKERS,
   intro: INTRO,
   isEditingLoop: false,
@@ -215,6 +218,7 @@ describe('shared saved-item menus', () => {
       'Edit tags',
       'Lyrics',
       'Sheet music',
+      'Original recording',
       'Markers',
       'Intro',
       'Remove from library',
@@ -252,6 +256,7 @@ describe('shared saved-item menus', () => {
         'Edit tags',
         'Lyrics',
         'Sheet music',
+        'Original recording',
         'Markers',
         'Intro',
         'Remove from library',

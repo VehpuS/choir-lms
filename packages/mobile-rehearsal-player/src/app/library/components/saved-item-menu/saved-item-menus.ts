@@ -16,6 +16,10 @@ import {
   type RecordingsMenuState,
 } from '../../recording/recordings-menu-action';
 import {
+  resolveOriginalRecordingMenuActions,
+  type OriginalRecordingMenuState,
+} from '../../original-recording/original-recording-menu-action';
+import {
   resolveSheetMusicMenuActions,
   type SheetMusicMenuState,
 } from '../../sheet-music/utils/sheet-music-menu-action';
@@ -62,6 +66,8 @@ export type SavedTrackMenuContext = {
   lyrics?: LyricsMenuState;
   /** Offers `Sheet music`; absent where sheet music is not offered. */
   sheetMusic?: SheetMusicMenuState;
+  /** Offers `Original recording`; absent where links are not offered. */
+  originalRecording?: OriginalRecordingMenuState;
   /** Offers `Markers`; absent where markers are not offered. */
   markers?: MarkersMenuState;
   /** Offers `Intro`; absent where an intro cannot be set. */
@@ -131,6 +137,10 @@ export const resolveSavedTrackMenu = (
       ...driveActions,
       ...resolveLyricsMenuActions(context.lyrics, placement.idPrefix),
       ...resolveSheetMusicMenuActions(context.sheetMusic, placement.idPrefix),
+      ...resolveOriginalRecordingMenuActions(
+        context.originalRecording,
+        placement.idPrefix,
+      ),
       ...resolveMarkersMenuActions(context.markers, placement.idPrefix),
       ...resolveIntroMenuActions(context.intro, placement.idPrefix),
       ...resolveRecordingsMenuActions(context.recordings, placement.idPrefix),
@@ -156,6 +166,8 @@ export type SavedLoopMenuContext = {
   lyrics?: LyricsMenuState;
   /** Offers `Sheet music`; absent where sheet music is not offered. */
   sheetMusic?: SheetMusicMenuState;
+  /** Offers `Original recording`; absent where links are not offered. */
+  originalRecording?: OriginalRecordingMenuState;
   /** Offers `Markers`; absent where markers are not offered. */
   markers?: MarkersMenuState;
   /** Offers `Intro`; absent where an intro cannot be set. */
@@ -204,6 +216,10 @@ export const resolveSavedLoopMenu = (
       ...itemActions,
       ...resolveLyricsMenuActions(context.lyrics, placement.idPrefix),
       ...resolveSheetMusicMenuActions(context.sheetMusic, placement.idPrefix),
+      ...resolveOriginalRecordingMenuActions(
+        context.originalRecording,
+        placement.idPrefix,
+      ),
       ...resolveMarkersMenuActions(context.markers, placement.idPrefix),
       ...resolveIntroMenuActions(context.intro, placement.idPrefix),
       ...resolveRecordingsMenuActions(context.recordings, placement.idPrefix),

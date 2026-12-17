@@ -47,7 +47,7 @@ export type OriginalRecordingUrlParse =
     }
   | { status: 'refused' };
 
-const SERVICE_LABELS: Record<StreamingService, string> = {
+export const STREAMING_SERVICE_LABELS: Record<StreamingService, string> = {
   youtube: 'YouTube',
   'youtube-music': 'YouTube Music',
   spotify: 'Spotify',
@@ -112,7 +112,7 @@ export const getDefaultOriginalRecordingLabel = (
   url: string,
 ): string => {
   if (service !== 'web') {
-    return SERVICE_LABELS[service];
+    return STREAMING_SERVICE_LABELS[service];
   }
 
   return (splitLink(url)?.host ?? url).replace(WWW_PREFIX_PATTERN, '');

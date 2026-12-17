@@ -55,6 +55,7 @@ export const MENU_ACTION_ICONS: Readonly<Record<string, AppIconName>> = {
   'Remove from playlist': 'minus',
   'Remove from queue': 'minus',
   'Removing…': 'trash-can-outline',
+  'Original recording': 'play-circle-outline',
   Rename: 'pencil-outline',
   'Rename playlist': 'pencil-outline',
   'Get access…': 'open-in-new',
