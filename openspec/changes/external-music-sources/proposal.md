@@ -10,7 +10,7 @@ The app's practice features (pitch shift, the waveform, intros, recording over a
 
 ## Options
 
-1. **Add a file from this device (recommended, first).** `Add` gets `From this device`: pick an audio file (MP3, M4A, WAV, ...), the app uploads it to the user's Drive (`Choir LMS / Uploads` by default, `drive.file` scope) and saves it as an ordinary track. Every feature works, offline included. This covers practice tracks that come as files (from the director, the arranger, a bought download, a creator's own download link) and is the legal path for "keep a copy". It reuses the sheet music `Save to Drive` device-file flow and the resumable uploader recordings already use.
+1. **Add a file from this device (recommended, first).** The Files create menu gets `Add from this device`: pick an audio file (MP3, M4A, WAV, ...), the app uploads it to a Drive folder the user picks (`drive.file` scope) and saves it as an ordinary track. Every feature works, offline included. This covers practice tracks that come as files (from the director, the arranger, a bought download, a creator's own download link) and is the legal path for "keep a copy". It reuses the sheet music `Save to Drive` device-file flow and the resumable uploader recordings already use.
 2. **Original-recording links on a track (recommended, first).** A saved track can carry up to a few links to the original on YouTube, YouTube Music or Spotify, like it carries sheet music links. `Listen to the original` opens it in the service's own app, or in the official embedded player inside a sheet. Cheap, inside every service's terms, and it answers "practice with the original" for most singers, who compare by ear rather than sing over it.
 3. **YouTube link tracks (optional, second).** A new library item kind that plays a YouTube (or YouTube Music) video through the official IFrame player shown on the playback screen. It can play, pause, seek, change speed (0.25x to 2x, whatever the video offers), loop A to B, and take markers and lyrics. It cannot shift pitch, draw a waveform, play intros in sync, record over, join a composite, play offline, or keep playing with the screen off or the app in the background. The player must stay visible and at least 200 by 200 px.
 4. **Spotify link tracks (not recommended).** Full songs play in-app only for Spotify Premium listeners, and the SDK route needs every singer authorised in the app's Spotify developer account (five users in development mode) until Spotify grants extended access. No speed or pitch control, and Spotify's policy forbids mixing its audio with other audio, which rules out recording over or count-ins. Option 2 already covers Spotify well.
@@ -20,7 +20,7 @@ The app's practice features (pitch shift, the waveform, intros, recording over a
 
 ## What Changes
 
-- `Add` gains `From this device`, which uploads an audio file to Drive and saves it as a track, then offers the existing `Move…` / `Open`.
+- The Files create menu gains `Add from this device`, which uploads an audio file to Drive and saves it as a track in the folder shown.
 - A track gains `Original recording` links (YouTube, YouTube Music, Spotify, or any web address), shown in the track, loop and playback menus after `Sheet music`, carried by loops and adjusted tracks like lyrics, and included in bundles.
 - `Listen to the original` opens a link in the service's app or browser, or plays the official embed in a sheet, which pauses the practice track while it plays.
 
@@ -39,6 +39,6 @@ Not included: Spotify playback in the app (option 4) and any download from a str
 
 - `audio-library-models`: an `originalLinks` field on a saved track (URL, detected service, label), link parsing for YouTube, YouTube Music and Spotify URLs, bundle format and parser.
 - `google-drive`: reuse the resumable uploader for audio into an app folder.
-- `mobile-rehearsal-player`: `From this device` in Add (web file input; native document picker later), the links manager sheet, the `Listen to the original` sheet with the official embeds, CSP `frame-src` for `www.youtube-nocookie.com` and `open.spotify.com`.
+- `mobile-rehearsal-player`: `Add from this device` in the Files create menu (web file input; native document picker later), the links manager sheet, the `Listen to the original` sheet with the official embeds, CSP `frame-src` for `www.youtube-nocookie.com` and `open.spotify.com`.
 - YouTube tracks: a widened saved-source model (`provider: 'youtube'`, a marker mime type, `youtubeVideoId`), a YouTube engine that stands in for the media element through the player wrapper composites already use, capability checks on the playback screen, bundle support, CSP `script-src https://www.youtube.com` for the IFrame API loader.
 - Browser scenarios: device upload into the mock Drive, links manager, embed sheet, and a YouTube track played through a stubbed IFrame API (no network).

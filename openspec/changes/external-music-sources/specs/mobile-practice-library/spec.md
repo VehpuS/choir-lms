@@ -6,8 +6,8 @@ The system SHALL let a connected user choose an audio file on their device, uplo
 
 #### Scenario: Add a practice track from the device
 
-- **WHEN** a user chooses `From this device` in Add, picks a supported audio file and confirms the Drive folder
-- **THEN** the system uploads the file to that folder and saves it as a track that plays, loops, shifts pitch and can be kept offline like any other track
+- **WHEN** a user chooses `Add from this device` in a library folder, picks a supported audio file and confirms the Drive folder
+- **THEN** the system uploads the file to that Drive folder and saves it in the library folder as a track that plays, loops, shifts pitch and can be kept offline like any other track
 
 #### Scenario: Unsupported or unreadable file
 

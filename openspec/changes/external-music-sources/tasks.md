@@ -13,10 +13,10 @@
 
 ## 2. Device files (option 1)
 
-- [ ] 2.1 Accepted audio types and size limit as a pure model in the app, with specs
-- [ ] 2.2 Upload an audio file to a chosen Drive folder with the resumable uploader (`google-drive`), with specs
-- [ ] 2.3 `From this device` in Add (web file input), saving the uploaded file as a track, then `Move…` / `Open`
-- [ ] 2.4 Browser scenario: choose a file, upload into the mock Drive, play it
+- [x] 2.1 Accepted audio types and size limit as a pure model in the app, with specs (`device-tracks/device-track-file-model`: the player's extensions, 200 MB)
+- [x] 2.2 Upload an audio file to a chosen Drive folder with the resumable uploader (`google-drive`), with specs (`device-track-flow-model`, `use-device-track-upload`: progress, cancel, retry continues the session, a failed add is retried without uploading again)
+- [x] 2.3 `Add from this device` in the Files create menu beside `Add tracks from Drive` (web file input), saving the uploaded file as a track filed in the folder Files shows
+- [x] 2.4 Browser scenario `device-tracks`: a refused file, an audio file uploaded in two chunks to the Drive folder picked, filed in the Files folder, played, folder remembered
 
 ## 3. YouTube tracks (option 3)
 
@@ -38,5 +38,5 @@
 
 ## Follow-ups
 
-- [ ] F.1 Native document picker for `From this device` (native has no upload path yet)
+- [ ] F.1 Native document picker for `Add from this device` (native has no upload path yet)
 - [ ] F.2 PWA share target so a file or a YouTube link shared from another Android app opens `Add` (iOS has no web share target)

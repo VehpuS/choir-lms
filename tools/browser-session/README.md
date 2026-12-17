@@ -80,6 +80,7 @@ session that has the pre-installed browser.
 - `mock-lyrics.ts` — `lyricsLookup: [...]` on the session answers the app's Look up (LRCLIB, `lrclib.net/api/search`) with the given candidates; `session.lyricsSearches` records what was searched.
 - `markers.scenario.ts` / `lyrics.scenario.ts` — add, rename, jump to, loop between and delete markers; view, edit, delete, type and look up lyrics (consent first, kept only on Save).
 - `original-recording.scenario.ts` — a track's `Original recording` links: list, add a pasted Spotify link (saved without share tracking), `Listen` pauses the practice track and loads the official player (stub pages served under the page's `frame-src`), `Open in Spotify`.
+- `device-tracks.scenario.ts` — `Add from this device` in a Files folder: a file that is not audio is refused, an audio file uploads in chunks to the Drive folder picked, becomes a track filed in that Files folder, and the Drive folder is remembered.
 - `composites.scenario.ts` — Composites list, playing one, the Mix panel (mute, solo, built-in preset, Save as preset stored with the composite), the export sheet, and Re-link for a stem whose track is gone.
 - `settings.scenario.ts` — the Settings categories, Bulk selections and Renaming preferences (change, saved, kept after a reload, reset to Ask each time).
 - `add-to-playlist-snackbar.scenario.ts` — issue #36.
