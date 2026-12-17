@@ -163,7 +163,10 @@ void runScenario({
       .last()
       .click();
     await visibleText(page, 'Tenor take').click();
-    await page.getByText(/^Playing · /).waitFor({ timeout: WAIT_MS * 2 });
+    await page
+      .getByTestId('mini-player')
+      .getByText(/^Playing · /)
+      .waitFor({ timeout: WAIT_MS * 2 });
     await shot('3-playing');
     pass('The new track shows in the folder and plays from Drive');
 
