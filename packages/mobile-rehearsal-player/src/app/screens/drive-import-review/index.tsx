@@ -52,7 +52,7 @@ export const DriveImportReviewScreen = ({
   // The folder Files staged, read once: the review opens there, and the
   // staging is cleared when the review ends so it cannot leak into a later save.
   const [stagedFolderId] = useState(
-    () => controller.savedLibrary.files.pendingDriveImportFolderId,
+    (): string | null => null,
   );
   const reviewState = useDriveImportReviewState({
     driveImport: controller.driveImport,
