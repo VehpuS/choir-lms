@@ -186,7 +186,7 @@ export const AppRouterRecentsScreen = ({
         // with the shuffle and repeat state it was last played with.
         void playback.togglePlaylistPlayback({
           ...library,
-          mode: recentRehearsal.queueMode,
+          mode: 'ordered',
           repeatMode: recentRehearsal.repeatMode,
           startEntryId: resolvePlaylistResumeEntryId(recentRehearsal, library),
         });
