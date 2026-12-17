@@ -35,6 +35,7 @@ import { createIntroMenuState } from '../../intro/intro-menu-action';
 import { createMarkersMenuState } from '../../markers/utils/markers-menu-action';
 import { createSourceRecordingsMenuState } from '../../recording/recordings-menu-action';
 import { createSheetMusicMenuState } from '../../sheet-music/utils/sheet-music-menu-action';
+import { createOriginalRecordingMenuState } from '../../original-recording/original-recording-menu-action';
 import {
   useHasLyrics,
   useRecordingCountFor,
@@ -183,6 +184,10 @@ export const BrowseSourceRow = ({
         kind: 'track',
       }),
       sheetMusic: createSheetMusicMenuState({ id: source.id, kind: 'track' }),
+      originalRecording: createOriginalRecordingMenuState({
+        id: source.id,
+        kind: 'track',
+      }),
       markers: createMarkersMenuState({ id: source.id, kind: 'track' }),
       intro: createIntroMenuState({ id: source.id, kind: 'track' }),
       recordings: createSourceRecordingsMenuState(source, recordingCountFor),

@@ -234,6 +234,48 @@ describe('planLibraryBundleImport with existing tracks', () => {
     assert.equal(updated.markers?.length, 1);
   });
 
+  it('carries original-recording links through a bundle and fills them only where empty', () => {
+    const link = {
+      id: 'original:1',
+      url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+      service: 'youtube' as const,
+      label: 'Official video',
+      embed: { kind: 'youtube' as const, videoId: 'dQw4w9WgXcQ' },
+      addedAt: AT,
+    };
+    const withLinks = { ...SOPRANO, originalLinks: [link] };
+    const { bundle: built } = buildLibraryBundle({
+      input: { ...input(), sources: [withLinks, ALTO] },
+      scope: { kind: 'library' },
+      author: { name: 'Dana Director' },
+      createdAt: AT,
+    });
+    const parsed = parseLibraryBundle(JSON.stringify(built));
+
+    assert.equal(parsed.status, 'ok');
+    const bundle = (parsed as { bundle: LibraryBundle }).bundle;
+    const bundled = bundle.sources.find((s) => s.originalLinks);
+
+    assert.deepEqual(bundled?.originalLinks, [link]);
+
+    const [filled] = plan({
+      bundle,
+      state: stateWith([SOPRANO]),
+    }).updatedSources;
+
+    assert.deepEqual(filled.originalLinks, [link]);
+
+    const mine = { ...link, id: 'original:mine', label: 'My pick' };
+    const kept = plan({
+      bundle,
+      state: stateWith([{ ...SOPRANO, originalLinks: [mine] }]),
+    }).updatedSources;
+
+    assert.ok(
+      kept.every((s) => s.originalLinks?.[0]?.label !== 'Official video'),
+    );
+  });
+
   it('changes nothing when the bundle adds nothing', () => {
     assert.deepEqual(
       plan({ state: stateWith([SOPRANO, ALTO]) }).updatedSources,

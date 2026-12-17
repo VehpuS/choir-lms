@@ -13,7 +13,9 @@
  * because react-native-web writes inline style attributes. `connect-src` and
  * `media-src` allow any https host because people add audio and score links
  * from anywhere, so the policy limits injected script but not what a script
- * that gets in can send out.
+ * that gets in can send out. `frame-src` allows only the official embedded
+ * players of YouTube (its privacy-enhanced domain) and Spotify, for a track's
+ * `Original recording` links.
  */
 export const WEB_CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
@@ -24,6 +26,7 @@ export const WEB_CONTENT_SECURITY_POLICY = [
   "media-src 'self' blob: data: https:",
   "connect-src 'self' blob: data: https:",
   "worker-src 'self' blob:",
+  'frame-src https://www.youtube-nocookie.com https://open.spotify.com',
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",

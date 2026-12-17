@@ -206,6 +206,45 @@ describe('parseLibraryBundle', () => {
     assert.equal(result.dropped.loops, 1);
   });
 
+  it('keeps a track whose original-recording links are malformed, dropping the bad links', () => {
+    const result = expectOk(
+      parse(
+        damaged((bundle) => {
+          bundle.sources[0].originalLinks = [
+            {
+              id: 'original:1',
+              url: 'https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC',
+              label: 'Studio recording',
+              addedAt: '2026-01-01T00:00:00.000Z',
+            },
+            { id: 'original:2', url: 'javascript:alert(1)' },
+            'junk',
+          ];
+          bundle.sources[1].originalLinks = 'not a list';
+        }),
+      ),
+    );
+
+    assert.equal(result.dropped.sources, 0);
+    assert.deepEqual(
+      result.bundle.sources[0].originalLinks?.map(({ service, embed }) => ({
+        service,
+        embed,
+      })),
+      [
+        {
+          service: 'spotify',
+          embed: {
+            kind: 'spotify',
+            entity: 'track',
+            id: '4uLU6hMCjMI75M1A2tKUQC',
+          },
+        },
+      ],
+    );
+    assert.equal('originalLinks' in result.bundle.sources[1], false);
+  });
+
   it('falls back to an unknown author and the whole-library scope', () => {
     const result = expectOk(
       parse(

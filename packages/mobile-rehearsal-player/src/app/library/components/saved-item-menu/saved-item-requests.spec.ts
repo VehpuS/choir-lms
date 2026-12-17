@@ -65,6 +65,7 @@ describe('resolveSavedItemShortcuts', () => {
         'edit-tags',
         'edit-lyrics',
         'sheet-music',
+        'original-recording',
         'markers',
         'intro',
         'make-loop',
@@ -89,6 +90,7 @@ describe('resolveSavedItemShortcuts', () => {
         'edit-tags',
         'edit-lyrics',
         'sheet-music',
+        'original-recording',
         'markers',
         'intro',
         'edit-loop',
@@ -133,6 +135,28 @@ describe('the Sheet music shortcut', () => {
       shortcutFor({ kind: 'loop', loopId: 'loop-1', sourceId: 'drive:a' })
         ?.request,
       { action: 'sheet-music', id: 'loop-1', kind: 'loop' },
+    );
+  });
+});
+
+describe('the Original recording shortcut', () => {
+  it('addresses the track or loop it was opened from', () => {
+    const shortcutFor = (
+      item: Parameters<typeof resolveSavedItemShortcuts>[0]['item'],
+    ) =>
+      resolveSavedItemShortcuts({ hasLyrics: true, isSaved: true, item }).find(
+        ({ id }) => id === 'original-recording',
+      );
+
+    assert.deepEqual(shortcutFor({ kind: 'track', sourceId: 'drive:a' }), {
+      id: 'original-recording',
+      label: 'Original recording',
+      request: { action: 'original-recording', id: 'drive:a', kind: 'track' },
+    });
+    assert.deepEqual(
+      shortcutFor({ kind: 'loop', loopId: 'loop-1', sourceId: 'drive:a' })
+        ?.request,
+      { action: 'original-recording', id: 'loop-1', kind: 'loop' },
     );
   });
 });

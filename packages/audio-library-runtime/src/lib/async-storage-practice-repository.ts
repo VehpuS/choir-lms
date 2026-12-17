@@ -80,6 +80,12 @@ import {
   type SheetMusicAddition,
   type SheetMusicChange,
 } from './source-sheet-music-storage';
+import {
+  addOriginalLinkToRepository,
+  removeOriginalLinkFromRepository,
+  renameOriginalLinkInRepository,
+  type OriginalLinkAddition,
+} from './source-original-links-storage';
 
 export class AsyncStoragePracticeRepository implements PracticeRepository {
   async listSources(ownerId: string) {
@@ -319,6 +325,33 @@ export class AsyncStoragePracticeRepository implements PracticeRepository {
       sourceId,
       sheetMusicId,
     );
+  }
+
+  async addOriginalLink(
+    ownerId: string,
+    sourceId: string,
+    addition: OriginalLinkAddition,
+  ) {
+    return addOriginalLinkToRepository(this, ownerId, sourceId, addition);
+  }
+
+  async renameOriginalLink(
+    ownerId: string,
+    sourceId: string,
+    linkId: string,
+    label: string,
+  ) {
+    return renameOriginalLinkInRepository(
+      this,
+      ownerId,
+      sourceId,
+      linkId,
+      label,
+    );
+  }
+
+  async removeOriginalLink(ownerId: string, sourceId: string, linkId: string) {
+    return removeOriginalLinkFromRepository(this, ownerId, sourceId, linkId);
   }
 
   async updateLibraryTags(ownerId: string, change: LibraryTagChange) {

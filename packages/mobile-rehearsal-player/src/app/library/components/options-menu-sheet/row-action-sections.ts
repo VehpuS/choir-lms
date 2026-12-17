@@ -32,6 +32,7 @@ const ROW_ACTION_SECTION_BY_LABEL = new Map<string, RowActionSection>([
   ['Lyrics', 'organize'],
   ['Edit lyrics', 'organize'],
   ['Sheet music', 'organize'],
+  ['Original recording', 'organize'],
   ['Markers', 'organize'],
   ['Intro', 'organize'],
   ['Share…', 'organize'],

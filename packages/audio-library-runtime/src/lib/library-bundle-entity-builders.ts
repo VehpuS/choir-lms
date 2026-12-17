@@ -47,6 +47,9 @@ export const buildSource = (
   ...(source.lyrics !== undefined ? { lyrics: source.lyrics } : {}),
   ...(source.sheetMusic !== undefined ? { sheetMusic: source.sheetMusic } : {}),
   ...(source.markers !== undefined ? { markers: source.markers } : {}),
+  ...(source.originalLinks !== undefined
+    ? { originalLinks: source.originalLinks }
+    : {}),
   ...(source.intro !== undefined ? { intro: source.intro } : {}),
   ...(source.sourceLocation !== undefined
     ? { sourceLocation: source.sourceLocation }

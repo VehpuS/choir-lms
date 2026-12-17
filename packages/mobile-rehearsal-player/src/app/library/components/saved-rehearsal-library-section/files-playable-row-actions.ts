@@ -13,6 +13,7 @@ import {
   createSourceRecordingsMenuState,
 } from '../../recording/recordings-menu-action';
 import { createSheetMusicMenuState } from '../../sheet-music/utils/sheet-music-menu-action';
+import { createOriginalRecordingMenuState } from '../../original-recording/original-recording-menu-action';
 import type { LibraryFilesRow } from '../../saved-rehearsal-library/library-files-model';
 import type { OptionsMenuAction } from '../options-menu-sheet/model';
 import type {
@@ -101,6 +102,10 @@ export const resolveTrackMenuActions = (
         id: row.source.id,
         kind: 'track',
       }),
+      originalRecording: createOriginalRecordingMenuState({
+        id: row.source.id,
+        kind: 'track',
+      }),
       markers: createMarkersMenuState({ id: row.source.id, kind: 'track' }),
       intro: createIntroMenuState({ id: row.source.id, kind: 'track' }),
       recordings: createSourceRecordingsMenuState(
@@ -175,6 +180,10 @@ export const resolveLoopMenuActions = (
         kind: 'loop',
       }),
       sheetMusic: createSheetMusicMenuState({
+        id: row.loop.id,
+        kind: 'loop',
+      }),
+      originalRecording: createOriginalRecordingMenuState({
         id: row.loop.id,
         kind: 'loop',
       }),

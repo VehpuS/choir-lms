@@ -16,6 +16,7 @@ import { createIntroMenuState } from '../../../intro/intro-menu-action';
 import { createMarkersMenuState } from '../../../markers/utils/markers-menu-action';
 import { createLoopRecordingsMenuState } from '../../../recording/recordings-menu-action';
 import { createSheetMusicMenuState } from '../../../sheet-music/utils/sheet-music-menu-action';
+import { createOriginalRecordingMenuState } from '../../../original-recording/original-recording-menu-action';
 import {
   getSavedTrackPlaybackActionCopy,
   getSavedTrackPlaybackItemIssue,
@@ -144,6 +145,10 @@ export const SavedLoopListRow = ({
         kind: 'loop',
       }),
       sheetMusic: createSheetMusicMenuState({
+        id: loopCard.loop.id,
+        kind: 'loop',
+      }),
+      originalRecording: createOriginalRecordingMenuState({
         id: loopCard.loop.id,
         kind: 'loop',
       }),
