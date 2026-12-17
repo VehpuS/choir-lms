@@ -1,0 +1,105 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+
+import {
+  createYouTubeSource,
+  type PlayableItem,
+} from '@org/audio-library-models';
+
+import type { BrowserElement } from './browser-dom';
+import { createFakeYouTubePlayer } from '../engine/youtube-engine-test-fakes';
+import { YOUTUBE_PLAYER_STATE } from '../engine/youtube-engine';
+import type {
+  YouTubeNamespace,
+  YouTubePlayerConstructorOptions,
+} from './youtube-iframe-api-types';
+import {
+  loadYouTubeEngine,
+  YouTubeUnavailableError,
+} from './load-youtube-engine';
+
+const item = (): PlayableItem => {
+  const source = createYouTubeSource({
+    videoId: 'dQw4w9WgXcQ',
+    name: 'Original',
+    durationMs: 90000,
+  });
+
+  return {
+    id: source.id,
+    kind: 'track',
+    source,
+    range: { startMs: 0, endMs: 90000 },
+  } as PlayableItem;
+};
+
+const fakeApi = () => {
+  const fake = createFakeYouTubePlayer();
+  const built: YouTubePlayerConstructorOptions[] = [];
+  const api: YouTubeNamespace = {
+    Player: function Player(
+      _element: unknown,
+      options: YouTubePlayerConstructorOptions,
+    ) {
+      built.push(options);
+
+      return fake.player;
+    } as unknown as YouTubeNamespace['Player'],
+  };
+
+  return { api, built, fake };
+};
+
+const load = (api: YouTubeNamespace, readyTimeoutMs = 1000) =>
+  loadYouTubeEngine(item(), {
+    loadApi: async () => api,
+    createElement: () => ({}) as BrowserElement,
+    origin: 'https://choir.example',
+    readyTimeoutMs,
+  });
+
+describe('loadYouTubeEngine', () => {
+  it('builds the privacy-enhanced player for the video and resolves when ready', async () => {
+    const { api, built } = fakeApi();
+    const loading = load(api);
+
+    await Promise.resolve();
+    await Promise.resolve();
+    built[0]?.events?.onReady?.();
+
+    const engine = await loading;
+
+    assert.equal(engine.videoId, 'dQw4w9WgXcQ');
+    assert.equal(built[0]?.host, 'https://www.youtube-nocookie.com');
+    assert.equal(built[0]?.videoId, 'dQw4w9WgXcQ');
+    assert.equal(built[0]?.playerVars?.playsinline, 1);
+    assert.equal(built[0]?.playerVars?.origin, 'https://choir.example');
+
+    built[0]?.events?.onStateChange?.({ data: YOUTUBE_PLAYER_STATE.playing });
+    assert.equal(engine.getState(), 'playing');
+    engine.dispose();
+  });
+
+  it('rejects with the error code when the video cannot play', async () => {
+    const { api, built, fake } = fakeApi();
+    const loading = load(api);
+
+    await Promise.resolve();
+    await Promise.resolve();
+    built[0]?.events?.onError?.({ data: 150 });
+
+    await assert.rejects(loading, (error: unknown) => {
+      assert.ok(error instanceof YouTubeUnavailableError);
+      assert.equal(error.errorCode, 150);
+
+      return true;
+    });
+    assert.deepEqual(fake.calls, ['destroy']);
+  });
+
+  it('rejects when the player is never ready', async () => {
+    const { api } = fakeApi();
+
+    await assert.rejects(load(api, 5), /YouTube did not load/);
+  });
+});

@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { isYouTubeSource } from '@org/audio-library-models';
 import { SafeAreaView, View } from 'react-native';
 
 import { OfflineSaveHost } from '../../../library/offline/save-queue/offline-save-host';
@@ -156,6 +157,19 @@ export const MobileShell = ({
       setActivePlaybackSurface(null);
     }
   }, [miniPlayerSummary]);
+
+  const youtubeItemId =
+    activePlayableItem && isYouTubeSource(activePlayableItem.source)
+      ? activePlayableItem.id
+      : null;
+
+  // A YouTube video plays only where its player can be seen: the playback
+  // screen opens for it (external-music-sources Decision 5).
+  useEffect(() => {
+    if (youtubeItemId) {
+      setActivePlaybackSurface('now-playing');
+    }
+  }, [youtubeItemId]);
 
   useEffect(() => {
     if (!requestedDestination || requestedDestinationRequestId === undefined) {

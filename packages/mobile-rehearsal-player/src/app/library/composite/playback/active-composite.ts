@@ -11,12 +11,13 @@ import type {
  * engine, or clearing, disposes the previous one, so a track loading after a
  * composite releases its audio graph.
  *
- * The engine plays a composite, or a single track while a microphone is open
- * (clear-playback-while-listening design Decision 2). The transport does not
- * care which; composite-only surfaces ask for the kind.
+ * The engine plays a composite, a single track while a microphone is open
+ * (clear-playback-while-listening design Decision 2), or a YouTube video in
+ * YouTube's own player (external-music-sources Decision 5). The transport does
+ * not care which; surfaces for one kind ask for it.
  */
 
-export type ActiveEngineKind = 'composite' | 'track';
+export type ActiveEngineKind = 'composite' | 'track' | 'youtube';
 
 type Listener = () => void;
 
