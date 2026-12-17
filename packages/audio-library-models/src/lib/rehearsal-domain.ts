@@ -1,6 +1,7 @@
 import type { DriveSourceLocation } from './drive-source-location.js';
 import type { ImportedFrom } from './imported-from.ts';
 import type { ItemIntro } from './item-intro.ts';
+import type { OriginalRecordingLink } from './original-recording-link.ts';
 import type { PlaybackShaping } from './playback-shaping.js';
 import type { SourceAvailability } from './source-availability.js';
 import type { SourceLyrics } from './source-lyrics.js';
@@ -44,6 +45,8 @@ export type DriveAudioSource = {
   sheetMusic?: SheetMusicSource[];
   /** Named points in the audio, in position order; loops and adjusted tracks read their owner's. */
   markers?: TrackMarker[];
+  /** Links to the original recording; loops and adjusted tracks read their owner's. */
+  originalLinks?: OriginalRecordingLink[];
   /**
    * What plays before the track when it starts from its beginning; an
    * adjusted track without one plays its parent track's.

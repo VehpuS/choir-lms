@@ -5,6 +5,7 @@ import {
   parseLoopTransform,
   parseSourceAdjustment,
   parseSourceLyrics,
+  parseOriginalRecordingLinks,
   parseSourceSheetMusic,
   parseTrackMarkers,
   withResolvedTagAddedAt,
@@ -89,6 +90,7 @@ export const normalizeStoredSources = (
       intro: storedIntro,
       lyrics: storedLyrics,
       markers: storedMarkers,
+      originalLinks: storedOriginalLinks,
       sheetMusic: storedSheetMusic,
       sourceLocation,
       ...sourceWithoutLocation
@@ -105,6 +107,7 @@ export const normalizeStoredSources = (
     const lyrics = parseSourceLyrics(storedLyrics);
     const sheetMusic = parseSourceSheetMusic(storedSheetMusic);
     const markers = parseTrackMarkers(storedMarkers);
+    const originalLinks = parseOriginalRecordingLinks(storedOriginalLinks);
     const intro = normalizeItemIntro(storedIntro, {
       kind: 'track',
       durationMs: source.durationMs,
@@ -121,6 +124,7 @@ export const normalizeStoredSources = (
         ...(lyrics ? { lyrics } : {}),
         ...(sheetMusic ? { sheetMusic } : {}),
         ...(markers ? { markers } : {}),
+        ...(originalLinks ? { originalLinks } : {}),
         ...(intro ? { intro } : {}),
         ...(adjustment
           ? {
@@ -147,18 +151,21 @@ export const resolveSourceForSave = (options: {
   const sourceLocation =
     options.source.sourceLocation ?? options.priorSource?.sourceLocation;
   // Re-saving a track (for example when Drive metadata is refreshed) must not
-  // drop lyrics, sheet music, markers or an intro the incoming record does not
-  // know about.
+  // drop lyrics, sheet music, markers, original links or an intro the incoming
+  // record does not know about.
   const lyrics = options.source.lyrics ?? options.priorSource?.lyrics;
   const sheetMusic =
     options.source.sheetMusic ?? options.priorSource?.sheetMusic;
   const markers = options.source.markers ?? options.priorSource?.markers;
+  const originalLinks =
+    options.source.originalLinks ?? options.priorSource?.originalLinks;
   const intro = options.source.intro ?? options.priorSource?.intro;
   const sourceWithPreservedMetadata: DriveAudioSource = {
     ...options.source,
     ...(lyrics === undefined ? {} : { lyrics }),
     ...(sheetMusic === undefined ? {} : { sheetMusic }),
     ...(markers === undefined ? {} : { markers }),
+    ...(originalLinks === undefined ? {} : { originalLinks }),
     ...(intro === undefined ? {} : { intro }),
     ...(tags === undefined ? {} : { tags }),
     ...(sourceLocation === undefined ? {} : { sourceLocation }),

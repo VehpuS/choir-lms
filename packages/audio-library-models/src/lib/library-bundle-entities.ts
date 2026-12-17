@@ -22,6 +22,7 @@ import type {
 } from './rehearsal-domain.ts';
 import { normalizeLibraryEntityTags } from './rehearsal-tags.ts';
 import { parseSourceLyrics } from './source-lyrics.ts';
+import { parseOriginalRecordingLinks } from './original-recording-link.ts';
 import { parseSourceSheetMusic } from './source-sheet-music.ts';
 import { parseTrackMarkers } from './track-markers.ts';
 
@@ -119,6 +120,7 @@ export const parseBundleSource = (
   const lyrics = parseSourceLyrics(value.lyrics);
   const sheetMusic = parseSourceSheetMusic(value.sheetMusic);
   const markers = parseTrackMarkers(value.markers);
+  const originalLinks = parseOriginalRecordingLinks(value.originalLinks);
   const intro = normalizeItemIntro(value.intro, {
     kind: 'track',
     durationMs: optionalNumber(value.durationMs),
@@ -142,6 +144,7 @@ export const parseBundleSource = (
     ...(lyrics ? { lyrics } : {}),
     ...(sheetMusic ? { sheetMusic } : {}),
     ...(markers ? { markers } : {}),
+    ...(originalLinks ? { originalLinks } : {}),
     ...(intro ? { intro } : {}),
     ...(isDriveSourceLocation(value.sourceLocation)
       ? { sourceLocation: value.sourceLocation }
