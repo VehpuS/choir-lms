@@ -9,17 +9,19 @@
  * Script comes only from the app's own origin, with no inline script and no
  * eval, plus `blob:` because the audio worklets (pitch shifting, the pitch and
  * recording microphone feeds, the composite engine) are built from source
- * strings and loaded from blob URLs. `style-src` needs `'unsafe-inline'`
+ * strings and loaded from blob URLs, and `https://www.youtube.com` for
+ * YouTube's IFrame API, which plays a YouTube track in YouTube's own player
+ * (it loads its player script from the same host). `style-src` needs `'unsafe-inline'`
  * because react-native-web writes inline style attributes. `connect-src` and
  * `media-src` allow any https host because people add audio and score links
  * from anywhere, so the policy limits injected script but not what a script
  * that gets in can send out. `frame-src` allows only the official embedded
  * players of YouTube (its privacy-enhanced domain) and Spotify, for a track's
- * `Original recording` links.
+ * `Original recording` links and for YouTube tracks.
  */
 export const WEB_CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
-  "script-src 'self' blob: 'wasm-unsafe-eval'",
+  "script-src 'self' blob: 'wasm-unsafe-eval' https://www.youtube.com",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self' data:",

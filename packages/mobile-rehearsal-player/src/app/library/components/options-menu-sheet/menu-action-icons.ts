@@ -16,6 +16,7 @@ export const MENU_ACTION_ICONS: Readonly<Record<string, AppIconName>> = {
   'Add to playlist': 'playlist-music-outline',
   'Add to queue': 'playlist-plus',
   'Add from this device': 'plus',
+  'Add from YouTube': 'play-circle-outline',
   'Add tracks from Drive': 'plus',
   'Checking Drive…': 'progress-clock',
   'Copy to folder': 'content-copy',

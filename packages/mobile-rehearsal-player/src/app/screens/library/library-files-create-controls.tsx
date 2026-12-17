@@ -22,6 +22,8 @@ import { LOCAL_REHEARSAL_LIBRARY_OWNER_ID } from '../../library/storage/local-li
 import { createPlaylistWithFilesLocation } from '../../library/saved-rehearsal-library/library-files-playlist-create';
 import { CAN_ADD_DEVICE_TRACKS } from '../../library/device-tracks/choose-device-track';
 import { requestDeviceTrackAdd } from '../../library/device-tracks/device-track-requests';
+import { CAN_PLAY_YOUTUBE } from '../../library/youtube/player/youtube-iframe-api';
+import { requestYouTubeTrackAdd } from '../../library/youtube/add/youtube-track-requests';
 
 type LibraryFilesCreateControlsProps = {
   createPlaylist: (playlist: Playlist) => Promise<Playlist | null>;
@@ -209,6 +211,29 @@ export const LibraryFilesCreateControls = ({
 
               if (folderId) {
                 requestDeviceTrackAdd({
+                  folderId,
+                  folderName: filesFolderLabel,
+                });
+              }
+            },
+            tone: 'secondary' as const,
+          },
+        ]
+      : []),
+    // YouTube's player runs only in the web app for now.
+    ...(CAN_PLAY_YOUTUBE
+      ? [
+          {
+            id: 'add-from-youtube',
+            label: 'Add from YouTube',
+            onPress: () => {
+              const folderId =
+                files.explorer?.currentFolder.id ?? files.rootFolderId;
+
+              setIsFilesCreateMenuVisible(false);
+
+              if (folderId) {
+                requestYouTubeTrackAdd({
                   folderId,
                   folderName: filesFolderLabel,
                 });
