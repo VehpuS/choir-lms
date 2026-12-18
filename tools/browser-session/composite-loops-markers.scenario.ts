@@ -160,9 +160,16 @@ void runScenario({
       `the composite or its loop is still saved (loops: ${JSON.stringify(await savedLoops())})`,
     );
     await page.getByText('Loops', { exact: true }).first().click();
-    await page
-      .getByText(LOOP_NAME, { exact: true })
-      .waitFor({ state: 'detached', timeout: WAIT_MS });
+    // A hidden copy of the title can stay mounted out of sight, so this checks
+    // that no visible Opening is left.
+    await waitUntil(
+      async () =>
+        (await page
+          .getByText(LOOP_NAME, { exact: true })
+          .filter({ visible: true })
+          .count()) === 0,
+      'the deleted composite loop still shows in Loops',
+    );
     await shot('4-composite-deleted');
     pass('Deleting the composite removes its loop too');
   },
