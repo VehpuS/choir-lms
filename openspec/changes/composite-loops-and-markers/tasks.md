@@ -1,12 +1,16 @@
 ## 1. Design with the user
 
-- [ ] 1.1 Explore and record the entry points (playback sheet overflow, Composites row menu, Files composite menu, Mix panel) and where a composite's markers and loops are listed.
-- [ ] 1.2 Update `design.md` with the chosen entry points.
+- [x] 1.1 Explore and record the entry points (playback sheet overflow, Composites row menu, Files composite menu, Mix panel) and where a composite's markers and loops are listed.
+  - Done (2026-12-18): chosen without a design session, for Moshe to review: playback overflow (`Make loop`, `Markers`, `Add marker here`), the Composites and Files composite row menus (`Make loop`, `View loops`, `Markers`), no Mix panel entry. See design.md.
+- [x] 1.2 Update `design.md` with the chosen entry points.
+  - Done (2026-12-18): design.md records the owner kind (`ownerKind: 'composite'` on the loop) and the entry points; no open questions left.
 
 ## 2. Models and storage
 
-- [ ] 2.1 Add a `composite` owner kind for loops in `audio-library-models`, with tests.
-- [ ] 2.2 Add the loops collection write path for a composite owner in `audio-library-runtime`, with tests.
+- [x] 2.1 Add a `composite` owner kind for loops in `audio-library-models`, with tests.
+  - Done (2026-12-18): `NamedLoop.ownerKind?: 'composite'` (checked by `isNamedLoop`), and `composite-loop-owner.ts` with `isCompositeLoop`, `resolveLoopOwnerKind` and `withCompositeOwnerSources` (tracks plus the composites' synthetic sources).
+- [x] 2.2 Add the loops collection write path for a composite owner in `audio-library-runtime`, with tests.
+  - Done (2026-12-18): saving and listing loops keep the owner kind and take a composite loop's name from its composite (an unknown kind is dropped); `deleteComposite` (`delete-composite-from-repository.ts`) removes the composite's loops and re-syncs the file tree; playlists and folders resolve composite loops over the composite's source. The app's composite store deletes through the repository, and the loops list re-reads when a composite with loops is deleted or renamed (`hasStaleCompositeLoops`).
 - [ ] 2.3 Add marker add, edit and remove to the composite store, with tests.
 
 ## 3. Playback

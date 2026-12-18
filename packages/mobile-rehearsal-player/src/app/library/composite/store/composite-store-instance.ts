@@ -23,6 +23,12 @@ export const getCompositeStore = (): CompositeStore => {
         list: () => listStoredComposites(LOCAL_REHEARSAL_LIBRARY_OWNER_ID),
         update: (change) =>
           updateStoredComposites(LOCAL_REHEARSAL_LIBRARY_OWNER_ID, change),
+        // Through the repository, so the composite's loops go with it.
+        remove: (compositeId) =>
+          new AsyncStoragePracticeRepository().deleteComposite(
+            LOCAL_REHEARSAL_LIBRARY_OWNER_ID,
+            compositeId,
+          ),
       },
       onCreated: (composite, placement) =>
         placeNewComposite({

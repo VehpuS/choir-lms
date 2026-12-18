@@ -40,6 +40,7 @@ export * from './lib/composite-content.ts';
 export * from './lib/waveform-composite.ts';
 export * from './lib/composite-storage-fit.ts';
 export * from './lib/composite-playable.ts';
+export * from './lib/composite-loop-owner.ts';
 export * from './lib/composite-edit.ts';
 export * from './lib/composite-sheet-music-edit.ts';
 export * from './lib/composite-lyrics-edit.ts';

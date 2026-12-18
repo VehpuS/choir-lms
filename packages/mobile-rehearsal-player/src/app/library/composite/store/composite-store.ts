@@ -30,6 +30,11 @@ export type CompositeStorage = {
   update: (
     change: (composites: CompositeTrack[]) => CompositeTrack[],
   ) => Promise<CompositeTrack[]>;
+  /**
+   * Deletes one composite with what hangs off it (its loops) and returns the
+   * composites left; without it, `remove` only filters the collection.
+   */
+  remove?: (compositeId: string) => Promise<CompositeTrack[]>;
 };
 
 export type CompositeStoreOptions = {
@@ -61,7 +66,7 @@ export type CompositeStore = {
     options?: { folderId?: string; partPreferences?: readonly string[] },
   ) => Promise<CompositeTrack | null>;
   rename: (compositeId: string, name: string) => Promise<void>;
-  /** Deletes the composite and its presets; the stems' tracks stay in the library. */
+  /** Deletes the composite, its presets and its loops; the stems' tracks stay in the library. */
   remove: (compositeId: string) => Promise<void>;
   renameStem: (
     compositeId: string,
@@ -196,9 +201,11 @@ export const createCompositeStore = (
       edit(compositeId, (composite) => renameComposite(composite, name)),
     remove: async (compositeId) => {
       publish(
-        await options.storage.update((composites) =>
-          composites.filter((composite) => composite.id !== compositeId),
-        ),
+        options.storage.remove
+          ? await options.storage.remove(compositeId)
+          : await options.storage.update((composites) =>
+              composites.filter((composite) => composite.id !== compositeId),
+            ),
       );
       options.onDeleted?.(compositeId);
     },

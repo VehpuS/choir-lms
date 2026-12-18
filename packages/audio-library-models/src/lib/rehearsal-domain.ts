@@ -97,6 +97,11 @@ export type NamedLoop = {
   name: string;
   sourceId: string;
   sourceName: string;
+  /**
+   * What `sourceId` names: absent for a saved track, `composite` for a
+   * composite, whose range is then in composite time (composite-loops-and-markers).
+   */
+  ownerKind?: 'composite';
   tags?: string[];
   tagAddedAt?: Record<string, string>;
   startMs: number;
@@ -256,6 +261,7 @@ export const isNamedLoop = (value: unknown): value is NamedLoop => {
     typeof value.name === 'string' &&
     typeof value.sourceId === 'string' &&
     typeof value.sourceName === 'string' &&
+    (value.ownerKind === undefined || value.ownerKind === 'composite') &&
     (value.tags === undefined || isStringArray(value.tags)) &&
     (value.tagAddedAt === undefined || isStringRecord(value.tagAddedAt)) &&
     (value.transform === undefined || isRecord(value.transform)) &&
