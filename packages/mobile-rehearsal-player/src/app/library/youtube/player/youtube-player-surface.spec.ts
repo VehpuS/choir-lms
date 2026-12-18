@@ -19,8 +19,19 @@ describe('resolveYouTubeHostStyle', () => {
         width: '320px',
         height: `${MIN_YOUTUBE_PLAYER_PX}px`,
         visibility: 'visible',
+        clipPath: 'none',
       },
     );
+  });
+
+  it('clips the player to the part a scrolling area shows', () => {
+    const style = resolveYouTubeHostStyle(
+      { left: 16, top: 40, width: 358, height: 201 },
+      { left: 16, top: 100, width: 358, height: 141 },
+    );
+
+    assert.equal(style.clipPath, 'inset(60px 0px 0px 0px)');
+    assert.equal(style.height, '201px');
   });
 
   it('keeps the player off screen and hidden with no slot', () => {

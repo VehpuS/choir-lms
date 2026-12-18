@@ -20,6 +20,12 @@ export type BrowserElement = {
     width: number;
     height: number;
   };
+  /** Present on page elements; the scrolling ancestors clip the player. */
+  parentElement?: BrowserElement | null;
+  scrollHeight?: number;
+  clientHeight?: number;
+  scrollWidth?: number;
+  clientWidth?: number;
 };
 
 export type BrowserScript = BrowserElement & {
@@ -41,6 +47,12 @@ export type BrowserDocument = {
 
 export type BrowserWindow = {
   location: { origin: string };
+  innerWidth?: number;
+  innerHeight?: number;
+  getComputedStyle?(element: BrowserElement): {
+    overflowX: string;
+    overflowY: string;
+  };
   requestAnimationFrame(callback: () => void): number;
   cancelAnimationFrame(handle: number): void;
 };

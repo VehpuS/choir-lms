@@ -400,4 +400,33 @@ describe('a track that needs access', () => {
     assert.equal(labels.includes('Markers'), true);
     assert.equal(labels.includes('Remove from library'), true);
   });
+
+  it('gives a loop of a YouTube track Open in YouTube and drops intro, recordings and offline', () => {
+    const labels = resolveSavedLoopMenu(
+      {
+        ...loopContext(),
+        offline: OFFLINE,
+        source: createYouTubeSource({
+          name: 'Warm-up',
+          videoId: 'dQw4w9WgXcQ',
+        }),
+      },
+      { idPrefix: 'loop:youtube' },
+    ).map((action) => action.label);
+
+    assert.equal(labels.includes('Open in YouTube'), true);
+    for (const hidden of ['Intro', 'Recordings', 'Keep offline']) {
+      assert.equal(labels.includes(hidden), false, hidden);
+    }
+    assert.equal(labels.includes('Markers'), true);
+    assert.equal(
+      resolveSavedLoopMenu(
+        { ...loopContext(), offline: OFFLINE },
+        { idPrefix: 'loop' },
+      )
+        .map((action) => action.label)
+        .includes('Keep offline'),
+      true,
+    );
+  });
 });

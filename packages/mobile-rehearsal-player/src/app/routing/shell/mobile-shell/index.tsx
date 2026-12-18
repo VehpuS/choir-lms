@@ -171,6 +171,17 @@ export const MobileShell = ({
     }
   }, [youtubeItemId]);
 
+  // Play from the mini-player, the side pane or the chip shows the player
+  // first too, so a paused video it starts is on screen (the engine waits for
+  // the slot before it plays).
+  const togglePlaybackFromOutside = () => {
+    if (youtubeItemId && playbackState !== 'playing') {
+      setActivePlaybackSurface('now-playing');
+    }
+
+    onTogglePlayback();
+  };
+
   useEffect(() => {
     if (!requestedDestination || requestedDestinationRequestId === undefined) {
       return;
@@ -216,7 +227,7 @@ export const MobileShell = ({
         playbackPositionSeconds={playbackPositionSeconds}
         playingChip={getPianoPlayingChip({
           miniPlayerSummary,
-          onTogglePlayback,
+          onTogglePlayback: togglePlaybackFromOutside,
           playbackState,
           playbackToggleLabel,
         })}
@@ -235,7 +246,7 @@ export const MobileShell = ({
             miniPlayerSummary={miniPlayerSummary}
             onOpenNowPlaying={openNowPlaying}
             onSelectDestination={handleSelectDestination}
-            onTogglePlayback={onTogglePlayback}
+            onTogglePlayback={togglePlaybackFromOutside}
             playbackState={playbackState}
             playbackToggleLabel={playbackToggleLabel}
           />
@@ -276,7 +287,7 @@ export const MobileShell = ({
             onOpenNowPlaying={openNowPlaying}
             onSkipNextItem={onSkipNextItem}
             onSkipPreviousItem={onSkipPreviousItem}
-            onTogglePlayback={onTogglePlayback}
+            onTogglePlayback={togglePlaybackFromOutside}
             playbackToggleLabel={playbackToggleLabel}
             shapingLabel={nowPlayingSummary?.shapingLabel ?? null}
             supportsQueueNavigation={

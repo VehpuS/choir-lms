@@ -28,6 +28,7 @@ const VIDEO_ID = 'dQw4w9WgXcQ';
 const WATCH_URL = `https://www.youtube.com/watch?v=${VIDEO_ID}`;
 const TITLE = 'Stub warm-up';
 const WAIT_MS = 5000;
+const SPEED_STEP_PRESSES = 10; // 0.05 each: 1.00x down to 0.50x
 
 // The stand-in for YouTube's IFrame API: a player that keeps its own clock,
 // records the calls it gets and reports state changes as YouTube does.
@@ -254,5 +255,32 @@ void runScenario({
       'the app’s pause did not pause YouTube’s player',
     );
     pass('The app’s pause pauses YouTube’s player');
+
+    // Seek and speed go to YouTube's player through the app's own controls.
+    await page.getByLabel('Forward 15 seconds').last().click();
+    await waitUntil(
+      async () =>
+        (await stubCalls()).some((call) => {
+          const match = /^seekTo (\d+)$/.exec(call);
+
+          return match !== null && Number(match[1]) >= 14;
+        }),
+      'Forward 15 seconds did not seek YouTube’s player',
+    );
+    pass('Forward 15 seconds seeks YouTube’s player');
+
+    await page.getByLabel('Speed 1.00×. Open speed and pitch').last().click();
+    await page.getByLabel('Speed', { exact: true }).focus();
+    for (let press = 0; press < SPEED_STEP_PRESSES; press += 1) {
+      await page.keyboard.press('ArrowLeft');
+    }
+
+    await page.getByLabel('Speed 0.50×').first().waitFor({ timeout: WAIT_MS });
+    await waitUntil(
+      async () => (await stubCalls()).includes('setPlaybackRate 0.5'),
+      'the speed did not reach YouTube’s player',
+    );
+    await page.getByLabel('Close speed and pitch').click();
+    pass('Speed 0.50× sets YouTube’s playback rate');
   },
 });

@@ -1,4 +1,7 @@
-import { isYouTubeSource } from '@org/audio-library-models';
+import {
+  isYouTubeSource,
+  type DriveAudioSource,
+} from '@org/audio-library-models';
 
 import type { DriveLibrarySource } from '../../drive/utils/drive-library-view-model';
 import { openYouTubeVideo } from '../../youtube/open-youtube-video';
@@ -207,6 +210,8 @@ export type SavedLoopMenuContext = {
   /** Offers `Recordings`; absent where recordings cannot be listed. */
   recordings?: RecordingsMenuState;
   offline?: OfflineMenuState;
+  /** The loop's track, when known; a YouTube track's loop drops what it can't offer. */
+  source?: DriveAudioSource;
   onAddToPlaylist: () => void;
   onAddToQueue: () => void;
   onEditLoop: () => void;
@@ -242,10 +247,24 @@ export const resolveSavedLoopMenu = (
     }),
     placement.idPrefix,
   );
+  // A loop of a YouTube track offers what its track offers (design 8).
+  const youTubeSource =
+    context.source && isYouTubeSource(context.source) ? context.source : null;
 
   return composeSavedItemMenu({
     itemActions: [
       ...itemActions,
+      ...(youTubeSource
+        ? [
+            {
+              id: `${placement.idPrefix}:open-in-youtube`,
+              label: OPEN_IN_YOUTUBE_LABEL,
+              onPress: () => openYouTubeVideo(youTubeSource),
+              slot: 'Open in Google Drive' as const,
+              tone: 'secondary' as const,
+            },
+          ]
+        : []),
       ...resolveLyricsMenuActions(context.lyrics, placement.idPrefix),
       ...resolveSheetMusicMenuActions(context.sheetMusic, placement.idPrefix),
       ...resolveOriginalRecordingMenuActions(
@@ -253,9 +272,16 @@ export const resolveSavedLoopMenu = (
         placement.idPrefix,
       ),
       ...resolveMarkersMenuActions(context.markers, placement.idPrefix),
-      ...resolveIntroMenuActions(context.intro, placement.idPrefix),
-      ...resolveRecordingsMenuActions(context.recordings, placement.idPrefix),
-      ...resolveOfflineMenuActions(context.offline, placement.idPrefix),
+      ...(youTubeSource
+        ? []
+        : [
+            ...resolveIntroMenuActions(context.intro, placement.idPrefix),
+            ...resolveRecordingsMenuActions(
+              context.recordings,
+              placement.idPrefix,
+            ),
+            ...resolveOfflineMenuActions(context.offline, placement.idPrefix),
+          ]),
     ],
     kind: 'loop',
     removeAction,

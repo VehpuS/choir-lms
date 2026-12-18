@@ -21,8 +21,41 @@ export type YouTubeSlotRect = {
   height: number;
 };
 
-/** The host's style for a slot, or for no slot. */
-export const resolveYouTubeHostStyle = (rect: YouTubeSlotRect | null) => {
+/** Where two boxes overlap, or null when they do not. */
+export const intersectSlotRects = (
+  a: YouTubeSlotRect,
+  b: YouTubeSlotRect,
+): YouTubeSlotRect | null => {
+  const left = Math.max(a.left, b.left);
+  const top = Math.max(a.top, b.top);
+  const right = Math.min(a.left + a.width, b.left + b.width);
+  const bottom = Math.min(a.top + a.height, b.top + b.height);
+
+  return right > left && bottom > top
+    ? { left, top, width: right - left, height: bottom - top }
+    : null;
+};
+
+/**
+ * The host's style for a slot, or for no slot. The host is fixed to the page,
+ * so where a scrolling area hides part of it, it is clipped to the part that
+ * shows (`visible`, in page coordinates), and never covers the header or the
+ * controls. With no `visible`, nothing is clipped.
+ */
+/** The box the host takes for a slot: the slot, at least 200 by 200. */
+export const resolveYouTubeHostBox = (
+  rect: YouTubeSlotRect,
+): YouTubeSlotRect => ({
+  left: Math.round(rect.left),
+  top: Math.round(rect.top),
+  width: Math.round(Math.max(MIN_YOUTUBE_PLAYER_PX, rect.width)),
+  height: Math.round(Math.max(MIN_YOUTUBE_PLAYER_PX, rect.height)),
+});
+
+export const resolveYouTubeHostStyle = (
+  rect: YouTubeSlotRect | null,
+  visible?: YouTubeSlotRect,
+) => {
   if (!rect) {
     return {
       left: `${OFF_SCREEN_PX}px`,
@@ -30,15 +63,34 @@ export const resolveYouTubeHostStyle = (rect: YouTubeSlotRect | null) => {
       width: `${MIN_YOUTUBE_PLAYER_PX}px`,
       height: `${MIN_YOUTUBE_PLAYER_PX}px`,
       visibility: 'hidden',
+      clipPath: 'none',
     };
   }
 
+  const { left, top, width, height } = resolveYouTubeHostBox(rect);
+  const shown = visible
+    ? intersectSlotRects({ left, top, width, height }, visible)
+    : null;
+  const clipPath =
+    shown &&
+    (shown.left > left ||
+      shown.top > top ||
+      shown.width < width ||
+      shown.height < height)
+      ? `inset(${Math.round(shown.top - top)}px ${Math.round(
+          left + width - (shown.left + shown.width),
+        )}px ${Math.round(top + height - (shown.top + shown.height))}px ${Math.round(
+          shown.left - left,
+        )}px)`
+      : 'none';
+
   return {
-    left: `${Math.round(rect.left)}px`,
-    top: `${Math.round(rect.top)}px`,
-    width: `${Math.round(Math.max(MIN_YOUTUBE_PLAYER_PX, rect.width))}px`,
-    height: `${Math.round(Math.max(MIN_YOUTUBE_PLAYER_PX, rect.height))}px`,
+    left: `${left}px`,
+    top: `${top}px`,
+    width: `${width}px`,
+    height: `${height}px`,
     visibility: 'visible',
+    clipPath,
   };
 };
 
@@ -109,12 +161,18 @@ export const createYouTubePlayerElement = (): BrowserElement => {
   return element;
 };
 
-/** Lays the player over a slot, or puts it away with null. */
-export const placeYouTubePlayer = (rect: YouTubeSlotRect | null) => {
+/**
+ * Lays the player over a slot, clipped to the part of it that shows, or puts
+ * it away with null.
+ */
+export const placeYouTubePlayer = (
+  rect: YouTubeSlotRect | null,
+  visible?: YouTubeSlotRect,
+) => {
   const host = getHost();
 
   if (host) {
-    Object.assign(host.style, resolveYouTubeHostStyle(rect));
+    Object.assign(host.style, resolveYouTubeHostStyle(rect, visible));
   }
 
   const nextShown = rect !== null;

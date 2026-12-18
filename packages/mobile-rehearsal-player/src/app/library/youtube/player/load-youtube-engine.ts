@@ -46,21 +46,31 @@ const defaultDependencies = (): LoadYouTubeEngineDependencies => ({
 const isPageHidden = () => getBrowserDocument()?.visibilityState === 'hidden';
 
 /**
+ * Whether the video can be seen now: a slot shows it and the page is not in
+ * the background. The page can be hidden before the engine listens for it
+ * (while the API or the player loads), so a play checks both.
+ */
+const isVideoVisible = () => isYouTubePlayerShown() && !isPageHidden();
+
+/**
  * Pauses the video when the playback screen stops showing it or the app goes
  * to the background (design Decision 5), and starts a play that waited for the
  * player once it shows. Disposing the engine stops listening.
  */
 const followPlayerVisibility = (engine: YouTubeEngine): YouTubeEngine => {
   const stopFollowingSlot = subscribeYouTubePlayerVisibility((isShown) => {
-    if (isShown) {
+    if (isShown && !isPageHidden()) {
       engine.handlePlayerShown();
     } else {
       engine.pause();
     }
   });
+  // Hidden pauses; shown again starts a play that waited while it was hidden.
   const pauseWhenHidden = () => {
     if (isPageHidden()) {
       engine.pause();
+    } else if (isYouTubePlayerShown()) {
+      engine.handlePlayerShown();
     }
   };
 
@@ -141,7 +151,7 @@ export const loadYouTubeEngine = async (
               player,
               videoId,
               durationMs: item.source.durationMs,
-              isPlayerShown: isYouTubePlayerShown,
+              isPlayerShown: isVideoVisible,
             }),
           );
           resolve(engine);

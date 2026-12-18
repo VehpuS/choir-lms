@@ -30,7 +30,8 @@
 - [x] 3.8 Capability gating: pitch, waveform, intros, recording, composites, `Keep offline`, Media Session and wake lock, each with its reason
 - [x] 3.9 Unavailable videos (errors 100, 101, 150) marked with the reason and `Open in YouTube`
 - [x] 3.10 CSP `script-src https://www.youtube.com` and `frame-src` for the IFrame API, with the CSP spec updated
-- [x] 3.11 Browser scenarios: add from a link, play, seek, speed, loop, gating, with a stubbed IFrame API and no network
+- [x] 3.11 Browser scenarios: add from a link, play, pause, seek, speed, gating, with a stubbed IFrame API and no network
+- [ ] 3.12 Browser scenario: a YouTube loop wrapping at its end against the stub's clock (the loop range and the quarter-second check are covered by unit specs for now)
 
 ## 4. Docs
 

@@ -139,6 +139,7 @@ export const SavedLoopListRow = ({
       isPendingRemoval: pendingLoopId === loopCard.loop.id,
       isPlaylistMutating,
       loopName: loopCard.loop.name,
+      source: playableItem?.source,
       lyrics: createLyricsMenuState({
         hasLyrics,
         id: loopCard.loop.id,

@@ -17,6 +17,7 @@ import {
   loadYouTubeEngine,
   YouTubeUnavailableError,
 } from './load-youtube-engine';
+import { placeYouTubePlayer } from './youtube-player-surface';
 
 const item = (): PlayableItem => {
   const source = createYouTubeSource({
@@ -101,5 +102,44 @@ describe('loadYouTubeEngine', () => {
     const { api } = fakeApi();
 
     await assert.rejects(load(api, 5), /YouTube did not load/);
+  });
+
+  it('holds a play while the page is hidden, even if it hid during loading, and starts it when the page shows', async () => {
+    const listeners: (() => void)[] = [];
+    const page = {
+      visibilityState: 'hidden',
+      addEventListener: (_type: string, listener: () => void) => {
+        listeners.push(listener);
+      },
+      removeEventListener: () => undefined,
+    };
+    const globals = globalThis as { document?: unknown };
+    const previous = globals.document;
+
+    globals.document = page;
+
+    try {
+      placeYouTubePlayer({ left: 0, top: 0, width: 320, height: 200 });
+
+      const { api, built, fake } = fakeApi();
+      const loading = load(api);
+
+      await Promise.resolve();
+      await Promise.resolve();
+      built[0]?.events?.onReady?.();
+
+      const engine = await loading;
+
+      engine.play();
+      assert.equal(fake.calls.includes('play'), false);
+
+      page.visibilityState = 'visible';
+      listeners.forEach((listener) => listener());
+      assert.equal(fake.calls.includes('play'), true);
+      engine.dispose();
+    } finally {
+      placeYouTubePlayer(null);
+      globals.document = previous;
+    }
   });
 });
