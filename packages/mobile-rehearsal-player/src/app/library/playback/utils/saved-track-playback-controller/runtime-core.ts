@@ -8,7 +8,10 @@ import {
 
 import { getActiveCompositeEngine } from '../../../composite/playback/active-composite';
 import { loadCompositeEngine } from '../../../composite/playback/composite-engine-loader';
-import { loadCompositeItemIntoPlayer } from '../../../composite/playback/load-composite-item';
+import {
+  loadCompositeItemIntoPlayer,
+  supersedeEngineLoads,
+} from '../../../composite/playback/load-composite-item';
 import { loadYouTubeEngine } from '../../../youtube/player/load-youtube-engine';
 import { logDebug } from '../../../../components/debug-log/debug-log-instance';
 import { createControllerListeningHandover } from './listening-handover';
@@ -166,6 +169,7 @@ export const createSavedTrackPlaybackRuntimeCore = (
     // Whatever loads now replaces a track still being prepared for the engine,
     // and what was said about the last track no longer applies.
     getListeningTrackLoads().supersede();
+    supersedeEngineLoads();
     getListeningFallbackStore().clear();
     cancelActiveLeadIn();
     logDebug('playback', 'load', {
@@ -355,7 +359,12 @@ export const createSavedTrackPlaybackRuntimeCore = (
       return false;
     }
 
-    return canPlayStoredCopies || Boolean(options.authState.accessToken);
+    // A YouTube track plays from YouTube, with or without a Drive session.
+    return (
+      isYouTubeSource(playableItem.source) ||
+      canPlayStoredCopies ||
+      Boolean(options.authState.accessToken)
+    );
   };
 
   /**

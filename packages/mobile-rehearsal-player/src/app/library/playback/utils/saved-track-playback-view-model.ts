@@ -1,6 +1,7 @@
 import {
   createLoopPlayableItem,
   createTrackPlayableItem,
+  isYouTubeSource,
   type NamedLoop,
   type PlayableItem,
 } from '@org/audio-library-models';
@@ -219,7 +220,10 @@ export const createSavedTrackPlaybackPreconditionIssue = (
     } satisfies SavedTrackPlaybackIssue;
   }
 
-  if (authState.status !== 'authorized' || !authState.accessToken) {
+  if (
+    !isYouTubeSource(source) &&
+    (authState.status !== 'authorized' || !authState.accessToken)
+  ) {
     // Where audio is stored, an item can still play from its stored copy; a
     // missing copy is reported when the load finds that out.
     if (canPlayStoredCopies) {

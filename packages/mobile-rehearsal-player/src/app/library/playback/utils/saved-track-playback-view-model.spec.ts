@@ -89,6 +89,24 @@ describe('saved track playback view-model', () => {
     assert.equal(playbackRequest.playableItem.playlistEntryId, 'entry-1');
   });
 
+  it('lets a YouTube track play while Drive access has expired, since it needs no Drive', () => {
+    const signedOut: typeof AUTHORIZED_STATE = {
+      scope: AUTHORIZED_STATE.scope,
+      status: 'expired',
+    };
+    const youtube = createTrackPlayableItem({
+      ...PLAYABLE_SOURCE,
+      driveFileId: '',
+      mimeType: 'video/x-youtube',
+      youtubeVideoId: 'dQw4w9WgXcQ',
+    });
+
+    assert.equal(
+      createSavedTrackPlaybackPreconditionIssue(signedOut, youtube),
+      null,
+    );
+  });
+
   it('blocks full-track playback when a saved source is unavailable', () => {
     const issue = createSavedTrackPlaybackPreconditionIssue(
       AUTHORIZED_STATE,

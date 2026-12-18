@@ -112,8 +112,13 @@ export const parseBundleSource = (
 
   const youtubeVideoId = readBundleYouTubeVideoId(value);
 
-  // Every track has a Drive file, except a YouTube video, which has none.
-  if (!isNonEmptyString(value.driveFileId) && youtubeVideoId === undefined) {
+  // Every track has a Drive file, except a YouTube video, which has none and
+  // must name a valid video (a YouTube-marked entry without one is dropped).
+  if (
+    value.mimeType === YOUTUBE_MIME_TYPE
+      ? youtubeVideoId === undefined
+      : !isNonEmptyString(value.driveFileId)
+  ) {
     return null;
   }
 

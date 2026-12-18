@@ -104,6 +104,18 @@ describe('resolveSavedItemShortcuts', () => {
     );
   });
 
+  it('leaves Intro out for a YouTube track, which cannot time one', () => {
+    const ids = (mimeType: string) =>
+      resolveSavedItemShortcuts({
+        hasLyrics: false,
+        isSaved: true,
+        item: { kind: 'track', source: { mimeType }, sourceId: 'drive:a' },
+      }).map(({ id }) => id);
+
+    assert.equal(ids('audio/mpeg').includes('intro'), true);
+    assert.equal(ids('video/x-youtube').includes('intro'), false);
+  });
+
   it('reads Edit lyrics once the owning track has lyrics, and Lyrics before', () => {
     const labelFor = (hasLyrics: boolean) =>
       resolveSavedItemShortcuts({

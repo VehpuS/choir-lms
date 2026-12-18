@@ -1,4 +1,8 @@
-import type { PlayableItem } from '@org/audio-library-models';
+import {
+  getSourceCapabilities,
+  type DriveAudioSource,
+  type PlayableItem,
+} from '@org/audio-library-models';
 
 // Outside the Library (Recents, Up next, the playback sheet) an item's menu
 // offers the same item actions as in the Library (task 8.26). The flows they
@@ -103,9 +107,15 @@ export const resolveSavedItemShortcuts = (options: {
   /** Whether the item's owning track has lyrics: the entry reads `Edit lyrics`. */
   hasLyrics: boolean;
   isSaved: boolean;
-  item: Pick<PlayableItem, 'kind' | 'loopId' | 'sourceId'>;
+  /** The item's track, when known: a YouTube track has no `Intro` (design 8). */
+  item: Pick<PlayableItem, 'kind' | 'loopId' | 'sourceId'> & {
+    source?: Pick<DriveAudioSource, 'mimeType'>;
+  };
 }): SavedItemShortcut[] => {
   const { isSaved, item } = options;
+  const canSetIntro = item.source
+    ? getSourceCapabilities(item.source).intro.supported
+    : true;
 
   // A composite is not a saved track; what it offers is read from its stems.
   if (item.kind === 'composite') {
@@ -174,12 +184,15 @@ export const resolveSavedItemShortcuts = (options: {
       label: MARKERS_LABEL,
       request: { action: 'markers', id, kind },
     },
-    {
+  ];
+
+  if (canSetIntro) {
+    shortcuts.push({
       id: 'intro',
       label: INTRO_LABEL,
       request: { action: 'edit-intro', id, kind },
-    },
-  ];
+    });
+  }
 
   shortcuts.push(
     isLoop

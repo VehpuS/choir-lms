@@ -82,6 +82,11 @@ describe('parseLibraryBundle', () => {
               mimeType: 'audio/mpeg',
               youtubeVideoId: 'dQw4w9WgXcQ',
             }),
+            entry('youtube-with-file', {
+              driveFileId: 'drive-1',
+              mimeType: 'video/x-youtube',
+              youtubeVideoId: 'not a video',
+            }),
           );
         }),
       ),
