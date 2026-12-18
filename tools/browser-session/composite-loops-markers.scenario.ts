@@ -124,17 +124,20 @@ void runScenario({
     });
     await page.getByText('Add marker here', { exact: true }).click();
     await page.getByText('Added Marker 1').waitFor({ timeout: WAIT_MS });
-    await waitUntil(async () => {
-      const marker = (await savedComposites())
-        .find(({ id }) => id === kyrie.id)
-        ?.markers?.find(({ name }) => name === 'Marker 1');
+    await waitUntil(
+      async () => {
+        const marker = (await savedComposites())
+          .find(({ id }) => id === kyrie.id)
+          ?.markers?.find(({ name }) => name === 'Marker 1');
 
-      return (
-        marker !== undefined &&
-        marker.positionMs >= 1000 &&
-        marker.positionMs <= 19_000
-      );
-    }, `the marker was not saved on the composite inside the loop (saved: ${JSON.stringify(await savedComposites())})`);
+        return (
+          marker !== undefined &&
+          marker.positionMs >= 1000 &&
+          marker.positionMs <= 19_000
+        );
+      },
+      `the marker was not saved on the composite inside the loop (saved: ${JSON.stringify(await savedComposites())})`,
+    );
     await shot('3-composite-marker-added');
     pass('Add marker here saves a marker on the composite at the playhead');
 
