@@ -1,5 +1,5 @@
 import {
-  isCompositeSource,
+  hasDriveFile,
   type ItemStartKind,
   type PlayableItem,
 } from '@org/audio-library-models';
@@ -54,8 +54,9 @@ export const resolveSavedTrackDuration = async (
   playableItem: PlayableItem,
   options: ResolveSavedTrackDurationOptions,
 ) => {
-  // A composite has no file to probe: its length comes from its stems.
-  if (isCompositeSource(playableItem.source)) {
+  // A composite or a YouTube video has no file to probe: its length comes from
+  // its stems, or from YouTube once the video loads.
+  if (!hasDriveFile(playableItem.source)) {
     return playableItem.source.durationMs ?? null;
   }
 

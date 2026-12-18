@@ -19,6 +19,7 @@ import {
   createSavedTrackPlaybackAuthorizationIssue,
   createSavedTrackPlaybackPreconditionIssue,
   createSavedTrackPlaybackRequest,
+  createSavedTrackPlaybackRuntimeIssue,
   getSavedTrackPlaybackActionCopy,
   getSavedTrackPlaybackItemIssue,
   getSavedTrackPlaybackStatusCopy,
@@ -27,8 +28,20 @@ import {
   resolveSynchronizedPlayableItem,
   shouldRepeatSingleItemPlayback,
 } from './saved-track-playback-view-model.js';
+import { YouTubeUnavailableError } from '../../youtube/youtube-unavailable-error.js';
 
 describe('saved track playback view-model', () => {
+  it('says why a YouTube video will not play and where to watch it', () => {
+    const issue = createSavedTrackPlaybackRuntimeIssue(
+      createTrackPlayableItem(PLAYABLE_SOURCE),
+      new YouTubeUnavailableError(150),
+    );
+
+    assert.equal(issue.title, 'Video unavailable');
+    assert.match(issue.message, /owner of this video/);
+    assert.match(issue.message, /Open in YouTube/);
+  });
+
   it('creates a full-track playback request with a Drive media URL and bearer token', () => {
     const playbackRequest = createSavedTrackPlaybackRequest({
       accessToken: 'drive-token',
@@ -74,6 +87,24 @@ describe('saved track playback view-model', () => {
 
     assert.equal(playbackRequest.track.id, 'track:drive:alto-line:entry-1');
     assert.equal(playbackRequest.playableItem.playlistEntryId, 'entry-1');
+  });
+
+  it('lets a YouTube track play while Drive access has expired, since it needs no Drive', () => {
+    const signedOut: typeof AUTHORIZED_STATE = {
+      scope: AUTHORIZED_STATE.scope,
+      status: 'expired',
+    };
+    const youtube = createTrackPlayableItem({
+      ...PLAYABLE_SOURCE,
+      driveFileId: '',
+      mimeType: 'video/x-youtube',
+      youtubeVideoId: 'dQw4w9WgXcQ',
+    });
+
+    assert.equal(
+      createSavedTrackPlaybackPreconditionIssue(signedOut, youtube),
+      null,
+    );
   });
 
   it('blocks full-track playback when a saved source is unavailable', () => {

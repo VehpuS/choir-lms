@@ -294,4 +294,22 @@ describe('startItemFromBeginning', () => {
 
     assert.deepEqual(calls, ['seek 1.5', 'pause']);
   });
+
+  it('starts a YouTube track plainly, without its intro', async () => {
+    const { calls, player } = createPlayer();
+    const requests: LeadInRequest[] = [];
+    const youTube = track(count);
+    const item = {
+      ...youTube,
+      source: { ...youTube.source, mimeType: 'video/x-youtube' },
+    } as PlayableItem;
+    const result = await startItemFromBeginning(
+      { item, kind: 'start', player, plainStartSeconds: 0 },
+      dependencies(async () => pendingPlayback(), requests),
+    );
+
+    assert.equal(result, 'plain');
+    assert.equal(requests.length, 0);
+    assert.deepEqual(calls, ['seek 0', 'play']);
+  });
 });

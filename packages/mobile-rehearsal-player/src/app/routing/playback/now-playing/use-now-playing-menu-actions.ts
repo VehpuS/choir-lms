@@ -1,4 +1,7 @@
-import type { PlayableItem } from '@org/audio-library-models';
+import {
+  getSourceCapabilities,
+  type PlayableItem,
+} from '@org/audio-library-models';
 
 import {
   useHasLyrics,
@@ -39,6 +42,9 @@ export const useNowPlayingMenuActions = (options: {
   });
   const hasLyrics = useHasLyrics(activePlayableItem);
   const recordingsCount = useRecordingsMenuCount(activePlayableItem);
+  // A YouTube track cannot be recorded over, so it has no `Recordings` (design 8).
+  const canRecord = getSourceCapabilities(activePlayableItem.source).recording
+    .supported;
 
   return [
     ...(makeLoopRequest
@@ -101,19 +107,23 @@ export const useNowPlayingMenuActions = (options: {
                 },
                 tone: undefined,
               },
-              {
-                id: 'recordings',
-                label: RECORDINGS_MENU_LABEL,
-                meta: recordingsCount,
-                onPress: () => {
-                  closeMenu();
-                  requestSavedItemAction({
-                    ...addMarkerRequest,
-                    action: 'recordings',
-                  });
-                },
-                tone: undefined,
-              },
+              ...(canRecord
+                ? [
+                    {
+                      id: 'recordings',
+                      label: RECORDINGS_MENU_LABEL,
+                      meta: recordingsCount,
+                      onPress: () => {
+                        closeMenu();
+                        requestSavedItemAction({
+                          ...addMarkerRequest,
+                          action: 'recordings',
+                        });
+                      },
+                      tone: undefined,
+                    },
+                  ]
+                : []),
             ]
           : [action];
       }),

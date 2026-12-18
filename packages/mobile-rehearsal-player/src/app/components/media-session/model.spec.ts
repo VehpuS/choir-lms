@@ -4,6 +4,7 @@ import { describe, it } from 'node:test';
 import {
   shouldReportPosition,
   toMediaMetadata,
+  toMediaSessionTitle,
   toPlaybackState,
   toPositionState,
 } from './model';
@@ -19,6 +20,13 @@ describe('toPlaybackState', () => {
       toPlaybackState({ hasItem: true, isPlaying: false }),
       'paused',
     );
+  });
+});
+
+describe('toMediaSessionTitle', () => {
+  it('clears the title for an item the lock screen is not offered', () => {
+    assert.equal(toMediaSessionTitle({ hasItem: true, title: 'Song' }), 'Song');
+    assert.equal(toMediaSessionTitle({ hasItem: false, title: 'Song' }), null);
   });
 });
 

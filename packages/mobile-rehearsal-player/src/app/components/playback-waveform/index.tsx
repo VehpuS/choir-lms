@@ -1,7 +1,11 @@
-import type { PlayableItem } from '@org/audio-library-models';
+import {
+  getSourceCapabilities,
+  type PlayableItem,
+} from '@org/audio-library-models';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Platform,
+  Text,
   View,
   type GestureResponderEvent,
   type LayoutChangeEvent,
@@ -92,6 +96,15 @@ export const PlaybackWaveform = ({
       : null,
   );
   const peaks = compositeWaveform?.peaks ?? trackPeaks;
+  // A YouTube track has no sound to analyze: the flat bars still scrub, and
+  // a note says why there is no shape (the mini player has no room for it).
+  const waveformCapability = getSourceCapabilities(
+    activePlayableItem.source,
+  ).waveform;
+  const unavailableNote =
+    !waveformCapability.supported && variant !== 'mini'
+      ? (waveformCapability.reason ?? null)
+      : null;
   const peakGain = compositeWaveform?.gain;
   const bars = useMemo(() => {
     return resolvePlaybackWaveformBars({
@@ -294,6 +307,13 @@ export const PlaybackWaveform = ({
           );
         })}
       </View>
+      {unavailableNote ? (
+        <View pointerEvents="none" style={waveformStyles.unavailableNote}>
+          <Text style={waveformStyles.unavailableNoteText}>
+            {unavailableNote}
+          </Text>
+        </View>
+      ) : null}
       {flags.length > 0 ? (
         <MarkerFlagsLayer
           flags={flags}

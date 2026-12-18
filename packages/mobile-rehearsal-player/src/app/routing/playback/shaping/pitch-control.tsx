@@ -20,6 +20,8 @@ const STEP_ICON_SIZE = 22;
 
 type PitchControlProps = {
   canShapePitch: boolean;
+  /** Why the item playing cannot be shifted; see `getPitchControlModel`. */
+  unavailableReason?: string | null;
   disabled?: boolean;
   onSetPitchSemitones: (semitones: number) => void;
   pitchSemitones: number;
@@ -68,8 +70,13 @@ export const PitchControl = ({
   disabled = false,
   onSetPitchSemitones,
   pitchSemitones,
+  unavailableReason,
 }: PitchControlProps) => {
-  const model = getPitchControlModel({ canShapePitch, pitchSemitones });
+  const model = getPitchControlModel({
+    canShapePitch,
+    pitchSemitones,
+    unavailableReason,
+  });
   // Taps step from the latest value, not from the last render's prop, so two
   // quick taps are two steps even if the second lands before a re-render.
   const latestPitchRef = useRef(pitchSemitones);
