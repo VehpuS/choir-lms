@@ -1,0 +1,44 @@
+name: Stress the intro fix (temporary)
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  repeat:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: 'npm'
+          cache-dependency-path: package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm exec -- nx run mobile-rehearsal-player:build-browser-test --outputStyle=static
+      - name: Run track-lead-in many times under load
+        run: |
+          # Two busy loops stand in for the other scenarios that share the machine.
+          for k in 1 2; do (while :; do :; done) & done
+          pass=0; fail=0
+          for round in 1 2 3 4 5 6; do
+            pids=""
+            for copy in 1 2 3; do
+              npx tsx tools/browser-session/track-lead-in.scenario.ts "out/$round-$copy" > "log-$round-$copy.txt" 2>&1 &
+              pids="$pids $!"
+            done
+            copy=0
+            for pid in $pids; do
+              copy=$((copy+1))
+              if wait $pid; then pass=$((pass+1)); else fail=$((fail+1)); echo "===== FAIL round $round copy $copy"; cat "log-$round-$copy.txt"; fi
+            done
+          done
+          echo "RESULT pass=$pass fail=$fail"
