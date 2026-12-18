@@ -1,3 +1,4 @@
+import { CompositeLoadingSlot } from '../../../library/composite/loading/composite-loading-slot';
 import { CompositeMixPanel } from '../../../library/composite/mix/composite-mix-panel';
 import { RecordingMixPanel } from '../../../library/recording/overlay/recording-mix-panel';
 import { RecordingOverlayNotice } from '../../../library/recording/overlay/recording-overlay-notice';
@@ -162,6 +163,15 @@ export const NowPlayingSurface = (props: NowPlayingSurfaceProps) => {
     },
     playbackPositionSeconds: props.playbackPositionSeconds,
   });
+  const timeline = (
+    <NowPlayingTimeline
+      activePlayableItem={props.activePlayableItem}
+      canSeekActivePlayback={props.canSeekActivePlayback}
+      onSeekToPosition={props.onSeekToPosition}
+      playbackPositionSeconds={props.playbackPositionSeconds}
+      progressRatio={summary.waveformProgressRatio}
+    />
+  );
 
   return (
     <View style={isColumn ? styles.column : styles.sheet}>
@@ -245,13 +255,15 @@ export const NowPlayingSurface = (props: NowPlayingSurfaceProps) => {
           </>
         ) : null}
 
-        <NowPlayingTimeline
-          activePlayableItem={props.activePlayableItem}
-          canSeekActivePlayback={props.canSeekActivePlayback}
-          onSeekToPosition={props.onSeekToPosition}
-          playbackPositionSeconds={props.playbackPositionSeconds}
-          progressRatio={summary.waveformProgressRatio}
-        />
+        {props.activePlayableItem.kind === 'composite' ? (
+          <CompositeLoadingSlot
+            compositeId={props.activePlayableItem.source.id}
+          >
+            {timeline}
+          </CompositeLoadingSlot>
+        ) : (
+          timeline
+        )}
 
         <LeadInCountHost />
 
