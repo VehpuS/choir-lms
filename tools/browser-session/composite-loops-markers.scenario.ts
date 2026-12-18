@@ -119,6 +119,9 @@ void runScenario({
     // checked by whether opening it adds that label.
     const recordingsLabels = page.getByText('Recordings', { exact: true });
     const recordingsBeforeMenu = await recordingsLabels.count();
+    // `Edit tags` is checked the same way: opening the menu adds one.
+    const editTagsLabels = page.getByText('Edit tags', { exact: true });
+    const editTagsBeforeMenu = await editTagsLabels.count();
     await page
       .getByRole('button', { exact: true, name: 'More actions' })
       .click();
@@ -127,6 +130,10 @@ void runScenario({
 
     if ((await recordingsLabels.count()) !== recordingsBeforeMenu) {
       throw new Error("the menu offered Recordings on a composite's loop");
+    }
+
+    if ((await editTagsLabels.count()) <= editTagsBeforeMenu) {
+      throw new Error("the menu did not offer Edit tags on a composite's loop");
     }
 
     await addMarkerHere.click();

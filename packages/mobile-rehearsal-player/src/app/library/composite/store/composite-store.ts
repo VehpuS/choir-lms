@@ -26,6 +26,7 @@ import {
   type SheetMusicChange,
 } from '@org/audio-library-models';
 
+import { createCompositeEdit } from './composite-store-edit';
 import {
   createCompositeMarkerMethods,
   type CompositeMarkerMethods,
@@ -59,6 +60,15 @@ export type CompositeStoreOptions = {
   onCreated?: (
     composite: CompositeTrack,
     placement: { folderId?: string },
+  ) => Promise<void>;
+  /**
+   * Awaited after an edit that can change the composite's length (removing,
+   * moving or relinking a stem), with the composite before and after, and
+   * before the change is published. A failure is ignored.
+   */
+  onStemsChanged?: (
+    before: CompositeTrack,
+    after: CompositeTrack,
   ) => Promise<void>;
 };
 
@@ -156,18 +166,11 @@ export const createCompositeStore = (
     listeners.forEach((listener) => listener());
   };
 
-  const edit = async (
-    compositeId: string,
-    change: (composite: CompositeTrack) => CompositeTrack,
-  ) => {
-    publish(
-      await options.storage.update((composites) =>
-        composites.map((composite) =>
-          composite.id === compositeId ? change(composite) : composite,
-        ),
-      ),
-    );
-  };
+  const edit = createCompositeEdit({
+    update: options.storage.update,
+    publish,
+    onStemsChanged: options.onStemsChanged,
+  });
 
   return {
     ...createCompositeMarkerMethods({
@@ -234,16 +237,20 @@ export const createCompositeStore = (
         renameCompositeStem(composite, stemId, name),
       ),
     setStemOffset: (compositeId, stemId, offsetMs) =>
-      edit(compositeId, (composite) =>
-        setCompositeStemOffset(composite, stemId, offsetMs),
+      edit(
+        compositeId,
+        (composite) => setCompositeStemOffset(composite, stemId, offsetMs),
+        true,
       ),
     setStemMine: (compositeId, stemId, mine) =>
       edit(compositeId, (composite) =>
         setCompositeStemMine(composite, stemId, mine),
       ),
     relinkStem: (compositeId, stemId, trackId) =>
-      edit(compositeId, (composite) =>
-        relinkCompositeStem(composite, stemId, trackId),
+      edit(
+        compositeId,
+        (composite) => relinkCompositeStem(composite, stemId, trackId),
+        true,
       ),
     addRecordingStem: async (compositeId, recording) => {
       let addedStemId: string | null = null;
@@ -299,13 +306,17 @@ export const createCompositeStore = (
     removeStem: async (compositeId, stemId) => {
       let outcome: RemoveCompositeStemResult['outcome'] = 'unchanged';
 
-      await edit(compositeId, (composite) => {
-        const result = removeCompositeStem(composite, stemId);
+      await edit(
+        compositeId,
+        (composite) => {
+          const result = removeCompositeStem(composite, stemId);
 
-        outcome = result.outcome;
+          outcome = result.outcome;
 
-        return result.outcome === 'removed' ? result.composite : composite;
-      });
+          return result.outcome === 'removed' ? result.composite : composite;
+        },
+        true,
+      );
 
       return outcome;
     },
