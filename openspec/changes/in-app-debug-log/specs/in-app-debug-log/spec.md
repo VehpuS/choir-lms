@@ -47,6 +47,11 @@ A person SHALL be able to download the log as a file and copy it as text, and th
 - **WHEN** a person presses `Copy log`
 - **THEN** the same JSON is on the clipboard, or the page offers it to select when the browser refuses
 
+#### Scenario: Share on a phone running the native app
+
+- **WHEN** a person presses `Share log` in the native app
+- **THEN** the system share sheet opens with the log as text, cut to the newest events that fit, with the number left out in the log and on the page
+
 #### Scenario: A header source fails
 
 - **WHEN** one source of header information fails
@@ -61,9 +66,23 @@ While recording, the app SHALL log page errors, unhandled rejections and when th
 - **WHEN** the app is sent to the background while recording
 - **THEN** a hidden event is in the log, and a shown event when it returns
 
+### Requirement: Drive and library events are in the log
+
+While recording, the app SHALL log the Google sign-in's state and steps, Drive folder and search loads, adding Drive files to the library, and keeping files offline, without names, Drive ids, the search text, the account or the session's token.
+
+#### Scenario: The session runs out while browsing Drive
+
+- **WHEN** Drive refuses the session while a folder loads
+- **THEN** the log shows the load failing with the session refused, the session marked expired, and the sign-in's new state
+
+#### Scenario: A file cannot be kept offline
+
+- **WHEN** a file in a save fails
+- **THEN** the log shows the failure's reason, the file by a short hash of its id and no name
+
 ### Requirement: The log holds no audio and no names
 
-The log SHALL NOT contain audio, track, file, playlist or folder names, Drive ids or text the person typed.
+The log SHALL NOT contain audio, track, file, playlist or folder names, Drive ids, email addresses or text the person typed.
 
 #### Scenario: A track plays
 
