@@ -86,7 +86,7 @@ export const AppRouterRecentsScreen = ({
       keepResumedRowWhileCurrent(current, recentRehearsalHistory, {
         activePlayableItemId,
         activePlaylistId,
-      }),
+      }) ?? current,
     );
     // Deliberately not re-run when the history changes.
   }, [activePlayableItemId, activePlaylistId]);
