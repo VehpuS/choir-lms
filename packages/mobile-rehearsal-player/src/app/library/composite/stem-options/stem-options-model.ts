@@ -17,6 +17,7 @@ export const MAX_STEM_OFFSET_MS = 30_000;
 export const OFFSET_STEP_DELTAS_MS = [-100, -10, 10, 100] as const;
 
 const MINUS_SIGN = '−';
+const RECORDING_SUBTITLE = 'Your recording';
 
 export const STEM_OPTIONS_COPY = {
   nameLabel: 'Stem name',
@@ -59,11 +60,20 @@ export type StemOptionsModel = {
 export const formatOffsetLabel = (offsetMs: number): string =>
   `${offsetMs < 0 ? MINUS_SIGN : '+'}${Math.abs(offsetMs)} ms`;
 
-export const stepOffsetMs = (offsetMs: number, deltaMs: number): number =>
-  Math.min(
-    MAX_STEM_OFFSET_MS,
-    Math.max(-MAX_STEM_OFFSET_MS, offsetMs + deltaMs),
-  );
+/**
+ * The offset after one step, held to the limit either way. An offset already
+ * past the limit (a recording stem sung late in a long track is lined up past
+ * it) stays where it is unless the step moves it back toward zero.
+ */
+export const stepOffsetMs = (offsetMs: number, deltaMs: number): number => {
+  const next = offsetMs + deltaMs;
+
+  if (Math.abs(offsetMs) > MAX_STEM_OFFSET_MS) {
+    return Math.abs(next) < Math.abs(offsetMs) ? next : offsetMs;
+  }
+
+  return Math.min(MAX_STEM_OFFSET_MS, Math.max(-MAX_STEM_OFFSET_MS, next));
+};
 
 const formatStepLabel = (deltaMs: number): string =>
   `${deltaMs < 0 ? MINUS_SIGN : '+'}${Math.abs(deltaMs)}`;
@@ -86,10 +96,14 @@ export const resolveStemOptionsModel = (input: {
     return null;
   }
 
-  const duration = formatDurationLabel(input.track?.durationMs);
-  const subtitleParts = [input.track?.name, duration].filter(
-    (part): part is string => Boolean(part),
+  // A recording stem plays the take, not the track it was sung over.
+  const duration = formatDurationLabel(
+    stem.recording ? stem.recording.durationMs : input.track?.durationMs,
   );
+  const subtitleParts = [
+    stem.recording ? RECORDING_SUBTITLE : input.track?.name,
+    duration,
+  ].filter((part): part is string => Boolean(part));
 
   return {
     stemId: stem.id,

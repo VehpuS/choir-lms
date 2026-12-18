@@ -12,7 +12,7 @@
 ## 3. UI
 
 - [x] 3.1 Add `Add recording as stem` from a composite and from the Recordings list: the composite store's `addRecordingStem`, the Mix panel button and recording picker sheet, and the recording row's `Add to composite` with a composite picker.
-- [ ] 3.2 Show the stem in the Mix panel with the missing state when the recording is gone (`Recording deleted`), and keep the waveform, export, offline and bundle paths right for recording stems.
+- [x] 3.2 Show the stem in the Mix panel with the missing state when the recording is gone (`Recording deleted`), and keep the waveform, export, offline and bundle paths right for recording stems.
 - [ ] 3.3 Verify in the browser preview: add a recording, play in step, mute, delete the recording (browser scenario `composite-recording-stems`, run in CI).
 
 ## 4. Validation
