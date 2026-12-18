@@ -27,11 +27,13 @@
   - Done (2026-12-18): playback overflow (`Make loop` from the playhead, `Markers`, `Add marker here`, no `Recordings`), waveform long-press, composite loop menus (`Edit loop`, `Markers`), and `Make loop`, `View loops`, `Markers` on Composites and Files composite rows.
 - [x] 4.2 List a composite's loops and markers using `createCompositeOwnerSources`.
   - Done (2026-12-18): `useCompositeOwnerSources` feeds markers, the loop builder, loop and playlist sections and the request handlers; Files loop rows resolve through `buildLoopSourcesById`. The Composites view keeps the loop section mounted (list hidden) so its rows' `Make loop` has the editor to open into.
-- [ ] 4.3 Verify in the browser preview: make a loop, play it, add a marker, delete the composite.
+- [x] 4.3 Verify in the browser preview: make a loop, play it, add a marker, delete the composite.
+  - Done: the `composite-loops-markers` browser scenario does each step and passes in CI (PR 159). It found three bugs on the way, all fixed: a composite loop paused right after it started, and a deleted composite's loops stayed in the Loops list and in the player.
 
 ## 5. Validation
 
-- [ ] 5.1 Run `lint`, `test`, `typecheck` and `build` for the affected projects and clear Problems in touched files.
+- [x] 5.1 Run `lint`, `test`, `typecheck` and `build` for the affected projects and clear Problems in touched files.
+  - Done: all four pass for audio-library-models, audio-library-runtime and mobile-rehearsal-player. One file was already over the line limit before this change (F.5).
 
 ## Follow-ups
 
