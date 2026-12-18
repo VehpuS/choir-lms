@@ -27,6 +27,7 @@ export * from './lib/streaming-links.ts';
 export * from './lib/marker-sections.ts';
 export * from './lib/track-marker-list.ts';
 export * from './lib/track-markers.ts';
+export * from './lib/marker-list-edits.ts';
 export * from './lib/waveform-peaks.ts';
 export * from './lib/recording.ts';
 export * from './lib/recording-exports.ts';

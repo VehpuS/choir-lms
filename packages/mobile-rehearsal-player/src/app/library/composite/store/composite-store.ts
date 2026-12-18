@@ -24,6 +24,11 @@ import {
   type SheetMusicChange,
 } from '@org/audio-library-models';
 
+import {
+  createCompositeMarkerMethods,
+  type CompositeMarkerMethods,
+} from './composite-marker-store';
+
 /** Where composites are kept: the runtime's `composites` collection in production. */
 export type CompositeStorage = {
   list: () => Promise<CompositeTrack[]>;
@@ -55,7 +60,7 @@ export type CompositeStoreOptions = {
   ) => Promise<void>;
 };
 
-export type CompositeStore = {
+export type CompositeStore = CompositeMarkerMethods & {
   /** The composites as of the last change, readable synchronously. */
   getSnapshot: () => readonly CompositeTrack[];
   subscribe: (listener: () => void) => () => void;
@@ -154,6 +159,10 @@ export const createCompositeStore = (
   };
 
   return {
+    ...createCompositeMarkerMethods({
+      update: options.storage.update,
+      publish,
+    }),
     getSnapshot: () => snapshot,
     subscribe: (listener) => {
       listeners.add(listener);

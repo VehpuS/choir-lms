@@ -11,7 +11,8 @@
   - Done (2026-12-18): `NamedLoop.ownerKind?: 'composite'` (checked by `isNamedLoop`), and `composite-loop-owner.ts` with `isCompositeLoop`, `resolveLoopOwnerKind` and `withCompositeOwnerSources` (tracks plus the composites' synthetic sources).
 - [x] 2.2 Add the loops collection write path for a composite owner in `audio-library-runtime`, with tests.
   - Done (2026-12-18): saving and listing loops keep the owner kind and take a composite loop's name from its composite (an unknown kind is dropped); `deleteComposite` (`delete-composite-from-repository.ts`) removes the composite's loops and re-syncs the file tree; playlists and folders resolve composite loops over the composite's source. The app's composite store deletes through the repository, and the loops list re-reads when a composite with loops is deleted or renamed (`hasStaleCompositeLoops`).
-- [ ] 2.3 Add marker add, edit and remove to the composite store, with tests.
+- [x] 2.3 Add marker add, edit and remove to the composite store, with tests.
+  - Done (2026-12-18): the list edits (add with `Marker N`, rename, move, delete, clamp to the length, 200 cap) moved to `marker-list-edits.ts` in the models and serve both the runtime's track markers and the composite store's new `addMarker`, `renameMarker`, `moveMarker` and `deleteMarker` (`composite-marker-store.ts`), which take the composite's length from the caller.
 
 ## 3. Playback
 
