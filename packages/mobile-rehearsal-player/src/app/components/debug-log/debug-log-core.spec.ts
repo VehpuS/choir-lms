@@ -7,6 +7,7 @@ import {
   MAX_EVENTS_PER_WINDOW,
   scrubLogText,
   toLogValue,
+  withoutNames,
   type DebugLogEntry,
 } from './debug-log-core';
 
@@ -295,6 +296,13 @@ describe('scrubLogText', () => {
     );
   });
 
+  it('removes email addresses, such as the account in a sign-in error', () => {
+    assert.equal(
+      scrubLogText('Access denied for singer.name+choir@gmail.com (403)'),
+      'Access denied for …email… (403)',
+    );
+  });
+
   it('keeps ordinary text, device names and numbers', () => {
     assert.equal(scrubLogText('Soundcore P40i'), 'Soundcore P40i');
     assert.equal(
@@ -308,5 +316,21 @@ describe('scrubLogText', () => {
       toLogValue({ error: 'see https://x.example/a/b?token=secret' }),
       { error: 'see https://x.example/…' },
     );
+  });
+});
+
+describe('withoutNames', () => {
+  it('cuts the named items out of a message the app wrote', () => {
+    assert.equal(
+      withoutNames('Could not read "Alto Part" in Choir', [
+        'Alto Part',
+        'Choir',
+      ]),
+      'Could not read "…name…" in …name…',
+    );
+  });
+
+  it('leaves names too short to be told from ordinary words', () => {
+    assert.equal(withoutNames('a file failed', ['a', ' ']), 'a file failed');
   });
 });
