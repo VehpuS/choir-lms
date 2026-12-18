@@ -7,7 +7,7 @@
 
 - [x] 2.1 Add a stem source kind (track or recording) in `audio-library-models`, with tests: `recording?: { id, durationMs }` on `CompositeStem`, parsed tolerantly; `getStemSourceKind`, `getStemTrackId`; availability, length and re-link read the source kind (re-link drops the recording, a recording stem does not block re-linking another stem to its track).
 - [x] 2.2 Resolve a recording stem's audio and offset from its clock anchor, with tests: `planRecordingStem` (which recordings fit a composite and why not, the offset from the first playing stretch, the anchor stem's offset and the nudge, the default name) and `addCompositeRecordingStem` (adds the stem, marks it mine, refuses the same recording twice).
-- [ ] 2.3 Key the prepared stems cache by source kind and id: the stem loader resolves a stem's source (track or recording), a recording stem's content version is `recording:<id>`, its audio is the recordings store's WAV, a missing recording raises `StemMissingError`.
+- [x] 2.3 Key the prepared stems cache by source kind and id: the stem loader resolves a stem's source (track or recording), a recording stem's content version is `recording:<id>`, its audio is the recordings store's WAV, a missing recording raises `StemMissingError`.
 
 ## 3. UI
 
