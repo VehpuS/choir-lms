@@ -296,6 +296,15 @@ export const createLeadInPlayer = (dependencies: LeadInPlayerDependencies) => {
         element.playbackRate = rate;
       }
 
+      // The element starts ahead of the track (0.3 s, or 1.5 s with the
+      // closed loop, which can end early or not run at all on a busy device).
+      // The count, and `Skip`, last until the track itself starts.
+      const untilTrack = trackAt - context.currentTime;
+
+      if (state === 'counting' && untilTrack > 0) {
+        await wait(untilTrack);
+      }
+
       if (state === 'counting') {
         state = 'joined';
         cleanUp();
