@@ -47,6 +47,7 @@ export {
   isItemOfComposite,
 } from './lib/composite-source-kind.ts';
 export * from './lib/composite-loop-owner.ts';
+export * from './lib/composite-loop-trim.ts';
 export * from './lib/composite-edit.ts';
 export * from './lib/composite-recording-stem.ts';
 export * from './lib/composite-sheet-music-edit.ts';
