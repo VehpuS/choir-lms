@@ -3,6 +3,8 @@ import { describe, it } from 'node:test';
 
 import {
   createCompositePlayableItem,
+  createCompositeSource,
+  createLoopPlayableItem,
   createTrackPlayableItem,
   type CompositeTrack,
 } from '@org/audio-library-models';
@@ -56,6 +58,38 @@ describe('removeCompositeFromPlaybackSession', () => {
     assert.equal(next?.queue.items.length, 2);
     assert.equal(next?.currentIndex, 1);
     assert.equal(next?.requestedItemCount, 2);
+  });
+
+  it("drops a queued loop of the deleted composite, since it plays the composite's audio", () => {
+    const base = buildSession(0);
+    const compositeLoop = createLoopPlayableItem(
+      {
+        createdAt: '2026-05-10T10:00:00.000Z',
+        endMs: 9000,
+        id: 'loop-1',
+        name: 'Opening',
+        ownerId: 'local',
+        ownerKind: 'composite',
+        sourceId: COMPOSITE.id,
+        sourceName: COMPOSITE.name,
+        startMs: 1000,
+        updatedAt: '2026-05-10T10:00:00.000Z',
+      },
+      createCompositeSource(COMPOSITE),
+    );
+    const session = {
+      ...base,
+      queue: {
+        ...base.queue,
+        items: [createTrackPlayableItem(PLAYABLE_SOURCE), compositeLoop],
+      },
+      requestedItemCount: 2,
+    };
+
+    const next = removeCompositeFromPlaybackSession(session, COMPOSITE.id);
+
+    assert.equal(next?.queue.items.length, 1);
+    assert.equal(next?.queue.items[0]?.kind, 'track');
   });
 
   it('leaves the session alone when the composite is not in it', () => {

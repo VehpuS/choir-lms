@@ -31,6 +31,13 @@ describe('hasStaleCompositeLoops', () => {
     );
   });
 
+  it('is stale once the last composite is deleted and the list is known to be empty', () => {
+    assert.equal(
+      hasStaleCompositeLoops([compositeLoop], [], { compositesKnown: true }),
+      true,
+    );
+  });
+
   it('says nothing before the composites are read, or for track loops', () => {
     assert.equal(hasStaleCompositeLoops([compositeLoop], []), false);
     assert.equal(

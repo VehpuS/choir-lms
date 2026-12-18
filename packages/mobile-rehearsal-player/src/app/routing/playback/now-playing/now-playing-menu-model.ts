@@ -1,4 +1,5 @@
 import {
+  isCompositeOwnedItem,
   isCompositeSource,
   type PlayableItem,
 } from '@org/audio-library-models';
@@ -83,10 +84,5 @@ export const resolveNowPlayingAddMarkerRequest = (options: {
   };
 };
 
-/**
- * Whether the playing item's audio is a composite's (the composite or one of
- * its loops): a composite has no recordings of its own yet.
- */
-export const isCompositeOwnedItem = (
-  item: Pick<PlayableItem, 'kind' | 'source'>,
-): boolean => item.kind === 'composite' || isCompositeSource(item.source);
+// A composite (or a loop of one) has no recordings of its own yet.
+export { isCompositeOwnedItem };

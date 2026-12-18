@@ -41,7 +41,11 @@ export * from './lib/composite-content.ts';
 export * from './lib/waveform-composite.ts';
 export * from './lib/composite-storage-fit.ts';
 export * from './lib/composite-playable.ts';
-export { clampToCompositeLength } from './lib/composite-source-kind.ts';
+export {
+  clampToCompositeLength,
+  isCompositeOwnedItem,
+  isItemOfComposite,
+} from './lib/composite-source-kind.ts';
 export * from './lib/composite-loop-owner.ts';
 export * from './lib/composite-edit.ts';
 export * from './lib/composite-sheet-music-edit.ts';

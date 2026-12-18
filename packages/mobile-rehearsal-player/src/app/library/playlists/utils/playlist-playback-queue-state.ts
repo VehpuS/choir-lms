@@ -1,7 +1,8 @@
-import type {
-  PlayableItem,
-  RehearsalQueueMode,
-  RepeatMode,
+import {
+  isItemOfComposite,
+  type PlayableItem,
+  type RehearsalQueueMode,
+  type RepeatMode,
 } from '@org/audio-library-models';
 import { shuffleItems } from '@org/audio-library-runtime';
 
@@ -369,8 +370,9 @@ export const removeCompositeFromPlaybackSession = (
     return session;
   }
 
+  // The composite's loops play its audio too, so they leave with it.
   const isDeleted = (item: PlayableItem) =>
-    item.kind === 'composite' && item.sourceId === compositeId;
+    isItemOfComposite(item, compositeId);
   const { items } = session.queue;
   const current = items[session.currentIndex];
 

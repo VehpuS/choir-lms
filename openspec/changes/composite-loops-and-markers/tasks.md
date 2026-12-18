@@ -39,3 +39,4 @@
 - [ ] F.2 Check that a library backup and restore carries composite loops (`ownerKind`) and composite markers through.
 - [ ] F.3 Decide what a composite loop does when the composite gets shorter than the loop's start: today it reads as a zero-length loop at the end.
 - [ ] F.4 Consider `Edit tags` and `Intro` for composite loops, left out of this change with the rest of what a composite has none of.
+- [ ] F.5 Split `playlist-playback-queue-state.ts` in the mobile app: it was already over the 300-line lint limit before this change (330 lines), and the composite cleanup adds one more.
