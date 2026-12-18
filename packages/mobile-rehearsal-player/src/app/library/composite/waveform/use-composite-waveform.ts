@@ -13,19 +13,29 @@ import { getPreparedStemStore } from '../prepared/prepared-stem-instance';
 import { useComposites } from '../store/composite-store-instance';
 import {
   combineCompositeWaveform,
-  layCompositeStemPeaks,
+  layCompleteCompositeStemPeaks,
   type CompositeWaveform,
   type LaidStemPeaks,
 } from './composite-waveform';
+
+type UseCompositeWaveformOptions = {
+  /**
+   * Also draw a composite that is not playing, from stems prepared earlier,
+   * when every stem has been prepared (the loop editor).
+   */
+  readPrepared?: boolean;
+};
 
 /**
  * The waveform of the composite that is playing, following its session mix.
  * The stems' peaks are read from the prepared store once an engine is active
  * (every stem is prepared by then) and laid out once; a mix change only
- * recombines them. Null until then, and for a composite that is not playing.
+ * recombines them. Null until then, and for a composite that is not playing,
+ * unless `readPrepared` finds every stem prepared.
  */
 export const useCompositeWaveform = (
   compositeId: string | null,
+  options: UseCompositeWaveformOptions = {},
 ): CompositeWaveform | null => {
   const composite = useComposites().find((item) => item.id === compositeId);
   const engine = useActiveCompositeEngine();
@@ -34,9 +44,10 @@ export const useCompositeWaveform = (
   const stems = composite?.stems;
   const id = composite?.id;
   const isLoaded = engine !== null;
+  const readPrepared = options.readPrepared ?? false;
 
   useEffect(() => {
-    if (!id || !stems || !isLoaded) {
+    if (!id || !stems || (!isLoaded && !readPrepared)) {
       setLaid(null);
 
       return undefined;
@@ -45,27 +56,34 @@ export const useCompositeWaveform = (
     let isCurrent = true;
     const store = getPreparedStemStore();
 
+    // A stem with nothing to play (its track or recording is gone) is never
+    // prepared, so it does not hold back the drawing of the rest.
+    const playableStems = stems.flatMap((stem) => {
+      const source = stemContentSource(stem, getLibraryTrack);
+
+      return source ? [{ stem, source }] : [];
+    });
+
     void Promise.all(
-      stems.map(async (stem) => {
-        const source = stemContentSource(stem, getLibraryTrack);
-        const peaks = source
-          ? await store
-              .getPeaks(preparedKeyFor(id, stem.id, source))
-              .catch(() => null)
-          : null;
+      playableStems.map(async ({ stem, source }) => {
+        const peaks = await store
+          .getPeaks(preparedKeyFor(id, stem.id, source))
+          .catch(() => null);
 
         return { stemId: stem.id, offsetMs: stem.offsetMs, peaks };
       }),
     ).then((withPeaks) => {
       if (isCurrent) {
-        setLaid(layCompositeStemPeaks(withPeaks));
+        setLaid(
+          layCompleteCompositeStemPeaks(withPeaks, { isPlaying: isLoaded }),
+        );
       }
     });
 
     return () => {
       isCurrent = false;
     };
-  }, [id, isLoaded, stems]);
+  }, [id, isLoaded, readPrepared, stems]);
 
   return useMemo(() => {
     if (!laid || !composite || !session) {

@@ -10,7 +10,7 @@ import {
 } from '@org/audio-library-models';
 
 import { PLAYABLE_SOURCE } from '../../../test-utils/library-test-fixtures.js';
-import { removeCompositeFromPlaybackSession } from './playlist-playback-queue-state';
+import { removeCompositeFromPlaybackSession } from './remove-composite-from-session';
 import { buildThreeItemQueueSession } from './saved-playlist-test-fixtures.js';
 
 const COMPOSITE: CompositeTrack = {

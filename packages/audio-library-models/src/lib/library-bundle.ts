@@ -101,8 +101,11 @@ export type LibraryBundleFileLink = {
 export type LibraryBundleLoop = {
   id: string;
   name: string;
+  /** Bundle-local source id, or bundle-local composite id when `ownerKind` is `composite`. */
   sourceId: string;
   sourceName: string;
+  /** Present when a composite owns the loop (composite-loops-and-markers 6.1). */
+  ownerKind?: 'composite';
   tags?: string[];
   tagAddedAt?: Record<string, string>;
   startMs: number;

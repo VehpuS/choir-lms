@@ -75,6 +75,7 @@ export const buildLoop = (
   name: loop.name,
   sourceId,
   sourceName: loop.sourceName,
+  ...(loop.ownerKind !== undefined ? { ownerKind: loop.ownerKind } : {}),
   ...(loop.tags !== undefined ? { tags: loop.tags } : {}),
   ...(loop.tagAddedAt !== undefined ? { tagAddedAt: loop.tagAddedAt } : {}),
   startMs: loop.startMs,

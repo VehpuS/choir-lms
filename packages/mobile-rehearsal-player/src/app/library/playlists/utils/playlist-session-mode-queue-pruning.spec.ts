@@ -4,7 +4,7 @@ import { describe, it } from 'node:test';
 import { createTrackPlayableItem } from '@org/audio-library-models';
 
 import { PLAYABLE_SOURCE } from '../../../test-utils/library-test-fixtures.js';
-import { createTransientPlaybackSession } from './playlist-playback-queue-state.js';
+import { createTransientPlaybackSession } from './transient-queue-session.js';
 import { syncActivePlaylistPlaybackSession } from './playlist-session-mode.js';
 import { queuePlayableItemDuringPlayback } from './saved-playlist-playback-view-model.js';
 

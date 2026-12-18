@@ -10,6 +10,7 @@ import {
   type Playlist,
   type Recording,
   type RehearsalLibraryEntityKind,
+  isCompositeLoop,
 } from '@org/audio-library-models';
 
 import {
@@ -154,6 +155,10 @@ export const buildLibraryBundle = (
 
   const sourceIdSet = new Set(selection.sources.map((source) => source.id));
   const loopIdSet = new Set(selection.loops.map((loop) => loop.id));
+  // A composite's loop, and an entry that plays it, name the composite.
+  const compositeLoopIds = new Set(
+    selection.loops.filter(isCompositeLoop).map((loop) => loop.id),
+  );
   const compositeIdSet = new Set(
     selection.composites.map((composite) => composite.id),
   );
@@ -222,7 +227,8 @@ export const buildLibraryBundle = (
           sortIndex: index,
           kind: entry.kind,
           sourceId:
-            entry.kind === 'composite'
+            entry.kind === 'composite' ||
+            compositeLoopIds.has(entry.loopId ?? '')
               ? (compositeIds.get(entry.sourceId) ?? '')
               : (sourceIds.get(entry.sourceId) ?? ''),
           ...(entry.kind === 'loop' && entry.loopId !== undefined
@@ -292,7 +298,9 @@ export const buildLibraryBundle = (
       buildLoop(
         loop,
         loopIds.get(loop.id) ?? '',
-        sourceIds.get(loop.sourceId) ?? '',
+        // A composite's loop names the composite (composite-loops-and-markers 6.1).
+        (isCompositeLoop(loop) ? compositeIds : sourceIds).get(loop.sourceId) ??
+          '',
       ),
     ),
     playlists,

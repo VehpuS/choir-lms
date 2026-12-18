@@ -35,10 +35,24 @@
 - [x] 5.1 Run `lint`, `test`, `typecheck` and `build` for the affected projects and clear Problems in touched files.
   - Done: all four pass for audio-library-models, audio-library-runtime and mobile-rehearsal-player. One file was already over the line limit before this change (F.5).
 
+## 6. Follow-ups (Moshe, 2026-12-18: "Continue with the five ideas listed")
+
+- [ ] 6.1 Carry composite loops through a library backup and restore (F.2): the bundle keeps `ownerKind`, the selection, builder, parser and import keep a loop whose owner is a bundled composite, and playlist entries that play one survive, with tests. Composite markers already travel on the composite record.
+  - Done: the bundle loop carries `ownerKind`; selection keeps a composite loop with its composite (a linked one pulls the composite in when outside references are included), the builder and import plan map its id and its playlist entries over the composite, and the parser keeps it when the composite is in the bundle. Tests in both packages; before the fix a restore lost the loop and its entries.
+- [ ] 6.2 Split `playlist-playback-queue-state.ts` under the 300-line limit without changing behaviour (F.5).
+  - Done: the `Current queue` helpers moved to `transient-queue-session.ts` and the composite cleanup to `remove-composite-from-session.ts` (265 lines left).
+- [ ] 6.3 Draw the composite's waveform in the loop editor from its prepared stem peaks, and keep today's empty waveform when none are prepared (F.1).
+  - Done: `useItemWaveformPeaks` draws a track's peaks or a composite's stem mix; the loop editor reads prepared stems even when the composite is not playing, and only once every playable stem is prepared. A composite loop's playback waveform now draws the mix too (it used the track path before).
+- [ ] 6.4 Trim a composite loop for good when the composite gets shorter than the loop (F.3). Moshe, 2026-12-18: "Trim it for good".
+- [ ] 6.5 Offer `Edit tags` for composite loops; no `Intro` in this change (F.4). Moshe, 2026-12-18: "Tags only".
+- [ ] 6.6 Run `lint`, `test`, `typecheck` and `build` for the affected projects, and add browser scenario steps for user-visible changes.
+
 ## Follow-ups
 
-- [ ] F.1 Draw a waveform in the loop editor for a composite: it has no Drive file, so the editor opens without peaks today.
-- [ ] F.2 Check that a library backup and restore carries composite loops (`ownerKind`) and composite markers through.
-- [ ] F.3 Decide what a composite loop does when the composite gets shorter than the loop's start: today it reads as a zero-length loop at the end.
-- [ ] F.4 Consider `Edit tags` and `Intro` for composite loops, left out of this change with the rest of what a composite has none of.
-- [ ] F.5 Split `playlist-playback-queue-state.ts` in the mobile app: it was already over the 300-line lint limit before this change (330 lines), and the composite cleanup adds one more.
+- [x] F.1 Draw a waveform in the loop editor for a composite: it has no Drive file, so the editor opens without peaks today.
+- [x] F.2 Check that a library backup and restore carries composite loops (`ownerKind`) and composite markers through.
+- [x] F.3 Decide what a composite loop does when the composite gets shorter than the loop's start: today it reads as a zero-length loop at the end.
+- [x] F.4 Consider `Edit tags` and `Intro` for composite loops, left out of this change with the rest of what a composite has none of.
+- [x] F.5 Split `playlist-playback-queue-state.ts` in the mobile app: it was already over the 300-line lint limit before this change (330 lines), and the composite cleanup adds one more.
+- [ ] F.6 Support an intro on composites and their loops. Moshe, 2026-12-18: "we should support adding an intro to composites". Needs the lead-in to join the composite engine.
+- [ ] F.7 Split the library bundle files that were already over the 300-line limit before 6.1 (`library-bundle-selection.ts`, `library-bundle-import-plan.ts`, `library-bundle-builder.ts`, `library-bundle-parser.ts`).
