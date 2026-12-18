@@ -20,3 +20,10 @@
 - [ ] 4.1 Run `lint`, `test`, `typecheck` and `build` for the affected projects and clear Problems in touched files.
 
 ## Follow-ups
+
+- [ ] F.1 Reload the composite engine in place after a stem is added, re-linked or moved, so a take added while playing is heard without starting again.
+- [ ] F.2 Line up a take that was paused, seeked or looped while recording: today only its first playing stretch places it, so later stretches can drift.
+- [ ] F.3 Offer takes recorded at another speed or key, stretched back to the track's speed and key.
+- [ ] F.4 Show a deleted take as missing in the Composites list row too (it shows in the Mix panel and the export sheet, not in the row's stem count).
+- [ ] F.5 Apply a take's own level (set in the Recordings panel) to its stem's volume when it is added.
+- [ ] F.6 Maybe offer `Add a recording` from a composite's row menu as well as from its Mix panel.

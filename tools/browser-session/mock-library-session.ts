@@ -180,6 +180,8 @@ export const openMockLibrarySession = async (options: {
    * only, no audio), built with `buildMockRecording`.
    */
   recordings?: MockStoredRecording[];
+  /** Gives each seeded recording real audio: a steady tone of its length. */
+  recordingsWithTone?: boolean;
   /**
    * What the lyrics lookup service (LRCLIB) answers a search with; searches are
    * recorded in `session.lyricsSearches`.
@@ -252,7 +254,9 @@ export const openMockLibrarySession = async (options: {
   }
 
   if (options.recordings?.length) {
-    await seedMockRecordings(context, options.recordings);
+    await seedMockRecordings(context, options.recordings, {
+      withTone: options.recordingsWithTone,
+    });
   }
 
   const drive = options.drive ?? { state: 'signed-out' as const };

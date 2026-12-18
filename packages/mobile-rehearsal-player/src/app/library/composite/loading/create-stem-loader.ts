@@ -15,6 +15,8 @@ export type StemTrack = {
   version?: string;
 };
 
+type MaybePromise<Value> = Value | Promise<Value>;
+
 export type StemLoaderDependencies<Track extends StemTrack> = {
   compositeId: string;
   stems: readonly Pick<CompositeStem, 'id' | 'trackId' | 'recording'>[];
@@ -24,9 +26,7 @@ export type StemLoaderDependencies<Track extends StemTrack> = {
    * The source of a stem that plays a recording, or undefined when the
    * recording was deleted. Without it a recording stem is always missing.
    */
-  getRecording?: (
-    recordingId: string,
-  ) => Track | undefined | Promise<Track | undefined>;
+  getRecording?: (recordingId: string) => MaybePromise<Track | undefined>;
   store: Pick<PreparedStemStore, 'has' | 'open' | 'begin'>;
   /** The track's audio through the normal path: caches, offline store, then Drive. */
   fetchBlob: (track: Track, signal: AbortSignal) => Promise<Blob>;
