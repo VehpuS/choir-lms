@@ -1,4 +1,7 @@
-import { isCompositeLoop, type CompositeTrack } from '@org/audio-library-models';
+import {
+  isCompositeLoop,
+  type CompositeTrack,
+} from '@org/audio-library-models';
 import { filter } from 'es-toolkit/compat';
 
 import { updateStoredComposites } from './composites-storage';

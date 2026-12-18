@@ -43,7 +43,10 @@ const loop = {
 
 describe('composite loop owner', () => {
   it('stores the composite kind for a loop on a composite source only', () => {
-    assert.equal(resolveLoopOwnerKind(createCompositeSource(composite)), 'composite');
+    assert.equal(
+      resolveLoopOwnerKind(createCompositeSource(composite)),
+      'composite',
+    );
     assert.equal(resolveLoopOwnerKind(track('t1', 1000)), undefined);
   });
 

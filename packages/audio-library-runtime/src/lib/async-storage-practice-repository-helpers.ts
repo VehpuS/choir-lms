@@ -58,10 +58,9 @@ const normalizeStoredLoop = (options: {
   // rather than losing the loop.
   const isComposite = options.loop.ownerKind === 'composite';
   const sourceName =
-    (isComposite
-      ? options.compositeNameById
-      : options.sourceNameById
-    ).get(options.loop.sourceId) ??
+    (isComposite ? options.compositeNameById : options.sourceNameById).get(
+      options.loop.sourceId,
+    ) ??
     (hasNonEmptyString(options.loop.sourceName)
       ? options.loop.sourceName
       : null);
