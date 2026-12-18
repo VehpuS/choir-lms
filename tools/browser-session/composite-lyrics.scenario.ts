@@ -130,11 +130,25 @@ void runScenario({
     // With the search on, the only Soprano Part options is the Mix row's.
     await page.getByLabel('Soprano Part options').first().click();
     await page.getByText('Show original track', { exact: true }).click();
-    await page
-      .getByLabel('Soprano Part options')
-      .filter({ visible: true })
-      .first()
-      .waitFor({ timeout: WAIT_MS });
+    // TEMP diagnostic for CI: print what the page shows if the row is missing.
+    try {
+      await page
+        .getByLabel('Soprano Part options')
+        .filter({ visible: true })
+        .first()
+        .waitFor({ timeout: WAIT_MS });
+    } catch (error) {
+      const text = await page.locator('body').innerText();
+      const inputs = await page
+        .getByRole('textbox')
+        .evaluateAll((nodes) =>
+          nodes.map((node) => (node as HTMLInputElement).value),
+        );
+      console.log(
+        `DIAG body: ${text.replace(/\s+/g, ' ').slice(0, 3000)} | inputs: ${JSON.stringify(inputs)}`,
+      );
+      throw error;
+    }
     await page
       .getByLabel('Alto Part options')
       .filter({ visible: true })
