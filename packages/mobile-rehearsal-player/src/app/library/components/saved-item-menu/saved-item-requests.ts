@@ -192,8 +192,8 @@ export const resolveSavedItemShortcuts = (options: {
   const isLoop = item.kind === 'loop' && item.loopId !== undefined;
 
   // A composite's loop: the composite's lyrics and sheet music, the loop's own
-  // playlist, markers, editor and removal. No tags, original recording or
-  // intro, which a composite has none of.
+  // playlist, tags, markers, editor and removal. No original recording or
+  // intro, which a composite has none of (intro is follow-up F.6).
   if (isLoop && item.source && isCompositeSource(item.source)) {
     const id = item.loopId ?? item.sourceId;
     const [addToPlaylist, ...content] =
@@ -203,6 +203,12 @@ export const resolveSavedItemShortcuts = (options: {
       {
         ...addToPlaylist,
         request: { action: 'add-to-playlist', id, kind: 'loop' },
+      },
+      // Tags belong to the loop itself (composite-loops-and-markers 6.5).
+      {
+        id: 'edit-tags',
+        label: 'Edit tags',
+        request: { action: 'edit-tags', id, kind: 'loop' },
       },
       ...content,
       {
