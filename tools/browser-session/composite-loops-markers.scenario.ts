@@ -115,14 +115,21 @@ void runScenario({
       .getByText(/^0:0[2-9]$/)
       .first()
       .waitFor({ timeout: WAIT_MS });
+    // `Recordings` is also a library view behind the sheet, so the menu is
+    // checked by whether opening it adds that label.
+    const recordingsLabels = page.getByText('Recordings', { exact: true });
+    const recordingsBeforeMenu = await recordingsLabels.count();
     await page
       .getByRole('button', { exact: true, name: 'More actions' })
       .click();
-    await page.getByText('Recordings', { exact: true }).waitFor({
-      state: 'detached',
-      timeout: WAIT_MS,
-    });
-    await page.getByText('Add marker here', { exact: true }).click();
+    const addMarkerHere = page.getByText('Add marker here', { exact: true });
+    await addMarkerHere.waitFor({ timeout: WAIT_MS });
+
+    if ((await recordingsLabels.count()) !== recordingsBeforeMenu) {
+      throw new Error("the menu offered Recordings on a composite's loop");
+    }
+
+    await addMarkerHere.click();
     await page.getByText('Added Marker 1').waitFor({ timeout: WAIT_MS });
     await waitUntil(
       async () => {
