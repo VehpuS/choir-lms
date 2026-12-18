@@ -34,7 +34,7 @@
 
 ## 4. Docs
 
-- [ ] 4.1 README sections (adding from the device, original links, YouTube tracks) and a playback doc section on the YouTube engine and why the app never saves copies from streaming services
+- [x] 4.1 README sections (adding from the device, original links, YouTube tracks) and a playback doc section on the YouTube engine and why the app never saves copies from streaming services
 
 ## Follow-ups
 
