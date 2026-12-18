@@ -223,6 +223,53 @@ describe('lead-in player', () => {
     assert.equal(await playback.outcome, 'cancelled');
   });
 
+  it('keeps counting through the early start, until the track itself starts', async () => {
+    const { element, log, player, runUntil } = createHarness();
+    const playback = await player.play({
+      plan: plan(2_000),
+      trackOffsetSeconds: 30,
+      rate: 1,
+    });
+    let settled: string | null = null;
+
+    void playback.outcome.then((value) => {
+      settled = value;
+    });
+
+    // Entry at 2.1 s. The element starts 1.5 s early for the closed loop,
+    // which has no tap here and so never runs, as on a busy device.
+    await runUntil(1.5);
+
+    assert.deepEqual(log, ['play at 0.600 from 28.525']);
+    assert.equal(settled, null);
+
+    // `Skip` still works there, back to the start point.
+    playback.skip();
+    await runUntil(3);
+
+    assert.equal(element.currentTime, 30);
+    assert.equal(await playback.outcome, 'cancelled');
+  });
+
+  it('joins once the track itself starts', async () => {
+    const { player, runUntil } = createHarness();
+    const playback = await player.play({
+      plan: plan(2_000),
+      trackOffsetSeconds: 30,
+      rate: 1,
+    });
+    let settled: string | null = null;
+
+    void playback.outcome.then((value) => {
+      settled = value;
+    });
+
+    await runUntil(2.05);
+    assert.equal(settled, null);
+    await runUntil(2.2);
+    assert.equal(settled, 'joined');
+  });
+
   it('on cancel, starts nothing', async () => {
     const { log, player, runUntil } = createHarness();
     const playback = await player.play({
