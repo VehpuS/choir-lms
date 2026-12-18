@@ -117,7 +117,7 @@ The web build is static on GitHub Pages with no backend. If GetSongBPM, Deezer o
 - **AcoustID**: readable from the browser with the keys in the query, not in its headers. Free for non-commercial use only, 3 requests a second per user, and from 1 January 2027 each lookup needs the user's own AcoustID key, so `Identify from audio` would need every user to link an AcoustID account. It returns recordings, not tempos, and needs a Chromaprint fingerprint computed in the browser.
 - **Deezer**: not readable from the browser (no allow-origin; its JSONP is blocked by the CSP). It found 13 of 17 sample files with approximate BPMs, and its terms want an agreement for commercial use. Left out of the web build; it can be reconsidered for native.
 
-Recommendation, for the user to decide before 4.5: if the lookup is built, make the web version GetSongBPM only, with the GetSongBPM credit shown wherever its tempo appears, as the mock already does. Measure its match rate on the sample files first, with a key, by `GETSONGBPM_API_KEY=... node spike/track-lead-in/lookup-check.mjs` (pointed at `api.getsong.co`).
+**Decided by the user (2026-12-18):** hold the lookup (4.5) until GetSongBPM's match rate is known. If it is built, the web version is GetSongBPM only, with the GetSongBPM credit shown wherever its tempo appears, as the mock already does. Its match rate on the sample files is measured first, with a key, by `GETSONGBPM_API_KEY=... node spike/track-lead-in/lookup-check.mjs` (pointed at `api.getsong.co`).
 
 ### 9. Punch-in benefits
 

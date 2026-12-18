@@ -76,7 +76,7 @@ The count SHALL run at the intro's tempo multiplied by the item's speed multipli
 
 ### Requirement: The tempo comes from several sources and is confirmed by the user
 
-The system SHALL offer the tempo from typed entry, tap tempo, an attached MIDI or MusicXML file, local beat analysis of the audio, and an online lookup. It SHALL show the candidates it found, pre-fill the most confident one, offer `×2` and `÷2`, and save a tempo only after the user confirms it, storing its source. A tempo SHALL be marked confident only when two independent sources agree within 2% (allowing a factor of 2). When sources disagree, both SHALL be shown.
+The system SHALL offer the tempo from typed entry, tap tempo, an attached MIDI or MusicXML file, local beat analysis of the audio, and, once it is built (see the next requirement), an online lookup. It SHALL show the candidates it found, pre-fill the most confident one, offer `×2` and `÷2`, and save a tempo only after the user confirms it, storing its source. A tempo SHALL be marked confident only when two independent sources agree within 2% (allowing a factor of 2). When sources disagree, both SHALL be shown.
 
 #### Scenario: Online and analysis agree
 
@@ -95,7 +95,7 @@ The system SHALL offer the tempo from typed entry, tap tempo, an attached MIDI o
 
 ### Requirement: Online tempo lookup is explicit and attributed
 
-The system SHALL look a tempo up online only when the user chooses `Look up tempo online`. It SHALL match from the file's tags and then from its cleaned-up name, let the user choose among the matches, and MAY identify the recording from its audio when the user chooses `Identify from audio`. It SHALL send only the title, artist, and (when identifying from audio) the fingerprint and duration. It SHALL show the data provider's attribution wherever a tempo from that provider is shown. A failed or empty lookup SHALL leave the other sources usable.
+The online lookup is deferred (decided 2026-12-18): it is built only if GetSongBPM, measured with a key, finds enough of the choir's sample tracks, and until then the sheet has no `Look up tempo online`. When built, the web version SHALL use GetSongBPM only, called from the browser with no proxy; it SHALL NOT use Deezer (which the browser cannot read) or AcoustID (which needs each user's own key from 1 January 2027 and returns no tempo). The system SHALL look a tempo up online only when the user chooses `Look up tempo online`. It SHALL match from the file's tags and then from its cleaned-up name and let the user choose among the matches. It SHALL send only the title and artist. It SHALL show the data provider's attribution wherever a tempo from that provider is shown. A failed or empty lookup SHALL leave the other sources usable.
 
 #### Scenario: Matching from the file name
 
