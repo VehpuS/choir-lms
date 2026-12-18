@@ -223,6 +223,34 @@ describe('composite store', () => {
     assert.deepEqual(t.deleted, [one.id]);
   });
 
+  it('deletes through the storage remove when there is one, so its loops go too', async () => {
+    let saved: CompositeTrack[] = [];
+    const removed: string[] = [];
+    const store = createCompositeStore({
+      storage: {
+        list: async () => saved,
+        update: async (change) => {
+          saved = change(saved);
+
+          return saved;
+        },
+        remove: async (compositeId) => {
+          removed.push(compositeId);
+          saved = saved.filter(({ id }) => id !== compositeId);
+
+          return saved;
+        },
+      },
+    });
+    const one = await store.create(DRAFT);
+
+    assert.ok(one);
+    await store.remove(one.id);
+
+    assert.deepEqual(removed, [one.id]);
+    assert.deepEqual(store.getSnapshot(), []);
+  });
+
   it('stops notifying a subscriber that left', async () => {
     const t = setup();
     let notified = 0;

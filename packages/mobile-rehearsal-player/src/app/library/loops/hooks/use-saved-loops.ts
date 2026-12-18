@@ -2,11 +2,14 @@ import { type NamedLoop } from '@org/audio-library-models';
 import { AsyncStoragePracticeRepository } from '@org/audio-library-runtime';
 import { useEffect, useState } from 'react';
 
+import { useComposites } from '../../composite/store/composite-store-instance';
+
 import {
   LOCAL_REHEARSAL_LIBRARY_OWNER_ID,
   verifyLocalLibraryStorage,
 } from '../../storage/local-library-storage';
 import type { SavedLoopIssue } from '../utils/saved-loop-view-model';
+import { hasStaleCompositeLoops } from '../utils/composite-loop-staleness';
 
 type SavedLoopReader = Pick<AsyncStoragePracticeRepository, 'listLoops'>;
 
@@ -108,6 +111,17 @@ export const useSavedLoops = () => {
       isDisposed = true;
     };
   }, []);
+
+  // Deleting or renaming a composite changes its loops in storage (they go
+  // with it, or take its new name), so the list is read again.
+  const composites = useComposites();
+  const hasStaleLoops = hasStaleCompositeLoops(savedLoops, composites);
+
+  useEffect(() => {
+    if (hasStaleLoops && issue?.kind !== 'storage') {
+      void refreshLoops().catch(() => undefined);
+    }
+  }, [composites, hasStaleLoops]);
 
   return {
     canMutateLoops: issue?.kind !== 'storage',
