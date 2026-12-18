@@ -1,4 +1,5 @@
 import {
+  isItemOfComposite,
   type NamedLoop,
   type PlayableItem,
   type Playlist,
@@ -161,7 +162,8 @@ export const createSavedTrackQueueEditActions = ({
     removeCompositeFromPlayback(compositeId: string) {
       const active = activePlayableItemRef.current;
 
-      if (active?.kind === 'composite' && active.sourceId === compositeId) {
+      // A loop of the composite plays its audio too, so it is cleared as well.
+      if (active && isItemOfComposite(active, compositeId)) {
         activePlayableItemRef.current = null;
         setActivePlayableItem(null);
       }

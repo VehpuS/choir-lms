@@ -4,6 +4,11 @@ import {
   type CompositeState,
 } from './composite-availability.ts';
 import {
+  clampToCompositeLength,
+  COMPOSITE_MIME_TYPE,
+  isCompositeSource,
+} from './composite-source-kind.ts';
+import {
   getCompositeDurationMs,
   type CompositeTrack,
 } from './composite-track.ts';
@@ -12,6 +17,7 @@ import {
   type PlayableItem,
   type PlaylistEntry,
 } from './rehearsal-domain.ts';
+import { parseTrackMarkers } from './track-markers.ts';
 
 /**
  * A composite as a playable item (composite-tracks design Decision 1 and the
@@ -22,7 +28,7 @@ import {
  */
 
 export const COMPOSITE_ITEM_PREFIX = 'composite:';
-export const COMPOSITE_MIME_TYPE = 'audio/x-composite';
+export { COMPOSITE_MIME_TYPE, isCompositeSource };
 const NO_DRIVE_FILE_ID = '';
 
 export const getCompositeBadgeLabel = (stemCount: number): string => {
@@ -41,15 +47,6 @@ export type CompositeLibrary = {
 const toLibraryMap = (library: CompositeLibrary) => {
   return new Map(library.sources.map((source) => [source.id, source]));
 };
-
-/**
- * Whether a source is a composite's synthetic one. A loop of a composite is a
- * `loop` item over such a source, so the engine is chosen by the source and not
- * by the item kind.
- */
-export const isCompositeSource = (
-  source: Pick<DriveAudioSource, 'mimeType'>,
-): boolean => source.mimeType === COMPOSITE_MIME_TYPE;
 
 /**
  * Synthetic sources to add to the saved sources wherever an owner is resolved
@@ -111,6 +108,15 @@ export const createCompositeSource = (
   composite: Pick<CompositeTrack, 'id' | 'name' | 'createdAt' | 'markers'>,
   options: { durationMs?: number; isAvailable?: boolean } = {},
 ): DriveAudioSource => {
+  // Markers past the end of a composite that got shorter sit at its end
+  // (composite-loops-and-markers 3.2).
+  const markers = parseTrackMarkers(
+    composite.markers?.map((marker) => ({
+      ...marker,
+      positionMs: clampToCompositeLength(marker.positionMs, options.durationMs),
+    })),
+  );
+
   return {
     id: composite.id,
     provider: 'google-drive',
@@ -120,7 +126,7 @@ export const createCompositeSource = (
     ...(options.durationMs !== undefined
       ? { durationMs: options.durationMs }
       : {}),
-    ...(composite.markers ? { markers: composite.markers } : {}),
+    ...(markers ? { markers } : {}),
     createdAt: composite.createdAt,
     availability:
       options.isAvailable === false

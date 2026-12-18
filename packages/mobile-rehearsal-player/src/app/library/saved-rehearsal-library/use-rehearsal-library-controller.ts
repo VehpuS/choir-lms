@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import { Linking } from 'react-native';
 
 import { useDriveLibrary } from '../drive/hooks/use-drive-library';
+import { useCompositeOwnerSources } from '../composite/owner/use-composite-owner-sources';
 import { usePreparedLoopBuilderTrack } from '../loops/hooks/use-prepared-loop-builder-track';
 import { useSavedLoops } from '../loops/hooks/use-saved-loops';
 import { useSourceLyrics } from '../lyrics/hooks/use-source-lyrics';
@@ -84,9 +85,12 @@ export const useRehearsalLibraryController = ({
   const sourceLyrics = useSourceLyrics(savedLibrary);
   const sourceSheetMusic = useSourceSheetMusic(savedLibrary);
   const sourceOriginalLinks = useSourceOriginalLinks(savedLibrary);
+  // Loops and markers can belong to a composite as well as a track.
+  const savedOwnerSources = useCompositeOwnerSources(savedLibrary.savedSources);
   const sourceMarkers = useSourceMarkers({
     ...savedLibrary,
     savedLoops: savedLoops.savedLoops,
+    savedSources: savedOwnerSources,
   });
   const itemIntros = useItemIntros({
     canMutateLibrary: savedLibrary.canMutateLibrary,
@@ -108,6 +112,7 @@ export const useRehearsalLibraryController = ({
     savedPlaylists: playlists.savedPlaylists,
     savedSources: savedLibrarySources,
   });
+  const ownerSources = useCompositeOwnerSources(savedLibrarySources);
   useOfflineRequestHandler({
     accessToken:
       authState.status === 'authorized' ? authState.accessToken : undefined,
@@ -129,7 +134,7 @@ export const useRehearsalLibraryController = ({
 
   useClearStaleLoopSource({
     isLibraryLoading: savedLibrary.isLoading,
-    savedSources: savedLibrary.savedSources,
+    savedSources: savedOwnerSources,
     selectedLoopSourceId,
     setSelectedLoopSourceId,
   });
@@ -185,7 +190,7 @@ export const useRehearsalLibraryController = ({
     playbackDurationSeconds: playback.progress.duration,
     persistResolvedSourceDuration: savedLibrary.saveResolvedSourceDuration,
     resolveTrackDuration: playback.resolveTrackDuration,
-    savedSources: savedLibrarySources,
+    savedSources: ownerSources,
     selectedSourceId: savedLibraryRemovalActions.selectedLoopSourceId,
   });
   const openLoopBuilderForSource = useOpenLoopBuilderForSource({
@@ -268,6 +273,7 @@ export const useRehearsalLibraryController = ({
       files: libraryFiles,
       savedLibraryIssue: savedLibrary.issue,
       savedLibrarySources,
+      ownerSources,
       savedLoopIssue: savedLoops.issue,
       savedLoops: savedLoops.savedLoops,
       savedLibraryStatusCopy,

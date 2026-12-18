@@ -117,9 +117,11 @@ const SAVED_REHEARSAL_LIBRARY_VISIBLE_SECTIONS: Record<
   },
   composites: {
     // The Composites view renders its own list (composite-tracks 7.1), so
-    // none of the shared browse sections mount for it.
+    // none of the shared browse lists show for it. The loop section stays
+    // mounted, as for Tracks, so a composite row's `Make loop` has the
+    // loop-builder modal to render into (composite-loops-and-markers 4.1).
     showLoopBrowseList: false,
-    showLoopSection: false,
+    showLoopSection: true,
     showPlaylistCards: false,
     showPlaylistSection: false,
     showSourceGroup: false,

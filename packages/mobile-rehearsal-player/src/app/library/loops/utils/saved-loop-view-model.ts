@@ -2,6 +2,7 @@ import {
   createLoopPlayableItem,
   formatTransformLabel,
   getLoopDisplayDurationMs,
+  resolveLoopOwnerFields,
   type NamedLoop,
   validateLoopRange,
 } from '@org/audio-library-models';
@@ -245,6 +246,8 @@ export const buildNamedLoop = (options: BuildNamedLoopOptions) => {
       name: trimmedLoopName,
       sourceId: options.source.id,
       sourceName: options.source.name,
+      // A loop made on a composite's source belongs to the composite.
+      ...resolveLoopOwnerFields(options.source),
       ...(options.existingLoop?.tags !== undefined
         ? { tags: options.existingLoop.tags }
         : {}),

@@ -27,6 +27,7 @@ export * from './lib/streaming-links.ts';
 export * from './lib/marker-sections.ts';
 export * from './lib/track-marker-list.ts';
 export * from './lib/track-markers.ts';
+export * from './lib/marker-list-edits.ts';
 export * from './lib/waveform-peaks.ts';
 export * from './lib/recording.ts';
 export * from './lib/recording-exports.ts';
@@ -40,6 +41,11 @@ export * from './lib/composite-content.ts';
 export * from './lib/waveform-composite.ts';
 export * from './lib/composite-storage-fit.ts';
 export * from './lib/composite-playable.ts';
+export {
+  clampToCompositeLength,
+  isCompositeOwnedItem,
+  isItemOfComposite,
+} from './lib/composite-source-kind.ts';
 export * from './lib/composite-loop-owner.ts';
 export * from './lib/composite-edit.ts';
 export * from './lib/composite-sheet-music-edit.ts';

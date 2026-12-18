@@ -3,6 +3,7 @@ import { describe, it } from 'node:test';
 
 import {
   isCompositeLoop,
+  resolveLoopOwnerFields,
   resolveLoopOwnerKind,
   withCompositeOwnerSources,
 } from './composite-loop-owner.ts';
@@ -48,6 +49,10 @@ describe('composite loop owner', () => {
       'composite',
     );
     assert.equal(resolveLoopOwnerKind(track('t1', 1000)), undefined);
+    assert.deepEqual(resolveLoopOwnerFields(createCompositeSource(composite)), {
+      ownerKind: 'composite',
+    });
+    assert.deepEqual(resolveLoopOwnerFields(track('t1', 1000)), {});
   });
 
   it('tells a composite loop from a track loop', () => {
