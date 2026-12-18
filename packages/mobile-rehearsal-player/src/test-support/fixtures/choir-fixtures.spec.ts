@@ -27,7 +27,7 @@ describe('choir fixtures', () => {
 
     assert.ok(
       total <= FIXTURE_DIR_BUDGET_BYTES,
-      `fixtures total ${total} bytes; over the budget, revisit Git LFS (see openspec/changes/broad-browser-tests/design.md)`,
+      `fixtures total ${total} bytes; over the budget, revisit Git LFS (see openspec/changes/archive/2026-12-18-broad-browser-tests/design.md)`,
     );
   });
 
