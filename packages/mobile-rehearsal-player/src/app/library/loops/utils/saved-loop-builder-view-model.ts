@@ -1,5 +1,6 @@
 import {
   createTrackPlayableItem,
+  isCompositeSource,
   type PlayableItem,
   validateLoopRange,
 } from '@org/audio-library-models';
@@ -215,7 +216,8 @@ export const resolveSourcesMissingLoopBuilderDuration = (
   const sourcesMissingDuration: DriveLibrarySource[] = [];
 
   for (const source of options.savedSources) {
-    if (source.durationMs !== undefined) {
+    // A composite's length comes from its stems, never from Drive.
+    if (source.durationMs !== undefined || isCompositeSource(source)) {
       continue;
     }
 

@@ -29,6 +29,15 @@ export const resolveLoopOwnerKind = (
 ): LoopOwnerKind | undefined =>
   isCompositeSource(source) ? 'composite' : undefined;
 
+/** The owner fields a new loop on this source stores, to spread into it. */
+export const resolveLoopOwnerFields = (
+  source: Pick<DriveAudioSource, 'mimeType'>,
+): Pick<NamedLoop, 'ownerKind'> => {
+  const ownerKind = resolveLoopOwnerKind(source);
+
+  return ownerKind ? { ownerKind } : {};
+};
+
 /**
  * The saved tracks followed by each composite's synthetic source: the owner
  * list for code that resolves a loop or a marker to the audio it belongs to.

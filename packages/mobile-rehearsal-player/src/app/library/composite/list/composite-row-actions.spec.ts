@@ -7,6 +7,7 @@ import {
   resolveCompositeRowMenu,
   resolveRenameModel,
 } from './composite-row-actions';
+import { subscribeToSavedItemRequests } from '../../components/saved-item-menu/saved-item-requests';
 
 const noop = () => undefined;
 const handlers = {
@@ -23,14 +24,37 @@ const labels = (options: { isPlayable: boolean; canQueueAsNext: boolean }) =>
   );
 
 describe('resolveCompositeContentActions', () => {
-  it('reads Lyrics, or Edit lyrics once the composite has some, then Sheet music', () => {
+  it('reads Lyrics, or Edit lyrics once the composite has some, then Sheet music and the loop and marker rows', () => {
     const read = (hasLyrics: boolean) =>
       resolveCompositeContentActions({ compositeId: 'c1', hasLyrics }).map(
         (action) => action.label,
       );
 
-    assert.deepEqual(read(false), ['Lyrics', 'Sheet music']);
-    assert.deepEqual(read(true), ['Edit lyrics', 'Sheet music']);
+    const loopRows = ['Make loop', 'View loops', 'Markers'];
+
+    assert.deepEqual(read(false), ['Lyrics', 'Sheet music', ...loopRows]);
+    assert.deepEqual(read(true), ['Edit lyrics', 'Sheet music', ...loopRows]);
+  });
+
+  it('asks for the loop builder, the loop list and the markers by the composite id', () => {
+    const requests: unknown[] = [];
+    const unsubscribe = subscribeToSavedItemRequests((request) => {
+      requests.push(request);
+    });
+
+    for (const action of resolveCompositeContentActions({
+      compositeId: 'c1',
+      hasLyrics: false,
+    }).slice(2)) {
+      action.onPress();
+    }
+
+    unsubscribe();
+    assert.deepEqual(requests, [
+      { action: 'make-loop', id: 'c1', kind: 'track' },
+      { action: 'view-track-loops', id: 'c1', kind: 'track' },
+      { action: 'markers', id: 'c1', kind: 'track' },
+    ]);
   });
 
   it('sits between the playlist row and the offline rows', () => {
@@ -47,10 +71,13 @@ describe('resolveCompositeContentActions', () => {
       ],
     }).map((action) => action.label);
 
-    assert.deepEqual(result.slice(0, 4), [
+    assert.deepEqual(result.slice(0, 7), [
       'Add to playlist',
       'Lyrics',
       'Sheet music',
+      'Make loop',
+      'View loops',
+      'Markers',
       'Keep all stems offline',
     ]);
   });

@@ -1,11 +1,16 @@
 /// <reference types="node" />
 
-import { createTrackPlayableItem } from '@org/audio-library-models';
+import {
+  createCompositePlayableItem,
+  createLoopPlayableItem,
+  createTrackPlayableItem,
+} from '@org/audio-library-models';
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { PLAYABLE_SOURCE } from '../../../test-utils/library-test-fixtures.js';
 import {
+  isCompositeOwnedItem,
   resolveNowPlayingAddMarkerRequest,
   resolveNowPlayingMakeLoopRequest,
 } from './now-playing-menu-model.js';
@@ -83,6 +88,63 @@ describe('now playing menu model for a recording item', () => {
         playbackPositionSeconds: 3,
       }),
       null,
+    );
+  });
+});
+
+describe('now playing menu model for a composite', () => {
+  const composite = createCompositePlayableItem(
+    {
+      createdAt: '2026-12-18T00:00:00.000Z',
+      id: 'composite-1',
+      name: 'Choir mix',
+      stems: [],
+    },
+    { durationMs: 120_000 },
+  );
+
+  it('starts a new loop on the playing composite at the playhead', () => {
+    assert.deepEqual(
+      resolveNowPlayingMakeLoopRequest({
+        activePlayableItem: composite,
+        playbackPositionSeconds: 30,
+      }),
+      { sourceId: 'composite-1', startMs: 30_000 },
+    );
+  });
+
+  it('adds a marker to the composite by its id, though it is not a saved track', () => {
+    assert.deepEqual(
+      resolveNowPlayingAddMarkerRequest({
+        activePlayableItem: composite,
+        isSaved: false,
+      }),
+      { action: 'add-marker-here', id: 'composite-1', kind: 'track' },
+    );
+  });
+
+  it('tells a composite and its loops apart from tracks, which have recordings', () => {
+    const loop = createLoopPlayableItem(
+      {
+        createdAt: '2026-12-18T00:00:00.000Z',
+        endMs: 20_000,
+        id: 'loop-1',
+        name: 'Bridge',
+        ownerId: 'local',
+        ownerKind: 'composite',
+        sourceId: 'composite-1',
+        sourceName: 'Choir mix',
+        startMs: 10_000,
+        updatedAt: '2026-12-18T00:00:00.000Z',
+      },
+      composite.source,
+    );
+
+    assert.equal(isCompositeOwnedItem(composite), true);
+    assert.equal(isCompositeOwnedItem(loop), true);
+    assert.equal(
+      isCompositeOwnedItem(createTrackPlayableItem(PLAYABLE_SOURCE)),
+      false,
     );
   });
 });

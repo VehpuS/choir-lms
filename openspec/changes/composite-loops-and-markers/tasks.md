@@ -23,8 +23,8 @@
 
 ## 4. UI
 
-- [ ] 4.1 Offer `Make loop` and the marker editor for a playing composite.
-- [ ] 4.2 List a composite's loops and markers using `createCompositeOwnerSources`.
+- [x] 4.1 Offer `Make loop` and the marker editor for a playing composite. Done (2026-12-18): playback overflow (`Make loop` from the playhead, `Markers`, `Add marker here`, no `Recordings`), waveform long-press, composite loop menus (`Edit loop`, `Markers`), and `Make loop`, `View loops`, `Markers` on Composites and Files composite rows.
+- [x] 4.2 List a composite's loops and markers using `createCompositeOwnerSources`. Done (2026-12-18): `useCompositeOwnerSources` feeds markers, the loop builder, loop and playlist sections and the request handlers; Files loop rows resolve through `buildLoopSourcesById`.
 - [ ] 4.3 Verify in the browser preview: make a loop, play it, add a marker, delete the composite.
 
 ## 5. Validation

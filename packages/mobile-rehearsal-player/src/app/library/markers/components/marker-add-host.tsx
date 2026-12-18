@@ -2,6 +2,7 @@ import type { NamedLoop, TrackMarker } from '@org/audio-library-models';
 import { useEffect, useRef, useState } from 'react';
 
 import { subscribeToSavedItemRequests } from '../../components/saved-item-menu/saved-item-requests';
+import { useComposites } from '../../composite/store/composite-store-instance';
 import type { DriveLibrarySource } from '../../drive/utils/drive-library-view-model';
 import type { useSavedTrackPlayback } from '../../playback/hooks/use-saved-track-playback';
 import { getPlayableItemMarkerOwnerId } from '../../playback/utils/saved-track-playback-controller/marker-jump-plan';
@@ -20,7 +21,8 @@ const TOAST_VISIBLE_MS = 5000;
 type MarkerAddHostProps = {
   library: {
     markers: ReturnType<typeof useSourceMarkers>;
-    savedLibrarySources: readonly DriveLibrarySource[];
+    /** Tracks plus each composite's synthetic source: every marker owner. */
+    ownerSources: readonly DriveLibrarySource[];
     savedLoops: readonly NamedLoop[];
   };
   playback: Pick<
@@ -42,9 +44,10 @@ export const MarkerAddHost = ({ library, playback }: MarkerAddHostProps) => {
   const [toast, setToast] = useState<Toast | null>(null);
   const [renaming, setRenaming] = useState<AddedMarker | null>(null);
   // The subscription outlives renders, so it reads the latest data from here.
-  const latest = useRef({ library, playback });
+  const composites = useComposites();
+  const latest = useRef({ composites, library, playback });
 
-  latest.current = { library, playback };
+  latest.current = { composites, library, playback };
 
   useEffect(() => {
     return subscribeToSavedItemRequests((request) => {
@@ -52,11 +55,16 @@ export const MarkerAddHost = ({ library, playback }: MarkerAddHostProps) => {
         return;
       }
 
-      const { library: lib, playback: current } = latest.current;
+      const {
+        composites: all,
+        library: lib,
+        playback: current,
+      } = latest.current;
       const context = resolveMarkersContext(
         request,
-        lib.savedLibrarySources,
+        lib.ownerSources,
         lib.savedLoops,
+        all,
       );
       const owner = context ? lib.markers.markersFor(context.item).owner : null;
       const active = current.activePlayableItem;
