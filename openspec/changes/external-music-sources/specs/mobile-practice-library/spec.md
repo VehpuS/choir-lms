@@ -39,11 +39,11 @@ The system SHALL NOT download, record, cache or extract audio from YouTube, YouT
 
 ### Requirement: Users can add a YouTube video as a track
 
-The system SHALL let a user paste a YouTube or YouTube Music link in Add and save the video as a YouTube track that can be filed, tagged, searched, queued, added to playlists, and given loops, markers, lyrics, sheet music and original links like any other track.
+The system SHALL let a user paste a YouTube or YouTube Music link from a Files folder (`Add from YouTube`) and save the video as a YouTube track that can be filed, tagged, searched, queued, added to playlists, and given loops, markers, lyrics, sheet music and original links like any other track.
 
 #### Scenario: Add from a YouTube link
 
-- **WHEN** a user pastes a YouTube or YouTube Music video link into `From YouTube` and saves it
+- **WHEN** a user pastes a YouTube or YouTube Music video link into `Add from YouTube` in a Files folder and saves it
 - **THEN** the system saves a YouTube track named after the video and shows it with a `YouTube` badge
 
 #### Scenario: Not a video link

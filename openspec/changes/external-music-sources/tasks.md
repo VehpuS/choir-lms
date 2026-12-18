@@ -20,17 +20,17 @@
 
 ## 3. YouTube tracks (option 3)
 
-- [ ] 3.1 YouTube video link parsing (`youtu.be`, `watch`, `shorts`, `music.youtube.com`), `isYouTubeSource`, `createYouTubeSource`, `getSourceCapabilities` (`audio-library-models`), with specs
-- [ ] 3.2 Library and bundle support: a YouTube source saves, files, tags, searches and round-trips through a bundle; Drive-only paths (offline, waveform, access checks, import reuse) skip it, with specs
-- [ ] 3.3 `From YouTube` in Add: paste a link, fetch the title from YouTube oEmbed (fallback: the link), one-time notice, save
-- [ ] 3.4 Generalise the composite-aware player wrapper to any active stand-in engine, with specs
-- [ ] 3.5 `YouTubeEngine` over the IFrame API (lazy script load, transport, snapped rates, state and errors), with specs against a fake player
-- [ ] 3.6 Playback screen: the visible player at 200 by 200 px or more, portrait mini-player opens the playback screen, pause on leaving it and on going to the background, landscape Now Playing pane
-- [ ] 3.7 Loops and marker jumps by polling, `Tap play to continue` when autoplay is blocked
-- [ ] 3.8 Capability gating: pitch, waveform, intros, recording, composites, `Keep offline`, Media Session and wake lock, each with its reason
-- [ ] 3.9 Unavailable videos (errors 100, 101, 150) marked with the reason and `Open in YouTube`
-- [ ] 3.10 CSP `script-src https://www.youtube.com` and `frame-src` for the IFrame API, with the CSP spec updated
-- [ ] 3.11 Browser scenarios: add from a link, play, seek, speed, loop, gating, with a stubbed IFrame API and no network
+- [x] 3.1 YouTube video link parsing (`youtu.be`, `watch`, `shorts`, `music.youtube.com`), `isYouTubeSource`, `createYouTubeSource`, `getSourceCapabilities` (`audio-library-models`), with specs
+- [x] 3.2 Library and bundle support: a YouTube source saves, files, tags, searches and round-trips through a bundle; Drive-only paths (offline, waveform, access checks, import reuse) skip it, with specs
+- [x] 3.3 `Add from YouTube` in the Files create menu (as built; design 9): paste a link, fetch the title from YouTube oEmbed (fallback: the link), one-time notice, save
+- [x] 3.4 Generalise the composite-aware player wrapper to any active stand-in engine, with specs
+- [x] 3.5 `YouTubeEngine` over the IFrame API (lazy script load, transport, snapped rates, state and errors), with specs against a fake player
+- [x] 3.6 Playback screen: the visible player at 200 by 200 px or more, portrait mini-player opens the playback screen, pause on leaving it and on going to the background, landscape Now Playing pane
+- [x] 3.7 Loops and marker jumps by polling, `Tap play to continue` when autoplay is blocked
+- [x] 3.8 Capability gating: pitch, waveform, intros, recording, composites, `Keep offline`, Media Session and wake lock, each with its reason
+- [x] 3.9 Unavailable videos (errors 100, 101, 150) marked with the reason and `Open in YouTube`
+- [x] 3.10 CSP `script-src https://www.youtube.com` and `frame-src` for the IFrame API, with the CSP spec updated
+- [x] 3.11 Browser scenarios: add from a link, play, seek, speed, loop, gating, with a stubbed IFrame API and no network
 
 ## 4. Docs
 
