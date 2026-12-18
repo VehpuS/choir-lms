@@ -13,6 +13,7 @@ import { runScenario } from './scenario-runner';
 // to the end and keeps its length.
 const OWNER = 'local-device-user';
 const LOOPS_KEY = `choirlms:practice:loops:${OWNER}`;
+const COMPOSITES_KEY = `choirlms:practice:composites:${OWNER}`;
 const WAIT_MS = 5000;
 const ONE_SECOND_MS = 1000;
 const SOPRANO_SECONDS = 20;
@@ -31,11 +32,16 @@ type StoredLoop = {
 const soprano = buildMockSource('Soprano Part', {
   durationMs: SOPRANO_SECONDS * ONE_SECOND_MS,
 });
+// A composite needs two stems left after a removal, or Remove asks to delete it.
+const alto = buildMockSource('Alto Part', {
+  durationMs: SOPRANO_SECONDS * ONE_SECOND_MS,
+});
 const tenor = buildMockSource('Tenor Part', {
   durationMs: TENOR_SECONDS * ONE_SECOND_MS,
 });
 const kyrie = buildMockComposite('Kyrie mix', [
   { source: soprano, mine: true },
+  { source: alto },
   { source: tenor, offsetMs: TENOR_OFFSET_MS },
 ]);
 const compositeLoop = (name: string, startMs: number, endMs: number) =>
@@ -57,6 +63,7 @@ void runScenario({
   drive: {
     media: {
       [soprano.driveFileId]: buildToneMedia({ seconds: SOPRANO_SECONDS }),
+      [alto.driveFileId]: buildToneMedia({ seconds: SOPRANO_SECONDS }),
       [tenor.driveFileId]: buildToneMedia({ seconds: TENOR_SECONDS }),
     },
     state: 'authorized',
@@ -65,7 +72,7 @@ void runScenario({
     composites: [kyrie],
     loops: [ending, coda, opening],
     playlists: [],
-    sources: [soprano, tenor],
+    sources: [soprano, alto, tenor],
   },
   steps: async ({ page, pass, session, shot }) => {
     const savedRange = async (name: string) => {
@@ -100,8 +107,14 @@ void runScenario({
           openingRange?.join() === [0, 5_000].join()
         );
       },
-      `the loops were not trimmed to 0:20 (saved: ${JSON.stringify(
+      `the loops were not trimmed to 0:20 (loops: ${JSON.stringify(
         await session.readStored<StoredLoop[]>(LOOPS_KEY),
+      )}; stems: ${JSON.stringify(
+        (
+          await session.readStored<{ stems: { name: string }[] }[]>(
+            COMPOSITES_KEY,
+          )
+        )?.map(({ stems }) => stems.map(({ name }) => name)),
       )})`,
     );
     pass(
