@@ -247,7 +247,7 @@ void runScenario({
     pass('The waveform says it is not available for YouTube');
 
     await page
-      .getByLabel('Pause', { exact: true })
+      .getByLabel(`Pause ${TITLE}`, { exact: true })
       .filter({ visible: true })
       .first()
       .click();
