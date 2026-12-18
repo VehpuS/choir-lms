@@ -125,8 +125,27 @@ void runScenario({
     const playKyrie = async () => {
       await page.getByText('Composites', { exact: true }).first().click();
       await page.getByText('Kyrie mix', { exact: true }).first().click();
+      await page
+        .getByLabel(/^Now playing: Kyrie mix/)
+        .first()
+        .waitFor({ timeout: LOAD_MS });
       await page.getByText(/^Playing · /).waitFor({ timeout: LOAD_MS });
-      await page.getByLabel(/^Now playing:/).click();
+      await page
+        .getByLabel(/^Now playing: Kyrie mix/)
+        .first()
+        .click();
+    };
+    // Tapping the composite's row while it plays only pauses it, and closing
+    // the playback sheet keeps it playing. Starting another track first makes
+    // the next tap load the composite again, with its new stems.
+    const replayKyrie = async () => {
+      await page.getByText('Tracks', { exact: true }).first().click();
+      await page.getByText('Tenor Part', { exact: true }).first().click();
+      await page
+        .getByLabel(/^Now playing: Tenor Part/)
+        .first()
+        .waitFor({ timeout: LOAD_MS });
+      await playKyrie();
     };
     const dismissPlayback = async () => {
       await page.getByLabel('Dismiss playback').click();
@@ -187,7 +206,7 @@ void runScenario({
 
     // From the next start it plays, prepared from the take's own audio.
     await dismissPlayback();
-    await playKyrie();
+    await replayKyrie();
     await page
       .getByLabel('Mute Alto Part (Take 1)')
       .waitFor({ timeout: LOAD_MS });
@@ -229,7 +248,7 @@ void runScenario({
     await page
       .getByLabel(/^Take 1\./)
       .waitFor({ state: 'detached', timeout: WAIT_MS });
-    await playKyrie();
+    await replayKyrie();
     await page
       .getByText('Recording deleted', { exact: true })
       .waitFor({ timeout: LOAD_MS });
