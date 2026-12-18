@@ -44,6 +44,35 @@ describe('stepOffsetMs', () => {
       -MAX_STEM_OFFSET_MS,
     );
   });
+
+  it('keeps an offset past the limit unless the step moves it back toward zero', () => {
+    const far = 95_000;
+
+    assert.equal(stepOffsetMs(far, 100), far);
+    assert.equal(stepOffsetMs(far, -100), far - 100);
+    assert.equal(stepOffsetMs(-far, 10), -far + 10);
+    assert.equal(stepOffsetMs(-far, -10), -far);
+  });
+
+  it('describes a recording stem by its take, not the track', () => {
+    const model = resolveStemOptionsModel({
+      composite: composite([
+        stem('a'),
+        {
+          ...stem('r', { offsetMs: 95_000 }),
+          recording: { id: 'rec-1', durationMs: 42_000 },
+        },
+      ]),
+      stemId: 'r',
+      track: { name: 'Ubi caritas · Alto', durationMs: 199_000 },
+    });
+
+    assert.equal(model?.subtitle, 'Your recording · 0:42');
+    assert.deepEqual(
+      model?.steps.map((step) => step.disabled),
+      [false, false, true, true],
+    );
+  });
 });
 
 describe('resolveStemOptionsModel', () => {

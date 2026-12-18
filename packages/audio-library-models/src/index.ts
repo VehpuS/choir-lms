@@ -48,6 +48,7 @@ export {
 } from './lib/composite-source-kind.ts';
 export * from './lib/composite-loop-owner.ts';
 export * from './lib/composite-edit.ts';
+export * from './lib/composite-recording-stem.ts';
 export * from './lib/composite-sheet-music-edit.ts';
 export * from './lib/composite-lyrics-edit.ts';
 export * from './lib/library-bundle.ts';

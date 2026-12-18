@@ -2,7 +2,10 @@ import { useEffect, useMemo, useState } from 'react';
 
 import { resolveStemGains } from '@org/audio-mixing';
 
-import { preparedKeyFor } from '../loading/create-stem-loader';
+import {
+  preparedKeyFor,
+  stemContentSource,
+} from '../loading/create-stem-loader';
 import { getLibraryTrack } from '../library-tracks';
 import { useOptionalSessionMix } from '../mix/session-mix-store';
 import { useActiveCompositeEngine } from '../playback/use-active-composite';
@@ -44,15 +47,10 @@ export const useCompositeWaveform = (
 
     void Promise.all(
       stems.map(async (stem) => {
-        const track = getLibraryTrack(stem.trackId);
-        const peaks = track
+        const source = stemContentSource(stem, getLibraryTrack);
+        const peaks = source
           ? await store
-              .getPeaks(
-                preparedKeyFor(id, stem.id, {
-                  id: track.id,
-                  version: track.modifiedTime,
-                }),
-              )
+              .getPeaks(preparedKeyFor(id, stem.id, source))
               .catch(() => null)
           : null;
 

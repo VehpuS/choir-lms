@@ -7,13 +7,17 @@ import type { MockStoredRecording } from '../../packages/mobile-rehearsal-player
 // `key`), not in localStorage like the rest of the library. This writes the
 // records before the app opens the database, once per browser profile (a flag
 // in localStorage stops a reload bringing a deleted recording back). Records
-// only: a seeded recording lists and opens but has no audio chunks.
+// only by default: a seeded recording lists and opens but has no audio chunks.
+// With `withTone`, each also gets one chunk of a steady 16-bit tone as long as
+// the record says, so it can be played or prepared as a composite stem.
 const DATABASE_NAME = 'choirlms-recordings';
 const DATABASE_VERSION = 1;
 const SEEDED_FLAG = 'mock-recordings-seeded';
+const TONE_HZ = 330;
+const TONE_AMPLITUDE = 0.3;
 
 /** The page-side script, as a plain string (see `audio-output-tap.ts`). */
-const buildSeedScript = (records: MockStoredRecording[]) => `
+const buildSeedScript = (records: MockStoredRecording[], withTone: boolean) => `
 (() => {
   if (window.localStorage.getItem(${JSON.stringify(SEEDED_FLAG)})) {
     return;
@@ -26,9 +30,30 @@ const buildSeedScript = (records: MockStoredRecording[]) => `
     open.result.createObjectStore('recording-audio', { keyPath: 'key' });
   };
   open.onsuccess = () => {
-    const transaction = open.result.transaction('recordings', 'readwrite');
+    const withTone = ${JSON.stringify(withTone)};
+    const transaction = open.result.transaction(
+      ['recordings', 'recording-audio'],
+      'readwrite',
+    );
 
     for (const record of ${JSON.stringify(records)}) {
+      if (withTone) {
+        const samples = new Int16Array(record.sampleCount);
+
+        for (let index = 0; index < samples.length; index += 1) {
+          samples[index] = Math.round(
+            ${TONE_AMPLITUDE} * 32767 *
+              Math.sin((2 * Math.PI * ${TONE_HZ} * index) / record.sampleRate),
+          );
+        }
+
+        transaction.objectStore('recording-audio').put({
+          key: record.id + ':00000000',
+          blob: new Blob([samples.buffer]),
+        });
+        record.chunkCount = 1;
+      }
+
       transaction.objectStore('recordings').put(record);
     }
 
@@ -43,8 +68,11 @@ const buildSeedScript = (records: MockStoredRecording[]) => `
 export const seedMockRecordings = async (
   context: BrowserContext,
   records: MockStoredRecording[],
+  options: { withTone?: boolean } = {},
 ) => {
-  await context.addInitScript(buildSeedScript(records));
+  await context.addInitScript(
+    buildSeedScript(records, options.withTone ?? false),
+  );
 };
 
 export type RecordedAudio = {

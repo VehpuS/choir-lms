@@ -102,6 +102,8 @@ export type CompositeExportModel = {
 export const buildCompositeExportModel = (input: {
   composite: ExportComposite;
   tracks: ReadonlyMap<string, ExportTrack>;
+  /** The recordings saved on this device; a recording stem not among them is left out. */
+  recordingIds?: ReadonlySet<string>;
   mix: CompositeMix;
   shaping: CompositeRenderShaping;
   /** The output rate the size is estimated at (the audio context's). */
@@ -109,10 +111,9 @@ export const buildCompositeExportModel = (input: {
 }): CompositeExportModel => {
   const { composite, mix, shaping, tracks } = input;
   const states = new Map(
-    getStemStates(composite.stems, tracks).map((entry) => [
-      entry.stemId,
-      entry.state,
-    ]),
+    getStemStates(composite.stems, tracks, undefined, input.recordingIds).map(
+      (entry) => [entry.stemId, entry.state],
+    ),
   );
   const included = composite.stems.filter(
     (stem) => states.get(stem.id) !== 'missing',
@@ -122,8 +123,11 @@ export const buildCompositeExportModel = (input: {
   );
   const gains = resolveStemGains(included, mix);
   const mixName = describeMix(composite.stems, mix, listMixPresets(composite));
-  const durations = included.map(
-    (stem) => tracks.get(stem.trackId)?.durationMs,
+  // A recording stem's length is the recording's, kept on the stem.
+  const durations = included.map((stem) =>
+    stem.recording
+      ? stem.recording.durationMs
+      : tracks.get(stem.trackId)?.durationMs,
   );
   const hasUnknownLength = durations.some((ms) => ms === undefined);
   const plan = hasUnknownLength
@@ -137,6 +141,14 @@ export const buildCompositeExportModel = (input: {
         input.sampleRate,
       );
   const missingNames = missing.map((stem) => stem.name);
+  const onlyRecordingsMissing = missing.every((stem) => stem.recording);
+  const missingReason = onlyRecordingsMissing
+    ? missingNames.length === 1
+      ? 'its recording was deleted'
+      : 'their recordings were deleted'
+    : missingNames.length === 1
+      ? 'its track is not available'
+      : 'their tracks are not available';
 
   return {
     mixName,
@@ -154,7 +166,7 @@ export const buildCompositeExportModel = (input: {
     missingNote:
       missingNames.length === 0
         ? undefined
-        : `${joinNames(missingNames)} ${missingNames.length === 1 ? 'is' : 'are'} not included: ${missingNames.length === 1 ? 'its track is' : 'their tracks are'} not available.`,
+        : `${joinNames(missingNames)} ${missingNames.length === 1 ? 'is' : 'are'} not included: ${missingReason}.`,
     durationMs: plan?.outputDurationMs,
     estimateLabel: plan
       ? `About ${formatRecordingSize(estimateCompositeWavBytes(plan))} · ${formatClock(plan.outputDurationMs)}.`

@@ -10,6 +10,7 @@ import {
 } from './composite-source-kind.ts';
 import {
   getCompositeDurationMs,
+  getStemTrackId,
   type CompositeTrack,
 } from './composite-track.ts';
 import {
@@ -42,6 +43,12 @@ type LibraryTrack = Pick<
 
 export type CompositeLibrary = {
   sources: readonly LibraryTrack[];
+  /**
+   * The recordings on this device, where the caller knows them; a recording
+   * stem whose recording is not here is then missing. Without it a recording
+   * stem counts as present until loading finds it gone.
+   */
+  recordingIds?: ReadonlySet<string>;
 };
 
 const toLibraryMap = (library: CompositeLibrary) => {
@@ -79,28 +86,45 @@ export const getCompositeLibraryState = (
   library: CompositeLibrary,
 ): CompositeState => {
   return getCompositeState(
-    getStemStates(composite.stems, toLibraryMap(library)),
+    getStemStates(
+      composite.stems,
+      toLibraryMap(library),
+      undefined,
+      library.recordingIds,
+    ),
   );
 };
 
 /**
  * The composite's length from its stems, or undefined while a stem that is
  * still in the library has no known duration. A stem that left the library
- * does not count, since it will not sound.
+ * does not count, since it will not sound. A recording stem counts with the
+ * length copied when it was added.
  */
 export const getCompositeLibraryDurationMs = (
   composite: Pick<CompositeTrack, 'stems'>,
   library: CompositeLibrary,
 ): number | undefined => {
   const byId = toLibraryMap(library);
-  const present = composite.stems.filter((stem) => byId.has(stem.trackId));
+  const timings = composite.stems.flatMap((stem) => {
+    const trackId = getStemTrackId(stem);
 
-  return getCompositeDurationMs(
-    present.map((stem) => ({
-      offsetMs: stem.offsetMs,
-      durationMs: byId.get(stem.trackId)?.durationMs,
-    })),
-  );
+    if (trackId === undefined) {
+      const isPresent =
+        stem.recording !== undefined &&
+        (library.recordingIds?.has(stem.recording.id) ?? true);
+
+      return isPresent && stem.recording
+        ? [{ offsetMs: stem.offsetMs, durationMs: stem.recording.durationMs }]
+        : [];
+    }
+
+    return byId.has(trackId)
+      ? [{ offsetMs: stem.offsetMs, durationMs: byId.get(trackId)?.durationMs }]
+      : [];
+  });
+
+  return getCompositeDurationMs(timings);
 };
 
 /** The synthetic source: no Drive file, the composite id as its own id. */

@@ -84,6 +84,36 @@ describe('CompositeMixPanelView', () => {
     assert.deepEqual(calls, ['relink:b', 'remove:b']);
   });
 
+  it('offers Add recording as stem when given', () => {
+    const calls = renderPanel({ onAddRecording: () => calls.push('add') });
+
+    fireEvent.press(screen.getByLabelText('Add recording as stem'));
+    assert.deepEqual(calls, ['add']);
+  });
+
+  it('says a recording stem’s recording was deleted, with Re-link and no add button', () => {
+    renderPanel({
+      composite: {
+        ...composite,
+        stems: [
+          ...stems,
+          {
+            id: 'r',
+            trackId: 't-s',
+            recording: { id: 'rec-1', durationMs: 5_000 },
+            name: 'Soprano (Take 1)',
+            offsetMs: 0,
+            mine: false,
+          },
+        ],
+      },
+      recordingIds: new Set(),
+    });
+    assert.equal(screen.queryByLabelText('Add recording as stem'), null);
+    assert.ok(hasRenderedText('Recording deleted'));
+    assert.ok(screen.getByLabelText('Re-link Soprano (Take 1)'));
+  });
+
   it('starts open with a row per stem and marks the user’s part', () => {
     renderPanel();
 

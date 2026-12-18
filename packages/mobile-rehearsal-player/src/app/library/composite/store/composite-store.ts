@@ -1,4 +1,5 @@
 import {
+  addCompositeRecordingStem,
   setCompositeLyricsStem,
   addCompositeSheetMusic,
   changeCompositeSheetMusic,
@@ -18,6 +19,7 @@ import {
   type CompositeDraft,
   type CompositeMix,
   type CompositeTrack,
+  type RecordingStemSource,
   type RemoveCompositeStemResult,
   type SavedDriveFile,
   type SheetMusicAddition,
@@ -93,6 +95,15 @@ export type CompositeStore = CompositeMarkerMethods & {
     stemId: string,
     trackId: string,
   ) => Promise<void>;
+  /**
+   * Adds a recording as the composite's last stem, lined up with the track it
+   * was sung over and marked as the user's part. Resolves with the new stem's
+   * id, or null when the recording does not fit (nothing is written).
+   */
+  addRecordingStem: (
+    compositeId: string,
+    recording: RecordingStemSource,
+  ) => Promise<string | null>;
   /** Saves the mix as a named preset (same name replaces); optionally as the default. */
   saveMixPreset: (
     compositeId: string,
@@ -234,6 +245,23 @@ export const createCompositeStore = (
       edit(compositeId, (composite) =>
         relinkCompositeStem(composite, stemId, trackId),
       ),
+    addRecordingStem: async (compositeId, recording) => {
+      let addedStemId: string | null = null;
+
+      await edit(compositeId, (composite) => {
+        const next = addCompositeRecordingStem(composite, recording);
+
+        if (!next) {
+          return composite;
+        }
+
+        addedStemId = next.stems[next.stems.length - 1]?.id ?? null;
+
+        return next;
+      });
+
+      return addedStemId;
+    },
     saveMixPreset: (compositeId, preset) =>
       edit(compositeId, (composite) =>
         saveCompositeMixPreset(composite, preset),

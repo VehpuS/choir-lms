@@ -8,6 +8,7 @@ import { isDeviceOffline } from '../../offline/device-connection';
 import { createSavedTrackDownloadProgressStore } from '../../playback/utils/saved-track-download-progress';
 import { readStoredSavedTrackBlob } from '../../playback/utils/saved-track-stored-copy';
 import { startSavedTrackDownload } from '../../playback/utils/saved-track-web-download';
+import { getRecordingsStore } from '../../recording/recordings-store-instance';
 import { COMPOSITE_UNAVAILABLE_MESSAGE } from '../composite-capabilities';
 import {
   createWebCompositeEngine,
@@ -21,6 +22,7 @@ import type { StemLoadFailure } from '../loading/composite-stem-loader';
 import {
   createStemLoader,
   needsPreparing,
+  recordingStemVersion,
   type StemTrack,
 } from '../loading/create-stem-loader';
 import {
@@ -60,12 +62,34 @@ export type CompositeLoaderDependencies = {
     track: DriveAudioSource,
     accessToken: string | null,
   ) => Promise<Blob>;
+  /**
+   * Whether a recording is still saved, and its audio as a WAV file: the
+   * sources of stems that play a recording.
+   */
+  recordings: {
+    has: (recordingId: string) => Promise<boolean>;
+    readWav: (recordingId: string) => Promise<Blob | null>;
+  };
   createEngine: LoadCompositeEngineOptions['createEngine'];
   /** Where per-stem progress is published for the playback screen. */
   loadState: CompositeLoadStore;
 };
 
-type LibraryStemTrack = StemTrack & { source: DriveAudioSource };
+type LibraryStemTrack = StemTrack &
+  (
+    | { source: DriveAudioSource; recordingId?: undefined }
+    | { source?: undefined; recordingId: string }
+  );
+
+/** The recordings store as the stem loader reads it. */
+export const appRecordingSources =
+  (): CompositeLoaderDependencies['recordings'] => ({
+    has: async (recordingId) =>
+      (await getRecordingsStore()
+        .get(recordingId)
+        .catch(() => null)) !== null,
+    readWav: (recordingId) => getRecordingsStore().getWavBlob(recordingId),
+  });
 
 /** The track's audio through the normal path: the caches, the offline store, then Drive. */
 export const fetchTrackBlob: CompositeLoaderDependencies['fetchBlob'] = async (
@@ -105,9 +129,11 @@ export const buildStemLoaderDependencies = (options: {
   accessToken: string | null;
   composite: Pick<CompositeTrack, 'id' | 'stems'>;
   context: AudioDecoder;
-  dependencies: Pick<CompositeLoaderDependencies, 'store' | 'fetchBlob'>;
+  dependencies: Pick<CompositeLoaderDependencies, 'store' | 'fetchBlob'> &
+    Partial<Pick<CompositeLoaderDependencies, 'recordings'>>;
   getTrack: (trackId: string) => DriveAudioSource | undefined;
 }) => {
+  const recordings = options.dependencies.recordings;
   const { accessToken, composite, context, dependencies } = options;
   const decode = async (blob: Blob): Promise<DecodedStem> => {
     // The context decodes at its own rate, so no resampling is usually needed.
@@ -124,16 +150,39 @@ export const buildStemLoaderDependencies = (options: {
   return {
     compositeId: composite.id,
     stems: composite.stems,
-    getTrack: (trackId: string) => {
+    getTrack: (trackId: string): LibraryStemTrack | undefined => {
       const source = options.getTrack(trackId);
 
       return source
         ? { id: source.id, version: source.modifiedTime, source }
         : undefined;
     },
+    getRecording: async (
+      recordingId: string,
+    ): Promise<LibraryStemTrack | undefined> =>
+      recordings && (await recordings.has(recordingId))
+        ? {
+            id: recordingId,
+            version: recordingStemVersion(recordingId),
+            recordingId,
+          }
+        : undefined,
     store: dependencies.store,
-    fetchBlob: (track: LibraryStemTrack) =>
-      dependencies.fetchBlob(track.source, accessToken),
+    fetchBlob: async (track: LibraryStemTrack) => {
+      if (track.source) {
+        return dependencies.fetchBlob(track.source, accessToken);
+      }
+
+      const wav = recordings
+        ? await recordings.readWav(track.recordingId)
+        : null;
+
+      if (!wav) {
+        throw new Error('This recording is no longer saved.');
+      }
+
+      return wav;
+    },
     decode,
     targetSampleRate: context.sampleRate,
   };
@@ -143,6 +192,7 @@ const defaultDependencies = (): CompositeLoaderDependencies => ({
   getContext: getCompositeAudioContext,
   store: getPreparedStemStore(),
   fetchBlob: fetchTrackBlob,
+  recordings: appRecordingSources(),
   createEngine: createWebCompositeEngine,
   loadState: getCompositeLoadStore(),
 });
