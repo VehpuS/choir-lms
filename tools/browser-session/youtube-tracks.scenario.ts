@@ -246,11 +246,9 @@ void runScenario({
     pass('Playing it shows YouTube’s player at 200 px or more, and plays');
     pass('The waveform says it is not available for YouTube');
 
-    await page
-      .getByLabel(`Pause ${TITLE}`, { exact: true })
-      .filter({ visible: true })
-      .first()
-      .click();
+    // The mini-player's toggle comes first in the page, under the playback
+    // screen; the playback screen's own toggle is the last one.
+    await page.getByLabel(`Pause ${TITLE}`, { exact: true }).last().click();
     await waitUntil(
       async () => (await stubCalls()).includes('pauseVideo'),
       'the app’s pause did not pause YouTube’s player',
