@@ -225,13 +225,16 @@ const resolveBundle = (
   );
   const folderIds = new Set(folders.map((folder) => folder.id));
 
-  const loops = uniqBy(
+  const parsedLoops = uniqBy(
     rawLoops.flatMap((entry) => parseBundleLoop(entry) ?? []),
     (loop) => loop.id,
-  ).filter((loop) => sourceIds.has(loop.sourceId));
-  const loopById = new Map(loops.map((loop) => [loop.id, loop]));
+  );
+  // A composite's loop names the composite, so it is kept once composites are known.
+  const trackLoops = parsedLoops.filter(
+    (loop) => loop.ownerKind !== 'composite' && sourceIds.has(loop.sourceId),
+  );
 
-  const loopIdSet = new Set(loops.map((loop) => loop.id));
+  const loopIdSet = new Set(trackLoops.map((loop) => loop.id));
   const adjustedIds = new Set(
     sources.filter((source) => source.adjustment).map((source) => source.id),
   );
@@ -256,6 +259,12 @@ const resolveBundle = (
     (composite) => composite.id,
   );
   const compositeIds = new Set(composites.map((composite) => composite.id));
+  const loops = parsedLoops.filter((loop) =>
+    loop.ownerKind === 'composite'
+      ? compositeIds.has(loop.sourceId)
+      : loopIdSet.has(loop.id),
+  );
+  const loopById = new Map(loops.map((loop) => [loop.id, loop]));
 
   let droppedPlaylistEntries = 0;
   const playlists = uniqBy(
@@ -267,11 +276,12 @@ const resolveBundle = (
         return compositeIds.has(item.sourceId);
       }
 
-      return (
-        sourceIds.has(item.sourceId) &&
-        (item.kind !== 'loop' ||
-          loopById.get(item.loopId ?? '')?.sourceId === item.sourceId)
-      );
+      if (item.kind === 'loop') {
+        // The loop decides whether its owner is a track or a composite.
+        return loopById.get(item.loopId ?? '')?.sourceId === item.sourceId;
+      }
+
+      return sourceIds.has(item.sourceId);
     });
 
     droppedPlaylistEntries +=

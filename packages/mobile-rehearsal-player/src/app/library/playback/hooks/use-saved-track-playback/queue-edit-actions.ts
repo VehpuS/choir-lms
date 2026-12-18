@@ -24,7 +24,7 @@ import {
   updatePlaylistPlaybackRepeatMode,
   type PlaylistPlaybackSession,
 } from '../../../playlists/utils/saved-playlist-playback-view-model';
-import { removeCompositeFromPlaybackSession } from '../../../playlists/utils/playlist-playback-queue-state';
+import { removeCompositeFromPlaybackSession } from '../../../playlists/utils/remove-composite-from-session';
 import { hasPlayableItemChanged } from '../../utils/saved-track-playback-view-model';
 
 type CreateSavedTrackQueueEditActionsOptions = {

@@ -237,6 +237,7 @@ export const parseBundleLoop = (value: unknown): LibraryBundleLoop | null => {
     name: value.name,
     sourceId: value.sourceId,
     sourceName: isString(value.sourceName) ? value.sourceName : '',
+    ...(value.ownerKind === 'composite' ? { ownerKind: 'composite' } : {}),
     ...parseTags(value),
     startMs,
     endMs,
