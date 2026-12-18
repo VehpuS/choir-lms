@@ -1,0 +1,59 @@
+# Temporary: track-lead-in spike 1.2. Removed before merge.
+name: Lookup reachability (temporary)
+on:
+  push:
+    branches:
+      - claude/lookup-reachability-1-2
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Response headers (GET and preflight from the Pages origin)
+        run: |
+          O=https://vehpus.github.io
+          check() {
+            echo "=== GET $1"
+            curl -s -m 20 -D - -o body.txt -H "Origin: $O" "$1" | grep -i -E '^HTTP|^access-control|^content-type|^location' || true
+            head -c 300 body.txt; echo
+            echo "=== OPTIONS $1 (headers: $2)"
+            curl -s -m 20 -D - -o /dev/null -X OPTIONS -H "Origin: $O" -H "Access-Control-Request-Method: GET" -H "Access-Control-Request-Headers: $2" "$1" | grep -i -E '^HTTP|^access-control' || true
+          }
+          check "https://api.deezer.com/search?q=snow%20red%20hot%20chili%20peppers&limit=1" "content-type"
+          check "https://api.getsong.co/search/?api_key=no-key&type=song&lookup=snow" "x-api-key"
+          check "https://api.getsongbpm.com/search/?api_key=no-key&type=song&lookup=snow" "x-api-key"
+          check "https://api.acoustid.org/v2/lookup?client=no-key&duration=200&fingerprint=AQAAA" "acoustid-app-key,acoustid-user-key"
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Fetch from the deployed app's page in Chromium
+        run: |
+          mkdir /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm i --no-save playwright@1.63.0 >/dev/null && npx playwright install --with-deps chromium >/dev/null
+          cat > check.mjs <<'JS'
+          import { chromium } from 'playwright';
+          const browser = await chromium.launch();
+          const page = await browser.newPage();
+          const csp = [];
+          page.on('console', (m) => { if (/Content Security Policy|CORS|Access-Control/i.test(m.text())) csp.push(m.text().slice(0, 300)); });
+          const res = await page.goto('https://vehpus.github.io/choir-lms/', { waitUntil: 'domcontentloaded' });
+          console.log('page', res?.status(), page.url());
+          const targets = [
+            ['deezer search', 'https://api.deezer.com/search?q=snow%20red%20hot%20chili%20peppers&limit=1', {}],
+            ['getsongbpm key in query', 'https://api.getsong.co/search/?api_key=no-key&type=song&lookup=snow', {}],
+            ['getsongbpm key in header', 'https://api.getsong.co/search/?type=song&lookup=snow', { 'X-API-KEY': 'no-key' }],
+            ['acoustid key in query', 'https://api.acoustid.org/v2/lookup?client=no-key&duration=200&fingerprint=AQAAA', {}],
+            ['acoustid keys in headers', 'https://api.acoustid.org/v2/lookup?duration=200&fingerprint=AQAAA', { 'Acoustid-App-Key': 'no-key', 'Acoustid-User-Key': 'no-key' }],
+          ];
+          for (const [name, url, headers] of targets) {
+            const out = await page.evaluate(async ({ url, headers }) => {
+              try { const r = await fetch(url, { headers }); const t = await r.text(); return `read OK: HTTP ${r.status} ${t.slice(0, 160)}`; }
+              catch (e) { return `blocked: ${e}`; }
+            }, { url, headers });
+            console.log(`${name}: ${out}`);
+          }
+          console.log('console messages:\n' + csp.join('\n'));
+          await browser.close();
+          JS
+          node check.mjs
