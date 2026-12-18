@@ -1,4 +1,7 @@
+import { isYouTubeSource } from '@org/audio-library-models';
+
 import type { DriveLibrarySource } from '../../drive/utils/drive-library-view-model';
+import { openYouTubeVideo } from '../../youtube/open-youtube-video';
 import {
   resolveIntroMenuActions,
   type IntroMenuState,
@@ -42,6 +45,7 @@ import {
 // The row resolvers also return the inline play control, which menus drop.
 const MENU_ONLY_PLAYBACK_ACTION = { disabled: true, label: 'Play' };
 const noop = () => undefined;
+const OPEN_IN_YOUTUBE_LABEL = 'Open in YouTube';
 
 type SavedItemMenuPlacement = {
   idPrefix: string;
@@ -121,6 +125,34 @@ export const resolveSavedTrackMenu = (
     }),
     placement.idPrefix,
   );
+  // A YouTube track has no Drive file to find or repair, and no sound to
+  // time an intro or a recording against or to keep offline (design 8);
+  // it offers the video on YouTube instead.
+  if (isYouTubeSource(context.source)) {
+    return composeSavedItemMenu({
+      itemActions: [
+        ...itemActions,
+        {
+          id: `${placement.idPrefix}:open-in-youtube`,
+          label: OPEN_IN_YOUTUBE_LABEL,
+          onPress: () => openYouTubeVideo(context.source),
+          slot: 'Open in Google Drive',
+          tone: 'secondary',
+        },
+        ...resolveLyricsMenuActions(context.lyrics, placement.idPrefix),
+        ...resolveSheetMusicMenuActions(context.sheetMusic, placement.idPrefix),
+        ...resolveOriginalRecordingMenuActions(
+          context.originalRecording,
+          placement.idPrefix,
+        ),
+        ...resolveMarkersMenuActions(context.markers, placement.idPrefix),
+      ],
+      kind: 'track',
+      removeAction,
+      viewActions: placement.viewActions,
+    });
+  }
+
   const driveActions = resolveSavedTrackDriveActions({
     canReconnect: context.canReconnect,
     idPrefix: placement.idPrefix,

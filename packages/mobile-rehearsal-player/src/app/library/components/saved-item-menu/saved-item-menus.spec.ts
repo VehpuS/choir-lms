@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { createLoopPlayableItem } from '@org/audio-library-models';
+import {
+  createLoopPlayableItem,
+  createYouTubeSource,
+} from '@org/audio-library-models';
 
 import { getPlaylistOptionsMenuActions } from '../../playlists/utils/saved-playlist-view-model';
 import type { LibraryFilesRow } from '../../saved-rehearsal-library/library-files-model';
@@ -50,6 +53,12 @@ const SHEET_MUSIC = { onOpenSheetMusic: () => undefined };
 const ORIGINAL_RECORDING = { onOpenOriginalRecording: () => undefined };
 const MARKERS = { onOpenMarkers: () => undefined };
 const INTRO = { onOpenIntro: () => undefined };
+const OFFLINE = {
+  canKeep: true,
+  onKeep: () => undefined,
+  onRemove: () => undefined,
+  state: 'none' as const,
+};
 
 const trackContext = (
   overrides: Partial<SavedTrackMenuContext> = {},
@@ -361,5 +370,34 @@ describe('a track that needs access', () => {
 
     assert.equal(labels.includes('Reconnect'), true);
     assert.equal(labels.includes('Get access…'), false);
+  });
+
+  it('gives a YouTube track Open in YouTube and drops Drive, intro and offline actions', () => {
+    const youTubeSource = {
+      ...createYouTubeSource({ name: 'Warm-up', videoId: 'dQw4w9WgXcQ' }),
+      availability: SOURCE.availability,
+      locationLabel: 'YouTube',
+    } as typeof SOURCE;
+    const labels = resolveSavedTrackMenu(
+      trackContext({
+        offline: OFFLINE,
+        source: youTubeSource,
+      }),
+      { idPrefix: 'track:youtube' },
+    ).map((action) => action.label);
+
+    assert.equal(labels.includes('Open in YouTube'), true);
+    for (const hidden of [
+      'Reconnect',
+      'Show in Add',
+      'Open in Google Drive',
+      'Intro',
+      'Keep offline',
+    ]) {
+      assert.equal(labels.includes(hidden), false, hidden);
+    }
+    assert.equal(labels.includes('Play next'), true);
+    assert.equal(labels.includes('Markers'), true);
+    assert.equal(labels.includes('Remove from library'), true);
   });
 });

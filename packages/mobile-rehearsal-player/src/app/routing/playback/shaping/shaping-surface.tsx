@@ -206,6 +206,7 @@ export const ShapingSurface = ({
           disabled={isLocked}
           onSetPitchSemitones={controls.onSetPitchSemitones}
           pitchSemitones={controls.ambient.pitchSemitones}
+          unavailableReason={controls.pitchUnavailableReason}
         />
         {embedded ? footer : null}
       </ScrollView>

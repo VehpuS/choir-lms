@@ -38,7 +38,10 @@ import { YouTubePlayerSlot } from '../../../library/youtube/player/youtube-playe
 const LOOP_CHIP_ICON_SIZE = 16;
 
 type NowPlayingSurfaceProps = {
-  shaping: Pick<PlaybackShapingControls, 'canShapePitch' | 'effective'>;
+  shaping: Pick<
+    PlaybackShapingControls,
+    'canShapePitch' | 'effective' | 'pitchUnavailableReason'
+  >;
   activePlayableItem: PlayableItem;
   activeQueueMode: RehearsalQueueMode | null;
   activeRepeatMode: RepeatMode | null;

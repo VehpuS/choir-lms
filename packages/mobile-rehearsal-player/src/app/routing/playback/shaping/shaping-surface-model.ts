@@ -48,6 +48,11 @@ export type PlaybackShapingControls = {
   ambient: ShapingAxes;
   /** False where pitch cannot be shifted (native, tasks 8.51). */
   canShapePitch: boolean;
+  /**
+   * Why pitch cannot be shifted for the item playing, where that is the
+   * item and not the device (a YouTube track); absent otherwise.
+   */
+  pitchUnavailableReason?: string | null;
   /** What is applied now: the item's own transform, else the ambient. */
   effective: ShapingAxes;
   isItemTransformActive: boolean;
@@ -211,6 +216,8 @@ export const stepPitchSemitones = (current: number, delta: number) => {
 export const getPitchControlModel = (options: {
   canShapePitch: boolean;
   pitchSemitones: number;
+  /** Replaces the device reason when the item itself cannot be shifted. */
+  unavailableReason?: string | null;
 }) => {
   const { canShapePitch, pitchSemitones } = options;
 
@@ -223,7 +230,9 @@ export const getPitchControlModel = (options: {
     isInert: !canShapePitch,
     isShaped: canShapePitch && isPitchShaped({ pitchSemitones }),
     readout: formatPitchSemitones(pitchSemitones),
-    unavailableReason: canShapePitch ? null : PITCH_UNAVAILABLE_REASON,
+    unavailableReason: canShapePitch
+      ? null
+      : (options.unavailableReason ?? PITCH_UNAVAILABLE_REASON),
   };
 };
 
@@ -261,12 +270,16 @@ const INERT_PITCH_TILE_READOUT = '—';
 
 /** The 1f practice row's Speed and Pitch readout tiles; both open 1i. */
 export const getPracticeShapingTiles = (
-  controls: Pick<PlaybackShapingControls, 'canShapePitch' | 'effective'>,
+  controls: Pick<
+    PlaybackShapingControls,
+    'canShapePitch' | 'effective' | 'pitchUnavailableReason'
+  >,
 ): PracticeShapingTile[] => {
   const speed = getSpeedControlModel(controls.effective.speedMultiplier);
   const pitch = getPitchControlModel({
     canShapePitch: controls.canShapePitch,
     pitchSemitones: controls.effective.pitchSemitones,
+    unavailableReason: controls.pitchUnavailableReason,
   });
   const pitchReadout = pitch.isInert ? INERT_PITCH_TILE_READOUT : pitch.readout;
 
@@ -281,7 +294,7 @@ export const getPracticeShapingTiles = (
     },
     {
       accessibilityLabel: pitch.isInert
-        ? `Pitch. ${PITCH_UNAVAILABLE_REASON}. Open speed and pitch`
+        ? `Pitch. ${pitch.unavailableReason}. Open speed and pitch`
         : `Pitch ${pitch.readout}. Open speed and pitch`,
       isInert: pitch.isInert,
       isShaped: pitch.isShaped,
