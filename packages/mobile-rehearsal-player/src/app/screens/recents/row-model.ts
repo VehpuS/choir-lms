@@ -100,13 +100,22 @@ const getTransformLabel = (recentRehearsal: RecentRehearsalItem) => {
  * playlists, when it was last played (or that it is playing now), and a
  * track's duration when known.
  */
-export const getRecentRowMeta = (options: {
+type RecentRowMetaOptions = {
   isPlaying: boolean;
   now?: Date;
   recentRehearsal: RecentRehearsalItem;
-}) => {
+};
+
+/**
+ * The meta line in two pieces, so the row can let the lead truncate while the
+ * duration stays whole at phone width (composite-tracks follow-up F.2).
+ * `duration` already starts with the separator when there is a lead.
+ */
+export const getRecentRowMetaParts = (
+  options: RecentRowMetaOptions,
+): { lead: string; duration: string } => {
   const { recentRehearsal } = options;
-  const parts = [
+  const lead = [
     options.isPlaying ? null : getKindLabel(recentRehearsal),
     getTransformLabel(recentRehearsal),
     options.isPlaying
@@ -115,10 +124,20 @@ export const getRecentRowMeta = (options: {
           recentRehearsal.playedAt,
           options.now,
         ),
-    getTrackDurationLabel(recentRehearsal),
-  ];
+  ]
+    .filter((part) => Boolean(part))
+    .join(META_SEPARATOR);
+  const durationLabel = getTrackDurationLabel(recentRehearsal) ?? '';
+  const duration =
+    durationLabel && lead ? `${META_SEPARATOR}${durationLabel}` : durationLabel;
 
-  return parts.filter((part) => Boolean(part)).join(META_SEPARATOR);
+  return { lead, duration };
+};
+
+export const getRecentRowMeta = (options: RecentRowMetaOptions) => {
+  const { lead, duration } = getRecentRowMetaParts(options);
+
+  return `${lead}${duration}`;
 };
 
 export const getRecentItemCountLabel = (count: number) => {

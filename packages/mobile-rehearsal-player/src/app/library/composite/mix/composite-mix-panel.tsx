@@ -9,7 +9,6 @@ import { buttonInteractionGuardStyle } from '../../../components/interaction-gua
 import { appTheme } from '../../../utils/theme';
 import { requestCompositeExport } from '../export/composite-export-request';
 import { getLibraryTrack } from '../library-tracks';
-import { CompositeLoadingPanel } from '../loading/composite-loading-panel';
 import { useCompositeLoadState } from '../loading/composite-load-state';
 import { useActiveCompositeEngine } from '../playback/use-active-composite';
 import { requestStemOptions } from '../stem-options/stem-options-request';
@@ -226,14 +225,10 @@ const ConnectedPanel = ({ composite }: { composite: CompositeTrack }) => {
     engine?.setStemGains(resolveStemGains(composite.stems, mix));
   }, [composite.stems, engine, mix]);
 
-  // While this composite loads there is nothing to mix yet (design mock).
+  // While this composite loads there is nothing to mix yet: the progress
+  // stands in for the waveform (`CompositeLoadingSlot`, design mock).
   if (loadState?.compositeId === composite.id) {
-    return (
-      <CompositeLoadingPanel
-        names={new Map(composite.stems.map((stem) => [stem.id, stem.name]))}
-        state={loadState}
-      />
-    );
+    return null;
   }
 
   return (

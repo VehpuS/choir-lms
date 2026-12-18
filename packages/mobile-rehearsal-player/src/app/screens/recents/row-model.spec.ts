@@ -16,6 +16,7 @@ import {
   keepResumedRowWhileCurrent,
   getRecentItemCountLabel,
   getRecentRowMeta,
+  getRecentRowMetaParts,
   getRecentRowPresentation,
   isRecentRowPlaying,
 } from './row-model.js';
@@ -85,6 +86,25 @@ describe('recents row model', () => {
         recentRehearsal: buildRecent('track'),
       }),
       'Last played 2 hr ago · 3:05',
+    );
+  });
+
+  it('splits the meta so the duration can stay whole when the lead truncates', () => {
+    assert.deepEqual(
+      getRecentRowMetaParts({
+        isPlaying: false,
+        now: TWO_HOURS_LATER,
+        recentRehearsal: buildRecent('track'),
+      }),
+      { lead: 'Last played 2 hr ago', duration: ' · 3:05' },
+    );
+    assert.deepEqual(
+      getRecentRowMetaParts({
+        isPlaying: false,
+        now: TWO_HOURS_LATER,
+        recentRehearsal: buildRecent('playlist'),
+      }).duration,
+      '',
     );
   });
 
