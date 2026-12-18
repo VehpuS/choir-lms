@@ -16,8 +16,10 @@
 
 ## 3. Playback
 
-- [ ] 3.1 Play a composite loop as the same range of the mix, wrapping in the composite engine.
-- [ ] 3.2 Clamp loop and marker positions when the composite length changes.
+- [x] 3.1 Play a composite loop as the same range of the mix, wrapping in the composite engine.
+  - Done (2026-12-18): already in place from composite-tracks 3.7 (`resolveCompositeLoop` wraps the range on the engine when it repeats on its own; the source picks the engine). Now covered from storage too: a saved composite loop in a playlist plays that range over the composite's source (`composite-loops-storage.spec.ts`).
+- [x] 3.2 Clamp loop and marker positions when the composite length changes.
+  - Done (2026-12-18): clamped on read, storage keeps the saved value: `createCompositeSource` pulls markers past the end to it, `createLoopPlayableItem` reads a composite loop's range inside the length (`composite-source-kind.ts`); marker edits on a composite clamp with the length the caller passes.
 
 ## 4. UI
 
