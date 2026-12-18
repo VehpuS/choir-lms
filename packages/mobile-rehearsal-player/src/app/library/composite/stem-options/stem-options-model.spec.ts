@@ -5,6 +5,7 @@ import type { CompositeStem, CompositeTrack } from '@org/audio-library-models';
 
 import {
   formatOffsetLabel,
+  formatStemSheetMusicLabel,
   MAX_STEM_OFFSET_MS,
   resolveStemOptionsModel,
   stepOffsetMs,
@@ -139,5 +140,67 @@ describe('resolveStemOptionsModel', () => {
         ?.removeAsksToDelete,
       false,
     );
+  });
+
+  describe('the sheet music row', () => {
+    const track = { name: 'Tenor Part' };
+    const file = (id: string) => ({ id, label: `Score ${id}` });
+
+    it('opens the one file of the track straight away', () => {
+      const model = resolveStemOptionsModel({
+        composite: three,
+        stemId: 'a',
+        track,
+        sheetMusic: [file('s1')],
+      });
+
+      assert.deepEqual(model?.sheetMusic, {
+        kind: 'one',
+        label: 'View sheet music',
+        sheetMusicId: 's1',
+        fileLabel: 'Score s1',
+      });
+    });
+
+    it('counts several files and opens the list to choose from', () => {
+      const model = resolveStemOptionsModel({
+        composite: three,
+        stemId: 'a',
+        track,
+        sheetMusic: [file('s1'), file('s2'), file('s3')],
+      });
+
+      assert.deepEqual(model?.sheetMusic, {
+        kind: 'several',
+        label: 'Sheet music (3)',
+        count: 3,
+      });
+      assert.equal(formatStemSheetMusicLabel(2), 'Sheet music (2)');
+    });
+
+    it('shows no row when the track has no sheet music', () => {
+      for (const sheetMusic of [undefined, []]) {
+        assert.equal(
+          resolveStemOptionsModel({
+            composite: three,
+            stemId: 'a',
+            track,
+            sheetMusic,
+          })?.sheetMusic,
+          null,
+        );
+      }
+    });
+
+    it('shows no row when the track is gone', () => {
+      assert.equal(
+        resolveStemOptionsModel({
+          composite: three,
+          stemId: 'a',
+          sheetMusic: [file('s1')],
+        })?.sheetMusic,
+        null,
+      );
+    });
   });
 });
