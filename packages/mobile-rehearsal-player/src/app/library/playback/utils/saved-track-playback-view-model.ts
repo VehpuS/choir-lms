@@ -1,6 +1,7 @@
 import {
   createLoopPlayableItem,
   createTrackPlayableItem,
+  isCompositeSource,
   type NamedLoop,
   type PlayableItem,
 } from '@org/audio-library-models';
@@ -112,9 +113,13 @@ export const resolveSynchronizedPlayableItem = (
     return options.playableItem;
   }
 
-  const nextSource = options.sources.find((source) => {
-    return source.id === options.playableItem?.sourceId;
-  });
+  // A composite's loop plays on the composite's synthetic source, which is not
+  // among the tracks; it keeps that source (composite-loops-and-markers 3.1).
+  const nextSource = isCompositeSource(options.playableItem.source)
+    ? options.playableItem.source
+    : options.sources.find((source) => {
+        return source.id === options.playableItem?.sourceId;
+      });
 
   if (!nextSource) {
     return null;
