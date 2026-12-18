@@ -100,10 +100,14 @@ const keepReachableFolders = (
   return folders.filter((folder) => kept.has(folder.id));
 };
 
-/** Drops stems whose track is not in the bundle; a composite left with too few is dropped. */
+/**
+ * Drops stems whose track is not in the bundle, and recording stems whose
+ * recording is not; a composite left with too few is dropped.
+ */
 const resolveComposite = (
   value: unknown,
   sourceIds: ReadonlySet<string>,
+  recordingIds: ReadonlySet<string>,
 ): LibraryBundleComposite | null => {
   const composite = parseCompositeTrack(value);
 
@@ -111,7 +115,11 @@ const resolveComposite = (
     return null;
   }
 
-  const stems = composite.stems.filter((stem) => sourceIds.has(stem.trackId));
+  const stems = composite.stems.filter(
+    (stem) =>
+      sourceIds.has(stem.trackId) &&
+      (stem.recording === undefined || recordingIds.has(stem.recording.id)),
+  );
   const stemIds = new Set(stems.map((stem) => stem.id));
   const { lyricsStemId, ...rest } = composite;
 
@@ -223,8 +231,28 @@ const resolveBundle = (
   ).filter((loop) => sourceIds.has(loop.sourceId));
   const loopById = new Map(loops.map((loop) => [loop.id, loop]));
 
+  const loopIdSet = new Set(loops.map((loop) => loop.id));
+  const adjustedIds = new Set(
+    sources.filter((source) => source.adjustment).map((source) => source.id),
+  );
+  const recordings = uniqBy(
+    rawRecordings.flatMap((entry) => parseBundleRecording(entry) ?? []),
+    (recording) => recording.id,
+  ).filter(({ lineage }) => {
+    return (
+      sourceIds.has(lineage.trackId) &&
+      (lineage.adjustedId === undefined ||
+        adjustedIds.has(lineage.adjustedId)) &&
+      (lineage.loopId === undefined || loopIdSet.has(lineage.loopId))
+    );
+  });
+
+  const recordingIds = new Set(recordings.map((recording) => recording.id));
+
   const composites = uniqBy(
-    rawComposites.flatMap((entry) => resolveComposite(entry, sourceIds) ?? []),
+    rawComposites.flatMap(
+      (entry) => resolveComposite(entry, sourceIds, recordingIds) ?? [],
+    ),
     (composite) => composite.id,
   );
   const compositeIds = new Set(composites.map((composite) => composite.id));
@@ -271,24 +299,7 @@ const resolveBundle = (
       (link.parentFolderId === null || folderIds.has(link.parentFolderId)),
   );
 
-  const loopIdSet = new Set(loops.map((loop) => loop.id));
-  const adjustedIds = new Set(
-    sources.filter((source) => source.adjustment).map((source) => source.id),
-  );
-  const recordings = uniqBy(
-    rawRecordings.flatMap((entry) => parseBundleRecording(entry) ?? []),
-    (recording) => recording.id,
-  ).filter(({ lineage }) => {
-    return (
-      sourceIds.has(lineage.trackId) &&
-      (lineage.adjustedId === undefined ||
-        adjustedIds.has(lineage.adjustedId)) &&
-      (lineage.loopId === undefined || loopIdSet.has(lineage.loopId))
-    );
-  });
-
   // An entry that plays a recording is only as good as the recording it names.
-  const recordingIds = new Set(recordings.map((recording) => recording.id));
   const playlistsWithRecordings = playlists.map((playlist) => {
     const items = playlist.items.filter(
       (item) =>

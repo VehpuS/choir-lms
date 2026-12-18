@@ -124,3 +124,50 @@ describe('removeStem', () => {
     assert.deepEqual(removeStem(stems, 'zzz'), { outcome: 'unchanged' });
   });
 });
+
+describe('recording stems', () => {
+  const take: CompositeStem = {
+    ...stem('r', 't-a'),
+    recording: { id: 'rec-1', durationMs: 4000 },
+  };
+
+  it('counts a recording stem as present until the recordings are known', () => {
+    const states = getStemStates([stem('a'), take], library(track('t-a')));
+
+    assert.deepEqual(
+      states.map((s) => s.state),
+      ['available', 'available'],
+    );
+  });
+
+  it('flags a recording stem whose recording is gone, whatever its track', () => {
+    const states = getStemStates(
+      [stem('a'), take],
+      library(track('t-a')),
+      new Set(),
+      new Set(['rec-2']),
+    );
+
+    assert.deepEqual(
+      states.map((s) => s.state),
+      ['available', 'missing'],
+    );
+    assert.equal(
+      getStemStates([take], library(), new Set(), new Set(['rec-1']))[0]?.state,
+      'available',
+    );
+  });
+
+  it('does not let a recording of a track block re-linking to that track', () => {
+    const relinked = relinkStem([stem('a', 't-x'), take], 'a', 't-a');
+
+    assert.equal(relinked[0]?.trackId, 't-a');
+  });
+
+  it('re-links a recording stem to a track, which then plays the track', () => {
+    const relinked = relinkStem([stem('a'), take], 'r', 't-c');
+
+    assert.deepEqual(relinked[1], { ...stem('r', 't-c') });
+    assert.equal('recording' in (relinked[1] ?? {}), false);
+  });
+});

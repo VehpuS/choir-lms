@@ -301,6 +301,7 @@ export const buildLibraryBundle = (
         composite,
         compositeIds.get(composite.id) ?? '',
         sourceIdMap,
+        bundleRecordingIds,
       ),
     ),
     ...(recordings.length > 0 ? { recordings } : {}),

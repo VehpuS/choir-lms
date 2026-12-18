@@ -182,21 +182,30 @@ export const planLibraryBundleImport = (
     ownerId: options.ownerId,
     importedFrom,
   }));
-  const composites: CompositeTrack[] = bundle.composites.map((composite) => ({
-    ...composite,
-    id: mapped(compositeIds, composite.id),
-    stems: composite.stems.map((stem) => ({
-      ...stem,
-      trackId: mapped(sourceIds, stem.trackId),
-    })),
-    importedFrom,
-  }));
   const recordingIds = new Map(
     (bundle.recordings ?? []).map((recording) => [
       recording.id,
       `recording:${key}:${recording.id}`,
     ]),
   );
+  const composites: CompositeTrack[] = bundle.composites.map((composite) => ({
+    ...composite,
+    id: mapped(compositeIds, composite.id),
+    stems: composite.stems.map((stem) => ({
+      ...stem,
+      trackId: mapped(sourceIds, stem.trackId),
+      // The recording may not be restored; the stem then shows as missing.
+      ...(stem.recording
+        ? {
+            recording: {
+              ...stem.recording,
+              id: mapped(recordingIds, stem.recording.id),
+            },
+          }
+        : {}),
+    })),
+    importedFrom,
+  }));
   const playlists: Playlist[] = bundle.playlists.map((playlist) => {
     const playlistId = mapped(playlistIds, playlist.id);
 
