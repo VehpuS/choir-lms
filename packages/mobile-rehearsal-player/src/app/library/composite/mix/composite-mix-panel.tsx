@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import type { CompositeTrack } from '@org/audio-library-models';
+import { getStemTrackId, type CompositeTrack } from '@org/audio-library-models';
 import { resolveStemGains, type SessionMix } from '@org/audio-mixing';
 
 import { AppIcon } from '../../../components/app-icon';
 import { buttonInteractionGuardStyle } from '../../../components/interaction-guard';
 import { appTheme } from '../../../utils/theme';
+import { useSavedRecordingIds } from '../../recording/use-saved-recording-ids';
 import { requestCompositeExport } from '../export/composite-export-request';
 import { getLibraryTrack } from '../library-tracks';
 import { useCompositeLoadState } from '../loading/composite-load-state';
@@ -21,6 +22,8 @@ import {
   EXPORT_MIX_LABEL,
   MIX_PANEL_TITLE,
 } from './mix-panel-model';
+import { ADD_RECORDING_STEM_LABEL } from '../recording-stems/recording-stem-model';
+import { requestRecordingStem } from '../recording-stems/recording-stem-request';
 import { requestRelink } from '../relink/relink-request';
 import { MixStemRow } from './mix-stem-row';
 import { ManagePresetsSheet } from './manage-presets-sheet';
@@ -40,6 +43,9 @@ type CompositeMixPanelViewProps = {
   composite: Pick<CompositeTrack, 'id' | 'stems' | 'presets' | 'defaultMix'>;
   session: SessionMix;
   library: Parameters<typeof buildMixPanelModel>[0]['library'];
+  recordingIds?: ReadonlySet<string>;
+  /** Opens the recording picker; the panel offers it only when given. */
+  onAddRecording?: () => void;
   onToggleMute: (stemId: string) => void;
   onToggleSolo: (stemId: string) => void;
   onSetVolume: (stemId: string, volume: number) => void;
@@ -63,6 +69,7 @@ type CompositeMixPanelViewProps = {
 export const CompositeMixPanelView = ({
   composite,
   library,
+  onAddRecording,
   onChoosePreset,
   onExport,
   onDeletePreset,
@@ -71,6 +78,7 @@ export const CompositeMixPanelView = ({
   onRenamePreset,
   onResetMix,
   onSavePreset,
+  recordingIds,
   session,
   ...handlers
 }: CompositeMixPanelViewProps) => {
@@ -78,7 +86,12 @@ export const CompositeMixPanelView = ({
   const [sheet, setSheet] = useState<'presets' | 'save' | 'manage' | null>(
     null,
   );
-  const model = buildMixPanelModel({ composite, mix: session.mix, library });
+  const model = buildMixPanelModel({
+    composite,
+    mix: session.mix,
+    library,
+    recordingIds,
+  });
 
   return (
     <View style={styles.panel}>
@@ -147,6 +160,22 @@ export const CompositeMixPanelView = ({
           {model.rows.map((row) => (
             <MixStemRow key={row.stemId} row={row} {...handlers} />
           ))}
+          {onAddRecording ? (
+            <Pressable
+              accessibilityLabel={ADD_RECORDING_STEM_LABEL}
+              accessibilityRole="button"
+              hitSlop={space.xs}
+              onPress={onAddRecording}
+              style={[styles.addRecording, buttonInteractionGuardStyle]}
+            >
+              <AppIcon
+                color={colors.accentText}
+                name="plus"
+                size={CHEVRON_SIZE}
+              />
+              <Text style={styles.link}>{ADD_RECORDING_STEM_LABEL}</Text>
+            </Pressable>
+          ) : null}
         </>
       ) : null}
       {sheet === 'presets' ? (
@@ -208,11 +237,13 @@ const ConnectedPanel = ({ composite }: { composite: CompositeTrack }) => {
   const session = useSessionMix(composite);
   const { mix } = session;
   const engine = useActiveCompositeEngine();
+  const recordingIds = useSavedRecordingIds();
   const library = useMemo(
     () =>
       new Map(
         composite.stems.flatMap((stem) => {
-          const track = getLibraryTrack(stem.trackId);
+          const trackId = getStemTrackId(stem);
+          const track = trackId ? getLibraryTrack(trackId) : undefined;
 
           return track ? [[track.id, track] as const] : [];
         }),
@@ -235,7 +266,14 @@ const ConnectedPanel = ({ composite }: { composite: CompositeTrack }) => {
     <CompositeMixPanelView
       composite={composite}
       library={library}
+      recordingIds={recordingIds}
       session={session}
+      onAddRecording={() =>
+        requestRecordingStem({
+          kind: 'pick-recording',
+          compositeId: composite.id,
+        })
+      }
       onExport={() => requestCompositeExport({ compositeId: composite.id })}
       onOpenOptions={(stemId) =>
         requestStemOptions({ compositeId: composite.id, stemId })
@@ -317,6 +355,13 @@ const styles = StyleSheet.create({
     ...type.rowMeta,
     color: colors.accentText,
     textDecorationLine: 'underline',
+  },
+  addRecording: {
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    gap: space.xs,
+    minHeight: space.touchTarget,
   },
   presetRow: { alignItems: 'center', flexDirection: 'row', gap: space.md },
   pressed: { opacity: 0.7 },

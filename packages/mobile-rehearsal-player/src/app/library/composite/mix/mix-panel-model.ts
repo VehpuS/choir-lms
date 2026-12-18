@@ -23,6 +23,8 @@ export const EXPORT_MIX_LABEL = 'Export…';
 export const YOUR_PART_LABEL = 'Your part';
 export const STEM_MISSING_LABEL = 'Stem missing';
 export const STEM_MISSING_HINT = 'Not in Drive or on this device';
+export const RECORDING_DELETED_LABEL = 'Recording deleted';
+export const RECORDING_DELETED_HINT = 'No longer in Recordings on this device';
 export const RELINK_LABEL = 'Re-link';
 export const REMOVE_LABEL = 'Remove';
 export const MAX_VOLUME_PERCENT = 150;
@@ -33,6 +35,9 @@ export type MixPanelRow = {
   name: string;
   isMine: boolean;
   isMissing: boolean;
+  /** What the missing state says: a deleted recording or a track gone from the library. */
+  missingLabel: string;
+  missingHint: string;
   /** Silent because of the mix (muted, or not soloed while another is). */
   isSilent: boolean;
   isMuted: boolean;
@@ -57,13 +62,17 @@ export const buildMixPanelModel = (input: {
   mix: CompositeMix;
   /** The library's tracks; a stem whose track is gone or unavailable is missing. */
   library: ReadonlyMap<string, Pick<DriveAudioSource, 'id' | 'availability'>>;
+  /**
+   * The recordings saved on this device; a recording stem whose recording is
+   * not among them is missing. Unknown until read: then none is missing.
+   */
+  recordingIds?: ReadonlySet<string>;
 }): MixPanelModel => {
-  const { composite, mix, library } = input;
+  const { composite, mix, library, recordingIds } = input;
   const states = new Map(
-    getStemStates(composite.stems, library).map((entry) => [
-      entry.stemId,
-      entry.state,
-    ]),
+    getStemStates(composite.stems, library, undefined, recordingIds).map(
+      (entry) => [entry.stemId, entry.state],
+    ),
   );
   const gains = resolveStemGains(composite.stems, mix);
   const presetName = describeMix(
@@ -79,6 +88,10 @@ export const buildMixPanelModel = (input: {
       name: stem.name,
       isMine: stem.mine,
       isMissing: states.get(stem.id) === 'missing',
+      missingLabel: stem.recording
+        ? RECORDING_DELETED_LABEL
+        : STEM_MISSING_LABEL,
+      missingHint: stem.recording ? RECORDING_DELETED_HINT : STEM_MISSING_HINT,
       isSilent: gains[stem.id] === 0,
       isMuted: level.muted,
       isSoloed: level.soloed,

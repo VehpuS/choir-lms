@@ -3,6 +3,7 @@ import { describe, it } from 'node:test';
 
 import type { CompositeTrack } from '@org/audio-library-models';
 
+import { buildRecordingFixture } from '../../recording/recording-fixtures';
 import { createCompositeStore, type CompositeStorage } from './composite-store';
 
 const DRAFT = {
@@ -289,5 +290,34 @@ describe('composite store placement hook', () => {
 
     assert.deepEqual(order, ['placed', 'published']);
     assert.equal(store.getSnapshot().length, 1);
+  });
+
+  it('adds a recording as a stem lined up with its track, and refuses one that does not fit', async () => {
+    const t = setup();
+    const made = await t.store.create(DRAFT);
+
+    assert.ok(made);
+    await t.store.setStemOffset(made.id, 'stem-2', 1_000);
+
+    const take = buildRecordingFixture({
+      id: 'r1',
+      name: 'Take 1',
+      lineage: { track: { id: 't-a', driveFileId: 'd-a', name: 'Alto.mp3' } },
+    });
+    const stemId = await t.store.addRecordingStem(made.id, take);
+    const again = await t.store.addRecordingStem(made.id, take);
+    const added = t.saved()[0]?.stems.find(({ id }) => id === stemId);
+
+    assert.equal(stemId, 'stem-4');
+    assert.equal(again, null);
+    assert.deepEqual(added, {
+      id: 'stem-4',
+      trackId: 't-a',
+      recording: { id: 'r1', durationMs: 42_000 },
+      name: 'Alto (Take 1)',
+      offsetMs: 1_000 + 38_000,
+      mine: true,
+    });
+    assert.equal(t.saved()[0]?.stems.length, 4);
   });
 });
