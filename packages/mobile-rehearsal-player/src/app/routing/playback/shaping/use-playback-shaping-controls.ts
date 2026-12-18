@@ -1,10 +1,12 @@
 import {
   getSourceCapabilities,
+  isYouTubeSource,
   type PlayableItem,
 } from '@org/audio-library-models';
 
 import type { usePlaybackShaping } from '../../../library/playback/shaping/use-playback-shaping';
 import { useRecordingActive } from '../../../library/recording/use-recording-active';
+import { usePlayedYouTubeRate } from '../../../library/youtube/player/use-active-youtube-engine';
 import {
   resolveShapingLockedReason,
   type PlaybackShapingControls,
@@ -25,6 +27,7 @@ export const usePlaybackShapingControls = (
     | null = null,
 ): PlaybackShapingControls => {
   const isRecording = useRecordingActive();
+  const playedYouTubeRate = usePlayedYouTubeRate();
   // A YouTube track's sound is out of reach, so its pitch cannot shift.
   const itemPitch = activeItem?.source
     ? getSourceCapabilities(activeItem.source).pitch
@@ -55,6 +58,11 @@ export const usePlaybackShapingControls = (
     },
     pitchUnavailableReason:
       itemPitch && !itemPitch.supported ? (itemPitch.reason ?? null) : null,
+    // YouTube offers set speeds only; the surfaces say which one plays.
+    playedSpeedMultiplier:
+      activeItem?.source && isYouTubeSource(activeItem.source)
+        ? playedYouTubeRate
+        : null,
     onSetSpeedMultiplier: (multiplier) => {
       if (isLocked) {
         return;

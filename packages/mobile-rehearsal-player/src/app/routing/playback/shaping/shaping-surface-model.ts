@@ -55,6 +55,11 @@ export type PlaybackShapingControls = {
   pitchUnavailableReason?: string | null;
   /** What is applied now: the item's own transform, else the ambient. */
   effective: ShapingAxes;
+  /**
+   * The speed the item actually plays at, where its player offers set speeds
+   * only (a YouTube track); absent otherwise.
+   */
+  playedSpeedMultiplier?: number | null;
   isItemTransformActive: boolean;
   /**
    * Why the controls cannot change now, or `null`/absent when they can. A
@@ -124,6 +129,34 @@ export const getItemOverrideNote = (
 };
 
 export const SPEED_HELPER = 'Continuous. Pitch is never shifted by speed.';
+
+// Below this gap the played speed reads the same at two decimals.
+const PLAYED_SPEED_TOLERANCE = 0.005;
+
+/**
+ * The played speed, where it differs from the speed set: YouTube offers set
+ * speeds only, so 0.80× plays as 0.75×. Null when they match or it is unknown.
+ */
+export const resolvePlayedSpeed = (
+  speedMultiplier: number,
+  playedSpeedMultiplier: number | null | undefined,
+): number | null =>
+  playedSpeedMultiplier != null &&
+  Math.abs(playedSpeedMultiplier - speedMultiplier) > PLAYED_SPEED_TOLERANCE
+    ? playedSpeedMultiplier
+    : null;
+
+/** Says what speed YouTube plays, under the speed control. */
+export const getPlayedSpeedNote = (
+  speedMultiplier: number,
+  playedSpeedMultiplier: number | null | undefined,
+): string | null => {
+  const played = resolvePlayedSpeed(speedMultiplier, playedSpeedMultiplier);
+
+  return played === null
+    ? null
+    : `YouTube plays this at ${formatSpeedMultiplier(played)}, its nearest speed.`;
+};
 export const PITCH_HELPER = 'Semitone steps, −12 to +12. Tempo is unchanged.';
 export const TEMPO_SOURCE_HELPER =
   'BPM and score-follow (MIDI / MusicXML) arrive later; dynamic tempo maps then replace the flat multiplier.';
@@ -272,10 +305,19 @@ const INERT_PITCH_TILE_READOUT = '—';
 export const getPracticeShapingTiles = (
   controls: Pick<
     PlaybackShapingControls,
-    'canShapePitch' | 'effective' | 'pitchUnavailableReason'
+    | 'canShapePitch'
+    | 'effective'
+    | 'pitchUnavailableReason'
+    | 'playedSpeedMultiplier'
   >,
 ): PracticeShapingTile[] => {
-  const speed = getSpeedControlModel(controls.effective.speedMultiplier);
+  // The tile reads what plays: a YouTube track's nearest offered speed.
+  const speed = getSpeedControlModel(
+    resolvePlayedSpeed(
+      controls.effective.speedMultiplier,
+      controls.playedSpeedMultiplier,
+    ) ?? controls.effective.speedMultiplier,
+  );
   const pitch = getPitchControlModel({
     canShapePitch: controls.canShapePitch,
     pitchSemitones: controls.effective.pitchSemitones,

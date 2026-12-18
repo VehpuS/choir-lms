@@ -73,6 +73,8 @@ Web is the build and verification target. Native work is in `native-playback-fol
 
 - Bug to track: in WebKit the count can miss the music by 100 to 280 ms at 0.7× and 1.3× and on starts that are not fresh (simulator, spike 1.1). Confirm on a real iPhone (6.2) and fix as a bug (the user's decision, 2026-12-13).
 
+- Bug to fix: the `track-lead-in` browser scenario sometimes times out clicking `Skip intro` after a playlist advance (CI on 246c3e8 in PR 143 and 9a68f78 and 4f4838f in PR 148; each passed on one re-run, and main has passed). The count card shows in up to three places (mini-player dock, Now Playing pane, playback sheet) and the step clicks `.first()`; find which copy it picks when it stalls (keep the run's trace), then click the visible copy or fix what covers it (found 2026-12-18).
+
 - Suggest the starting note from an attached MIDI file too (2.6 reads MusicXML only, as planned).
 - ~~Decide in 4.2 how the sheet shows and saves a compound meter.~~ Decided in 4.2: a `beatUnit` of 8 always means dotted beats, so the sheet shows `beatsPerBar × 3` / 8 (two beats is 6/8, four is 12/8) and a simple 4/8 cannot be entered. See design §10.
 - Tap tempo while the track plays: pass the track position to the tap pad so its taps also find the first beat (design §10), once the intro is wired to playback (3.1).

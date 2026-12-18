@@ -98,6 +98,37 @@ describe('loadYouTubeEngine', () => {
     assert.deepEqual(fake.calls, ['destroy']);
   });
 
+  it('plays on after scrolling back into view, but not after leaving the screen', async () => {
+    const rect = { left: 0, top: 0, width: 320, height: 200 };
+
+    try {
+      placeYouTubePlayer(rect);
+
+      const { api, built, fake } = fakeApi();
+      const loading = load(api);
+
+      await Promise.resolve();
+      await Promise.resolve();
+      built[0]?.events?.onReady?.();
+
+      const engine = await loading;
+      const plays = () => fake.calls.filter((call) => call === 'play').length;
+
+      engine.play();
+      placeYouTubePlayer(null, undefined, true);
+      assert.equal(fake.calls.at(-1), 'pause');
+      placeYouTubePlayer(rect);
+      assert.equal(plays(), 2);
+
+      placeYouTubePlayer(null);
+      placeYouTubePlayer(rect);
+      assert.equal(plays(), 2);
+      engine.dispose();
+    } finally {
+      placeYouTubePlayer(null);
+    }
+  });
+
   it('rejects when the player is never ready', async () => {
     const { api } = fakeApi();
 

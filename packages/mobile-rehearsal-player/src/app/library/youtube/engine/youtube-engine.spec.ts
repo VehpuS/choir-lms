@@ -54,6 +54,25 @@ describe('createYouTubeEngine', () => {
     assert.deepEqual(states, ['playing', 'paused', 'ended']);
   });
 
+  it('reports the speed YouTube plays: the nearest offered, then what it says', () => {
+    const { engine } = setup();
+    let notified = 0;
+
+    engine.subscribe(() => {
+      notified += 1;
+    });
+    engine.setRate(0.8);
+    assert.equal(engine.getRate(), 0.75);
+
+    // YouTube's own menu, or a later change, reports a new rate.
+    engine.handlePlaybackRateChange(1.25);
+    engine.handlePlaybackRateChange(1.25);
+    engine.handlePlaybackRateChange(0);
+
+    assert.equal(engine.getRate(), 1.25);
+    assert.equal(notified, 2);
+  });
+
   it('reports the position, the video length and the saved one until known', () => {
     const { engine, setTime } = setup(0);
 

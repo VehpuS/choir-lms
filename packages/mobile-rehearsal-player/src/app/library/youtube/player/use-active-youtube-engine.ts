@@ -41,3 +41,28 @@ export const useActiveYouTubeEngine = (): {
 
   return { engine, issue };
 };
+
+/**
+ * The speed the playing YouTube track actually plays at, or null when no
+ * YouTube track plays. YouTube offers set speeds only, so 0.80× plays as 0.75×.
+ */
+export const usePlayedYouTubeRate = (): number | null => {
+  const engine = useSyncExternalStore(
+    subscribeActiveCompositeEngine,
+    getActiveYouTubeEngine,
+    () => null,
+  );
+  const [rate, setRate] = useState<number | null>(engine?.getRate() ?? null);
+
+  useEffect(() => {
+    setRate(engine?.getRate() ?? null);
+
+    if (!engine) {
+      return undefined;
+    }
+
+    return engine.subscribe(() => setRate(engine.getRate()));
+  }, [engine]);
+
+  return rate;
+};

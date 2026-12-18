@@ -139,8 +139,13 @@ const useYouTubePlayerPlacement = (isActive: boolean) => {
           last = rect;
           lastVisible = visible;
           // Scrolled out of view, the video is put away and pauses: the app
-          // never plays a video nobody can see (design Decision 5).
-          placeYouTubePlayer(visible ? rect : null, visible ?? undefined);
+          // never plays a video nobody can see (design Decision 5). Scrolled
+          // back, it carries on.
+          placeYouTubePlayer(
+            visible ? rect : null,
+            visible ?? undefined,
+            visible === null,
+          );
         }
       }
 

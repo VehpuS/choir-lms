@@ -94,7 +94,11 @@ export const resolveYouTubeHostStyle = (
   };
 };
 
-type VisibilityListener = (isShown: boolean) => void;
+/**
+ * Called with whether the player shows, and, when it does not, whether only
+ * scrolling put it out of view (so it can pick up again when scrolled back).
+ */
+type VisibilityListener = (isShown: boolean, isScrolledAway: boolean) => void;
 
 let isShown = false;
 const visibilityListeners = new Set<VisibilityListener>();
@@ -168,6 +172,8 @@ export const createYouTubePlayerElement = (): BrowserElement => {
 export const placeYouTubePlayer = (
   rect: YouTubeSlotRect | null,
   visible?: YouTubeSlotRect,
+  /** The slot is still on screen but scrolled out of view. */
+  isScrolledAway = false,
 ) => {
   const host = getHost();
 
@@ -179,6 +185,8 @@ export const placeYouTubePlayer = (
 
   if (nextShown !== isShown) {
     isShown = nextShown;
-    visibilityListeners.forEach((listener) => listener(nextShown));
+    visibilityListeners.forEach((listener) =>
+      listener(nextShown, !nextShown && isScrolledAway),
+    );
   }
 };

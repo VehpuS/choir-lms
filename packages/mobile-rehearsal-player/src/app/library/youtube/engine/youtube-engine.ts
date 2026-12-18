@@ -51,6 +51,13 @@ export type YouTubeEngine = CompositeEngine & {
   handlePlayerError: (errorCode: number) => void;
   /** The player is on screen again: a play asked for while hidden starts now. */
   handlePlayerShown: () => void;
+  /** Pauses while the player is out of view; a playing video carries on when shown. */
+  pauseUntilShown: () => void;
+  /**
+   * Called with each `onPlaybackRateChange` the player sends: YouTube offers
+   * set speeds only and applies one later, so the rate it plays is read here.
+   */
+  handlePlaybackRateChange: (rate: number) => void;
 };
 
 export type YouTubeEngineTimers = {
@@ -122,6 +129,9 @@ export const createYouTubeEngine = (
   let disposed = false;
   let poll: unknown = null;
   let autoplayCheck: unknown = null;
+  // The rate YouTube plays: the snapped rate once asked for, then whatever the
+  // player reports it changed to. Null until either happens.
+  let acceptedRate: number | null = null;
 
   const notify = () => listeners.forEach((listener) => listener());
 
@@ -285,7 +295,7 @@ export const createYouTubeEngine = (
     canCompensatePitch: true,
     getState: () => state,
     getPositionMs,
-    getRate: () => player.getPlaybackRate() || 1,
+    getRate: () => acceptedRate ?? (player.getPlaybackRate() || 1),
     getVolume: () => volume,
     getIssue: () => issue,
     subscribe: (listener) => {
@@ -326,9 +336,11 @@ export const createYouTubeEngine = (
     setStemGains: () => undefined,
     setRate: (rate) => {
       if (!disposed) {
-        player.setPlaybackRate(
-          snapYouTubeRate(rate, player.getAvailablePlaybackRates()),
+        acceptedRate = snapYouTubeRate(
+          rate,
+          player.getAvailablePlaybackRates(),
         );
+        player.setPlaybackRate(acceptedRate);
         notify();
       }
     },
@@ -343,10 +355,24 @@ export const createYouTubeEngine = (
     },
     handlePlayerState,
     handlePlayerError,
+    handlePlaybackRateChange: (rate) => {
+      if (disposed || !(rate > 0) || rate === acceptedRate) {
+        return;
+      }
+
+      acceptedRate = rate;
+      notify();
+    },
     handlePlayerShown: () => {
       if (playsWhenShown) {
         play();
       }
+    },
+    pauseUntilShown: () => {
+      const wasPlaying = wantsToPlay || playsWhenShown || state === 'playing';
+
+      pause();
+      playsWhenShown = wasPlaying && !disposed;
     },
     dispose: () => {
       if (disposed) {

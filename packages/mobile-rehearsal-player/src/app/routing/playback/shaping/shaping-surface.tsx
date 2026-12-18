@@ -16,6 +16,7 @@ import {
   SESSION_SCOPE_STATEMENT,
   canResetShaping,
   getItemOverrideNote,
+  getPlayedSpeedNote,
   type PlaybackShapingControls,
   type PlaybackShapingSaveControls,
 } from './shaping-surface-model';
@@ -198,6 +199,10 @@ export const ShapingSurface = ({
         <SpeedControl
           disabled={isLocked}
           onSetSpeedMultiplier={controls.onSetSpeedMultiplier}
+          playedSpeedNote={getPlayedSpeedNote(
+            controls.effective.speedMultiplier,
+            controls.playedSpeedMultiplier,
+          )}
           speedMultiplier={controls.ambient.speedMultiplier}
         />
         <FadedRule />

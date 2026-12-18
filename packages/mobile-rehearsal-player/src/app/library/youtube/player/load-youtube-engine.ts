@@ -58,13 +58,18 @@ const isVideoVisible = () => isYouTubePlayerShown() && !isPageHidden();
  * player once it shows. Disposing the engine stops listening.
  */
 const followPlayerVisibility = (engine: YouTubeEngine): YouTubeEngine => {
-  const stopFollowingSlot = subscribeYouTubePlayerVisibility((isShown) => {
-    if (isShown && !isPageHidden()) {
-      engine.handlePlayerShown();
-    } else {
-      engine.pause();
-    }
-  });
+  const stopFollowingSlot = subscribeYouTubePlayerVisibility(
+    (isShown, isScrolledAway) => {
+      if (isShown && !isPageHidden()) {
+        engine.handlePlayerShown();
+      } else if (isScrolledAway) {
+        // Only scrolled out of view: it plays on once scrolled back.
+        engine.pauseUntilShown();
+      } else {
+        engine.pause();
+      }
+    },
+  );
   // Hidden pauses; shown again starts a play that waited while it was hidden.
   const pauseWhenHidden = () => {
     if (isPageHidden()) {
@@ -157,6 +162,8 @@ export const loadYouTubeEngine = async (
           resolve(engine);
         },
         onStateChange: (event) => engine?.handlePlayerState(event.data),
+        onPlaybackRateChange: (event) =>
+          engine?.handlePlaybackRateChange(event.data),
         onError: (event) => {
           if (engine) {
             engine.handlePlayerError(event.data);

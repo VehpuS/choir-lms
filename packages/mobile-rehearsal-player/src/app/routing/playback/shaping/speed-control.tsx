@@ -29,12 +29,15 @@ const KEYBOARD_STEP = 0.05;
 type SpeedControlProps = {
   disabled?: boolean;
   onSetSpeedMultiplier: (multiplier: number) => void;
+  /** What a player with set speeds only plays instead (a YouTube track). */
+  playedSpeedNote?: string | null;
   speedMultiplier: number;
 };
 
 export const SpeedControl = ({
   disabled = false,
   onSetSpeedMultiplier,
+  playedSpeedNote = null,
   speedMultiplier,
 }: SpeedControlProps) => {
   const model = getSpeedControlModel(speedMultiplier);
@@ -159,6 +162,11 @@ export const SpeedControl = ({
           : null}
       </View>
       <Text style={styles.helper}>{SPEED_HELPER}</Text>
+      {playedSpeedNote ? (
+        <Text accessibilityLiveRegion="polite" style={styles.helper}>
+          {playedSpeedNote}
+        </Text>
+      ) : null}
       <TempoSourceChips />
     </View>
   );

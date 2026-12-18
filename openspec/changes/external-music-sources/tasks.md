@@ -32,6 +32,8 @@
 - [x] 3.10 CSP `script-src https://www.youtube.com` and `frame-src` for the IFrame API, with the CSP spec updated
 - [x] 3.11 Browser scenarios: add from a link, play, pause, seek, speed, gating, with a stubbed IFrame API and no network
 - [ ] 3.12 Browser scenario: a YouTube loop wrapping at its end against the stub's clock (the loop range and the quarter-second check are covered by unit specs for now)
+- [x] 3.13 Speed readout shows the rate YouTube plays (0.80× set plays as 0.75×), from the snapped rate and the player's `onPlaybackRateChange`, without changing the session speed for other tracks; with specs
+- [x] 3.14 A video scrolled out of view pauses and carries on when scrolled back; leaving the playback screen or the app still pauses until play is pressed; with specs
 
 ## 4. Docs
 
@@ -41,3 +43,5 @@
 
 - [ ] F.1 Native document picker for `Add from this device` (native has no upload path yet)
 - [ ] F.2 PWA share target so a file or a YouTube link shared from another Android app opens `Add` (iOS has no web share target)
+- [ ] F.3 YouTube tracks in the native app: a `YouTubeEngine` over an embedded IFrame player (for example `react-native-youtube-iframe` in a WebView) behind the same engine slot, with the same capability gating; until then native does not offer `Add from YouTube` (design 9)
+- [ ] F.4 Browser scenario for the speed readout: the stub reports a snapped rate and the tile and Speed & pitch note read it

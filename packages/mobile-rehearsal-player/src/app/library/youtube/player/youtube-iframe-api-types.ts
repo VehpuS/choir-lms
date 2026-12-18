@@ -19,6 +19,7 @@ export type YouTubePlayerConstructorOptions = {
     onReady?: () => void;
     onStateChange?: (event: YouTubePlayerEvent) => void;
     onError?: (event: YouTubePlayerEvent) => void;
+    onPlaybackRateChange?: (event: YouTubePlayerEvent) => void;
   };
 };
 
