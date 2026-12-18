@@ -33,6 +33,12 @@ export {
   resolvePlaybackSeekPositionSeconds,
   shouldRepeatSingleItemPlayback,
 } from './saved-track-playback-timeline';
+import { describeYouTubePlayerIssue } from '../../youtube/player/youtube-player-slot-model';
+import { YouTubeUnavailableError } from '../../youtube/youtube-unavailable-error';
+
+const YOUTUBE_UNAVAILABLE_TITLE = 'Video unavailable';
+const YOUTUBE_UNAVAILABLE_HINT =
+  'Use “Open in YouTube” in the track’s menu to watch it there.';
 
 export type SavedTrackPlayerTrack = {
   id: string;
@@ -302,6 +308,18 @@ export const createSavedTrackPlaybackRuntimeIssue = (
 ) => {
   if (error instanceof StoredCopyUnavailableError) {
     return createStoredCopyUnavailableIssue(playableItem, error);
+  }
+
+  if (error instanceof YouTubeUnavailableError) {
+    return {
+      playableItemId: playableItem.id,
+      sourceId: playableItem.sourceId,
+      title: YOUTUBE_UNAVAILABLE_TITLE,
+      message: `${describeYouTubePlayerIssue({
+        errorCode: error.errorCode,
+        kind: 'unavailable',
+      })} ${YOUTUBE_UNAVAILABLE_HINT}`,
+    } satisfies SavedTrackPlaybackIssue;
   }
 
   const detail = error instanceof Error ? error.message.trim() : '';
