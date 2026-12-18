@@ -2,7 +2,11 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { createDebugLog } from './debug-log-core';
 import { createBrowserDebugLogScope } from './debug-log-browser';
-import { buildDebugLogDump, serializeDebugLogDump } from './debug-log-dump';
+import {
+  buildDebugLogDump,
+  fitDebugLogDump,
+  serializeDebugLogDump,
+} from './debug-log-dump';
 import { describeDebugLogEnvironment } from './debug-log-environment';
 import {
   collectDebugLogHeader,
@@ -70,16 +74,25 @@ export const startDebugLog = (): Promise<void> => {
   return started;
 };
 
-/** The log as the file text, with the device and audio header read now. */
-export const buildDebugLogText = async (): Promise<string> =>
-  serializeDebugLogDump(
-    buildDebugLogDump({
-      stored: debugLog.read(),
-      environment: describeDebugLogEnvironment(),
-      header: await collectDebugLogHeader(),
-      nowMs: Date.now(),
-    }),
-  );
+/**
+ * The log as the file text, with the device and audio header read now. With
+ * `maxChars` (a phone's share sheet), the oldest events are left out to fit,
+ * and `trimmed` says how many.
+ */
+export const buildDebugLogText = async (
+  maxChars?: number,
+): Promise<{ text: string; trimmed: number }> => {
+  const dump = buildDebugLogDump({
+    stored: debugLog.read(),
+    environment: describeDebugLogEnvironment(),
+    header: await collectDebugLogHeader(),
+    nowMs: Date.now(),
+  });
+  const fitted =
+    maxChars === undefined ? dump : fitDebugLogDump(dump, maxChars);
+
+  return { text: serializeDebugLogDump(fitted), trimmed: fitted.trimmed ?? 0 };
+};
 
 export const debugLogFileName = (nowMs: number = Date.now()): string =>
   `choirlms-debug-log-${new Date(nowMs).toISOString().replace(/[:.]/g, '-')}.json`;
