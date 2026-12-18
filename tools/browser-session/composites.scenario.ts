@@ -1,18 +1,30 @@
+import { readFileSync } from 'node:fs';
+import type { Page } from 'playwright';
+
 import { buildMockComposite } from '../../packages/mobile-rehearsal-player/src/test-support/mock-library/mock-library-entities';
-import { buildMockSource } from '../../packages/mobile-rehearsal-player/src/test-support/mock-library/mock-library-fixtures';
+import {
+  buildMockPdfSheetMusic,
+  buildMockSource,
+} from '../../packages/mobile-rehearsal-player/src/test-support/mock-library/mock-library-fixtures';
 import { buildToneMedia } from './mock-media';
 import { waitForTrack, waitUntil } from './page-helpers';
 import { runScenario } from './scenario-runner';
 
 // Composite tracks: the Composites list, playing one, the Mix panel (mute,
-// solo, built-in and saved presets), the export sheet, and re-linking a stem
-// whose track is gone from the library. Each change is checked on screen and
-// in what the app saved.
+// solo, built-in and saved presets), a stem's sheet music from its options
+// (stem-sheet-music-shortcut), the export sheet, and re-linking a stem whose
+// track is gone from the library. Each change is checked on screen and in what
+// the app saved.
 const OWNER = 'local-device-user';
 const COMPOSITES_KEY = `choirlms:practice:composites:${OWNER}`;
 const WAIT_MS = 5000;
-const TONE_SECONDS = 20;
+// Long enough to still be playing after the sheet music viewer has come and gone.
+const TONE_SECONDS = 40;
 const PRESET_NAME = 'Sopranos only';
+const REMAINING = /^[-−]\d+:\d\d$/;
+const SCORE_URL = 'https://mock-scores.test/kyrie-soprano.pdf';
+const SCORE_FIXTURE =
+  'packages/mobile-rehearsal-player/src/test-support/fixtures/snow-soprano-four-pages.pdf';
 
 type StoredComposite = {
   name: string;
@@ -20,8 +32,20 @@ type StoredComposite = {
   stems: { name: string; trackId: string }[];
 };
 
-const alto = buildMockSource('Alto Part');
-const soprano = buildMockSource('Soprano Part');
+// The soprano's track has one score (opens straight in the viewer); the alto's
+// has two (the stem's options open the track's list to choose from).
+const alto = buildMockSource('Alto Part', {
+  sheetMusic: [
+    buildMockPdfSheetMusic('Alto score', 'https://mock-scores.test/alto.pdf'),
+    buildMockPdfSheetMusic(
+      'Alto vocal part',
+      'https://mock-scores.test/alto-part.pdf',
+    ),
+  ],
+});
+const soprano = buildMockSource('Soprano Part', {
+  sheetMusic: [buildMockPdfSheetMusic('Kyrie soprano score', SCORE_URL)],
+});
 const tenor = buildMockSource('Tenor Part');
 const missingBass = buildMockSource('Bass Part'); // never added to the library
 const kyrie = buildMockComposite('Kyrie mix', [
@@ -33,6 +57,14 @@ const gloria = buildMockComposite('Gloria mix', [
   { source: missingBass },
 ]);
 const tone = buildToneMedia({ seconds: TONE_SECONDS });
+
+/** How long is left of the playing composite, in seconds, read from the playback sheet. */
+const remainingSeconds = async (page: Page) => {
+  const text = await page.getByText(REMAINING).last().innerText();
+  const [minutes, seconds] = text.slice(1).split(':').map(Number);
+
+  return minutes * 60 + seconds;
+};
 
 void runScenario({
   // Needs a Blob in IndexedDB, which Playwright's WebKit (the WPE build, not
@@ -81,6 +113,51 @@ void runScenario({
       .waitFor({ timeout: WAIT_MS });
     await shot('2-mix-panel');
     pass('Playing a composite opens a Mix panel: every stem, your part marked');
+
+    // A stem's options open its track's sheet music over the playback sheet.
+    await page.getByLabel('Soprano Part options').click();
+    await page
+      .getByLabel('View sheet music, Kyrie soprano score')
+      .click({ timeout: WAIT_MS });
+    await page.getByLabel('Close sheet music').waitFor({ timeout: WAIT_MS });
+    await shot('2a-stem-sheet-music');
+    const leftInViewer = await remainingSeconds(page).catch(() => undefined);
+
+    await page.getByLabel('Close sheet music').click();
+    await page
+      .getByLabel('Close sheet music')
+      .waitFor({ state: 'detached', timeout: WAIT_MS });
+    await page.getByLabel('Mute Soprano Part').waitFor({ timeout: WAIT_MS });
+    const leftAfterClose = await remainingSeconds(page);
+
+    await waitUntil(
+      async () => (await remainingSeconds(page)) < leftAfterClose,
+      'playback stopped after the sheet music viewer closed',
+    );
+
+    if (leftInViewer !== undefined && leftAfterClose > leftInViewer) {
+      throw new Error('playback started over after the sheet music viewer');
+    }
+
+    pass(
+      'A stem with one score opens it from its options; closing the viewer shows the Mix panel with playback still going',
+    );
+
+    await page.getByLabel('Alto Part options').click();
+    await page.getByLabel('Sheet music (2)').click({ timeout: WAIT_MS });
+    await page
+      .getByText('Alto vocal part', { exact: true })
+      .waitFor({ timeout: WAIT_MS });
+    await page.getByText('Alto score', { exact: true }).waitFor();
+    await shot('2b-stem-sheet-music-list');
+    await page.getByText('Done', { exact: true }).last().click();
+    await page
+      .getByText('Alto vocal part', { exact: true })
+      .waitFor({ state: 'detached', timeout: WAIT_MS });
+    await page.getByLabel('Mute Alto Part').waitFor({ timeout: WAIT_MS });
+    pass(
+      'A stem with several files opens its track’s sheet music list, and Done returns to the Mix panel',
+    );
 
     // Mute and solo are toggles; a soloed stem silences the others.
     await page.getByLabel('Mute Alto Part').click();
@@ -173,5 +250,11 @@ void runScenario({
     pass(
       'A stem whose track is gone shows as missing and Re-link points it at another track',
     );
+  },
+  webFiles: {
+    [SCORE_URL]: {
+      body: readFileSync(SCORE_FIXTURE),
+      contentType: 'application/pdf',
+    },
   },
 });

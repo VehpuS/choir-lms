@@ -27,6 +27,7 @@ export type SavedItemRequestAction =
   | 'remove-from-library'
   | 'remove-offline'
   | 'sheet-music'
+  | 'sheet-music-view'
   | 'view-track-loops';
 
 /** Playlist actions: Recents' playlist rows reuse the saved playlist menu. */
@@ -55,6 +56,11 @@ export type SavedItemRequest = {
   positionMs?: number;
   /** `markers` only: the flag whose row actions to open straight away. */
   markerKey?: string;
+  /**
+   * `sheet-music-view` only: the sheet music source of the track (`id`) to open
+   * in the full-screen viewer, skipping the manager (stem-sheet-music-shortcut).
+   */
+  sheetMusicId?: string;
 };
 
 /** Everything a menu can ask the Library for over this channel. */
