@@ -13,8 +13,6 @@ import {
   MAX_VOLUME_PERCENT,
   RELINK_LABEL,
   REMOVE_LABEL,
-  STEM_MISSING_HINT,
-  STEM_MISSING_LABEL,
   YOUR_PART_LABEL,
   type MixPanelRow,
 } from './mix-panel-model';
@@ -94,7 +92,7 @@ export const MixStemRow = ({
         {row.name}
       </Text>
       {row.isMissing ? (
-        <Text style={styles.subline}>{STEM_MISSING_LABEL}</Text>
+        <Text style={styles.subline}>{row.missingLabel}</Text>
       ) : row.isMine ? (
         <Text style={[styles.subline, styles.mine]}>{YOUR_PART_LABEL}</Text>
       ) : null}
@@ -106,7 +104,7 @@ export const MixStemRow = ({
       <View style={styles.row}>
         {nameBlock}
         <Text numberOfLines={2} style={[styles.subline, styles.hint]}>
-          {STEM_MISSING_HINT}
+          {row.missingHint}
         </Text>
         <Pressable
           accessibilityLabel={`${RELINK_LABEL} ${row.name}`}

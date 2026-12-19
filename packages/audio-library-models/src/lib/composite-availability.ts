@@ -1,4 +1,8 @@
-import { MIN_COMPOSITE_STEMS, type CompositeStem } from './composite-track.ts';
+import {
+  getStemTrackId,
+  MIN_COMPOSITE_STEMS,
+  type CompositeStem,
+} from './composite-track.ts';
 import type { DriveAudioSource } from './rehearsal-domain.ts';
 
 /**
@@ -20,17 +24,26 @@ export type StemAvailability = {
 /**
  * A stem is missing when its track is not in the library or the track itself
  * cannot be played; it is loading while the caller is still fetching it, and
- * a stem still loading counts as present until it fails.
+ * a stem still loading counts as present until it fails. A recording stem is
+ * missing when `recordingIds` is given and lacks its recording; without it
+ * the stem counts as present until loading finds the recording gone
+ * (composite-recording-stems design).
  */
 export const getStemStates = (
-  stems: readonly Pick<CompositeStem, 'id' | 'trackId'>[],
+  stems: readonly Pick<CompositeStem, 'id' | 'trackId' | 'recording'>[],
   library: ReadonlyMap<string, LibraryTrack>,
   loadingStemIds: ReadonlySet<string> = new Set(),
+  recordingIds?: ReadonlySet<string>,
 ): StemAvailability[] => {
   return stems.map((stem) => {
-    const track = library.get(stem.trackId);
+    const trackId = getStemTrackId(stem);
+    const isPresent =
+      trackId === undefined
+        ? recordingIds === undefined ||
+          (stem.recording !== undefined && recordingIds.has(stem.recording.id))
+        : library.get(trackId)?.availability.status === 'available';
 
-    if (!track || track.availability.status !== 'available') {
+    if (!isPresent) {
       return { stemId: stem.id, state: 'missing' };
     }
 
@@ -72,8 +85,10 @@ export const getPlayableStemIds = (
 
 /**
  * Points a stem at another library track, keeping its name, offset and mine
- * mark. A track that is already another stem is refused (the same track twice
- * would only double that voice), and the stems come back unchanged.
+ * mark. A track that another stem already plays is refused (the same track
+ * twice would only double that voice), and the stems come back unchanged. A
+ * recording stem re-linked to a track plays that track from then on; a
+ * recording sung over a track does not count as playing it.
  */
 export const relinkStem = (
   stems: readonly CompositeStem[],
@@ -81,16 +96,22 @@ export const relinkStem = (
   trackId: string,
 ): CompositeStem[] => {
   const usedElsewhere = stems.some(
-    (stem) => stem.id !== stemId && stem.trackId === trackId,
+    (stem) => stem.id !== stemId && getStemTrackId(stem) === trackId,
   );
 
   if (usedElsewhere) {
     return [...stems];
   }
 
-  return stems.map((stem) =>
-    stem.id === stemId ? { ...stem, trackId } : stem,
-  );
+  return stems.map((stem) => {
+    if (stem.id !== stemId) {
+      return stem;
+    }
+
+    const { recording: _recording, ...rest } = stem;
+
+    return { ...rest, trackId };
+  });
 };
 
 export type RemoveStemResult =

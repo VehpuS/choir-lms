@@ -16,6 +16,7 @@ import { useTrackDurations } from './create/use-track-durations';
 import { getLibraryTrack, publishLibraryTracks } from './library-tracks';
 import { CompositePlaylistRequestHost } from './composite-playlist-request-host';
 import { CompositeExportHost } from './export/composite-export-host';
+import { RecordingStemHost } from './recording-stems/recording-stem-host';
 import { RelinkHost } from './relink/relink-host';
 import { CompositeStemOptionsHost } from './stem-options/composite-stem-options-host';
 import { registerCompositeEngineLoader } from './playback/register-composite-engine-loader';
@@ -168,6 +169,7 @@ export const CompositeHost = ({
       <CompositeExportHost authorization={authorization} />
       <CompositeStemOptionsHost sources={sources} />
       <RelinkHost sources={sources} />
+      <RecordingStemHost activePlayableItem={activePlayableItem} />
     </>
   );
 };

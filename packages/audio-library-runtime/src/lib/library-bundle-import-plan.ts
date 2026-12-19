@@ -175,20 +175,20 @@ export const planLibraryBundleImport = (
   const mapped = (ids: ReadonlyMap<string, string>, id: string) =>
     ids.get(id) ?? id;
 
+  // A composite's loop, and an entry that plays it, name the composite.
+  const compositeLoopIds = new Set(
+    bundle.loops
+      .filter((loop) => loop.ownerKind === 'composite')
+      .map((loop) => loop.id),
+  );
   const loops: NamedLoop[] = bundle.loops.map((loop) => ({
     ...loop,
     id: mapped(loopIds, loop.id),
-    sourceId: mapped(sourceIds, loop.sourceId),
+    sourceId: mapped(
+      compositeLoopIds.has(loop.id) ? compositeIds : sourceIds,
+      loop.sourceId,
+    ),
     ownerId: options.ownerId,
-    importedFrom,
-  }));
-  const composites: CompositeTrack[] = bundle.composites.map((composite) => ({
-    ...composite,
-    id: mapped(compositeIds, composite.id),
-    stems: composite.stems.map((stem) => ({
-      ...stem,
-      trackId: mapped(sourceIds, stem.trackId),
-    })),
     importedFrom,
   }));
   const recordingIds = new Map(
@@ -197,6 +197,24 @@ export const planLibraryBundleImport = (
       `recording:${key}:${recording.id}`,
     ]),
   );
+  const composites: CompositeTrack[] = bundle.composites.map((composite) => ({
+    ...composite,
+    id: mapped(compositeIds, composite.id),
+    stems: composite.stems.map((stem) => ({
+      ...stem,
+      trackId: mapped(sourceIds, stem.trackId),
+      // The recording may not be restored; the stem then shows as missing.
+      ...(stem.recording
+        ? {
+            recording: {
+              ...stem.recording,
+              id: mapped(recordingIds, stem.recording.id),
+            },
+          }
+        : {}),
+    })),
+    importedFrom,
+  }));
   const playlists: Playlist[] = bundle.playlists.map((playlist) => {
     const playlistId = mapped(playlistIds, playlist.id);
 
@@ -210,7 +228,7 @@ export const planLibraryBundleImport = (
         id: `${playlistId}:${entry.id}`,
         playlistId,
         sourceId:
-          entry.kind === 'composite'
+          entry.kind === 'composite' || compositeLoopIds.has(entry.loopId ?? '')
             ? mapped(compositeIds, entry.sourceId)
             : mapped(sourceIds, entry.sourceId),
         ...(entry.loopId !== undefined

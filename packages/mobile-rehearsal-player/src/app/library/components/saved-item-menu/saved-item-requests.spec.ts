@@ -36,7 +36,7 @@ describe('resolveSavedItemShortcuts', () => {
     );
   });
 
-  it('offers a playing composite its lyrics and combined sheet music, even though it is not a saved track', () => {
+  it('offers a playing composite its lyrics, combined sheet music, markers and loops, even though it is not a saved track', () => {
     assert.deepEqual(
       resolveSavedItemShortcuts({
         hasLyrics: false,
@@ -47,6 +47,32 @@ describe('resolveSavedItemShortcuts', () => {
         ['add-to-playlist', 'composite-add-to-playlist', 'c1'],
         ['edit-lyrics', 'edit-lyrics', 'c1'],
         ['sheet-music', 'composite-sheet-music', 'c1'],
+        ['markers', 'markers', 'c1'],
+        ['make-loop', 'make-loop', 'c1'],
+        ['view-track-loops', 'view-track-loops', 'c1'],
+      ],
+    );
+  });
+
+  it("offers a composite's saved loop the composite's lyrics and sheet music and the loop's own actions", () => {
+    assert.deepEqual(
+      resolveSavedItemShortcuts({
+        hasLyrics: true,
+        isSaved: true,
+        item: {
+          kind: 'loop',
+          loopId: 'loop-1',
+          source: { mimeType: 'audio/x-composite' },
+          sourceId: 'c1',
+        },
+      }).map(({ label, request }) => [label, request.action, request.id]),
+      [
+        ['Add to playlist', 'add-to-playlist', 'loop-1'],
+        ['Edit lyrics', 'edit-lyrics', 'c1'],
+        ['Sheet music', 'composite-sheet-music', 'c1'],
+        ['Markers', 'markers', 'loop-1'],
+        ['Edit loop', 'edit-loop', 'loop-1'],
+        ['Remove from library', 'remove-from-library', 'loop-1'],
       ],
     );
   });

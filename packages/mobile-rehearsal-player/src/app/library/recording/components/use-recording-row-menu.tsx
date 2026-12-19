@@ -5,6 +5,12 @@ import type {
 } from '@org/audio-library-models';
 import { useState, type ReactNode } from 'react';
 
+import {
+  ADD_TO_COMPOSITE_LABEL,
+  canOfferAddToComposite,
+} from '../../composite/recording-stems/recording-stem-model';
+import { requestRecordingStem } from '../../composite/recording-stems/recording-stem-request';
+import { useComposites } from '../../composite/store/composite-store-instance';
 import type { BulkAcknowledgment } from '../../selection/bulk-playback-run';
 import { OptionsMenuSheet } from '../../components/options-menu-sheet';
 import type { OptionsMenuAction } from '../../components/options-menu-sheet/model';
@@ -85,6 +91,7 @@ export const useRecordingRowMenu = ({
 }: UseRecordingRowMenuOptions) => {
   const [open, setOpen] = useState<OpenDialog>(null);
   const exportSettings = useAutoExportSettings();
+  const composites = useComposites();
   const [playIssue, setPlayIssue] = useState<string | null>(null);
   const target = rows.find((row) => row.id === open?.id);
   const targetRecording = recordings?.find(({ id }) => id === open?.id);
@@ -149,6 +156,24 @@ export const useRecordingRowMenu = ({
     return recording ? getRowExportStatus(recording, exportSettings) : 'none';
   };
 
+  // Only where a composite holds the track the recording was sung over.
+  const addToCompositeAction = (id: string): OptionsMenuAction[] => {
+    const recording = recordings?.find((candidate) => candidate.id === id);
+
+    return recording && canOfferAddToComposite(composites, recording)
+      ? [
+          {
+            id: 'add-to-composite',
+            label: ADD_TO_COMPOSITE_LABEL,
+            onPress: () => {
+              close();
+              requestRecordingStem({ kind: 'pick-composite', recordingId: id });
+            },
+          },
+        ]
+      : [];
+  };
+
   const menuActions = (row: RecordingRow): OptionsMenuAction[] => [
     { id: 'play', label: 'Play', onPress: () => play(row.id) },
     ...(queueServices
@@ -159,6 +184,7 @@ export const useRecordingRowMenu = ({
           onPress: () => queue(row.id, action),
         }))
       : []),
+    ...addToCompositeAction(row.id),
     ...(playlistServices
       ? [
           {

@@ -1,3 +1,5 @@
+import type { ShareOutcome } from './debug-log-native-share';
+
 type ShareScope = {
   Blob?: new (parts: string[], options: { type: string }) => unknown;
   URL?: {
@@ -24,6 +26,18 @@ const scope = () => globalThis as unknown as ShareScope;
 const REVOKE_DELAY_MS = 10_000;
 
 export const canShareDebugLog = (): boolean => scope().document !== undefined;
+
+/** How the log leaves the device: a file download, or the share sheet. */
+export const debugLogTakeAway: 'download' | 'share-sheet' = 'download';
+
+/** The most text the share and the copy can carry; undefined for no limit. */
+export const debugLogShareMaxChars: number | undefined = undefined;
+
+/** The web saves a file instead (`downloadDebugLog`). */
+export const shareDebugLog = async (
+  _text: string,
+  _fileName: string,
+): Promise<ShareOutcome> => 'failed';
 
 /** Saves the log as a file (iPhone: Files > Downloads). */
 export const downloadDebugLog = (text: string, fileName: string): boolean => {

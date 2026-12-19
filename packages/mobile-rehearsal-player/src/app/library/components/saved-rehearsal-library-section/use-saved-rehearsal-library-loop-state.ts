@@ -1,6 +1,7 @@
 import { type NamedLoop, type PlayableItem } from '@org/audio-library-models';
 import { useEffect, useMemo, useState } from 'react';
 
+import { useCompositeOwnerSources } from '../../composite/owner/use-composite-owner-sources';
 import type { DriveLibrarySource } from '../../drive/utils/drive-library-view-model';
 import {
   getTrackScopedLoopDetailCopy,
@@ -55,6 +56,8 @@ export const useSavedRehearsalLibraryLoopState = ({
   setSelectedLoopSourceId,
   togglePlaylistPlayback,
 }: UseSavedRehearsalLibraryLoopStateOptions) => {
+  // A composite owns loops too, so its synthetic source is looked up here.
+  const ownerSources = useCompositeOwnerSources(savedLibrarySources);
   const [selectedLoopEditId, setSelectedLoopEditId] = useState<string | null>(
     null,
   );
@@ -67,7 +70,7 @@ export const useSavedRehearsalLibraryLoopState = ({
       return loop.id === selectedLoopEditId;
     }) ?? null;
   const selectedLoopViewSource =
-    savedLibrarySources.find((source) => {
+    ownerSources.find((source) => {
       return source.id === selectedLoopViewSourceId;
     }) ?? null;
   const selectedLoopViewLoops = useMemo(() => {
@@ -101,7 +104,7 @@ export const useSavedRehearsalLibraryLoopState = ({
   // (task 8.47); the draft picks up the requested start once it is built.
   useEffect(() => {
     return subscribeToLoopBuilderRequests((request) => {
-      const source = savedLibrarySources.find((savedSource) => {
+      const source = ownerSources.find((savedSource) => {
         return savedSource.id === request.sourceId;
       });
 
@@ -113,7 +116,7 @@ export const useSavedRehearsalLibraryLoopState = ({
       setSelectedLoopEditId(null);
       openLoopBuilderForSource(source);
     });
-  }, [openLoopBuilderForSource, savedLibrarySources]);
+  }, [openLoopBuilderForSource, ownerSources]);
 
   useEffect(() => {
     if (selectedLoopEditId === null) {
@@ -142,7 +145,7 @@ export const useSavedRehearsalLibraryLoopState = ({
       return;
     }
 
-    const hasSelectedSource = savedLibrarySources.some((source) => {
+    const hasSelectedSource = ownerSources.some((source) => {
       return source.id === selectedLoopViewSourceId;
     });
     const hasTrackScopedLoops =
@@ -160,7 +163,7 @@ export const useSavedRehearsalLibraryLoopState = ({
     }
   }, [
     currentLoopBuilderSourceId,
-    savedLibrarySources,
+    ownerSources,
     savedLoops,
     selectedLoopViewSourceId,
   ]);
@@ -185,7 +188,7 @@ export const useSavedRehearsalLibraryLoopState = ({
       setSelectedLoopSourceId(null);
     },
     openLoopEditor(loop: NamedLoop) {
-      const source = savedLibrarySources.find((savedSource) => {
+      const source = ownerSources.find((savedSource) => {
         return savedSource.id === loop.sourceId;
       });
 
@@ -243,7 +246,7 @@ export const useSavedRehearsalLibraryLoopState = ({
                 loops: savedLoops,
                 mode: 'ordered',
                 playlist: selectedTrackLoopPlaybackPlaylist,
-                sources: savedLibrarySources,
+                sources: ownerSources,
                 startEntryId,
               });
             },

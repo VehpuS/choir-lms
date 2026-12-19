@@ -1,4 +1,7 @@
-import { createTrackPlayableItem } from '@org/audio-library-models';
+import {
+  createTrackPlayableItem,
+  isCompositeSource,
+} from '@org/audio-library-models';
 
 import type { DriveLibrarySource } from '../drive/utils/drive-library-view-model';
 import { prefetchWaveformPeaks } from '../playback/waveform-peaks';
@@ -13,7 +16,8 @@ export const useOpenLoopBuilderForSource = (options: {
   setSelectedLoopSourceId: (sourceId: string | null) => void;
 }) => {
   return (source: DriveLibrarySource) => {
-    if (options.accessToken) {
+    // A composite has no Drive file to analyze (follow-up: its own waveform).
+    if (options.accessToken && !isCompositeSource(source)) {
       prefetchWaveformPeaks(
         createTrackPlayableItem(source),
         options.accessToken,

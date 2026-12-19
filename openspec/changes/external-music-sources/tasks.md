@@ -41,7 +41,7 @@
 
 ## Follow-ups
 
-- [ ] F.1 Native document picker for `Add from this device` (native has no upload path yet)
+- F.1 Moved to `native-playback-follow-ups` 1.16 (native document picker for `Add from this device`).
 - [ ] F.2 PWA share target so a file or a YouTube link shared from another Android app opens `Add` (iOS has no web share target)
-- [ ] F.3 YouTube tracks in the native app: a `YouTubeEngine` over an embedded IFrame player (for example `react-native-youtube-iframe` in a WebView) behind the same engine slot, with the same capability gating; until then native does not offer `Add from YouTube` (design 9)
+- F.3 Moved to `native-playback-follow-ups` 1.17 (YouTube tracks in the native app).
 - [ ] F.4 Browser scenario for the speed readout: the stub reports a snapped rate and the tile and Speed & pitch note read it

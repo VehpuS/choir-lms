@@ -19,10 +19,7 @@ import {
   normalizeStoredSources,
 } from './async-storage-practice-repository-helpers';
 
-import {
-  listStoredComposites,
-  updateStoredComposites,
-} from './composites-storage';
+import { listStoredComposites } from './composites-storage';
 import {
   importLibraryEntities,
   importLibraryTreeNodes,
@@ -56,6 +53,7 @@ import {
   saveLoopToRepository,
   savePlaylistToRepository,
 } from './loop-playlist-storage';
+import { deleteCompositeFromRepository } from './delete-composite-from-repository';
 import { deleteSourceFromRepository } from './delete-source-from-repository';
 import { saveSource } from './save-source';
 import {
@@ -147,9 +145,7 @@ export class AsyncStoragePracticeRepository implements PracticeRepository {
     ownerId: string,
     compositeId: string,
   ): Promise<CompositeTrack[]> {
-    return updateStoredComposites(ownerId, (composites) =>
-      composites.filter(({ id }) => id !== compositeId),
-    );
+    return deleteCompositeFromRepository(this, ownerId, compositeId);
   }
 
   async listPlaylists(ownerId: string) {

@@ -96,4 +96,30 @@ describe('resolveMarkersContext', () => {
       null,
     );
   });
+
+  it('opens a composite as the composite itself, so a jump plays the mix', () => {
+    const composite = {
+      createdAt: '2026-12-18T00:00:00.000Z',
+      id: 'composite-1',
+      name: 'Choir mix',
+      stems: [],
+    };
+    const source = buildSource({
+      durationMs: 120_000,
+      id: 'composite-1',
+      mimeType: 'audio/x-composite',
+      name: 'Choir mix',
+    });
+    const context = resolveMarkersContext(
+      { id: 'composite-1', kind: 'track' },
+      [source],
+      [],
+      [composite],
+    );
+
+    assert.equal(context?.item, source);
+    assert.equal(context?.target.kind, 'composite');
+    assert.equal(context?.target.sourceId, 'composite-1');
+    assert.equal(context?.target.range.endMs, 120_000);
+  });
 });

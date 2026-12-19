@@ -16,6 +16,40 @@ import {
 } from './saved-loop-view-model.js';
 
 describe('saved loop view-model', () => {
+  it("marks a loop made on a composite's source as the composite's", () => {
+    const result = buildNamedLoop({
+      createId: () => 'loop-c',
+      endMs: 20_000,
+      loopName: 'Opening',
+      now: '2026-12-18T00:00:00.000Z',
+      ownerId: 'user-1',
+      source: {
+        ...PLAYABLE_SOURCE,
+        driveFileId: '',
+        durationMs: 120_000,
+        id: 'composite-1',
+        mimeType: 'audio/x-composite',
+        name: 'Choir mix',
+      },
+      startMs: 10_000,
+    });
+
+    assert.equal(result.loop?.ownerKind, 'composite');
+    assert.equal(result.loop?.sourceId, 'composite-1');
+    assert.equal(
+      buildNamedLoop({
+        createId: () => 'loop-t',
+        endMs: 18500,
+        loopName: 'Track loop',
+        now: '2026-12-18T00:00:00.000Z',
+        ownerId: 'user-1',
+        source: PLAYABLE_SOURCE,
+        startMs: 12000,
+      }).loop?.ownerKind,
+      undefined,
+    );
+  });
+
   it('builds named loops from saved-track markers and resolves them for playback', () => {
     const result = buildNamedLoop({
       createId: () => 'loop-1',

@@ -17,7 +17,7 @@ import {
 } from '@org/audio-library-runtime';
 import { flatMap, keyBy } from 'es-toolkit/compat';
 
-import { dedupePlayableItems } from '../../playlists/utils/playlist-playback-queue-state';
+import { dedupePlayableItems } from '../../playlists/utils/transient-queue-session';
 
 export const resolveTagQueuePlayableItems = (
   matches: RehearsalLibraryTagMatch[],

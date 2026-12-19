@@ -26,6 +26,7 @@ import {
   createAuthorizationSessionStore,
   type WebStorageLike,
 } from '../utils/authorization-session-store';
+import { driveAuthorizationLog } from '../utils/drive-auth-debug-log';
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -96,6 +97,10 @@ export const useGoogleDriveAuthorization = () => {
     ],
     selectAccount: true,
   });
+  useEffect(() => {
+    driveAuthorizationLog.note(authState);
+  }, [authState]);
+
   const persistAuthorizedState = useCallback(
     (nextState: DriveAuthorizationState) => {
       setLastIssue(null);
@@ -151,10 +156,12 @@ export const useGoogleDriveAuthorization = () => {
     setIsAuthorizing(false);
 
     if (outcome.kind === 'dismissed') {
+      driveAuthorizationLog.step('sign-in-dismissed');
       return;
     }
 
     if (outcome.kind === 'failed') {
+      driveAuthorizationLog.step('sign-in-failed', { error: outcome.message });
       setLastIssue(outcome.message);
       setAuthState((currentState) => {
         return getDriveAuthorizationState({
@@ -167,6 +174,7 @@ export const useGoogleDriveAuthorization = () => {
       return;
     }
 
+    driveAuthorizationLog.step('sign-in-finished');
     persistAuthorizedState(outcome.state);
   }, [persistAuthorizedState, response]);
 
@@ -188,6 +196,7 @@ export const useGoogleDriveAuthorization = () => {
 
     setLastIssue(null);
     setIsAuthorizing(true);
+    driveAuthorizationLog.step('sign-in-started');
 
     try {
       await promptAsync();
@@ -197,6 +206,7 @@ export const useGoogleDriveAuthorization = () => {
           ? error.message
           : 'Google Drive authorization failed.';
 
+      driveAuthorizationLog.step('sign-in-failed', { error: message });
       setLastIssue(message);
       setAuthState((currentState) => {
         return getDriveAuthorizationState({
@@ -211,6 +221,7 @@ export const useGoogleDriveAuthorization = () => {
   };
 
   const clearAuthorization = async () => {
+    driveAuthorizationLog.step('signed-out');
     setLastIssue(null);
     setIsSavingSession(true);
 
@@ -228,6 +239,8 @@ export const useGoogleDriveAuthorization = () => {
   const expireAuthorization = useCallback(() => {
     const nextState = createExpiredDriveAuthorizationState(authState);
 
+    // A Drive call was refused: the session ran out or was revoked.
+    driveAuthorizationLog.step('session-expired');
     setLastIssue(null);
     setAuthState(nextState);
     setIsSavingSession(true);

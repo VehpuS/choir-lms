@@ -1,6 +1,7 @@
-import type {
-  CompositeTrack,
-  DriveAudioSource,
+import {
+  getStemTrackId,
+  type CompositeTrack,
+  type DriveAudioSource,
 } from '@org/audio-library-models';
 import { uniqBy } from 'es-toolkit';
 
@@ -28,13 +29,19 @@ export const COMPOSITE_RECONNECT_MESSAGE =
 const REMOVED_TITLE = 'Removed from offline';
 const KEEP_FAILED_TITLE = 'Could not keep offline';
 
-/** The files the composite's stems play, once each, skipping missing tracks. */
+/**
+ * The files the composite's stems play, once each, skipping missing tracks. A
+ * recording stem has no file to keep: its recording is already on the device.
+ */
 export const resolveCompositeOfflineSources = (
   composite: Pick<CompositeTrack, 'stems'>,
   sources: readonly DriveAudioSource[],
 ): DriveAudioSource[] => {
   const found = composite.stems.flatMap((stem) => {
-    const source = sources.find(({ id }) => id === stem.trackId);
+    const trackId = getStemTrackId(stem);
+    const source = trackId
+      ? sources.find(({ id }) => id === trackId)
+      : undefined;
 
     return source ? [source] : [];
   });

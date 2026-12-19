@@ -10,7 +10,9 @@ import { openTab, waitUntil } from './page-helpers';
 import { runScenario } from './scenario-runner';
 
 // Resuming a playlist from Recents: the shuffle and repeat state it was last
-// played with come back, and its row stays listed while it plays.
+// played with come back, and its row stays listed while it plays. Playing
+// something else ends that, so the playlist played again from the Library is
+// left out of Recents like any current item.
 const RECENTS_KEY = 'choirlms.recents.history';
 const WAIT_MS = 5000;
 const PLAYING_MS = 10_000;
@@ -21,6 +23,8 @@ type StoredRecent = { kind: string; queueMode?: string; repeatMode?: string };
 const alto = buildMockSource('Alto Part');
 const soprano = buildMockSource('Soprano Part');
 const tenor = buildMockSource('Tenor Part');
+// Not in the playlist: played from the Library to end the resumed row's pin.
+const bass = buildMockSource('Bass Part');
 const sundaySet = withMockPlaylistItems(buildMockPlaylist('Sunday Set'), [
   { source: alto },
   { source: soprano },
@@ -47,12 +51,13 @@ void runScenario({
       [alto.driveFileId]: tone,
       [soprano.driveFileId]: tone,
       [tenor.driveFileId]: tone,
+      [bass.driveFileId]: tone,
     },
     state: 'authorized',
   },
   library: {
     playlists: [sundaySet],
-    sources: [alto, soprano, tenor],
+    sources: [alto, soprano, tenor, bass],
   },
   steps: async ({ page, pass, session, shot }) => {
     await page
@@ -109,5 +114,35 @@ void runScenario({
       .getByLabel('More actions for Sunday Set')
       .waitFor({ timeout: WAIT_MS });
     pass('The resumed playlist stays listed in Recents while it plays');
+
+    // Playing something else ends that pin: the playlist, played again from the
+    // Library rather than from Recents, is current and is not listed.
+    await openTab(page, 'Library');
+    await page
+      .getByLabel('Play Bass Part')
+      .locator('visible=true')
+      .first()
+      .click();
+    await page
+      .getByLabel(/^Now playing: Bass Part\./)
+      .waitFor({ timeout: PLAYING_MS });
+    await pressPlaylistPlay(page);
+    await page
+      .getByText(/Playing · Sunday Set/)
+      .first()
+      .waitFor({ timeout: PLAYING_MS });
+    await openTab(page, 'Recents');
+    await page
+      .getByLabel('More actions for Sunday Set')
+      .waitFor({ state: 'detached', timeout: WAIT_MS })
+      .catch(() => {
+        throw new Error(
+          'Sunday Set is still listed in Recents after something else played',
+        );
+      });
+    await shot('2-pin-ended-after-other-playback');
+    pass(
+      'Once something else plays, the resumed playlist follows the usual rule',
+    );
   },
 });

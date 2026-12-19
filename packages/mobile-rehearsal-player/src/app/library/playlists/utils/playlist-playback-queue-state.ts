@@ -1,11 +1,7 @@
-import type {
-  PlayableItem,
-  RehearsalQueueMode,
-  RepeatMode,
-} from '@org/audio-library-models';
-import { shuffleItems } from '@org/audio-library-runtime';
+import type { PlayableItem, RepeatMode } from '@org/audio-library-models';
 
 import type { PlaylistPlaybackSession } from './saved-playlist-playback-view-model';
+import { createTransientPlaybackSession } from './transient-queue-session';
 
 type QueuePlayableItemsDuringPlaybackOptions = {
   activePlayableItem: PlayableItem | null;
@@ -14,9 +10,6 @@ type QueuePlayableItemsDuringPlaybackOptions = {
   repeatMode: RepeatMode;
   session: PlaylistPlaybackSession | null;
 };
-
-const TRANSIENT_QUEUE_PLAYLIST_ID = 'transient-queue';
-const TRANSIENT_QUEUE_PLAYLIST_NAME = 'Current queue';
 
 const moveItem = <Entity>(
   values: Entity[],
@@ -232,90 +225,6 @@ export const selectPlaylistPlaybackQueueItem = (
   };
 };
 
-export const dedupePlayableItems = (items: PlayableItem[]): PlayableItem[] => {
-  const seenItemIds = new Set<string>();
-
-  return items.filter((item) => {
-    if (seenItemIds.has(item.id)) {
-      return false;
-    }
-
-    seenItemIds.add(item.id);
-    return true;
-  });
-};
-
-export const createTransientPlaybackSession = (options: {
-  activePlayableItem: PlayableItem;
-  repeatMode: RepeatMode;
-}): PlaylistPlaybackSession => {
-  return {
-    currentIndex: 0,
-    hasCompleted: false,
-    playlistId: TRANSIENT_QUEUE_PLAYLIST_ID,
-    playlistName: TRANSIENT_QUEUE_PLAYLIST_NAME,
-    queue: {
-      items: [options.activePlayableItem],
-      mode: 'ordered',
-      playlistId: TRANSIENT_QUEUE_PLAYLIST_ID,
-      repeatMode: options.repeatMode,
-    },
-    requestedItemCount: 1,
-  } satisfies PlaylistPlaybackSession;
-};
-
-/**
- * A `Current queue` session over a list of items. Shuffle mode shuffles the
- * whole list (nothing is playing yet) and keeps the given order in
- * `unshuffledItems`, so switching back to ordered restores it, the same
- * contract `rebuildQueueSessionForMode` keeps for a running queue.
- */
-export const createTransientPlaybackSessionFromItems = (options: {
-  items: PlayableItem[];
-  mode?: RehearsalQueueMode;
-  random?: () => number;
-  repeatMode: RepeatMode;
-}): PlaylistPlaybackSession => {
-  const isShuffled = options.mode === 'shuffle';
-
-  return {
-    currentIndex: 0,
-    hasCompleted: false,
-    playlistId: TRANSIENT_QUEUE_PLAYLIST_ID,
-    playlistName: TRANSIENT_QUEUE_PLAYLIST_NAME,
-    queue: {
-      items: isShuffled
-        ? shuffleItems(options.items, options.random)
-        : options.items,
-      mode: isShuffled ? 'shuffle' : 'ordered',
-      playlistId: TRANSIENT_QUEUE_PLAYLIST_ID,
-      repeatMode: options.repeatMode,
-    },
-    requestedItemCount: options.items.length,
-    ...(isShuffled ? { unshuffledItems: options.items } : {}),
-  } satisfies PlaylistPlaybackSession;
-};
-
-export const isTransientQueueSession = (
-  session: PlaylistPlaybackSession | null,
-) => {
-  return session?.playlistId === TRANSIENT_QUEUE_PLAYLIST_ID;
-};
-
-export const canShowQueuePlaylistActions = (
-  session: PlaylistPlaybackSession | null,
-) => {
-  return session !== null && session.queue.items.length > 0;
-};
-
-export const canUpdateQueuePlaylist = (
-  session: PlaylistPlaybackSession | null,
-) => {
-  return (
-    canShowQueuePlaylistActions(session) && !isTransientQueueSession(session)
-  );
-};
-
 /**
  * Queues a block during playback. A standalone item is promoted into the
  * transient queue first, exactly as for a single item; with nothing playing
@@ -353,48 +262,4 @@ export const queuePlayableItemDuringPlayback = (
     ...rest,
     playableItems: [playableItem],
   });
-};
-
-/**
- * Takes a deleted composite out of the queue (composite-tracks 12.13). When it
- * is the item that was playing the session ends, since the player is cleared
- * too; otherwise the other items keep their order and the current one stays
- * current.
- */
-export const removeCompositeFromPlaybackSession = (
-  session: PlaylistPlaybackSession | null,
-  compositeId: string,
-): PlaylistPlaybackSession | null => {
-  if (!session) {
-    return session;
-  }
-
-  const isDeleted = (item: PlayableItem) =>
-    item.kind === 'composite' && item.sourceId === compositeId;
-  const { items } = session.queue;
-  const current = items[session.currentIndex];
-
-  if (current && isDeleted(current)) {
-    return null;
-  }
-
-  const kept = items.filter((item) => !isDeleted(item));
-
-  if (kept.length === items.length) {
-    return session;
-  }
-
-  const removedBeforeCurrent = items
-    .slice(0, session.currentIndex)
-    .filter(isDeleted).length;
-
-  return {
-    ...session,
-    currentIndex: session.currentIndex - removedBeforeCurrent,
-    requestedItemCount: Math.max(
-      0,
-      session.requestedItemCount - (items.length - kept.length),
-    ),
-    queue: { ...session.queue, items: kept },
-  };
 };

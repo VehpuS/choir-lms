@@ -8,6 +8,8 @@ import {
   getStemEndMs,
   getStemPaddingMs,
   getStemTrimMs,
+  getStemSourceKind,
+  getStemTrackId,
   guessStemName,
   isStemNameGuessedFromSection,
   parseCompositeTrack,
@@ -206,6 +208,53 @@ describe('parseCompositeTrack', () => {
       parseCompositeTrack(compositeRecord({ importedFrom: { author: 1 } }))
         ?.importedFrom,
       undefined,
+    );
+  });
+});
+
+describe('recording stems', () => {
+  it('reads a recording stem with its length', () => {
+    const parsed = parseCompositeTrack(
+      compositeRecord({
+        stems: [
+          stemRecord('a'),
+          stemRecord('b'),
+          stemRecord('c', {
+            trackId: 'track-a',
+            recording: { id: 'rec-1', durationMs: 4200.6 },
+          }),
+        ],
+      }),
+    );
+
+    assert.ok(parsed);
+    assert.deepEqual(parsed.stems[2]?.recording, {
+      id: 'rec-1',
+      durationMs: 4201,
+    });
+    assert.equal(getStemSourceKind(parsed.stems[2]!), 'recording');
+    assert.equal(getStemTrackId(parsed.stems[2]!), undefined);
+    assert.equal(getStemSourceKind(parsed.stems[0]!), 'track');
+    assert.equal(getStemTrackId(parsed.stems[0]!), 'track-a');
+    assert.equal('recording' in parsed.stems[0]!, false);
+  });
+
+  it('drops a recording stem it cannot read instead of playing its track', () => {
+    const parsed = parseCompositeTrack(
+      compositeRecord({
+        stems: [
+          stemRecord('a'),
+          stemRecord('b'),
+          stemRecord('c', { recording: { id: 'rec-1' } }),
+          stemRecord('d', { recording: { id: '', durationMs: 100 } }),
+          stemRecord('e', { recording: 'rec-1' }),
+        ],
+      }),
+    );
+
+    assert.deepEqual(
+      parsed?.stems.map(({ id }) => id),
+      ['a', 'b'],
     );
   });
 });

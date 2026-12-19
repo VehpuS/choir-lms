@@ -1,14 +1,18 @@
 import {
-  MAX_TRACK_MARKERS,
-  nextAutomaticMarkerName,
-  normalizeMarkerName,
-  parseTrackMarkers,
+  addMarkerToList,
+  deleteMarkerFromList,
+  moveMarkerInList,
+  renameMarkerInList,
   type DriveAudioSource,
+  type MarkerAddition,
+  type MarkerListEdit,
   type TrackMarker,
 } from '@org/audio-library-models';
 import { omit } from 'es-toolkit/compat';
 
 import { writeStoredCollection } from './practice-repository-storage';
+
+export type { MarkerAddition } from '@org/audio-library-models';
 
 type MarkersRepository = {
   listSources(ownerId: string): Promise<DriveAudioSource[]>;
@@ -30,45 +34,16 @@ export type MarkerWriteResult = {
 };
 
 /**
- * `id` and `createdAt` are only supplied to restore a deleted marker (undo),
- * which re-adds it exactly as it was. `name` falls back to `Marker N`.
- */
-export type MarkerAddition = {
-  positionMs: number;
-  name?: string;
-  id?: string;
-  createdAt?: string;
-};
-
-const createMarkerId = () =>
-  `marker:${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
-
-const isUsablePosition = (positionMs: number): boolean => {
-  return Number.isFinite(positionMs) && positionMs >= 0;
-};
-
-/** A moved marker stays inside the audio when its length is known. */
-const clampPosition = (positionMs: number, durationMs?: number): number => {
-  const rounded = Math.round(positionMs);
-
-  return durationMs === undefined ? rounded : Math.min(rounded, durationMs);
-};
-
-type MarkerEdit =
-  | { status: 'ok'; markers: TrackMarker[]; marker: TrackMarker }
-  | { status: Exclude<MarkerWriteStatus, 'ok' | 'not-found'> };
-
-/**
- * Applies one edit to a single track's `markers` list and writes only that
- * field. The result goes back through the storage parser so ordering, name
- * limits, and the 200 cap hold for every write; an empty list removes the
- * field, and an unknown track id leaves the library untouched.
+ * Applies one edit (from `marker-list-edits` in the models, shared with
+ * composites) to a single track's `markers` list and writes only that field.
+ * An empty list removes the field, and an unknown track id leaves the library
+ * untouched.
  */
 const editSourceMarkers = async (
   repository: MarkersRepository,
   ownerId: string,
   sourceId: string,
-  edit: (source: DriveAudioSource, markers: TrackMarker[]) => MarkerEdit,
+  edit: (source: DriveAudioSource) => MarkerListEdit,
 ): Promise<MarkerWriteResult> => {
   const sources = await repository.listSources(ownerId);
   const target = sources.find((source) => source.id === sourceId);
@@ -77,13 +52,12 @@ const editSourceMarkers = async (
     return { status: 'not-found', sources };
   }
 
-  const result = edit(target, [...(target.markers ?? [])]);
+  const result = edit(target);
 
   if (result.status !== 'ok') {
     return { status: result.status, sources };
   }
 
-  const markers = parseTrackMarkers(result.markers);
   const nextSources = sources.map((source) => {
     if (source.id !== sourceId) {
       return source;
@@ -91,8 +65,8 @@ const editSourceMarkers = async (
 
     const sourceWithoutMarkers = omit(source, ['markers']);
 
-    return markers
-      ? { ...sourceWithoutMarkers, markers }
+    return result.markers
+      ? { ...sourceWithoutMarkers, markers: result.markers }
       : sourceWithoutMarkers;
   });
 
@@ -107,55 +81,11 @@ export const addMarkerToRepository = (
   sourceId: string,
   addition: MarkerAddition,
 ) =>
-  editSourceMarkers(repository, ownerId, sourceId, (source, markers) => {
-    if (!isUsablePosition(addition.positionMs)) {
-      return { status: 'invalid-position' };
-    }
-
-    if (markers.length >= MAX_TRACK_MARKERS) {
-      return { status: 'limit-reached' };
-    }
-
-    const typedName = normalizeMarkerName(addition.name ?? '');
-    const marker: TrackMarker = {
-      id: addition.id ?? createMarkerId(),
-      name:
-        typedName || nextAutomaticMarkerName(markers.map(({ name }) => name)),
-      positionMs: clampPosition(addition.positionMs, source.durationMs),
-      createdAt: addition.createdAt ?? new Date().toISOString(),
-    };
-
-    return { status: 'ok', markers: [...markers, marker], marker };
-  });
-
-const editExistingMarker = (
-  repository: MarkersRepository,
-  ownerId: string,
-  sourceId: string,
-  markerId: string,
-  change: (marker: TrackMarker, source: DriveAudioSource) => TrackMarker | null,
-) =>
-  editSourceMarkers(repository, ownerId, sourceId, (source, markers) => {
-    const current = markers.find(({ id }) => id === markerId);
-
-    if (!current) {
-      return { status: 'marker-not-found' };
-    }
-
-    const changed = change(current, source);
-
-    if (!changed) {
-      return { status: 'invalid-name' };
-    }
-
-    return {
-      status: 'ok',
-      markers: markers.map((marker) =>
-        marker.id === markerId ? changed : marker,
-      ),
-      marker: changed,
-    };
-  });
+  editSourceMarkers(repository, ownerId, sourceId, (source) =>
+    addMarkerToList(source.markers, addition, {
+      durationMs: source.durationMs,
+    }),
+  );
 
 export const renameMarkerInRepository = (
   repository: MarkersRepository,
@@ -163,16 +93,13 @@ export const renameMarkerInRepository = (
   sourceId: string,
   markerId: string,
   name: string,
-) => {
-  const nextName = normalizeMarkerName(name);
-
-  return editExistingMarker(
-    repository,
-    ownerId,
-    sourceId,
-    markerId,
-    (marker) => (nextName ? { ...marker, name: nextName } : null),
+) =>
+  editSourceMarkers(repository, ownerId, sourceId, (source) =>
+    renameMarkerInList(source.markers, markerId, name),
   );
+
+const isUsablePosition = (positionMs: number): boolean => {
+  return Number.isFinite(positionMs) && positionMs >= 0;
 };
 
 export const moveMarkerInRepository = (
@@ -183,14 +110,9 @@ export const moveMarkerInRepository = (
   positionMs: number,
 ) =>
   isUsablePosition(positionMs)
-    ? editExistingMarker(
-        repository,
-        ownerId,
-        sourceId,
-        markerId,
-        (marker, source) => ({
-          ...marker,
-          positionMs: clampPosition(positionMs, source.durationMs),
+    ? editSourceMarkers(repository, ownerId, sourceId, (source) =>
+        moveMarkerInList(source.markers, markerId, positionMs, {
+          durationMs: source.durationMs,
         }),
       )
     : repository
@@ -203,16 +125,6 @@ export const deleteMarkerFromRepository = (
   sourceId: string,
   markerId: string,
 ) =>
-  editSourceMarkers(repository, ownerId, sourceId, (_source, markers) => {
-    const removed = markers.find(({ id }) => id === markerId);
-
-    if (!removed) {
-      return { status: 'marker-not-found' };
-    }
-
-    return {
-      status: 'ok',
-      markers: markers.filter(({ id }) => id !== markerId),
-      marker: removed,
-    };
-  });
+  editSourceMarkers(repository, ownerId, sourceId, (source) =>
+    deleteMarkerFromList(source.markers, markerId),
+  );

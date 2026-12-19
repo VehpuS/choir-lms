@@ -47,8 +47,7 @@ import {
   SCRUB_INDICATOR_STYLE,
   waveformStyles,
 } from './styles';
-import { useCompositeWaveform } from '../../library/composite/waveform/use-composite-waveform';
-import { useWaveformPeaks } from '../../library/playback/waveform-peaks/use-waveform-peaks';
+import { useItemWaveformPeaks } from './use-item-waveform-peaks';
 import {
   continuousInteractionGuardStyle,
   interactionGuardProps,
@@ -88,14 +87,9 @@ export const PlaybackWaveform = ({
   const [layoutWidth, setLayoutWidth] = useState(0);
   const containerRef = useRef<View>(null);
   const waveformHeight = WAVEFORM_HEIGHT[variant];
-  const trackPeaks = useWaveformPeaks(activePlayableItem.source);
-  // A composite draws the mix of its stems, which follows the session mix.
-  const compositeWaveform = useCompositeWaveform(
-    activePlayableItem.kind === 'composite'
-      ? activePlayableItem.source.id
-      : null,
+  const { peaks, gain: peakGain } = useItemWaveformPeaks(
+    activePlayableItem.source,
   );
-  const peaks = compositeWaveform?.peaks ?? trackPeaks;
   // A YouTube track has no sound to analyze: the flat bars still scrub, and
   // a note says why there is no shape (the mini player has no room for it).
   const waveformCapability = getSourceCapabilities(
@@ -105,7 +99,6 @@ export const PlaybackWaveform = ({
     !waveformCapability.supported && variant !== 'mini'
       ? (waveformCapability.reason ?? null)
       : null;
-  const peakGain = compositeWaveform?.gain;
   const bars = useMemo(() => {
     return resolvePlaybackWaveformBars({
       barCount: WAVEFORM_BAR_COUNT[variant],

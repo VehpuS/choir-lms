@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 
 import type { DriveSessionMenuController } from '../../auth/google-drive/components/drive-session-menu/drive-session-menu-controller';
 import type { DriveLibrarySource } from '../../library/drive/utils/drive-library-view-model';
-import { isTransientQueueSession } from '../../library/playlists/utils/playlist-playback-queue-state';
+import { isTransientQueueSession } from '../../library/playlists/utils/transient-queue-session';
 import type { useSavedTrackPlayback } from '../../library/playback/hooks/use-saved-track-playback';
 
 import type {

@@ -5,6 +5,7 @@ import { describe, it } from 'node:test';
 
 import {
   createCompositePlayableItem,
+  createCompositeSource,
   createLoopPlayableItem,
   createTrackPlayableItem,
 } from '@org/audio-library-models';
@@ -319,6 +320,33 @@ describe('saved track playback view-model', () => {
       }),
       activeComposite,
     );
+  });
+
+  it("keeps a composite's loop on the composite's source, which is not among the tracks", () => {
+    const compositeSource = createCompositeSource(
+      {
+        createdAt: '2026-05-10T10:00:00.000Z',
+        id: 'composite-1',
+        markers: [],
+        name: 'Seeded SATB',
+      },
+      { durationMs: 60000 },
+    );
+    const compositeLoop = {
+      ...SAVED_LOOP,
+      ownerKind: 'composite' as const,
+      sourceId: compositeSource.id,
+    };
+    const activeLoop = createLoopPlayableItem(compositeLoop, compositeSource);
+
+    const syncedLoop = resolveSynchronizedPlayableItem({
+      loops: [compositeLoop],
+      playableItem: activeLoop,
+      sources: [PLAYABLE_SOURCE],
+    });
+
+    assert.deepEqual(syncedLoop, activeLoop);
+    assert.equal(hasPlayableItemChanged(activeLoop, syncedLoop), false);
   });
 
   it('resolves to null when the active loop has been removed from the library', () => {

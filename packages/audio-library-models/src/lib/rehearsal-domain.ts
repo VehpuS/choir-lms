@@ -7,6 +7,10 @@ import type { SourceAvailability } from './source-availability.js';
 import type { SourceLyrics } from './source-lyrics.js';
 import type { SheetMusicSource } from './source-sheet-music.js';
 import type { TrackMarker } from './track-markers.js';
+import {
+  clampToCompositeLength,
+  isCompositeSource,
+} from './composite-source-kind.ts';
 
 /**
  * Marks a saved track as an adjusted track (design Decision 5): a copy of
@@ -102,6 +106,11 @@ export type NamedLoop = {
   name: string;
   sourceId: string;
   sourceName: string;
+  /**
+   * What `sourceId` names: absent for a saved track, `composite` for a
+   * composite, whose range is then in composite time (composite-loops-and-markers).
+   */
+  ownerKind?: 'composite';
   tags?: string[];
   tagAddedAt?: Record<string, string>;
   startMs: number;
@@ -261,6 +270,7 @@ export const isNamedLoop = (value: unknown): value is NamedLoop => {
     typeof value.name === 'string' &&
     typeof value.sourceId === 'string' &&
     typeof value.sourceName === 'string' &&
+    (value.ownerKind === undefined || value.ownerKind === 'composite') &&
     (value.tags === undefined || isStringArray(value.tags)) &&
     (value.tagAddedAt === undefined || isStringRecord(value.tagAddedAt)) &&
     (value.transform === undefined || isRecord(value.transform)) &&
@@ -347,6 +357,9 @@ export const createLoopPlayableItem = (
   playlistEntryId?: string,
 ): PlayableItem => {
   const parentTrack = resolveNamedLoopParentTrack(loop);
+  // A composite can get shorter after its loops were made; the range is read
+  // inside its current length (composite-loops-and-markers 3.2).
+  const lengthMs = isCompositeSource(source) ? source.durationMs : undefined;
 
   return {
     id: `loop:${loop.id}`,
@@ -355,8 +368,8 @@ export const createLoopPlayableItem = (
     sourceId: parentTrack.id,
     source,
     range: {
-      startMs: loop.startMs,
-      endMs: loop.endMs,
+      startMs: clampToCompositeLength(loop.startMs, lengthMs),
+      endMs: clampToCompositeLength(loop.endMs, lengthMs),
     },
     loopId: loop.id,
     playlistId,
