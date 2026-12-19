@@ -1,4 +1,5 @@
 import {
+  getSourceCapabilities,
   isCompositeSource,
   type DriveAudioSource,
   type PlayableItem,
@@ -152,9 +153,13 @@ export const resolveSavedItemShortcuts = (options: {
   /** Whether the item's owning track has lyrics: the entry reads `Edit lyrics`. */
   hasLyrics: boolean;
   isSaved: boolean;
+  /** The item's track, when known: a YouTube track has no `Intro` (design 8). */
   item: SavedItemShortcutTarget;
 }): SavedItemShortcut[] => {
   const { isSaved, item } = options;
+  const canSetIntro = item.source
+    ? getSourceCapabilities(item.source).intro.supported
+    : true;
 
   // A composite is not a saved track; what it offers is read from its stems,
   // plus its own markers and loops (composite-loops-and-markers 4.1).
@@ -257,12 +262,15 @@ export const resolveSavedItemShortcuts = (options: {
       label: MARKERS_LABEL,
       request: { action: 'markers', id, kind },
     },
-    {
+  ];
+
+  if (canSetIntro) {
+    shortcuts.push({
       id: 'intro',
       label: INTRO_LABEL,
       request: { action: 'edit-intro', id, kind },
-    },
-  ];
+    });
+  }
 
   shortcuts.push(
     isLoop

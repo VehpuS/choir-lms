@@ -24,7 +24,7 @@ The app's practice features (pitch shift, the waveform, intros, recording over a
 - A track gains `Original recording` links (YouTube, YouTube Music, Spotify, or any web address), shown in the track, loop and playback menus after `Sheet music`, carried by loops and adjusted tracks like lyrics, and included in bundles.
 - `Listen to the original` opens a link in the service's app or browser, or plays the official embed in a sheet, which pauses the practice track while it plays.
 
-- `Add` gains `From YouTube`: paste a YouTube or YouTube Music link, and the video is saved as a YouTube track (badge `YouTube`). It sits in Files, Tracks, search, tags, Recents, playlists and the queue like any track, and takes loops, markers, lyrics, sheet music and original links.
+- The Files create menu gains `Add from YouTube` (web app): paste a YouTube or YouTube Music link, and the video is saved as a YouTube track (badge `YouTube`). It sits in Files, Tracks, search, tags, Recents, playlists and the queue like any track, and takes loops, markers, lyrics, sheet music and original links.
 - A YouTube track plays through the official YouTube player, shown on the playback screen (and as a small visible player in landscape's Now Playing pane), with play, pause, seek, speed (the rates the video offers), repeat, loops (A to B, checked about four times a second) and marker jumps. Pitch, the waveform, intros, recording, composites, `Keep offline` and the lock screen are not offered for it, and each says why where its control would be. It pauses when the app goes to the background.
 
 Not included: Spotify playback in the app (option 4) and any download from a streaming service (option 5).
@@ -40,5 +40,5 @@ Not included: Spotify playback in the app (option 4) and any download from a str
 - `audio-library-models`: an `originalLinks` field on a saved track (URL, detected service, label), link parsing for YouTube, YouTube Music and Spotify URLs, bundle format and parser.
 - `google-drive`: reuse the resumable uploader for audio into an app folder.
 - `mobile-rehearsal-player`: `Add from this device` in the Files create menu (web file input; native document picker later), the links manager sheet, the `Listen to the original` sheet with the official embeds, CSP `frame-src` for `www.youtube-nocookie.com` and `open.spotify.com`.
-- YouTube tracks: a widened saved-source model (`provider: 'youtube'`, a marker mime type, `youtubeVideoId`), a YouTube engine that stands in for the media element through the player wrapper composites already use, capability checks on the playback screen, bundle support, CSP `script-src https://www.youtube.com` for the IFrame API loader.
+- YouTube tracks: a widened saved-source model (a marker mime type and `youtubeVideoId`), a YouTube engine that stands in for the media element through the player wrapper composites already use, capability checks on the playback screen, bundle support, CSP `script-src https://www.youtube.com` for the IFrame API loader.
 - Browser scenarios: device upload into the mock Drive, links manager, embed sheet, and a YouTube track played through a stubbed IFrame API (no network).

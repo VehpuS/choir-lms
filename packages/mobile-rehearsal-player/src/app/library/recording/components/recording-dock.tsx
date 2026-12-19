@@ -35,10 +35,14 @@ import { PunchSheet } from '../punch/punch-sheet';
 import { loopOf, usePunchTrackDuration } from '../punch/use-punch-track';
 import { getRecordingSession } from '../recording-session-instance';
 import {
+  canRecordOver,
   getRecordingStripModel,
   type StripAction,
 } from '../recording-strip-model';
-import { useRecordingStripOpen } from '../recording-strip-store';
+import {
+  closeRecordingStrip,
+  useRecordingStripOpen,
+} from '../recording-strip-store';
 import {
   getSaveSheetModel,
   resolveRecordingName,
@@ -303,9 +307,18 @@ const RecordingDockContent = ({
 
 /** The strip, only where the platform can record and the user turned the tool on. */
 export const RecordingDock = (props: RecordingDockProps) => {
-  return useIsRecordingStripShown() ? (
-    <RecordingDockContent {...props} />
-  ) : null;
+  const isShown = useIsRecordingStripShown();
+  const canRecord = canRecordOver(props.item);
+
+  // Switching to a track that cannot be recorded over (a YouTube video,
+  // external-music-sources design 8) closes the strip, stopping a take.
+  useEffect(() => {
+    if (isShown && !canRecord) {
+      closeRecordingStrip();
+    }
+  }, [canRecord, isShown]);
+
+  return isShown && canRecord ? <RecordingDockContent {...props} /> : null;
 };
 
 /** How tall the shown strip is, or 0 when it is not shown. */

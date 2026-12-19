@@ -1,4 +1,7 @@
-import type { PlayableItem } from '@org/audio-library-models';
+import {
+  getSourceCapabilities,
+  type PlayableItem,
+} from '@org/audio-library-models';
 
 import {
   useHasLyrics,
@@ -40,6 +43,9 @@ export const useNowPlayingMenuActions = (options: {
   });
   const hasLyrics = useHasLyrics(activePlayableItem);
   const recordingsCount = useRecordingsMenuCount(activePlayableItem);
+  // A YouTube track cannot be recorded over, so it has no `Recordings` (design 8).
+  const canRecord = getSourceCapabilities(activePlayableItem.source).recording
+    .supported;
 
   return [
     ...(makeLoopRequest
@@ -119,7 +125,9 @@ export const useNowPlayingMenuActions = (options: {
             },
             tone: undefined,
           },
-          ...(isCompositeOwnedItem(activePlayableItem)
+          // A composite's loop records under its stems, and a YouTube track
+          // cannot be recorded over (design 8).
+          ...(isCompositeOwnedItem(activePlayableItem) || !canRecord
             ? []
             : [recordingsAction]),
         ];

@@ -10,6 +10,7 @@ import type {
   NamedLoop,
   Recording,
 } from '@org/audio-library-models';
+import { getYouTubeVideoId } from '@org/audio-library-models';
 
 /** Re-keys one library entity into its bundle form; ids come from the builder. */
 
@@ -25,6 +26,12 @@ const rekeyMix = (
     }),
   ),
 });
+
+const withYouTubeVideoId = (source: DriveAudioSource) => {
+  const youtubeVideoId = getYouTubeVideoId(source);
+
+  return youtubeVideoId ? { youtubeVideoId } : {};
+};
 
 export const buildSource = (
   source: DriveAudioSource,
@@ -50,6 +57,7 @@ export const buildSource = (
   ...(source.originalLinks !== undefined
     ? { originalLinks: source.originalLinks }
     : {}),
+  ...withYouTubeVideoId(source),
   ...(source.intro !== undefined ? { intro: source.intro } : {}),
   ...(source.sourceLocation !== undefined
     ? { sourceLocation: source.sourceLocation }

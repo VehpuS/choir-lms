@@ -1,4 +1,6 @@
 import {
+  getYouTubeSourceId,
+  getYouTubeVideoId,
   normalizeLibraryEntityTags,
   type DriveAudioSource,
   type ImportedFrom,
@@ -14,6 +16,26 @@ const isMissingList = (value: readonly unknown[] | undefined) =>
 /** The id a plain imported track gets: the same one a Drive import would give it. */
 export const createImportedSourceId = (driveFileId: string) =>
   `drive:${driveFileId}`;
+
+/**
+ * What makes two tracks the same track: the Drive file, or for a YouTube
+ * track, which has no Drive file, the video.
+ */
+const trackKeyOf = (
+  source: Pick<DriveAudioSource, 'driveFileId' | 'id' | 'mimeType'> & {
+    youtubeVideoId?: string;
+  },
+): string => {
+  const videoId = getYouTubeVideoId(source);
+
+  return videoId ? getYouTubeSourceId(videoId) : `drive:${source.driveFileId}`;
+};
+
+/** The id a bundle's plain track gets when the library does not have it yet. */
+const importedIdOf = (bundleSource: LibraryBundleSource): string =>
+  bundleSource.youtubeVideoId
+    ? getYouTubeSourceId(bundleSource.youtubeVideoId)
+    : createImportedSourceId(bundleSource.driveFileId);
 
 /** A track the library does not have yet, from the bundle's snapshot of it. */
 export const createSourceFromBundle = (options: {
@@ -52,6 +74,9 @@ export const createSourceFromBundle = (options: {
     ...(bundleSource.markers ? { markers: bundleSource.markers } : {}),
     ...(bundleSource.originalLinks
       ? { originalLinks: bundleSource.originalLinks }
+      : {}),
+    ...(bundleSource.youtubeVideoId
+      ? { youtubeVideoId: bundleSource.youtubeVideoId }
       : {}),
     ...(bundleSource.intro ? { intro: bundleSource.intro } : {}),
     ...(bundleSource.sourceLocation
@@ -154,10 +179,10 @@ export const planImportedSources = (options: {
   needsAccessDriveFileIds?: ReadonlySet<string>;
 }) => {
   const { importedFrom, importKey } = options;
-  const existingByDriveFileId = new Map(
+  const existingByTrack = new Map(
     options.existingSources
       .filter((source) => !source.adjustment)
-      .map((source) => [source.driveFileId, source]),
+      .map((source) => [trackKeyOf(source), source]),
   );
   const needsAccessFor = (driveFileId: string) =>
     options.needsAccessDriveFileIds?.has(driveFileId) ?? false;
@@ -174,8 +199,10 @@ export const planImportedSources = (options: {
       continue;
     }
 
-    const existing = existingByDriveFileId.get(bundleSource.driveFileId);
-    const id = createImportedSourceId(bundleSource.driveFileId);
+    const existing = existingByTrack.get(
+      trackKeyOf({ ...bundleSource, id: bundleSource.id }),
+    );
+    const id = importedIdOf(bundleSource);
 
     if (existing && isFromThisImport(existing, importedFrom)) {
       sourceIds.set(bundleSource.id, existing.id);

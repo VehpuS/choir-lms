@@ -90,7 +90,10 @@ export const PlaybackPracticeRow = (props: {
   onSelectRepeatMode: (mode: RepeatMode) => void;
   queueMode: RehearsalQueueMode | null;
   repeatMode: RepeatMode;
-  shaping: Pick<PlaybackShapingControls, 'canShapePitch' | 'effective'>;
+  shaping: Pick<
+    PlaybackShapingControls,
+    'canShapePitch' | 'effective' | 'pitchUnavailableReason'
+  >;
 }) => {
   const shapingTiles = getPracticeShapingTiles(props.shaping);
   const tiles = getPracticeTiles({

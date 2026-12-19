@@ -142,6 +142,16 @@ A composite plays several stems (one track per voice) together as one item, so a
 
 The mixing, offline render and mix logic are in `packages/audio-mixing`, the record and its rules in `packages/audio-library-models`, and the app side is `packages/mobile-rehearsal-player/src/app/library/composite/`. The engine and the player wrapper are described in `docs/mobile-cross-platform-audio-playback.md`.
 
+## Practice tracks from your device and from streaming services
+
+A rehearsal track can come from the device or from YouTube as well as from Drive, and any track can link to its original recording. The app never downloads or keeps a copy of anything from YouTube, YouTube Music or Spotify: their terms forbid it, so everything from them plays in the service's own player.
+
+- **Add from this device** (Files create menu, web app): choose an audio file (MP3, M4A, WAV, FLAC, OGG and the like, up to 200 MB), pick a Drive folder for it, and it is uploaded there and added as a track in the folder Files shows. The Drive folder is remembered for next time. Like any Drive track, it plays, keeps offline and travels in bundles.
+- **Original recording** (track or loop menu): paste YouTube, YouTube Music or Spotify links to the performance a part comes from. `Listen` pauses the practice track and plays the link in the service's official player in a sheet; `Open in YouTube` or `Open in Spotify` opens the service itself. Links travel in bundles.
+- **Add from YouTube** (Files create menu, web app): paste a YouTube or YouTube Music video link and the video becomes a track, named from YouTube's title, filed in that folder. It plays in YouTube's player on the playback screen, shown at 200 px or more, with play, pause, seek, the speeds YouTube offers, repeat, loops and markers driven by the app's controls. It pauses when you leave the playback screen or the app. Pitch, the waveform, intros, recording, composite stems, `Keep offline` and the lock-screen controls are not offered for it, and each says why. A video the owner does not allow elsewhere, or that was removed, says so and offers `Open in YouTube`.
+
+The links model is in `packages/audio-library-models` (`streaming-links.ts`, `youtube-source.ts`), and the app side is `packages/mobile-rehearsal-player/src/app/library/` (`device-tracks/`, `original-recording/`, `youtube/`). The YouTube engine is described in `docs/mobile-cross-platform-audio-playback.md`.
+
 ## Folders and moving
 
 Every place that browses folders, in the library or in Google Drive, uses one folder browser: the folder path (the current folder marked), a search inside the folder that can widen to everything, and, in a picker, recent destinations, `New folder` where it is allowed, and one commit button named for the action and the folder (`Move here, Concerts`). A picker opens where you chose last for that kind of action: library moves and copies share one list, imports have another, and saving sheet music to Drive and exporting recordings each keep their own. A folder an action cannot use (a folder into itself, the folder an item is already in) is shown and refused with why.

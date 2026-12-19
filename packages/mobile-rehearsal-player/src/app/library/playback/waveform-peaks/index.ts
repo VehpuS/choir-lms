@@ -1,4 +1,4 @@
-import type { PlayableItem } from '@org/audio-library-models';
+import { hasDriveFile, type PlayableItem } from '@org/audio-library-models';
 
 import { subscribeToSavedTrackDownloads } from '../utils/saved-track-download-events';
 import { createSavedTrackPlaybackRequest } from '../utils/saved-track-playback-view-model';
@@ -45,6 +45,11 @@ export const prefetchWaveformPeaks = (
   item: PlayableItem,
   accessToken: string,
 ) => {
+  // A composite or a YouTube video has no file to analyze.
+  if (!hasDriveFile(item.source)) {
+    return;
+  }
+
   const { track } = createSavedTrackPlaybackRequest({
     accessToken,
     playableItem: item,

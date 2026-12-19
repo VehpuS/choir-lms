@@ -1,12 +1,18 @@
 import { debugLogId } from '../../../../components/debug-log/debug-log-core';
 import {
+  hasDriveFile,
   isCompositeSource,
+  isYouTubeSource,
   type PlayableItem,
 } from '@org/audio-library-models';
 
 import { getActiveCompositeEngine } from '../../../composite/playback/active-composite';
 import { loadCompositeEngine } from '../../../composite/playback/composite-engine-loader';
-import { loadCompositeItemIntoPlayer } from '../../../composite/playback/load-composite-item';
+import {
+  loadCompositeItemIntoPlayer,
+  supersedeEngineLoads,
+} from '../../../composite/playback/load-composite-item';
+import { loadYouTubeEngine } from '../../../youtube/player/load-youtube-engine';
 import { logDebug } from '../../../../components/debug-log/debug-log-instance';
 import { createControllerListeningHandover } from './listening-handover';
 import { setAppListeningHandover } from '../../listening-engine/handover';
@@ -163,33 +169,45 @@ export const createSavedTrackPlaybackRuntimeCore = (
     // Whatever loads now replaces a track still being prepared for the engine,
     // and what was said about the last track no longer applies.
     getListeningTrackLoads().supersede();
+    supersedeEngineLoads();
     getListeningFallbackStore().clear();
     cancelActiveLeadIn();
     logDebug('playback', 'load', {
       item: debugLogId(playableItem.source.id),
-      kind: isCompositeSource(playableItem.source) ? 'composite' : 'track',
+      kind: isCompositeSource(playableItem.source)
+        ? 'composite'
+        : isYouTubeSource(playableItem.source)
+          ? 'youtube'
+          : 'track',
       rule: getListeningRuleState(),
     });
 
-    // A composite has no Drive file or media element: it loads through its own
-    // engine (task 3.5), after the player is reset to release the last track.
-    if (isCompositeSource(playableItem.source)) {
+    // A composite or a YouTube video has no Drive file or media element: it
+    // loads through its own engine (composite task 3.5, external-music-sources
+    // task 3.5), after the player is reset to release the last track.
+    if (!hasDriveFile(playableItem.source)) {
       if (loadOptions?.syncActivePlayableItem !== false) {
         options.setActivePlayableItem(playableItem);
       }
 
       await ensureSavedTrackPlayerReady();
 
+      const isYouTube = isYouTubeSource(playableItem.source);
+
       return loadCompositeItemIntoPlayer({
         item: playableItem,
         player: getSavedTrackPlayer(),
-        loadEngine: (item) => loadCompositeEngine(item, { accessToken }),
+        kind: isYouTube ? 'youtube' : 'composite',
+        loadEngine: (item) =>
+          isYouTube
+            ? loadYouTubeEngine(item)
+            : loadCompositeEngine(item, { accessToken }),
         volume: options.volumeLevelRef.current * getTrackGain(),
         initialPositionSeconds:
           loadOptions?.initialPositionSeconds ??
           playableItem.range.startMs / 1000,
         shouldPlay: loadOptions?.shouldPlay ?? true,
-        applyShaping: () => applyAmbientShaping(),
+        applyShaping: () => applyAmbientShaping(playableItem.transform),
       });
     }
 
@@ -262,7 +280,7 @@ export const createSavedTrackPlaybackRuntimeCore = (
   const tryAdvanceInPlace = (playableItem: PlayableItem) => {
     if (
       !isPageHidden() ||
-      isCompositeSource(playableItem.source) ||
+      !hasDriveFile(playableItem.source) ||
       getActiveCompositeEngine()
     ) {
       return false;
@@ -341,7 +359,12 @@ export const createSavedTrackPlaybackRuntimeCore = (
       return false;
     }
 
-    return canPlayStoredCopies || Boolean(options.authState.accessToken);
+    // A YouTube track plays from YouTube, with or without a Drive session.
+    return (
+      isYouTubeSource(playableItem.source) ||
+      canPlayStoredCopies ||
+      Boolean(options.authState.accessToken)
+    );
   };
 
   /**

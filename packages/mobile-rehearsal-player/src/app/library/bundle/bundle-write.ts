@@ -74,7 +74,10 @@ export const buildAndWriteBundle = async (
   const recordings = await deps.library.recordings();
   const ownersByDriveFileId = await lookupOwners(
     deps,
-    input.sources.map((source) => source.driveFileId),
+    // Composites and YouTube tracks have no Drive file, so no owner.
+    input.sources.flatMap((source) =>
+      source.driveFileId ? [source.driveFileId] : [],
+    ),
     options.signal,
   );
   const built = buildLibraryBundle({

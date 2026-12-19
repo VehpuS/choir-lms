@@ -6,6 +6,7 @@ import { describe, it } from 'node:test';
 import {
   canResetShaping,
   getItemOverrideNote,
+  getPlayedSpeedNote,
   getPitchControlModel,
   getPitchStripBars,
   getPracticeShapingTiles,
@@ -269,5 +270,30 @@ describe('isShapingFooterShown', () => {
   it('shows the session note and save actions only while the controls are free', () => {
     assert.equal(isShapingFooterShown(null), true);
     assert.equal(isShapingFooterShown(SHAPING_LOCKED_TO_RECORDING), false);
+  });
+});
+
+describe('played speed', () => {
+  it('says the speed YouTube plays where it differs from the one set', () => {
+    assert.equal(
+      getPlayedSpeedNote(0.8, 0.75),
+      'YouTube plays this at 0.75×, its nearest speed.',
+    );
+    assert.equal(getPlayedSpeedNote(0.75, 0.75), null);
+    assert.equal(getPlayedSpeedNote(0.8, null), null);
+  });
+
+  it('shows the played speed on the practice tile', () => {
+    const [speed] = getPracticeShapingTiles({
+      canShapePitch: false,
+      effective: { pitchSemitones: 0, speedMultiplier: 0.8 },
+      playedSpeedMultiplier: 0.75,
+    });
+
+    assert.equal(speed?.readout, '0.75×');
+    assert.equal(
+      speed?.accessibilityLabel,
+      'Speed 0.75×. Open speed and pitch',
+    );
   });
 });

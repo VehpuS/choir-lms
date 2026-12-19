@@ -44,6 +44,17 @@ export const useIsCompositePlaying = (): boolean => {
   return kind === 'composite';
 };
 
+/** Whether a YouTube track's player is the engine in the slot now. */
+export const useIsYouTubePlaying = (): boolean => {
+  const kind = useSyncExternalStore(
+    subscribeActiveCompositeEngine,
+    getActiveEngineKind,
+    getActiveEngineKind,
+  );
+
+  return kind === 'youtube';
+};
+
 /** The engine's state, or undefined without an engine; follows its changes. */
 export const useCompositeEngineState = (
   engine: CompositeEngine | null,

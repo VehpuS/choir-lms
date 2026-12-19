@@ -22,6 +22,17 @@ describe('web content security policy', () => {
     assert.match(WEB_CONTENT_SECURITY_POLICY, /object-src 'none'/);
   });
 
+  it('loads outside script only from YouTube, for its IFrame API', () => {
+    const scriptDirective = WEB_CONTENT_SECURITY_POLICY.split('; ').find(
+      (directive) => directive.startsWith('script-src'),
+    );
+
+    assert.equal(
+      scriptDirective,
+      "script-src 'self' blob: 'wasm-unsafe-eval' https://www.youtube.com",
+    );
+  });
+
   it('frames only the official YouTube and Spotify players', () => {
     const frameDirective = WEB_CONTENT_SECURITY_POLICY.split('; ').find(
       (directive) => directive.startsWith('frame-src '),
