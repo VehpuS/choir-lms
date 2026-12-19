@@ -8,7 +8,7 @@ describe('describeYouTubePlayerIssue', () => {
     assert.equal(describeYouTubePlayerIssue(null), null);
     assert.equal(
       describeYouTubePlayerIssue({ kind: 'tap-to-play' }),
-      'Tap play to continue',
+      'Your browser held the video back. Tap play, or the video, to start it.',
     );
   });
 

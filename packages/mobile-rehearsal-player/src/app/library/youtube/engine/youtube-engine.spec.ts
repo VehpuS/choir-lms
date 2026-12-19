@@ -54,6 +54,17 @@ describe('createYouTubeEngine', () => {
     assert.deepEqual(states, ['playing', 'paused', 'ended']);
   });
 
+  it('says at once that a tap is needed when the browser blocks the play', () => {
+    const { engine } = setup();
+
+    engine.handleAutoplayBlocked();
+    assert.equal(engine.getIssue(), null);
+
+    engine.play();
+    engine.handleAutoplayBlocked();
+    assert.deepEqual(engine.getIssue(), { kind: 'tap-to-play' });
+  });
+
   it('reports the speed YouTube plays: the nearest offered, then what it says', () => {
     const { engine } = setup();
     let notified = 0;
