@@ -132,6 +132,7 @@ export const useLibraryEntitySelection = ({
     ownerId: LOCAL_REHEARSAL_LIBRARY_OWNER_ID,
     queueItemsNext: services.queueItemsNext,
     queueItemsUpNext: services.queueItemsUpNext,
+    playItems: services.playItems,
     updatePlaylist: services.updatePlaylist,
   });
   const offline = useBulkOfflineActions({
@@ -184,6 +185,7 @@ export const useLibraryEntitySelection = ({
             },
           }
         : {}),
+      play: playback.run.play,
       'play-next': playback.run.playNext,
       'remove-from-library': nodeActions.handlers['remove-from-library'],
       'save-as-playlist': playback.run.saveAsPlaylist,
@@ -200,9 +202,9 @@ export const useLibraryEntitySelection = ({
   const actions = useMemo<BulkAction[]>(
     () =>
       assembleBulkActions({
-        canQueue: playback.canQueue,
         handlers,
         resolved: resolveBulkActions({
+          canQueue: playback.canQueue,
           effectivePlayableCount: playback.effectivePlayableCount,
           items: bulkItems,
           makeComposite: makeComposite.offer,

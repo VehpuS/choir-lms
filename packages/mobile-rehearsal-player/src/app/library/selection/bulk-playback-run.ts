@@ -20,6 +20,7 @@ import {
 export type BulkPlaybackActionId =
   | 'add-to-playlist'
   | 'add-to-queue'
+  | 'play'
   | 'play-next'
   | 'save-as-playlist';
 
@@ -93,6 +94,11 @@ export const getBulkPlaybackAcknowledgment = (options: {
   const leftOut = formatLeftOut(options.leftOutCount);
 
   switch (options.action) {
+    case 'play':
+      return {
+        message: `${items} playing in order.${leftOut}`,
+        title: 'Playing',
+      };
     case 'play-next':
       return {
         message: `${items} will play next, in order.${leftOut}`,
