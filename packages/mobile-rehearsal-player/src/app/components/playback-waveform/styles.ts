@@ -4,18 +4,19 @@ import { appTheme } from '../../utils/theme';
 import { WAVEFORM_HEIGHT, type PlaybackWaveformVariant } from './variants';
 
 export const waveformStyles = StyleSheet.create({
-  unavailableNote: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    top: 0,
-    bottom: 0,
+  // A track with no waveform (a YouTube video): one line, filled as it plays.
+  plainTrackRow: {
+    flex: 1,
     justifyContent: 'center',
   },
-  unavailableNoteText: {
-    textAlign: 'center',
-    fontSize: 12,
-    color: appTheme.colors.textMuted,
+  plainTrack: {
+    height: 4,
+    borderRadius: 999,
+    overflow: 'hidden',
+  },
+  plainTrackPlayed: {
+    height: '100%',
+    borderRadius: 999,
   },
   container: {
     position: 'relative',

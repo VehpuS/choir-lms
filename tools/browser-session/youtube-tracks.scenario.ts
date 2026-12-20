@@ -19,8 +19,8 @@ import { runScenario } from './scenario-runner';
 // and none of the Drive or offline actions. Playing it opens the playback
 // screen, where YouTube's player (a local stand-in for the IFrame API, served
 // at the real script address so the page's CSP is exercised) is shown at
-// 200 px or more and is driven by the app's play and pause, and the waveform
-// says why it has no shape.
+// 200 px or more and is driven by the app's play and pause, and a plain
+// track slider stands in for the waveform, with no note.
 const OWNER = 'local-device-user';
 const SOURCES_KEY = `choirlms:practice:sources:${OWNER}`;
 const TREE_KEY = `choirlms:practice:library-tree:${OWNER}`;
@@ -239,13 +239,18 @@ void runScenario({
       `the player is ${JSON.stringify(box)}, smaller than 200 by 200`,
     );
     await page
-      .getByText('Waveform not available for YouTube')
+      .getByTestId('playback-plain-track')
       .filter({ visible: true })
       .first()
       .waitFor({ timeout: WAIT_MS });
+
+    if ((await page.getByText(/Waveform not available/).count()) > 0) {
+      throw new Error('the waveform still shows a note for YouTube');
+    }
+
     await shot('youtube-playing');
     pass('Playing it shows YouTube’s player at 200 px or more, and plays');
-    pass('The waveform says it is not available for YouTube');
+    pass('A plain track slider stands in for the waveform, with no note');
 
     // The mini-player's toggle comes first in the page, under the playback
     // screen; the playback screen's own toggle is the last one.

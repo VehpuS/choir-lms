@@ -164,6 +164,7 @@ export const loadYouTubeEngine = async (
         onStateChange: (event) => engine?.handlePlayerState(event.data),
         onPlaybackRateChange: (event) =>
           engine?.handlePlaybackRateChange(event.data),
+        onAutoplayBlocked: () => engine?.handleAutoplayBlocked(),
         onError: (event) => {
           if (engine) {
             engine.handlePlayerError(event.data);

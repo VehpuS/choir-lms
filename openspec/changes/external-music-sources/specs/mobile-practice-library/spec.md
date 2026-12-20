@@ -53,7 +53,7 @@ The system SHALL let a user paste a YouTube or YouTube Music link from a Files f
 
 ### Requirement: YouTube tracks play through YouTube's own player
 
-The system SHALL play a YouTube track only through YouTube's official embedded player, kept visible and unmodified at no less than 200 by 200 px, with play, pause, seek, the speeds the video offers, repeat, loops and marker jumps. The system SHALL NOT offer pitch shift, the waveform, intros, recording, composite stems, offline keeping or background and lock-screen playback for a YouTube track, and SHALL say why where each control would be.
+The system SHALL play a YouTube track only through YouTube's official embedded player, kept visible and unmodified at no less than 200 by 200 px, with play, pause, seek, the speeds the video offers, repeat, loops and marker jumps. The system SHALL NOT offer pitch shift, the waveform, intros, recording, composite stems, offline keeping or background and lock-screen playback for a YouTube track, and SHALL say why where each control would be, except the waveform, which a plain track slider replaces (`youtube-track-type`).
 
 #### Scenario: Practise a loop on a YouTube track
 

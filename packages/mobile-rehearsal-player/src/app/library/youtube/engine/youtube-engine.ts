@@ -58,6 +58,11 @@ export type YouTubeEngine = CompositeEngine & {
    * set speeds only and applies one later, so the rate it plays is read here.
    */
   handlePlaybackRateChange: (rate: number) => void;
+  /**
+   * Called with the player's `onAutoplayBlocked`: the browser held back a
+   * play that no tap started, so the notice shows at once.
+   */
+  handleAutoplayBlocked: () => void;
 };
 
 export type YouTubeEngineTimers = {
@@ -355,6 +360,14 @@ export const createYouTubeEngine = (
     },
     handlePlayerState,
     handlePlayerError,
+    handleAutoplayBlocked: () => {
+      if (disposed || !wantsToPlay) {
+        return;
+      }
+
+      stopAutoplayCheck();
+      setIssue({ kind: 'tap-to-play' });
+    },
     handlePlaybackRateChange: (rate) => {
       if (disposed || !(rate > 0) || rate === acceptedRate) {
         return;
