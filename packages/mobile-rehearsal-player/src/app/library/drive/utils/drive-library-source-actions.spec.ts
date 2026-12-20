@@ -208,6 +208,41 @@ describe('drive library source actions', () => {
     );
   });
 
+  it('leaves Play next and Add to queue out while nothing is playing, keeping the inline Play', () => {
+    const actions = resolveSavedTrackRowActions({
+      canMutateLibrary: true,
+      canMutateLoops: true,
+      canMutatePlaylists: true,
+      canQueueAsNext: false,
+      hasSavedLoops: false,
+      hasAvailableSource: true,
+      isLoopBuilderPreparing: false,
+      isLoopMutating: false,
+      isPendingLoopSource: false,
+      isPendingRemoval: false,
+      isPlaylistMutating: false,
+      isSavedLibraryMutating: false,
+      onOpenLoopBuilder: () => undefined,
+      onOpenTagEditor: () => undefined,
+      onOpenPlaylistSelector: () => undefined,
+      onQueueNext: () => undefined,
+      onQueueUpNext: () => undefined,
+      onRemove: () => undefined,
+      onTogglePlayback: () => undefined,
+      onViewTrackLoops: () => undefined,
+      playbackAction: {
+        disabled: false,
+        label: 'Play',
+      },
+      sourceName: PLAYABLE_SOURCE.name,
+    });
+    const labels = actions.map((action) => action.label);
+
+    assert.equal(labels[0], 'Play');
+    assert.equal(labels.includes('Play next'), false);
+    assert.equal(labels.includes('Add to queue'), false);
+  });
+
   it('downgrades primary-tone menu items to secondary so overflow menus never highlight one action', () => {
     assert.equal(resolveDriveLibrarySourceMenuTone('primary'), 'secondary');
     assert.equal(resolveDriveLibrarySourceMenuTone(undefined), 'secondary');
