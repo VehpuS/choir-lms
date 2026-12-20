@@ -95,6 +95,11 @@ const IFRAME_API_STUB = `
   Player.prototype.getAvailablePlaybackRates = function () {
     return [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
   };
+  Player.prototype.cueVideoById = function (videoId) {
+    stub.calls.push('cueVideoById ' + videoId);
+    this.base = 0;
+    this.emit(5);
+  };
   Player.prototype.destroy = function () { stub.calls.push('destroy'); };
   window.YT = { Player: Player, loaded: 1 };
   if (typeof window.onYouTubeIframeAPIReady === 'function') {

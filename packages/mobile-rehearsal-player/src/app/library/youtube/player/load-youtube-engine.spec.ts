@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { describe, it } from 'node:test';
+import { beforeEach, describe, it } from 'node:test';
 
 import {
   createYouTubeSource,
@@ -15,6 +15,7 @@ import type {
 } from './youtube-iframe-api-types';
 import {
   loadYouTubeEngine,
+  resetSharedYouTubePlayer,
   YouTubeUnavailableError,
 } from './load-youtube-engine';
 import { placeYouTubePlayer } from './youtube-player-surface';
@@ -51,8 +52,12 @@ const fakeApi = () => {
   return { api, built, fake };
 };
 
-const load = (api: YouTubeNamespace, readyTimeoutMs = 1000) =>
-  loadYouTubeEngine(item(), {
+const load = (
+  api: YouTubeNamespace,
+  readyTimeoutMs = 1000,
+  playable: PlayableItem = item(),
+) =>
+  loadYouTubeEngine(playable, {
     loadApi: async () => api,
     createElement: () => ({}) as BrowserElement,
     origin: 'https://choir.example',
@@ -60,6 +65,53 @@ const load = (api: YouTubeNamespace, readyTimeoutMs = 1000) =>
   });
 
 describe('loadYouTubeEngine', () => {
+  beforeEach(() => {
+    resetSharedYouTubePlayer();
+  });
+
+  it('keeps one player for the session and cues the next video into it', async () => {
+    const { api, built, fake } = fakeApi();
+    const first = load(api);
+
+    await Promise.resolve();
+    await Promise.resolve();
+    built[0]?.events?.onReady?.();
+
+    const firstEngine = await first;
+    const otherSource = createYouTubeSource({
+      videoId: 'aqz-KE-bpKQ',
+      name: 'Second',
+      durationMs: 60000,
+    });
+    const secondEngine = await load(api, 1000, {
+      ...item(),
+      id: otherSource.id,
+      source: otherSource,
+    });
+
+    assert.equal(built.length, 1);
+    assert.equal(secondEngine.videoId, 'aqz-KE-bpKQ');
+    assert.ok(fake.calls.includes('cue aqz-KE-bpKQ'));
+    assert.equal(fake.calls.includes('destroy'), false);
+
+    // The old engine no longer drives the player: disposing it stops nothing.
+    const callsBefore = fake.calls.length;
+
+    firstEngine.dispose();
+    assert.equal(fake.calls.length, callsBefore);
+
+    // An error on the cued video shows on the engine in charge.
+    built[0]?.events?.onError?.({ data: 150 });
+    assert.deepEqual(secondEngine.getIssue(), {
+      kind: 'unavailable',
+      errorCode: 150,
+    });
+
+    secondEngine.dispose();
+    assert.equal(fake.calls.at(-1), 'pause');
+    assert.equal(fake.calls.includes('destroy'), false);
+  });
+
   it('builds the privacy-enhanced player for the video and resolves when ready', async () => {
     const { api, built } = fakeApi();
     const loading = load(api);

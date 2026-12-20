@@ -34,6 +34,8 @@ export type YouTubePlayerApi = {
   setPlaybackRate: (rate: number) => void;
   getPlaybackRate: () => number;
   getAvailablePlaybackRates: () => number[];
+  /** Loads a video into the same player without requesting it yet. */
+  cueVideoById: (videoId: string) => void;
   destroy: () => void;
 };
 
@@ -83,6 +85,12 @@ export type YouTubeEngineOptions = {
    * for `handlePlayerShown`: the app never plays a video nobody can see.
    */
   isPlayerShown?: () => boolean;
+  /**
+   * What disposing does with the player. The session's one player is kept
+   * for the next video (youtube-track-type design 3), so its loader passes a
+   * release that only stops it; without one the player is destroyed.
+   */
+  releasePlayer?: () => void;
 };
 
 /** How often a loop's end is checked while the video plays. */
@@ -396,7 +404,12 @@ export const createYouTubeEngine = (
       stopAutoplayCheck();
       stopPolling();
       listeners.clear();
-      player.destroy();
+
+      if (options.releasePlayer) {
+        options.releasePlayer();
+      } else {
+        player.destroy();
+      }
     },
   };
 };

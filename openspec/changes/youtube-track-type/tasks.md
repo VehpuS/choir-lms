@@ -13,7 +13,7 @@
 
 ## 3. Starting on open (design 3)
 
-- [ ] 3.1 One `YT.Player` per session: later videos load with `cueVideoById` and play into it; disposing an engine stops and detaches it; errors after ready map to the unavailable notice; with specs
+- [x] 3.1 One `YT.Player` per session: later videos load with `cueVideoById` and play into it; disposing an engine stops and detaches it; errors after ready map to the unavailable notice; with specs
 - [ ] 3.2 Manual check on an iPhone (Safari and the installed web app): the first video needs a tap, and later ones start on open
 
 ## 4. Small-video layout (design 4, if Moshe chooses it)
