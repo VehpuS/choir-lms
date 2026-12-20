@@ -4,14 +4,14 @@
 
 Survey of where the pair appears (main at 9616efb):
 
-| Surface | Play option | Pair while nothing plays (before) | After |
-| --- | --- | --- | --- |
-| Library saved track, loop, composite rows; Files links; YouTube and device tracks (shared saved-item menus) | Row play button | Hidden | Unchanged |
-| Recents track, loop, composite row menu | Row play button | Disabled | Hidden |
-| Recents playlist row menu (`Queue playlist`) | Row play button | Disabled | Hidden |
-| Recording row menu (Recordings panel, Library `Recordings` view) | `Play` menu row | Disabled | Hidden |
-| Library bulk bars (all views) | None | Disabled ("Start playing something first…") | `Play` instead of the pair |
-| `Recordings` bulk bar | None | Disabled ("Start playing something…") | `Play` instead of the pair |
+| Surface                                                                                                     | Play option     | Pair while nothing plays (before)           | After                      |
+| ----------------------------------------------------------------------------------------------------------- | --------------- | ------------------------------------------- | -------------------------- |
+| Library saved track, loop, composite rows; Files links; YouTube and device tracks (shared saved-item menus) | Row play button | Hidden                                      | Unchanged                  |
+| Recents track, loop, composite row menu                                                                     | Row play button | Disabled                                    | Hidden                     |
+| Recents playlist row menu (`Queue playlist`)                                                                | Row play button | Disabled                                    | Hidden                     |
+| Recording row menu (Recordings panel, Library `Recordings` view)                                            | `Play` menu row | Disabled                                    | Hidden                     |
+| Library bulk bars (all views)                                                                               | None            | Disabled ("Start playing something first…") | `Play` instead of the pair |
+| `Recordings` bulk bar                                                                                       | None            | Disabled ("Start playing something…")       | `Play` instead of the pair |
 
 ## Decisions
 

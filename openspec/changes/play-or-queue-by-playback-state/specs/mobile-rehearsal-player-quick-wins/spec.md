@@ -153,4 +153,3 @@ The system SHALL provide direct shortcuts to recent rehearsal context so users c
 
 - **WHEN** nothing is playing
 - **THEN** the playlist row's menu does not show `Queue playlist`, since the row's own play control already starts the playlist
-
