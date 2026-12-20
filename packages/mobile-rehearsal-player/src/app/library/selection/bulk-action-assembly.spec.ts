@@ -1,13 +1,11 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import {
-  QUEUE_NEEDS_PLAYBACK_REASON,
-  assembleBulkActions,
-} from './bulk-action-assembly';
+import { assembleBulkActions } from './bulk-action-assembly';
 import { resolveBulkActions } from './bulk-action-resolution';
 
 const resolved = resolveBulkActions({
+  canQueue: true,
   effectivePlayableCount: 2,
   items: [{ entityId: 't1', key: 'a', kind: 'track' }],
   surface: 'tracks',
@@ -16,7 +14,6 @@ const resolved = resolveBulkActions({
 describe('assembleBulkActions', () => {
   it('leaves actions without a handler off the bar and keeps the resolved order', () => {
     const actions = assembleBulkActions({
-      canQueue: true,
       handlers: {
         'add-to-playlist': () => undefined,
         'play-next': () => undefined,
@@ -30,33 +27,36 @@ describe('assembleBulkActions', () => {
     );
   });
 
-  it('disables the queue actions, with a reason, while nothing is playing', () => {
+  it('attaches Play while nothing is playing', () => {
     const actions = assembleBulkActions({
-      canQueue: false,
       handlers: {
         'add-to-playlist': () => undefined,
         'add-to-queue': () => undefined,
+        play: () => undefined,
         'play-next': () => undefined,
       },
-      resolved,
+      resolved: resolveBulkActions({
+        canQueue: false,
+        effectivePlayableCount: 2,
+        items: [{ entityId: 't1', key: 'a', kind: 'track' }],
+        surface: 'tracks',
+      }),
     });
 
     assert.deepEqual(
       actions.map(({ id, isDisabled }) => [id, isDisabled]),
       [
-        ['play-next', true],
-        ['add-to-queue', true],
+        ['play', false],
         ['add-to-playlist', false],
       ],
     );
-    assert.equal(actions[0].disabledReason, QUEUE_NEEDS_PLAYBACK_REASON);
   });
 
   it('carries the resolution reason when the selection cannot play', () => {
     const actions = assembleBulkActions({
-      canQueue: true,
       handlers: { 'play-next': () => undefined },
       resolved: resolveBulkActions({
+        canQueue: true,
         effectivePlayableCount: 0,
         items: [{ folderId: 'f', key: 'f', kind: 'folder' }],
         surface: 'files',

@@ -116,6 +116,7 @@ export const useLibraryFilesSelection = ({
     ownerId: LOCAL_REHEARSAL_LIBRARY_OWNER_ID,
     queueItemsNext: services.queueItemsNext,
     queueItemsUpNext: services.queueItemsUpNext,
+    playItems: services.playItems,
     updatePlaylist: services.updatePlaylist,
   });
   const offline = useFilesBulkOffline({
@@ -150,6 +151,7 @@ export const useLibraryFilesSelection = ({
       ...offline.handlers,
       'edit-tags': tagEditor.open,
       ...makeCompositeHandlers,
+      play: playback.run.play,
       'play-next': playback.run.playNext,
       'save-as-playlist': playback.run.saveAsPlaylist,
       ...nodeActions.handlers,
@@ -165,9 +167,9 @@ export const useLibraryFilesSelection = ({
   const actions = useMemo<BulkAction[]>(
     () =>
       assembleBulkActions({
-        canQueue: playback.canQueue,
         handlers,
         resolved: resolveBulkActions({
+          canQueue: playback.canQueue,
           effectivePlayableCount: playback.effectivePlayableCount,
           items: bulkItems,
           makeComposite: makeComposite.offer,

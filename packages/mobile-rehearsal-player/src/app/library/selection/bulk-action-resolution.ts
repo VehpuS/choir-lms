@@ -19,6 +19,7 @@ export type BulkActionId =
   | 'keep-offline'
   | 'make-composite'
   | 'move-to-folder'
+  | 'play'
   | 'play-next'
   | 'remove-from-library'
   | 'remove-from-playlist'
@@ -34,6 +35,7 @@ export const BULK_ACTION_LABELS: Record<BulkActionId, string> = {
   'keep-offline': 'Keep offline',
   'make-composite': 'Make composite…',
   'move-to-folder': 'Move to folder',
+  play: 'Play',
   'play-next': 'Play next',
   'remove-from-library': 'Remove from library',
   'remove-from-playlist': 'Remove from playlist',
@@ -59,6 +61,12 @@ export type ResolvedBulkAction = {
 };
 
 type ResolveBulkActionsOptions = {
+  /**
+   * Something is playing, so there is a queue to join: the bar offers `Play
+   * next` and `Add to queue`. Otherwise it offers `Play` in their place
+   * (play-or-queue-by-playback-state).
+   */
+  canQueue: boolean;
   /** Effective item count from `expandSelectionForPlayback`. */
   effectivePlayableCount: number;
   items: readonly BulkSelectionItem[];
@@ -67,15 +75,17 @@ type ResolveBulkActionsOptions = {
   surface: BulkSurface;
 };
 
-// Display order: the three always-visible actions first (design Decision 9),
-// then the rest of the spec's list. Move / Delete appear on Files only and
-// Remove from playlist on playlist detail only.
+// Display order: the always-visible actions first (design Decision 9), then
+// the rest of the spec's list. Move / Delete appear on Files only and Remove
+// from playlist on playlist detail only. `play` stands for the playback slot:
+// `Play` while nothing plays, `Play next` and `Add to queue` while something
+// does (see `expandPlaybackSlot`).
 const PLAYBACK_AND_PLAYLIST_ACTIONS: readonly BulkActionId[] = [
-  'play-next',
-  'add-to-queue',
+  'play',
   'add-to-playlist',
   'save-as-playlist',
 ];
+const QUEUE_ACTIONS: readonly BulkActionId[] = ['play-next', 'add-to-queue'];
 // Like playback, these expand folders and playlists into their audio files.
 const OFFLINE_ACTIONS: readonly BulkActionId[] = [
   'keep-offline',
@@ -115,8 +125,22 @@ const SURFACE_ACTIONS: Record<BulkSurface, readonly BulkActionId[]> = {
 
 const PLAYBACK_ACTIONS: ReadonlySet<BulkActionId> = new Set([
   ...PLAYBACK_AND_PLAYLIST_ACTIONS,
+  ...QUEUE_ACTIONS,
   ...OFFLINE_ACTIONS,
 ]);
+
+/**
+ * Before anything plays there is no queue, so `Play next` and `Add to queue`
+ * would both just start the selection: the bar offers `Play` instead. While
+ * something plays it offers the two queue actions and no `Play`.
+ */
+const expandPlaybackSlot = (
+  ids: readonly BulkActionId[],
+  canQueue: boolean,
+): BulkActionId[] =>
+  canQueue
+    ? ids.flatMap((id) => (id === 'play' ? QUEUE_ACTIONS : [id]))
+    : [...ids];
 const DESTRUCTIVE_ACTIONS: ReadonlySet<BulkActionId> = new Set([
   'delete-from-folder',
   'remove-from-library',
@@ -208,7 +232,10 @@ export const resolveBulkActions = (
   const offer = MAKE_COMPOSITE_SURFACES.has(options.surface)
     ? options.makeComposite
     : null;
-  const ids = SURFACE_ACTIONS[options.surface];
+  const ids = expandPlaybackSlot(
+    SURFACE_ACTIONS[options.surface],
+    options.canQueue,
+  );
 
   return (offer ? placeMakeComposite(ids, offer) : ids).map((id) => {
     const { excludedFolderCount, reason } = getDisabledCheck(id, options);

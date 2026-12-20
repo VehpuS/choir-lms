@@ -17,15 +17,17 @@ import { resolveRecordingPlayback } from './recording-playback-item';
 /**
  * What the Library `Recordings` view's bulk bar offers for a selection
  * (rehearsal-recording design Decision 15): `Play next` and `Add to queue`
- * for the recordings that can still play, the one offline action for their
- * tracks, and `Delete`. `Add to playlist` opens the playlist sheet (task 8.4) and `Export` the export dialog (task 10.3).
+ * for the recordings that can still play while something plays, or `Play`
+ * while nothing does (play-or-queue-by-playback-state), the one offline
+ * action for their tracks, and `Delete`. `Add to playlist` opens the playlist
+ * sheet (task 8.4) and `Export` the export dialog (task 10.3).
  */
 
-export const NO_QUEUE_REASON = 'Start playing something to use the queue.';
 export const NOTHING_PLAYABLE_REASON =
   'None of the selected recordings can play: their tracks are no longer in your library.';
 
 export type RecordingsBulkActionId =
+  | 'play'
   | 'play-next'
   | 'add-to-queue'
   | 'add-to-playlist'
@@ -43,6 +45,7 @@ export type RecordingsBulkAction = {
 
 export type RecordingsBulkInput = {
   selected: readonly Recording[];
+  /** Something is playing, so there is a queue to join. */
   canQueue: boolean;
   library: {
     sources: readonly DriveAudioSource[];
@@ -73,26 +76,30 @@ export const getRecordingsBulkModel = (
   const playable = available.flatMap((r) =>
     r.kind === 'item' ? [r.item] : [],
   );
-  const queueReason = !input.canQueue
-    ? NO_QUEUE_REASON
-    : playable.length === 0
-      ? NOTHING_PLAYABLE_REASON
-      : undefined;
+  const playReason =
+    playable.length === 0 ? NOTHING_PLAYABLE_REASON : undefined;
   const offline = resolveRecordingOfflineAction(input.selected, input.offline);
-  const queueAction = (
-    id: 'play-next' | 'add-to-queue',
+  const playbackAction = (
+    id: 'play' | 'play-next' | 'add-to-queue',
     label: string,
   ): RecordingsBulkAction => ({
     id,
     label,
-    isDisabled: queueReason !== undefined,
-    disabledReason: queueReason,
+    isDisabled: playReason !== undefined,
+    disabledReason: playReason,
   });
+  // Before anything plays there is no queue: both queue actions would just
+  // start the selection, so `Play` takes their place.
+  const playbackActions = input.canQueue
+    ? [
+        playbackAction('play-next', 'Play next'),
+        playbackAction('add-to-queue', 'Add to queue'),
+      ]
+    : [playbackAction('play', 'Play')];
 
   return {
     actions: [
-      queueAction('play-next', 'Play next'),
-      queueAction('add-to-queue', 'Add to queue'),
+      ...playbackActions,
       { id: 'add-to-playlist', label: 'Add to playlist' },
       {
         id: 'offline',
@@ -115,11 +122,15 @@ const leftOutNote = (count: number) =>
     : ` ${countLabel(count)} left out: the track is no longer in your library.`;
 
 export const getRecordingsQueueAcknowledgment = (
-  action: 'play-next' | 'add-to-queue',
+  action: 'play' | 'play-next' | 'add-to-queue',
   model: Pick<RecordingsBulkModel, 'playable' | 'leftOutCount'>,
 ): BulkAcknowledgment => {
   const items = countLabel(model.playable.length);
   const note = leftOutNote(model.leftOutCount);
+
+  if (action === 'play') {
+    return { title: 'Playing', message: `${items} playing in order.${note}` };
+  }
 
   return action === 'play-next'
     ? {

@@ -25,7 +25,8 @@ const resolve = (
   surface: BulkSurface,
   items: BulkSelectionItem[],
   effectivePlayableCount = items.length,
-) => resolveBulkActions({ effectivePlayableCount, items, surface });
+  canQueue = true,
+) => resolveBulkActions({ canQueue, effectivePlayableCount, items, surface });
 const idsOf = (actions: ResolvedBulkAction[]): BulkActionId[] =>
   actions.map(({ id }) => id);
 const find = (actions: ResolvedBulkAction[], id: BulkActionId) => {
@@ -100,6 +101,7 @@ describe('resolveBulkActions offers per surface', () => {
 
   it('disables the offline actions with the playback ones when nothing would play', () => {
     const actions = resolveBulkActions({
+      canQueue: true,
       effectivePlayableCount: 0,
       items: [folder],
       surface: 'files',
@@ -130,6 +132,73 @@ describe('resolveBulkActions offers per surface', () => {
       find(resolve('playlist-detail', [track]), 'remove-from-playlist').tone,
       'destructive',
     );
+  });
+});
+
+describe('resolveBulkActions playback slot', () => {
+  const SURFACES: BulkSurface[] = [
+    'files',
+    'tracks',
+    'loops',
+    'playlists',
+    'playlist-detail',
+    'tag-detail',
+    'library-search',
+  ];
+
+  it('offers Play in place of Play next and Add to queue while nothing is playing', () => {
+    for (const surface of SURFACES) {
+      const offered = idsOf(resolve(surface, [track], 1, false));
+
+      assert.deepEqual(
+        offered.slice(0, 3),
+        ['play', 'add-to-playlist', 'save-as-playlist'],
+        surface,
+      );
+      assert.equal(offered.includes('play-next'), false, surface);
+      assert.equal(offered.includes('add-to-queue'), false, surface);
+    }
+  });
+
+  it('labels it Play and disables it when nothing would play', () => {
+    assert.equal(
+      find(resolve('tracks', [track], 1, false), 'play').label,
+      'Play',
+    );
+
+    const play = find(resolve('files', [folder], 0, false), 'play');
+
+    assert.equal(play.isDisabled, true);
+    assert.equal(
+      play.disabledReason,
+      'This selection has no tracks or loops to play.',
+    );
+  });
+
+  it('offers no Play while something is playing', () => {
+    for (const surface of SURFACES) {
+      assert.equal(
+        idsOf(resolve(surface, [track])).includes('play'),
+        false,
+        surface,
+      );
+    }
+  });
+
+  it('keeps an emphasised Make composite on the bar beside Play', () => {
+    const actions = resolveBulkActions({
+      canQueue: false,
+      effectivePlayableCount: 2,
+      items: [track, { ...track, entityId: 'u', key: 'k-u' }],
+      makeComposite: { emphasised: true },
+      surface: 'tracks',
+    });
+
+    assert.deepEqual(idsOf(actions).slice(0, 3), [
+      'play',
+      'make-composite',
+      'add-to-playlist',
+    ]);
   });
 });
 
@@ -214,6 +283,7 @@ describe('resolveBulkActions Make composite', () => {
   const two = [track, { ...track, entityId: 'u', key: 'k-u' }];
   const offerOn = (surface: BulkSurface, emphasised: boolean) =>
     resolveBulkActions({
+      canQueue: true,
       effectivePlayableCount: 2,
       items: two,
       makeComposite: { emphasised },
