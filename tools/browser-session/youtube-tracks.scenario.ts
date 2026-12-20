@@ -290,6 +290,28 @@ void runScenario({
 
     await shot('youtube-playing');
     pass('Playing it shows YouTube’s player at 200 px or more, and plays');
+
+    // Small video (youtube-track-type 4.1): the player shrinks to YouTube's
+    // 200 by 200 px minimum, and the button switches it back.
+    await page.getByText('Smaller video', { exact: true }).last().click();
+    await waitUntil(async () => {
+      const small = await host.boundingBox();
+
+      return (
+        small !== null &&
+        Math.round(small.width) === 200 &&
+        Math.round(small.height) === 200
+      );
+    }, 'Smaller video did not shrink the player to 200 by 200');
+    await page.getByText('Larger video', { exact: true }).last().click();
+    await waitUntil(async () => {
+      const large = await host.boundingBox();
+
+      return large !== null && large.width > 200;
+    }, 'Larger video did not bring the player back');
+    pass(
+      'Smaller video shrinks the player to 200 by 200, and Larger video undoes it',
+    );
     pass('A plain track slider stands in for the waveform, with no note');
 
     // The mini-player's toggle comes first in the page, under the playback
