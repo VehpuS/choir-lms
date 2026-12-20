@@ -60,6 +60,7 @@ void runScenario({
       buildMockTrackCopy(soprano),
       buildMockTrackCopy(tenor),
     ],
+    playlists: [],
     sources: [alto, soprano, tenor],
   },
   steps: async ({ page, pass, shot }) => {
