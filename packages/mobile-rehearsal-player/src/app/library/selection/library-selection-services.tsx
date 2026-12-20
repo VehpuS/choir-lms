@@ -23,7 +23,7 @@ export type LibrarySelectionServices = {
   acknowledge: (acknowledgment: BulkAcknowledgment) => void;
   /**
    * Something is playing; `Play next` and `Add to queue` need a queue to join.
-   * While nothing plays, bulk bars offer `Play` instead.
+   * Without one, bulk bars offer only `Play`.
    */
   canQueue: boolean;
   collections: {
@@ -42,7 +42,7 @@ export type LibrarySelectionServices = {
   folders: RehearsalLibraryFolderNode[];
   /** False while another tab is showing, so an open selection ends. */
   isDestinationActive: boolean;
-  /** Starts a new queue of the items, in order (bulk `Play` while nothing plays). */
+  /** Starts a new queue of the items, in order (bulk `Play`). */
   playItems: (items: readonly PlayableItem[]) => void;
   queueItemsNext: (items: readonly PlayableItem[]) => void;
   queueItemsUpNext: (items: readonly PlayableItem[]) => void;

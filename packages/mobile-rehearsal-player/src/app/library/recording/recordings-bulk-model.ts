@@ -16,9 +16,9 @@ import { resolveRecordingPlayback } from './recording-playback-item';
 
 /**
  * What the Library `Recordings` view's bulk bar offers for a selection
- * (rehearsal-recording design Decision 15): `Play next` and `Add to queue`
- * for the recordings that can still play while something plays, or `Play`
- * while nothing does (play-or-queue-by-playback-state), the one offline
+ * (rehearsal-recording design Decision 15): `Play` for the recordings that
+ * can still play, with `Play next` and `Add to queue` while something plays
+ * (play-or-queue-by-playback-state), the one offline
  * action for their tracks, and `Delete`. `Add to playlist` opens the playlist
  * sheet (task 8.4) and `Export` the export dialog (task 10.3).
  */
@@ -88,18 +88,19 @@ export const getRecordingsBulkModel = (
     isDisabled: playReason !== undefined,
     disabledReason: playReason,
   });
-  // Before anything plays there is no queue: both queue actions would just
-  // start the selection, so `Play` takes their place.
-  const playbackActions = input.canQueue
+  // `Play` is on the bar either way. Before anything plays there is no queue,
+  // so the two queue actions would just start the selection too; while
+  // something plays they follow the bar's three, first in the overflow.
+  const queueActions = input.canQueue
     ? [
         playbackAction('play-next', 'Play next'),
         playbackAction('add-to-queue', 'Add to queue'),
       ]
-    : [playbackAction('play', 'Play')];
+    : [];
 
   return {
     actions: [
-      ...playbackActions,
+      playbackAction('play', 'Play'),
       { id: 'add-to-playlist', label: 'Add to playlist' },
       {
         id: 'offline',
@@ -107,6 +108,7 @@ export const getRecordingsBulkModel = (
         isDisabled: offline.disabled,
         disabledReason: offline.note,
       },
+      ...queueActions,
       { id: 'export', label: 'Export' },
       { id: 'delete', label: 'Delete', tone: 'destructive' },
     ],

@@ -39,9 +39,9 @@ const find = (actions: ResolvedBulkAction[], id: BulkActionId) => {
 
 describe('resolveBulkActions offers per surface', () => {
   const PLAYBACK_FIRST: BulkActionId[] = [
-    'play-next',
-    'add-to-queue',
+    'play',
     'add-to-playlist',
+    'save-as-playlist',
   ];
 
   it('puts the three always-visible actions first on every surface', () => {
@@ -66,10 +66,11 @@ describe('resolveBulkActions offers per surface', () => {
 
   it('offers Move and Delete from folder on Files only', () => {
     assert.deepEqual(idsOf(resolve('files', [track])), [
-      'play-next',
-      'add-to-queue',
+      'play',
       'add-to-playlist',
       'save-as-playlist',
+      'play-next',
+      'add-to-queue',
       'edit-tags',
       'keep-offline',
       'remove-offline',
@@ -89,10 +90,11 @@ describe('resolveBulkActions offers per surface', () => {
 
   it('offers Remove from playlist, and no entity actions, in playlist detail', () => {
     assert.deepEqual(idsOf(resolve('playlist-detail', [track])), [
-      'play-next',
-      'add-to-queue',
+      'play',
       'add-to-playlist',
       'save-as-playlist',
+      'play-next',
+      'add-to-queue',
       'keep-offline',
       'remove-offline',
       'remove-from-playlist',
@@ -135,7 +137,7 @@ describe('resolveBulkActions offers per surface', () => {
   });
 });
 
-describe('resolveBulkActions playback slot', () => {
+describe('resolveBulkActions playback actions', () => {
   const SURFACES: BulkSurface[] = [
     'files',
     'tracks',
@@ -146,7 +148,7 @@ describe('resolveBulkActions playback slot', () => {
     'library-search',
   ];
 
-  it('offers Play in place of Play next and Add to queue while nothing is playing', () => {
+  it('offers Play and no queue actions while nothing is playing', () => {
     for (const surface of SURFACES) {
       const offered = idsOf(resolve(surface, [track], 1, false));
 
@@ -175,14 +177,37 @@ describe('resolveBulkActions playback slot', () => {
     );
   });
 
-  it('offers no Play while something is playing', () => {
+  it('keeps Play on the bar while something plays, with the queue actions first in the overflow', () => {
     for (const surface of SURFACES) {
-      assert.equal(
-        idsOf(resolve(surface, [track])).includes('play'),
-        false,
+      assert.deepEqual(
+        idsOf(resolve(surface, [track])).slice(0, 5),
+        [
+          'play',
+          'add-to-playlist',
+          'save-as-playlist',
+          'play-next',
+          'add-to-queue',
+        ],
         surface,
       );
     }
+  });
+
+  it('puts a Make composite that is not emphasised first in the overflow while nothing plays', () => {
+    const actions = resolveBulkActions({
+      canQueue: false,
+      effectivePlayableCount: 2,
+      items: [track, { ...track, entityId: 'u', key: 'k-u' }],
+      makeComposite: { emphasised: false },
+      surface: 'tracks',
+    });
+
+    assert.deepEqual(idsOf(actions).slice(0, 4), [
+      'play',
+      'add-to-playlist',
+      'save-as-playlist',
+      'make-composite',
+    ]);
   });
 
   it('keeps an emphasised Make composite on the bar beside Play', () => {
@@ -294,11 +319,11 @@ describe('resolveBulkActions Make composite', () => {
     const actions = offerOn('tracks', false);
 
     assert.deepEqual(idsOf(actions).slice(0, 5), [
-      'play-next',
-      'add-to-queue',
+      'play',
       'add-to-playlist',
-      'make-composite',
       'save-as-playlist',
+      'make-composite',
+      'play-next',
     ]);
     assert.equal(find(actions, 'make-composite').label, 'Make composite…');
     // The bar needs a shorter label to fit at phone width.
@@ -310,19 +335,19 @@ describe('resolveBulkActions Make composite', () => {
     const actions = offerOn('tracks', true);
 
     assert.deepEqual(idsOf(actions).slice(0, 4), [
-      'play-next',
-      'add-to-queue',
+      'play',
       'make-composite',
       'add-to-playlist',
+      'save-as-playlist',
     ]);
     assert.equal(find(actions, 'make-composite').tone, 'accent');
   });
 
   it('is offered on Files too, in the same place as on Tracks', () => {
     assert.deepEqual(idsOf(offerOn('files', false)).slice(0, 4), [
-      'play-next',
-      'add-to-queue',
+      'play',
       'add-to-playlist',
+      'save-as-playlist',
       'make-composite',
     ]);
   });

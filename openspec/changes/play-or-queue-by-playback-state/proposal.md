@@ -7,14 +7,15 @@ The user asked (2026-12-20) that the two mean the same thing when no playback ha
 ## What Changes
 
 - While nothing is playing, menus that already have a play control (the row's play button or a `Play` menu row) leave out `Play next`, `Add to queue` and `Queue playlist` instead of showing them disabled: Recents track, loop, composite and playlist rows, and recording rows in the Recordings panel and the Library `Recordings` view. Library row menus already work this way and stay as they are.
-- While nothing is playing, the Library bulk-action bars (Files, Tracks, Loops, Playlists, playlist detail, tag detail, Library search) and the `Recordings` view's bulk bar offer `Play` in place of `Play next` and `Add to queue`. `Play` starts the selection as a new queue, in display order, after the same playlist and repeat questions the other playback actions ask.
-- While something is playing, every surface offers `Play next` and `Add to queue` exactly as today.
+- The Library bulk-action bars (Files, Tracks, Loops, Playlists, playlist detail, tag detail, Library search) and the `Recordings` view's bulk bar offer `Play` on the bar. `Play` starts the selection as a new queue, in display order, after the same playlist and repeat questions the other playback actions ask.
+- While nothing is playing, the bulk bars offer no `Play next` or `Add to queue`. While something is playing, they come first in the bar's overflow, so the bar looks the same in both states (the user's choice on 2026-12-20).
+- While something is playing, every row menu offers `Play next` and `Add to queue` exactly as today.
 
 ## Capabilities
 
 ### New Capabilities
 
-- `playback-queue-actions`: when the queue actions and the bulk `Play` action are offered, by playback state.
+- `playback-queue-actions`: when the queue actions are offered, by playback state, and the bulk `Play` action.
 
 ### Modified Capabilities
 

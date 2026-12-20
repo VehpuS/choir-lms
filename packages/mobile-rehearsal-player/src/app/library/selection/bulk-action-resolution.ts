@@ -62,9 +62,9 @@ export type ResolvedBulkAction = {
 
 type ResolveBulkActionsOptions = {
   /**
-   * Something is playing, so there is a queue to join: the bar offers `Play
-   * next` and `Add to queue`. Otherwise it offers `Play` in their place
-   * (play-or-queue-by-playback-state).
+   * Something is playing, so there is a queue to join: `Play next` and `Add
+   * to queue` are offered too, first in the overflow. `Play` is on the bar
+   * either way (play-or-queue-by-playback-state).
    */
   canQueue: boolean;
   /** Effective item count from `expandSelectionForPlayback`. */
@@ -75,11 +75,11 @@ type ResolveBulkActionsOptions = {
   surface: BulkSurface;
 };
 
-// Display order: the always-visible actions first (design Decision 9), then
-// the rest of the spec's list. Move / Delete appear on Files only and Remove
-// from playlist on playlist detail only. `play` stands for the playback slot:
-// `Play` while nothing plays, `Play next` and `Add to queue` while something
-// does (see `expandPlaybackSlot`).
+// Display order: the three always-visible actions first (design Decision 9,
+// with `Play` from play-or-queue-by-playback-state), then the rest of the
+// spec's list. Move / Delete appear on Files only and Remove from playlist on
+// playlist detail only. The queue actions join while something plays (see
+// `addQueueActions`).
 const PLAYBACK_AND_PLAYLIST_ACTIONS: readonly BulkActionId[] = [
   'play',
   'add-to-playlist',
@@ -129,17 +129,22 @@ const PLAYBACK_ACTIONS: ReadonlySet<BulkActionId> = new Set([
   ...OFFLINE_ACTIONS,
 ]);
 
+const LAST_BAR_ACTION: BulkActionId = 'save-as-playlist';
+
 /**
  * Before anything plays there is no queue, so `Play next` and `Add to queue`
- * would both just start the selection: the bar offers `Play` instead. While
- * something plays it offers the two queue actions and no `Play`.
+ * would both just start the selection: only `Play` is offered. While
+ * something plays the two queue actions follow the bar's three, first in the
+ * overflow, and `Play` starts the selection as a new queue.
  */
-const expandPlaybackSlot = (
+const addQueueActions = (
   ids: readonly BulkActionId[],
   canQueue: boolean,
 ): BulkActionId[] =>
   canQueue
-    ? ids.flatMap((id) => (id === 'play' ? QUEUE_ACTIONS : [id]))
+    ? ids.flatMap((id) =>
+        id === LAST_BAR_ACTION ? [id, ...QUEUE_ACTIONS] : [id],
+      )
     : [...ids];
 const DESTRUCTIVE_ACTIONS: ReadonlySet<BulkActionId> = new Set([
   'delete-from-folder',
@@ -203,20 +208,21 @@ const MAKE_COMPOSITE_SURFACES: ReadonlySet<BulkSurface> = new Set([
   'files',
   'tracks',
 ]);
-const MAKE_COMPOSITE_FOLLOWS: BulkActionId = 'add-to-playlist';
+const MAKE_COMPOSITE_PRECEDES: BulkActionId = 'add-to-playlist';
 
 /**
  * Where `Make composite…` goes: first in the overflow sheet, straight after
- * `Add to playlist`. When the tracks are all the same length it is emphasised
- * and takes the slot in front of `Add to playlist`, so it stays on the bar
- * (the bar keeps its three visible actions).
+ * the bar's last action. When the tracks are all the same length it is
+ * emphasised and takes the slot in front of `Add to playlist`, so it stays on
+ * the bar (the bar keeps its three visible actions).
  */
 const placeMakeComposite = (
   ids: readonly BulkActionId[],
   offer: MakeCompositeOffer,
 ): BulkActionId[] => {
-  const anchor = ids.indexOf(MAKE_COMPOSITE_FOLLOWS);
-  const at = offer.emphasised ? anchor : anchor + 1;
+  const at = offer.emphasised
+    ? ids.indexOf(MAKE_COMPOSITE_PRECEDES)
+    : ids.indexOf(LAST_BAR_ACTION) + 1;
 
   return [...ids.slice(0, at), 'make-composite', ...ids.slice(at)];
 };
@@ -232,7 +238,7 @@ export const resolveBulkActions = (
   const offer = MAKE_COMPOSITE_SURFACES.has(options.surface)
     ? options.makeComposite
     : null;
-  const ids = expandPlaybackSlot(
+  const ids = addQueueActions(
     SURFACE_ACTIONS[options.surface],
     options.canQueue,
   );

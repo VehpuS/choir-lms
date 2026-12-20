@@ -20,4 +20,10 @@
 
 - [x] 3.1 Browser scenarios: bulk `Play` from the Tracks view while nothing plays, then the pair while playing; Recents menu without the pair while nothing plays
   - New `play-or-queue.scenario.ts` (Files view). `library-files-bulk.scenario.ts` finds `Add to playlist` on the bar now.
-- [ ] 3.2 Run `lint`, `test`, `typecheck` for `mobile-rehearsal-player` and the browser tests
+- [x] 3.2 Run `lint`, `test`, `typecheck` for `mobile-rehearsal-player` and the browser tests
+  - Local lint, test and typecheck pass; CI ran the browser tests on PR 167.
+
+## 4. Play on the bar while playing
+
+- [x] 4.1 Keep `Play` on the bulk bar while something plays, with `Play next` and `Add to queue` first in the overflow (the user's choice on 2026-12-20), in the Library and `Recordings` bars, with specs and the browser scenario
+  - `resolveBulkActions` adds the pair after `Save as playlist`; a `Make composite…` that is not emphasised goes straight after `Save as playlist`. `getRecordingsBulkModel` puts the pair after the offline action.

@@ -44,7 +44,7 @@ const UPDATE_PLAYLIST_FAILED: PlaylistDraftIssue = {
 type UseBulkPlaybackActionsOptions = {
   /**
    * Something is playing; `Play next` and `Add to queue` need a queue to join.
-   * Without one the bar offers `Play` instead.
+   * Without one only `Play` is offered.
    */
   canQueue: boolean;
   collections: {

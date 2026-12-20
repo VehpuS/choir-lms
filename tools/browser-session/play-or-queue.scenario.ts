@@ -16,8 +16,8 @@ import { runScenario } from './scenario-runner';
 // `Play next` and `Add to queue` follow the playback state
 // (play-or-queue-by-playback-state). With nothing playing a track's menu
 // leaves them out (the row has its own play button) and the bulk bar offers
-// `Play`, which starts the selection as a queue. Once something plays the bar
-// offers the two queue actions instead. A Recents row's menu, with nothing
+// only `Play`, which starts the selection as a queue. Once something plays
+// `Play` stays on the bar and the two queue actions are in its overflow. A Recents row's menu, with nothing
 // playing again after a reload, leaves them out too.
 const WAIT_MS = 5000;
 const PLAYING_MS = 10_000;
@@ -99,18 +99,24 @@ void runScenario({
     await shot('3-bulk-play-started');
     pass('Play starts the selection, first item first');
 
-    // While something plays, the bar offers the queue actions and no Play.
+    // While something plays, Play stays on the bar and the queue actions are
+    // first in the overflow.
     await page.getByLabel('Select', { exact: true }).click();
     await page.getByText('Tenor Part', { exact: true }).first().click();
     await page.getByText('1 selected').waitFor({ timeout: WAIT_MS });
-    await visibleButton(page, 'Play next').waitFor({ timeout: WAIT_MS });
-    await visibleButton(page, 'Add to queue').waitFor({ timeout: WAIT_MS });
-    await expectNotShown(page, ['Play']);
+    await visibleButton(page, 'Play').waitFor({ timeout: WAIT_MS });
+    await expectNotShown(page, ['Play next', 'Add to queue']);
     await shot('4-bulk-bar-playing');
+    await page
+      .getByLabel('More actions', { exact: true })
+      .filter({ visible: true })
+      .first()
+      .click();
+    await visibleButton(page, 'Play next').waitFor({ timeout: WAIT_MS });
     await visibleButton(page, 'Add to queue').click();
     await expectToast(page, '1 item added to the end of the queue.');
     pass(
-      'While something plays, the bulk bar offers Play next and Add to queue',
+      'While something plays, Play stays on the bar and Play next and Add to queue are in the overflow',
     );
 
     // A track's menu while playing has them again.

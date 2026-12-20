@@ -61,15 +61,16 @@ describe('getRecordingsBulkModel', () => {
     assert.deepEqual(
       model.actions.map((action) => action.id),
       [
-        'play-next',
-        'add-to-queue',
+        'play',
         'add-to-playlist',
         'offline',
+        'play-next',
+        'add-to-queue',
         'export',
         'delete',
       ],
     );
-    assert.equal(model.actions[5].tone, 'destructive');
+    assert.equal(model.actions[6].tone, 'destructive');
   });
 
   it('plays the recordings whose track is still in the library and counts the rest', () => {
@@ -80,7 +81,7 @@ describe('getRecordingsBulkModel', () => {
     assert.equal(model.actions[0].isDisabled, false);
   });
 
-  it('offers Play in place of the queue actions while nothing is playing', () => {
+  it('offers Play and no queue actions while nothing is playing', () => {
     const model = build([recordingOn('r1', 'a')], { canQueue: false });
 
     assert.deepEqual(
@@ -102,10 +103,12 @@ describe('getRecordingsBulkModel', () => {
   });
 
   it('disables the queue actions when nothing selected can play', () => {
-    const [playNext] = build([recordingOn('r1', 'gone')]).actions;
+    const playNext = build([recordingOn('r1', 'gone')]).actions.find(
+      (action) => action.id === 'play-next',
+    );
 
-    assert.equal(playNext.isDisabled, true);
-    assert.equal(playNext.disabledReason, NOTHING_PLAYABLE_REASON);
+    assert.equal(playNext?.isDisabled, true);
+    assert.equal(playNext?.disabledReason, NOTHING_PLAYABLE_REASON);
   });
 
   it('keeps each track once and switches to Remove when all are kept', () => {

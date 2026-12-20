@@ -23,7 +23,7 @@ describe('assembleBulkActions', () => {
 
     assert.deepEqual(
       actions.map(({ id }) => id),
-      ['play-next', 'add-to-playlist'],
+      ['add-to-playlist', 'play-next'],
     );
   });
 
