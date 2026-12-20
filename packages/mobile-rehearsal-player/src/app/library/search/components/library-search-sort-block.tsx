@@ -47,7 +47,9 @@ export const LibrarySearchSortBlock = (props: LibrarySearchSortBlockProps) => {
           selectedField={props.filesSortMode}
         />
       );
+    // YouTube videos are saved sources and sort like tracks.
     case 'tracks':
+    case 'youtube':
       return (
         <SortFieldChipRow
           direction={props.sourcesSortState.direction}

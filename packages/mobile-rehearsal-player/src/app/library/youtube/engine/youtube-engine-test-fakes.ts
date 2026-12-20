@@ -28,6 +28,11 @@ export const createFakeYouTubePlayer = (durationSeconds = 120) => {
     },
     getPlaybackRate: () => rate,
     getAvailablePlaybackRates: () => [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2],
+    cueVideoById: (videoId) => {
+      calls.push(`cue ${videoId}`);
+      time = 0;
+      playerState = YOUTUBE_PLAYER_STATE.cued;
+    },
     destroy: () => calls.push('destroy'),
   };
 

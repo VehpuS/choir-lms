@@ -10,6 +10,7 @@ import type { DriveLibrarySource } from '../../drive/utils/drive-library-view-mo
 import {
   matchesEntityFilter,
   matchesSelectedTags,
+  resolveSourceEntityType,
   normalizeSelectedTags,
   type LibrarySearchEntityFilter,
   type TagFilterMatchMode,
@@ -125,14 +126,15 @@ export const buildDefaultRows = (options: {
     }
 
     if (fileLink.entityKind === 'track') {
-      if (hasActiveFilter && !matchesEntityFilter(entityFilter, 'tracks')) {
-        return [] as LibraryFilesRow[];
-      }
-
       const source = savedSourcesById.get(fileLink.entityId);
 
       if (
         !source ||
+        (hasActiveFilter &&
+          !matchesEntityFilter(
+            entityFilter,
+            resolveSourceEntityType(source),
+          )) ||
         (hasActiveFilter &&
           !matchesSelectedTags({
             matchMode: tagFilterMatchMode,

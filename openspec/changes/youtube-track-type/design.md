@@ -5,8 +5,8 @@
 ## Decisions
 
 1. **A YouTube type, following the composite precedent.** Composites are already their own row kind in the Files model (`kind: 'composite'`), their own Library view (`detail-mode.ts`: Files, Tracks, Loops, Playlists, Composites) and their own search filter (`Composites`). YouTube videos follow the same pattern:
-   - a `youtube` row kind in the Files model, with a video icon (a generic one from the app's icon set, not YouTube's logo, whose use YouTube's brand rules restrict) and a `YouTube` badge;
-   - a `YouTube` Library view listing every YouTube video in the library, whatever folder it's in, with `Add from YouTube` in its create menu;
+   - a video icon on its Files row (Phosphor's `MonitorPlay`, not YouTube's logo, whose use YouTube's brand rules restrict) and `YouTube` leading its meta line, where a track shows nothing or `Adjusted track`. As built, the row stays a track row inside the Files model, so every track action, selection and bulk operation keeps working with no new branch; only its presentation and the filters tell it apart;
+   - a `YouTube` Library view after `Composites`, listing every YouTube video in the library whatever folder it's in, with the Tracks view's list, sort and search. With none yet, it says to use `Add from YouTube` in a folder's add menu (as built: the Library views have no create menu of their own);
    - `YouTube` in the Files entity filter and the search entity filter; `Tracks` no longer lists YouTube videos, since they are their own type;
    - the row menus keep every action a YouTube track supports today (play, queue, playlist, tags, lyrics, sheet music, markers, loops, rename, move, remove, `Open in YouTube`).
      The source shape does not change (still a source with the marker mime type), so bundles, playlists, loops and Recents are untouched. Only the views that list and filter items change.
@@ -25,7 +25,7 @@
      The IFrame API also requires an embedded player's viewport to be at least 200 by 200 px. So the app cannot hide the video or play only its sound. What it can offer is a layout choice:
    - `Large video` (today: the player at the screen's width);
    - `Small video` (the player at 200 by 200 px, with the transport, lyrics and markers taking the rest).
-     A `YouTube video size` setting picks the default, and the playback screen has a toggle to switch while playing.
+     A `YouTube video size` setting picks the default, and the playback screen has a toggle to switch while playing. As built: Settings has a `YouTube` page (web only) with a `Small video` switch, and the button under the player (`Smaller video` / `Larger video`) changes the same device-wide choice, so the last size used stays. A small player is a 200 by 200 px square, centred; YouTube letterboxes the video inside it. The rest of the playback screen flows into the space it frees, in portrait and in landscape's Now Playing pane.
 
 5. **Lyrics from the description (needs Moshe's choice and a key).**
    - **What it needs.** oEmbed (used for the title) does not return the description, and the IFrame API does not expose it. Reading the page itself is blocked by the browser and the policies forbid scraping. So it needs the YouTube Data API: `videos.list?part=snippet&id=<videoId>`, one quota unit per call out of 10,000 a day by default, with an API key restricted to the web app's address and to the YouTube Data API. The key would live in the build's environment (`EXPO_PUBLIC_YOUTUBE_API_KEY`) like the Google client IDs.

@@ -97,9 +97,60 @@ const followPlayerVisibility = (engine: YouTubeEngine): YouTubeEngine => {
 };
 
 /**
- * Builds YouTube's player for the item's video in the player host and
- * resolves with its engine once the player is ready. An error before then
- * (the video is gone, private or not embeddable) rejects.
+ * The session's one YouTube player and the engine that drives it now. Keeping
+ * one player means a video element that played after a tap can play the next
+ * video without another tap, which Safari asks for (youtube-track-type
+ * design 3). It is built on the first YouTube load and kept until the page
+ * goes; an error before it is first ready destroys it, and the next load
+ * builds a new one.
+ */
+type SharedYouTubePlayer = {
+  engine: YouTubeEngine | null;
+  player: YouTubePlayerApi;
+};
+
+let shared: SharedYouTubePlayer | null = null;
+
+/** Destroys the session's player, so the next load builds a new one (tests). */
+export const resetSharedYouTubePlayer = () => {
+  shared?.player.destroy();
+  shared = null;
+};
+
+/** Drives the shared player with a new engine for the item's video. */
+const attachEngine = (
+  session: SharedYouTubePlayer,
+  item: PlayableItem,
+  videoId: string,
+): YouTubeEngine => {
+  const engine: YouTubeEngine = followPlayerVisibility(
+    createYouTubeEngine({
+      player: session.player,
+      videoId,
+      durationMs: item.source.durationMs,
+      isPlayerShown: isVideoVisible,
+      // A newer video may already drive the player; only the engine in charge
+      // stops it, and the player stays for the next video.
+      releasePlayer: () => {
+        if (session.engine === engine) {
+          session.engine = null;
+          session.player.pauseVideo();
+        }
+      },
+    }),
+  );
+
+  session.engine = engine;
+
+  return engine;
+};
+
+/**
+ * Resolves with an engine for the item's video. The first YouTube load builds
+ * YouTube's player in the player host and resolves once it is ready; an error
+ * before then (the video is gone, private or not embeddable) rejects. Later
+ * loads cue the video into the same player and resolve at once; an error then
+ * shows on the engine as the unavailable notice.
  */
 export const loadYouTubeEngine = async (
   item: PlayableItem,
@@ -112,10 +163,18 @@ export const loadYouTubeEngine = async (
   }
 
   const api = await dependencies.loadApi();
+
+  if (shared) {
+    shared.engine?.dispose();
+    shared.player.cueVideoById(videoId);
+
+    return attachEngine(shared, item, videoId);
+  }
+
   const element = dependencies.createElement();
 
   return new Promise<YouTubeEngine>((resolve, reject) => {
-    let engine: YouTubeEngine | null = null;
+    let session: SharedYouTubePlayer | null = null;
     let player: YouTubePlayerApi | null = null;
     let settled = false;
     const timeout = globalThis.setTimeout(() => {
@@ -151,23 +210,18 @@ export const loadYouTubeEngine = async (
 
           settled = true;
           globalThis.clearTimeout(timeout);
-          engine = followPlayerVisibility(
-            createYouTubeEngine({
-              player,
-              videoId,
-              durationMs: item.source.durationMs,
-              isPlayerShown: isVideoVisible,
-            }),
-          );
-          resolve(engine);
+          session = { engine: null, player };
+          shared = session;
+          resolve(attachEngine(session, item, videoId));
         },
-        onStateChange: (event) => engine?.handlePlayerState(event.data),
+        onStateChange: (event) =>
+          session?.engine?.handlePlayerState(event.data),
         onPlaybackRateChange: (event) =>
-          engine?.handlePlaybackRateChange(event.data),
-        onAutoplayBlocked: () => engine?.handleAutoplayBlocked(),
+          session?.engine?.handlePlaybackRateChange(event.data),
+        onAutoplayBlocked: () => session?.engine?.handleAutoplayBlocked(),
         onError: (event) => {
-          if (engine) {
-            engine.handlePlayerError(event.data);
+          if (session) {
+            session.engine?.handlePlayerError(event.data);
           } else {
             fail(new YouTubeUnavailableError(event.data));
           }

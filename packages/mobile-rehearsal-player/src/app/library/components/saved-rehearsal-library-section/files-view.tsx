@@ -263,6 +263,7 @@ export const SavedRehearsalLibraryFilesView = ({
           loops: 0,
           playlists: 0,
           tracks: 0,
+          youtube: 0,
         }}
         view="files"
       />

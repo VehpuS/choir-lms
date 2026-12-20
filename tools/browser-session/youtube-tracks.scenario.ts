@@ -95,6 +95,11 @@ const IFRAME_API_STUB = `
   Player.prototype.getAvailablePlaybackRates = function () {
     return [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
   };
+  Player.prototype.cueVideoById = function (videoId) {
+    stub.calls.push('cueVideoById ' + videoId);
+    this.base = 0;
+    this.emit(5);
+  };
   Player.prototype.destroy = function () { stub.calls.push('destroy'); };
   window.YT = { Player: Player, loaded: 1 };
   if (typeof window.onYouTubeIframeAPIReady === 'function') {
@@ -194,6 +199,41 @@ void runScenario({
       .filter({ visible: true })
       .last()
       .click();
+
+    // YouTube videos are their own type (youtube-track-type 2.5): the YouTube
+    // view lists the video and Tracks does not.
+    await page.getByText('YouTube', { exact: true }).first().click();
+    await page
+      .getByText('Saved YouTube videos (1)', { exact: true })
+      .waitFor({ timeout: WAIT_MS });
+    await visibleText(page, TITLE).waitFor({ timeout: WAIT_MS });
+    await page.getByText('Tracks', { exact: true }).first().click();
+    await page
+      .getByText(/^Saved rehearsal tracks/)
+      .first()
+      .waitFor({ timeout: WAIT_MS });
+    assert.equal(
+      await page
+        .getByText(TITLE, { exact: true })
+        .filter({ visible: true })
+        .count(),
+      0,
+      'Tracks lists the YouTube video',
+    );
+    await shot('youtube-view');
+    pass('The YouTube view lists the video, and Tracks leaves it out');
+
+    await page.getByText('Files', { exact: true }).first().click();
+
+    if (
+      (await page
+        .getByText(TITLE, { exact: true })
+        .filter({ visible: true })
+        .count()) === 0
+    ) {
+      await visibleText(page, 'Spring').click();
+    }
+
     await page.evaluate(RECORD_OPEN);
     await openTrackMenu(page, TITLE);
     await page
@@ -250,6 +290,28 @@ void runScenario({
 
     await shot('youtube-playing');
     pass('Playing it shows YouTube’s player at 200 px or more, and plays');
+
+    // Small video (youtube-track-type 4.1): the player shrinks to YouTube's
+    // 200 by 200 px minimum, and the button switches it back.
+    await page.getByText('Smaller video', { exact: true }).last().click();
+    await waitUntil(async () => {
+      const small = await host.boundingBox();
+
+      return (
+        small !== null &&
+        Math.round(small.width) === 200 &&
+        Math.round(small.height) === 200
+      );
+    }, 'Smaller video did not shrink the player to 200 by 200');
+    await page.getByText('Larger video', { exact: true }).last().click();
+    await waitUntil(async () => {
+      const large = await host.boundingBox();
+
+      return large !== null && large.width > 200;
+    }, 'Larger video did not bring the player back');
+    pass(
+      'Smaller video shrinks the player to 200 by 200, and Larger video undoes it',
+    );
     pass('A plain track slider stands in for the waveform, with no note');
 
     // The mini-player's toggle comes first in the page, under the playback
