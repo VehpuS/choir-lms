@@ -22,6 +22,11 @@ import {
   type YouTubeSlotRect,
 } from './youtube-player-surface';
 import { useActiveYouTubeEngine } from './use-active-youtube-engine';
+import {
+  setYouTubeVideoSize,
+  useYouTubeVideoSize,
+  YOUTUBE_VIDEO_SIZE_COPY,
+} from './youtube-video-size';
 
 const VIDEO_ASPECT_RATIO = 16 / 9;
 
@@ -172,6 +177,9 @@ export const YouTubePlayerSlot = ({ item }: { item: PlayableItem }) => {
   );
   const videoId = getYouTubeVideoId(item.source);
   const message = describeYouTubePlayerIssue(issue);
+  // Small keeps the player at YouTube's minimum (youtube-track-type design 4).
+  const videoSize = useYouTubeVideoSize();
+  const isSmall = videoSize === 'small';
 
   if (!isYouTube) {
     return null;
@@ -183,9 +191,24 @@ export const YouTubePlayerSlot = ({ item }: { item: PlayableItem }) => {
         <View
           accessibilityLabel="YouTube player"
           ref={slotRef}
-          style={styles.slot}
+          style={[styles.slot, isSmall ? styles.slotSmall : null]}
           testID="youtube-player-slot"
         />
+      )}
+      {issue?.kind === 'unavailable' ? null : (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => {
+            setYouTubeVideoSize(isSmall ? 'large' : 'small');
+          }}
+          style={styles.sizeToggle}
+        >
+          <Text style={styles.link}>
+            {isSmall
+              ? YOUTUBE_VIDEO_SIZE_COPY.showLargerLabel
+              : YOUTUBE_VIDEO_SIZE_COPY.showSmallerLabel}
+          </Text>
+        </Pressable>
       )}
       {message ? <Text style={styles.message}>{message}</Text> : null}
       {issue?.kind === 'unavailable' && videoId ? (
@@ -214,6 +237,16 @@ const styles = StyleSheet.create({
     minWidth: MIN_YOUTUBE_PLAYER_PX,
     borderRadius: 12,
     backgroundColor: appTheme.colors.bgBehindSheet,
+  },
+  slotSmall: {
+    alignSelf: 'center',
+    aspectRatio: undefined,
+    height: MIN_YOUTUBE_PLAYER_PX,
+    width: MIN_YOUTUBE_PLAYER_PX,
+  },
+  sizeToggle: {
+    alignSelf: 'center',
+    paddingVertical: 4,
   },
   message: {
     color: appTheme.colors.textSecondary,

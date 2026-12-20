@@ -5,21 +5,21 @@
 
 ## 2. A YouTube type (design 1)
 
-- [ ] 2.1 `youtube` row kind in the Files model, with its icon and `YouTube` badge; `Tracks` leaves YouTube videos out, with specs
-- [ ] 2.2 `YouTube` Library view beside `Composites`, listing every YouTube video, with `Add from YouTube` in its create menu
-- [ ] 2.3 `YouTube` in the Files and search entity filters, with specs
-- [ ] 2.4 Row and playback menus keep every supported action for the new row kind, with specs
-- [ ] 2.5 Browser scenario: a YouTube video shows with its icon and badge, in the `YouTube` view and filter, and not under `Tracks`
+- [x] 2.1 A YouTube video's Files row: the `video-outline` icon (Phosphor `MonitorPlay`) and `YouTube` leading its meta line; the row stays a track row in the model; `Tracks` leaves YouTube videos out (`resolveViewSources`), with specs
+- [x] 2.2 `YouTube` Library view after `Composites`, listing every YouTube video with the Tracks list, sort and search; heading `Saved YouTube videos (n)`; an empty line pointing to `Add from YouTube`, with specs
+- [x] 2.3 `YouTube` in the Files and search entity filters (`resolveSourceEntityType`), with specs
+- [x] 2.4 Row and playback menus keep every supported action: unchanged, since the row stays a track row
+- [x] 2.5 Browser scenario: the `YouTube` view lists the video and `Tracks` leaves it out
 
 ## 3. Starting on open (design 3)
 
-- [ ] 3.1 One `YT.Player` per session: later videos load with `cueVideoById` and play into it; disposing an engine stops and detaches it; errors after ready map to the unavailable notice; with specs
+- [x] 3.1 One `YT.Player` per session: later videos load with `cueVideoById` and play into it; disposing an engine stops and detaches it; errors after ready map to the unavailable notice; with specs
 - [ ] 3.2 Manual check on an iPhone (Safari and the installed web app): the first video needs a tap, and later ones start on open
 
-## 4. Small-video layout (design 4, if Moshe chooses it)
+## 4. Small-video layout (design 4, chosen by Moshe 2026-12-20)
 
-- [ ] 4.1 `YouTube video size` setting (`Large video`, `Small video`) and a toggle on the playback screen, with specs
-- [ ] 4.2 Small layout: the player at 200 by 200 px with the transport, lyrics and markers beside or below it, in portrait and landscape
+- [x] 4.1 `YouTube` Settings page with a `Small video` switch (`youtube-video-size.ts`, stored on the device), and `Smaller video` / `Larger video` under the player, changing the same choice; with specs and the browser scenario
+- [x] 4.2 Small layout: the player a centred 200 by 200 px square; the transport, lyrics and markers take the space it frees, in portrait and landscape
 
 ## 5. Lyrics from the description (design 5, if Moshe chooses it and adds a key)
 

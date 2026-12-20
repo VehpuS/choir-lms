@@ -156,6 +156,21 @@ describe('piano settings rows', () => {
     );
   });
 
+  it('shows YouTube after Intros only where YouTube can play', () => {
+    const keys = (canPlayYouTube: boolean) =>
+      visibleSettingsCategories({
+        canListenForPitch: true,
+        canShareDebugLog: true,
+        canPlayPiano: true,
+        canPlayYouTube,
+        canStoreOffline: true,
+        canStoreRecordings: true,
+      }).map((category) => category.key);
+
+    assert.deepEqual(keys(true).slice(2, 5), ['intros', 'youtube', 'piano']);
+    assert.equal(keys(false).includes('youtube'), false);
+  });
+
   it('hides Pitch detection where the microphone cannot be listened to', () => {
     assert.equal(
       visibleSettingsCategories({
