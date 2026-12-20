@@ -10,6 +10,7 @@ export type SavedRehearsalLibraryView =
   | 'loops'
   | 'playlists'
   | 'composites'
+  | 'youtube'
   | 'recordings'
   | 'tags';
 
@@ -45,6 +46,7 @@ export const SAVED_REHEARSAL_LIBRARY_VIEW_OPTIONS: readonly SavedRehearsalLibrar
     { label: 'Loops', value: 'loops' },
     { label: 'Playlists', value: 'playlists' },
     { label: 'Composites', value: 'composites' },
+    { label: 'YouTube', value: 'youtube' },
     { label: 'Recordings', value: 'recordings' },
     { label: 'Tags', value: 'tags' },
   ];
@@ -72,6 +74,11 @@ const SAVED_REHEARSAL_LIBRARY_VIEW_COPY: Record<
     body: 'Mix several tracks as stems, with a volume, mute and solo for each part.',
     eyebrow: 'Library',
     title: 'Composites',
+  },
+  youtube: {
+    body: 'YouTube videos saved to the library, played in YouTube’s own player.',
+    eyebrow: 'Library',
+    title: 'YouTube',
   },
   recordings: {
     body: 'Every recording on this device, with search, filters, and sorting.',
@@ -125,6 +132,16 @@ const SAVED_REHEARSAL_LIBRARY_VISIBLE_SECTIONS: Record<
     showPlaylistCards: false,
     showPlaylistSection: false,
     showSourceGroup: false,
+  },
+  youtube: {
+    // YouTube videos are saved sources, so this view lists them with the
+    // Tracks view's list, which shows every other source (youtube-track-type
+    // design 1). The loop section stays mounted for a row's `Make loop`.
+    showLoopBrowseList: false,
+    showLoopSection: true,
+    showPlaylistCards: false,
+    showPlaylistSection: false,
+    showSourceGroup: true,
   },
   recordings: {
     // The Recordings view renders its own list (rehearsal-recording 8.2), so

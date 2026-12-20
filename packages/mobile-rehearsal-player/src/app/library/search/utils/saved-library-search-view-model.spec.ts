@@ -194,3 +194,26 @@ describe('saved library search view-model', () => {
     );
   });
 });
+
+describe('YouTube as its own type in search', () => {
+  it('lists YouTube videos under YouTube and every other source under Tracks', () => {
+    const youtube = {
+      ...PLAYABLE_SOURCE,
+      id: 'youtube:abc',
+      mimeType: 'video/x-youtube',
+      name: 'Warm-up video',
+    };
+    const filter = (entityFilter: 'all' | 'tracks' | 'youtube') =>
+      filterSavedLibrarySourcesByQuery({
+        activeSearchQuery: null,
+        entityFilter,
+        selectedTagFilters: [],
+        sources: [PLAYABLE_SOURCE, youtube],
+        tagFilterMatchMode: 'all',
+      }).map(({ id }) => id);
+
+    assert.deepEqual(filter('all'), [PLAYABLE_SOURCE.id, 'youtube:abc']);
+    assert.deepEqual(filter('tracks'), [PLAYABLE_SOURCE.id]);
+    assert.deepEqual(filter('youtube'), ['youtube:abc']);
+  });
+});

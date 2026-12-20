@@ -194,6 +194,41 @@ void runScenario({
       .filter({ visible: true })
       .last()
       .click();
+
+    // YouTube videos are their own type (youtube-track-type 2.5): the YouTube
+    // view lists the video and Tracks does not.
+    await page.getByText('YouTube', { exact: true }).first().click();
+    await page
+      .getByText('Saved YouTube videos (1)', { exact: true })
+      .waitFor({ timeout: WAIT_MS });
+    await visibleText(page, TITLE).waitFor({ timeout: WAIT_MS });
+    await page.getByText('Tracks', { exact: true }).first().click();
+    await page
+      .getByText(/^Saved rehearsal tracks/)
+      .first()
+      .waitFor({ timeout: WAIT_MS });
+    assert.equal(
+      await page
+        .getByText(TITLE, { exact: true })
+        .filter({ visible: true })
+        .count(),
+      0,
+      'Tracks lists the YouTube video',
+    );
+    await shot('youtube-view');
+    pass('The YouTube view lists the video, and Tracks leaves it out');
+
+    await page.getByText('Files', { exact: true }).first().click();
+
+    if (
+      (await page
+        .getByText(TITLE, { exact: true })
+        .filter({ visible: true })
+        .count()) === 0
+    ) {
+      await visibleText(page, 'Spring').click();
+    }
+
     await page.evaluate(RECORD_OPEN);
     await openTrackMenu(page, TITLE);
     await page

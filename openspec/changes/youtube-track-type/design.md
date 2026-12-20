@@ -5,8 +5,8 @@
 ## Decisions
 
 1. **A YouTube type, following the composite precedent.** Composites are already their own row kind in the Files model (`kind: 'composite'`), their own Library view (`detail-mode.ts`: Files, Tracks, Loops, Playlists, Composites) and their own search filter (`Composites`). YouTube videos follow the same pattern:
-   - a `youtube` row kind in the Files model, with a video icon (a generic one from the app's icon set, not YouTube's logo, whose use YouTube's brand rules restrict) and a `YouTube` badge;
-   - a `YouTube` Library view listing every YouTube video in the library, whatever folder it's in, with `Add from YouTube` in its create menu;
+   - a video icon on its Files row (Phosphor's `MonitorPlay`, not YouTube's logo, whose use YouTube's brand rules restrict) and `YouTube` leading its meta line, where a track shows nothing or `Adjusted track`. As built, the row stays a track row inside the Files model, so every track action, selection and bulk operation keeps working with no new branch; only its presentation and the filters tell it apart;
+   - a `YouTube` Library view after `Composites`, listing every YouTube video in the library whatever folder it's in, with the Tracks view's list, sort and search. With none yet, it says to use `Add from YouTube` in a folder's add menu (as built: the Library views have no create menu of their own);
    - `YouTube` in the Files entity filter and the search entity filter; `Tracks` no longer lists YouTube videos, since they are their own type;
    - the row menus keep every action a YouTube track supports today (play, queue, playlist, tags, lyrics, sheet music, markers, loops, rename, move, remove, `Open in YouTube`).
      The source shape does not change (still a source with the marker mime type), so bundles, playlists, loops and Recents are untouched. Only the views that list and filter items change.

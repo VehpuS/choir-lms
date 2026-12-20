@@ -5,11 +5,11 @@
 
 ## 2. A YouTube type (design 1)
 
-- [ ] 2.1 `youtube` row kind in the Files model, with its icon and `YouTube` badge; `Tracks` leaves YouTube videos out, with specs
-- [ ] 2.2 `YouTube` Library view beside `Composites`, listing every YouTube video, with `Add from YouTube` in its create menu
-- [ ] 2.3 `YouTube` in the Files and search entity filters, with specs
-- [ ] 2.4 Row and playback menus keep every supported action for the new row kind, with specs
-- [ ] 2.5 Browser scenario: a YouTube video shows with its icon and badge, in the `YouTube` view and filter, and not under `Tracks`
+- [x] 2.1 A YouTube video's Files row: the `video-outline` icon (Phosphor `MonitorPlay`) and `YouTube` leading its meta line; the row stays a track row in the model; `Tracks` leaves YouTube videos out (`resolveViewSources`), with specs
+- [x] 2.2 `YouTube` Library view after `Composites`, listing every YouTube video with the Tracks list, sort and search; heading `Saved YouTube videos (n)`; an empty line pointing to `Add from YouTube`, with specs
+- [x] 2.3 `YouTube` in the Files and search entity filters (`resolveSourceEntityType`), with specs
+- [x] 2.4 Row and playback menus keep every supported action: unchanged, since the row stays a track row
+- [x] 2.5 Browser scenario: the `YouTube` view lists the video and `Tracks` leaves it out
 
 ## 3. Starting on open (design 3)
 

@@ -19,6 +19,11 @@ export const SearchNoResults = (props: SearchNoResultsProps) => {
   return message ? <Text style={styles.message}>{message}</Text> : null;
 };
 
+/** A view's line when it has nothing to list yet, in the no-results style. */
+export const LibraryViewEmptyMessage = ({ message }: { message: string }) => (
+  <Text style={styles.message}>{message}</Text>
+);
+
 const styles = StyleSheet.create({
   message: {
     ...appTheme.type.body,
