@@ -129,7 +129,7 @@ export const introSheetStyles = StyleSheet.create({
     borderBottomColor: appTheme.colors.divider,
     borderBottomWidth: 1,
     color: appTheme.colors.text,
-    fontSize: 15,
+    fontSize: 16,
     fontVariant: ['tabular-nums'],
     minWidth: 56,
     paddingVertical: 2,
