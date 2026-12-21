@@ -1,3 +1,5 @@
+import type { LeadInPlan } from '@org/audio-mixing';
+
 import type { createLeadInPlayer } from './lead-in-player';
 
 /**
@@ -9,3 +11,8 @@ export const getLeadInPlayer = (): ReturnType<
 > | null => {
   return null;
 };
+
+/** Native renders no lead-in files: a background start plays plainly. */
+export const prepareLeadInFile = (_plan: LeadInPlan): void => undefined;
+
+export const readyLeadInFile = (_plan: LeadInPlan): string | null => null;
