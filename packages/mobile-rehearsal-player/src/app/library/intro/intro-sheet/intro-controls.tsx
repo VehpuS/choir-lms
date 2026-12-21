@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { AppIcon } from '../../../components/app-icon';
@@ -70,6 +71,7 @@ export const IntroStepper = ({
   canIncrease,
   label,
   onStep,
+  valueSlot,
   valueText,
 }: {
   canDecrease: boolean;
@@ -78,6 +80,8 @@ export const IntroStepper = ({
   label: { decrease: string; increase: string; value: string };
   onStep: (direction: 1 | -1) => void;
   valueText: string;
+  /** Shown between the buttons in place of `valueText`, such as a typed field. */
+  valueSlot?: ReactNode;
 }) => {
   return (
     <View style={styles.row}>
@@ -91,12 +95,14 @@ export const IntroStepper = ({
             onStep(-1);
           }}
         />
-        <Text
-          accessibilityLabel={`${label.value} ${valueText}`}
-          style={styles.stepperValue}
-        >
-          {valueText}
-        </Text>
+        {valueSlot ?? (
+          <Text
+            accessibilityLabel={`${label.value} ${valueText}`}
+            style={styles.stepperValue}
+          >
+            {valueText}
+          </Text>
+        )}
         <StepButton
           accessibilityLabel={label.increase}
           disabled={!canIncrease}
@@ -119,6 +125,16 @@ export const IntroSectionTitle = ({ title }: { title: string }) => {
 };
 
 export const introSheetStyles = StyleSheet.create({
+  stepperInput: {
+    borderBottomColor: appTheme.colors.divider,
+    borderBottomWidth: 1,
+    color: appTheme.colors.text,
+    fontSize: 15,
+    fontVariant: ['tabular-nums'],
+    minWidth: 56,
+    paddingVertical: 2,
+    textAlign: 'center',
+  },
   helper: {
     color: appTheme.colors.textMuted,
     fontSize: 13,
