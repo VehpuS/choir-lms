@@ -153,6 +153,31 @@ The system SHALL show, for a composite, the sheet music sources of every stem pl
 - **WHEN** the user adds a MIDI file from the sheet music view of a composite
 - **THEN** it is stored on the composite, listed as added to this composite, and no stem is changed
 
+### Requirement: A stem's options offer its sheet music
+
+The stem options sheet SHALL offer the sheet music of the stem's library track when that track has any, without stopping playback.
+
+#### Scenario: One file
+
+- **WHEN** a stem's track has one sheet music file and the user opens that stem's options
+- **THEN** the sheet shows `View sheet music`
+- **AND** pressing it opens that file in the full-screen viewer while playback continues
+
+#### Scenario: Several files
+
+- **WHEN** a stem's track has more than one sheet music file
+- **THEN** the sheet shows a sheet music row that lets the user choose which file to view
+
+#### Scenario: No sheet music
+
+- **WHEN** a stem's track has no sheet music, or the track is missing
+- **THEN** the sheet shows no sheet music row
+
+#### Scenario: Back to the mix
+
+- **WHEN** the user closes the viewer opened from a stem's options
+- **THEN** the playback sheet is shown again and playback has not stopped
+
 ### Requirement: A composite's lyrics come from its stems
 
 The system SHALL read lyrics for a composite from its stems. When more than one stem has lyrics, the lyrics view SHALL show a picker of those stems, default to the last stem picked (stored with the composite) or else the first, and SHALL show no picker when only one stem has lyrics. Editing lyrics from a composite SHALL edit the picked stem's lyrics and name that stem.
