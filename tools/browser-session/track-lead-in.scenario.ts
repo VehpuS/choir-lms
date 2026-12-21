@@ -296,7 +296,7 @@ void runScenario({
     // The Intro sheet's tap pad reads a tapped tempo.
     await page.getByText('Tracks', { exact: true }).first().click();
     await visible(page, 'Soprano Part options').click();
-    await chooseMenuItem(page, 'Intro');
+    await chooseMenuItem(page, 'Edit lead-in');
     await page.getByText('Tap the tempo', { exact: true }).click();
     const pad = page
       .getByLabel('Tap', { exact: true })

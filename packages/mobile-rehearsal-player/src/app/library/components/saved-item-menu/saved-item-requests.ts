@@ -76,7 +76,12 @@ export const EDIT_LYRICS_LABEL = 'Edit lyrics';
 export const SHEET_MUSIC_LABEL = 'Sheet music';
 export const ORIGINAL_RECORDING_LABEL = 'Original recording';
 export const MARKERS_LABEL = 'Markers';
-export const INTRO_LABEL = 'Intro';
+/** The `Intro` sheet's menu action (track-lead-in 7.2): Add or Edit, by whether the item has its own. */
+export const ADD_LEAD_IN_LABEL = 'Add lead-in';
+export const EDIT_LEAD_IN_LABEL = 'Edit lead-in';
+
+export const resolveLeadInLabel = (hasIntro: boolean) =>
+  hasIntro ? EDIT_LEAD_IN_LABEL : ADD_LEAD_IN_LABEL;
 export const KEEP_OFFLINE_LABEL = 'Keep offline';
 export const REMOVE_OFFLINE_LABEL = 'Remove from offline';
 export const DOWNLOADING_OFFLINE_LABEL = 'Downloading…';
@@ -152,6 +157,8 @@ const resolveCompositeContentShortcuts = (options: {
 export const resolveSavedItemShortcuts = (options: {
   /** Whether the item's owning track has lyrics: the entry reads `Edit lyrics`. */
   hasLyrics: boolean;
+  /** Whether the item has its own intro: the entry reads `Edit lead-in`. */
+  hasIntro?: boolean;
   isSaved: boolean;
   /** The item's track, when known: a YouTube track has no `Intro` (design 8). */
   item: SavedItemShortcutTarget;
@@ -273,7 +280,7 @@ export const resolveSavedItemShortcuts = (options: {
   if (canSetIntro) {
     shortcuts.push({
       id: 'intro',
-      label: INTRO_LABEL,
+      label: resolveLeadInLabel(options.hasIntro ?? false),
       request: { action: 'edit-intro', id, kind },
     });
   }

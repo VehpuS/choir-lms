@@ -107,7 +107,11 @@ export const resolveTrackMenuActions = (
         kind: 'track',
       }),
       markers: createMarkersMenuState({ id: row.source.id, kind: 'track' }),
-      intro: createIntroMenuState({ id: row.source.id, kind: 'track' }),
+      intro: createIntroMenuState({
+        hasIntro: row.source.intro !== undefined,
+        id: row.source.id,
+        kind: 'track',
+      }),
       recordings: createSourceRecordingsMenuState(
         row.source,
         options.recordingCountFor,
@@ -195,7 +199,11 @@ export const resolveLoopMenuActions = (
           : undefined,
       intro:
         row.source !== null
-          ? createIntroMenuState({ id: row.loop.id, kind: 'loop' })
+          ? createIntroMenuState({
+              hasIntro: row.loop.intro !== undefined,
+              id: row.loop.id,
+              kind: 'loop',
+            })
           : undefined,
       recordings: createLoopRecordingsMenuState(
         row.loop.id,
