@@ -44,20 +44,22 @@ describe('Back to start', () => {
     await createBackToStart(
       { playbackState: trackPlayerState.Playing },
       commands,
+      async () => 7,
     )(item);
 
     assert.deepEqual(calls, ['restart:restart']);
   });
 
-  it('moves a paused item to its start, and its next Play is a start', async () => {
+  it('moves a paused item to its start point, and its next Play is a start', async () => {
     const { calls, commands } = createCommands();
 
     await createBackToStart(
       { playbackState: trackPlayerState.Paused },
       commands,
+      async () => 7,
     )(item);
 
-    assert.deepEqual(calls, ['seek:4']);
+    assert.deepEqual(calls, ['seek:7']);
 
     const options = {
       activePlaylistSessionRef: { current: null },
