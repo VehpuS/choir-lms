@@ -2,6 +2,7 @@ import { type NamedLoop } from '@org/audio-library-models';
 import { AsyncStoragePracticeRepository } from '@org/audio-library-runtime';
 import { useEffect, useRef, useState } from 'react';
 
+import { subscribeCompositeLoopsChanged } from '../../composite/store/composite-loop-changes';
 import { useComposites } from '../../composite/store/composite-store-instance';
 
 import {
@@ -128,6 +129,15 @@ export const useSavedLoops = () => {
       void refreshLoops().catch(() => undefined);
     }
   }, [composites, hasStaleLoops]);
+
+  // A stem edit that made a composite shorter trims its loops in storage.
+  useEffect(
+    () =>
+      subscribeCompositeLoopsChanged(() => {
+        void refreshLoops().catch(() => undefined);
+      }),
+    [],
+  );
 
   return {
     canMutateLoops: issue?.kind !== 'storage',

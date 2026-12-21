@@ -31,8 +31,9 @@ export const isItemOfComposite = (
  * A composite's length changes when a stem is added, removed or offset, while
  * its loops and markers keep the positions they were saved with
  * (composite-loops-and-markers 3.2). They are pulled inside the current length
- * when read, and storage keeps the saved value, so a longer composite gets
- * them back.
+ * when read, and storage keeps the saved value, so a composite that only looks
+ * shorter (a stem's track left the library) gets them back. When the user's
+ * own stem edit makes it shorter, its loops are cut for good instead (6.4).
  */
 export const clampToCompositeLength = (
   positionMs: number,

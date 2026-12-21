@@ -37,15 +37,18 @@
 
 ## 6. Follow-ups (Moshe, 2026-12-18: "Continue with the five ideas listed")
 
-- [ ] 6.1 Carry composite loops through a library backup and restore (F.2): the bundle keeps `ownerKind`, the selection, builder, parser and import keep a loop whose owner is a bundled composite, and playlist entries that play one survive, with tests. Composite markers already travel on the composite record.
+- [x] 6.1 Carry composite loops through a library backup and restore (F.2): the bundle keeps `ownerKind`, the selection, builder, parser and import keep a loop whose owner is a bundled composite, and playlist entries that play one survive, with tests. Composite markers already travel on the composite record.
   - Done: the bundle loop carries `ownerKind`; selection keeps a composite loop with its composite (a linked one pulls the composite in when outside references are included), the builder and import plan map its id and its playlist entries over the composite, and the parser keeps it when the composite is in the bundle. Tests in both packages; before the fix a restore lost the loop and its entries.
-- [ ] 6.2 Split `playlist-playback-queue-state.ts` under the 300-line limit without changing behaviour (F.5).
+- [x] 6.2 Split `playlist-playback-queue-state.ts` under the 300-line limit without changing behaviour (F.5).
   - Done: the `Current queue` helpers moved to `transient-queue-session.ts` and the composite cleanup to `remove-composite-from-session.ts` (265 lines left).
-- [ ] 6.3 Draw the composite's waveform in the loop editor from its prepared stem peaks, and keep today's empty waveform when none are prepared (F.1).
+- [x] 6.3 Draw the composite's waveform in the loop editor from its prepared stem peaks, and keep today's empty waveform when none are prepared (F.1).
   - Done: `useItemWaveformPeaks` draws a track's peaks or a composite's stem mix; the loop editor reads prepared stems even when the composite is not playing, and only once every playable stem is prepared. A composite loop's playback waveform now draws the mix too (it used the track path before).
-- [ ] 6.4 Trim a composite loop for good when the composite gets shorter than the loop (F.3). Moshe, 2026-12-18: "Trim it for good".
-- [ ] 6.5 Offer `Edit tags` for composite loops; no `Intro` in this change (F.4). Moshe, 2026-12-18: "Tags only".
-- [ ] 6.6 Run `lint`, `test`, `typecheck` and `build` for the affected projects, and add browser scenario steps for user-visible changes.
+- [x] 6.4 Trim a composite loop for good when the composite gets shorter than the loop (F.3). Moshe, 2026-12-18: "Trim it for good".
+  - Moshe, 2026-12-21, on a loop that starts after the new end: "Move it to the end".
+  - Done: removing, moving or relinking a stem cuts the composite's loops at its new end; a loop that starts after the end moves to the end and keeps its length (or covers the whole composite when longer). It only happens on these stem edits and only when every stem's length is known before and after, so a composite that only looks shorter (a stem's track left the library) keeps its loops as saved and clamps them on read. Browser scenario `composite-loop-trim`.
+- [x] 6.5 Offer `Edit tags` for composite loops; no `Intro` in this change (F.4). Moshe, 2026-12-18: "Tags only".
+  - Done: a composite loop's menu (Now playing, Loops, playlists, folders) offers `Edit tags` after `Add to playlist`, and playing a tag plays its composite loops over their composite. The browser scenario checks the menu offers it.
+- [x] 6.6 Run `lint`, `test`, `typecheck` and `build` for the affected projects, and add browser scenario steps for user-visible changes.
 
 ## Follow-ups
 

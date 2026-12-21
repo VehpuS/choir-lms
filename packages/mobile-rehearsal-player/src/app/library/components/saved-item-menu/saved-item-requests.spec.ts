@@ -68,6 +68,7 @@ describe('resolveSavedItemShortcuts', () => {
       }).map(({ label, request }) => [label, request.action, request.id]),
       [
         ['Add to playlist', 'add-to-playlist', 'loop-1'],
+        ['Edit tags', 'edit-tags', 'loop-1'],
         ['Edit lyrics', 'edit-lyrics', 'c1'],
         ['Sheet music', 'composite-sheet-music', 'c1'],
         ['Markers', 'markers', 'loop-1'],
