@@ -40,6 +40,10 @@ import { getTrackGain } from '../../track-gain';
 import type { SavedTrackProgress } from '../saved-track-progress-gate';
 import { isSavedTrackDownloadAbortError } from '../saved-track-web-download';
 import { cancelActiveLeadIn } from '../../../intro/lead-in/active-lead-in';
+import {
+  readyBackgroundLeadIn,
+  startBackgroundLeadIn,
+} from './background-lead-in-advance';
 import { createRestartFromBeginning } from './restart-from-beginning';
 import { isResumeAStart } from './resume-start';
 import { disarmStartFromBeginning } from './start-from-beginning-arm';
@@ -294,10 +298,13 @@ export const createSavedTrackPlaybackRuntimeCore = (
         accessToken: options.authState.accessToken ?? null,
         playableItem,
       });
+    // Its intro plays first when its file is ready (track-lead-in 7.3).
+    const leadIn = readyBackgroundLeadIn(requestedItem);
 
     if (
       track.storedOnly ||
       !trySwapSavedTrackPlayerWebSourceInPlace({
+        play: leadIn === null,
         sourceVersion: track.sourceVersion,
         url: track.url,
       })
@@ -306,6 +313,10 @@ export const createSavedTrackPlaybackRuntimeCore = (
     }
 
     options.setActivePlayableItem(requestedItem);
+
+    if (leadIn) {
+      void startBackgroundLeadIn(leadIn);
+    }
 
     // Audio is already playing; volume, shaping and a loop's start follow.
     void runAsLoad(async () => {
@@ -317,7 +328,8 @@ export const createSavedTrackPlaybackRuntimeCore = (
       );
       await applyAmbientShaping(requestedItem.transform);
 
-      if (startSeconds > 0) {
+      // The lead-in returns to the start point itself.
+      if (startSeconds > 0 && !leadIn) {
         await trackPlayer.seekTo(startSeconds);
       }
     }).catch((error: unknown) => {
