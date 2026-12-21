@@ -5,6 +5,7 @@ import { getLibraryFilesRowNodeKey } from '../../saved-rehearsal-library/library
 import { AsyncActionStatusCard } from '../async-action-status-card';
 import { ExplorerBreadcrumbBar, ExplorerNavigationBar } from '../explorer';
 import { OutlinedActionButton } from '../../../components/outlined-action-button';
+import { StickyHeaderSlot } from '../../../components/sticky-header';
 import { FeedbackCard } from '../feedback-card';
 import { FilesExplorerList } from './files-explorer-list';
 import { SearchNoResults } from './search-no-results';
@@ -173,6 +174,18 @@ export const SavedRehearsalLibraryFilesView = ({
       })
     : null;
 
+  const navigationBar = (
+    <ExplorerNavigationBar
+      canGoBack={viewModel.canGoBack}
+      eyebrow={viewModel.navigationEyebrow}
+      onGoBack={() => {
+        files.goToParentFolder();
+      }}
+      title={viewModel.currentFolderName}
+      trailingAction={selection.entryButton}
+    />
+  );
+
   return (
     <View style={styles.surface}>
       {files.issue ? (
@@ -208,17 +221,23 @@ export const SavedRehearsalLibraryFilesView = ({
           tone="error"
         />
       ) : null}
-      <ExplorerNavigationBar
-        canGoBack={viewModel.canGoBack}
-        eyebrow={viewModel.navigationEyebrow}
-        onGoBack={() => {
-          files.goToParentFolder();
-        }}
-        title={viewModel.currentFolderName}
-        trailingAction={selection.entryButton}
-      />
-      <ExplorerBreadcrumbBar items={viewModel.breadcrumbs} />
-      {selection.selectionBar}
+      {/* The header row (with the select control) and the selection bar
+          pin under the Library header once the list scrolls past them, so a
+          selection can start or be finished mid scroll. The breadcrumb path
+          stays in the list to keep the pinned strip short. */}
+      <StickyHeaderSlot
+        pinned={
+          <View style={styles.header}>
+            {navigationBar}
+            {selection.selectionBar}
+          </View>
+        }
+        style={styles.header}
+      >
+        {navigationBar}
+        <ExplorerBreadcrumbBar items={viewModel.breadcrumbs} />
+        {selection.selectionBar}
+      </StickyHeaderSlot>
       {playlistAddModeCopy && activePlaylistAddMode ? (
         <FeedbackCard
           footer={
@@ -278,6 +297,9 @@ export const SavedRehearsalLibraryFilesView = ({
 const styles = StyleSheet.create({
   dismissAction: {
     alignSelf: 'flex-start',
+  },
+  header: {
+    gap: 12,
   },
   playlistAddModeAction: {
     alignSelf: 'flex-start',
