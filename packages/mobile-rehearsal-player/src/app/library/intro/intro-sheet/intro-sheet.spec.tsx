@@ -98,4 +98,21 @@ describe('the Intro sheet sections', () => {
       { midi: 58, source: 'piano', type: 'tone-note-changed' },
     ]);
   });
+
+  it('takes a typed silence length and applies it when typing is done', () => {
+    const actions: IntroDraftAction[] = [];
+    const draft = introDraftReducer(createIntroDraft({ intro: undefined }), {
+      mode: 'silent',
+      type: 'mode-changed',
+    });
+
+    render(<LeadInSection dispatch={(a) => actions.push(a)} draft={draft} />);
+
+    const field = screen.getByLabelText('Silence in seconds');
+
+    fireEvent.changeText(field, '1.3');
+    fireEvent(field, 'submitEditing', { nativeEvent: { text: '1.3' } });
+
+    assert.deepEqual(actions, [{ seconds: 1.3, type: 'silent-seconds-typed' }]);
+  });
 });
