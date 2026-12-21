@@ -75,12 +75,17 @@ Web is the build and verification target. Native work is in `native-playback-fol
 From the user's phone tests: playing a track on its own and moving through a queue with the app open worked, and the count kept time with a changed tempo. These are the changes the notes asked for, one PR each.
 
 - [ ] 7.1 `Back to start` in the transport, for every item, a queue or not (useful beyond intros). Playing: the item starts again from its start point, with its intro. Paused: it moves to the start point, and the next `Play` counts as a start, so the intro plays then. Today a track played on its own plays its intro only on its first start, because `Previous` (which already goes back to the start) is hidden without a queue. Browser scenario: a single track with an intro plays its count again after `Back to start`, playing and paused.
-- [ ] 7.2 The item menu's action reads `Add lead-in` when the item has no intro and `Edit lead-in` when it has one (today `Intro` for both). Spec for the label.
+- [x] 7.2 The item menu's action reads `Add lead-in` when the item has no intro and `Edit lead-in` when it has one (today `Intro` for both). Spec for the label.
+  - Result (2026-12-21, PR 171): `Add lead-in` / `Edit lead-in` by whether the item has its own intro, in the Library, the playback view, the queue and Recents; menus outside the Library read it from the intro lookup store (`hasOwnIntro`).
 - [ ] 7.3 The intro after a skip or an advance with the app in the background. Today a hidden page skips the lead-in on purpose (Decision 3: a locked or hidden iPhone interrupts the AudioContext, so a scheduled count would stall). **The user's choice (2026-12-21): play it in the background.** When the page is hidden, render the lead-in (clicks and the starting note) to a short sound and play it through the track's own player just before the track, so it plays on a locked phone too; then the track loads and plays from its start point. The join there is looser than the scheduled join; the user checks it on the phone.
-- [ ] 7.4 A short helper line at the top of the `Intro` sheet that says what an intro is for, since music apps rarely have one.
-- [ ] 7.5 The `Tempo` section shows only when the tempo is used: the lead-in is a count, or the starting note lasts a number of beats (`First beat`, `Into it`). A silence with a note `Until the music`, or no lead-in, hides it. A saved tempo is kept either way.
-- [ ] 7.6 Fractions of a second for a silence: the length can be typed (0.5 to 30 s, to a tenth of a second), as the BPM is, beside the existing steps.
-- [ ] 7.7 The `Start point` preview says what it plays (the last bar of the count, or the last second of a silence, then 4 s of the music), and the sheet keeps one height so `Cancel` and `Save` stay at the bottom of the screen while sections open and close.
+- [x] 7.4 A short helper line at the top of the `Intro` sheet that says what an intro is for, since music apps rarely have one.
+  - Result (2026-12-21): a line under the item name: "An intro plays before this item each time it starts from the beginning: a count, a short silence or a starting note, so you come in on time and in tune."
+- [x] 7.5 The `Tempo` section shows only when the tempo is used: the lead-in is a count, or the starting note lasts a number of beats (`First beat`, `Into it`). A silence with a note `Until the music`, or no lead-in, hides it. A saved tempo is kept either way.
+  - Result (2026-12-21): `introUsesTempo` in the sheet model.
+- [x] 7.6 Fractions of a second for a silence: the length can be typed (0.5 to 30 s, to a tenth of a second), as the BPM is, beside the existing steps.
+  - Result (2026-12-21): the silence's value between the ± steps is a field (16 pt, so iOS does not zoom); `parseTypedSeconds` takes "1,5 s" or "0.8", and `clampSilentSeconds` keeps 0.5–30 s to a tenth.
+- [x] 7.7 The `Start point` preview says what it plays (the last bar of the count, or the last second of a silence, then 4 s of the music), and the sheet keeps one height so `Cancel` and `Save` stay at the bottom of the screen while sections open and close.
+  - Result (2026-12-21): `describeIntroPreview` under `Preview`; the sheet is `size="tall"`.
 
 ## Follow-ups
 
