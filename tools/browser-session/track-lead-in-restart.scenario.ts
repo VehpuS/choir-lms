@@ -57,6 +57,19 @@ const playingPast = (page: Page, seconds: number, what: string) =>
     COUNT_APPEAR_MS + WAIT_MS,
   );
 
+// Escape closes the playback view; a first press can land on a panel that
+// is still closing, so press until the view is gone.
+const closePlaybackView = async (page: Page) => {
+  const tools = page.getByLabel('Playback practice tools');
+
+  for (let press = 0; press < 3 && (await tools.count()) > 0; press += 1) {
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(400);
+  }
+
+  await tools.waitFor({ state: 'detached', timeout: WAIT_MS });
+};
+
 const holdRestart = async (page: Page, ms: number) => {
   const box = await (await restart(page)).boundingBox();
 
@@ -119,11 +132,16 @@ void runScenario({
       PLAYED_PAST_S,
       'Alto Part did not play on after Restart',
     );
+    // The playback view covers the mini-player's Pause, so pause from the
+    // mini-player with the view closed, then open the view again.
+    await closePlaybackView(page);
     await visible(page, 'Pause Alto Part').click();
     await waitUntil(
       async () => (await readMediaState(page))?.paused === true,
       'Pause did not pause the player',
     );
+    await page.getByLabel(/^Now playing:/).click();
+    await restart(page).waitFor({ timeout: WAIT_MS });
     await holdRestart(page, HOLD_MS);
     await waitUntil(
       async () => Math.abs((await position(page)) - TRIM_S) < START_TOLERANCE_S,
@@ -134,6 +152,7 @@ void runScenario({
       throw new Error('a paused Restart started playing');
     }
 
+    await closePlaybackView(page);
     await visible(page, /^(Play|Resume) Alto Part$/).click();
     await countCard(page).waitFor({ timeout: COUNT_APPEAR_MS });
     await playingPast(page, TRIM_S, 'Alto Part did not play after its intro');
