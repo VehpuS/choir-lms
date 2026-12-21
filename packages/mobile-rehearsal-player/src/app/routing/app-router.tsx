@@ -273,6 +273,9 @@ export const AppRouter = () => {
           onSeekToPosition={(positionSeconds) => {
             void playback.seekActivePlaybackToPosition(positionSeconds);
           }}
+          onBackToStart={() => {
+            void playback.backToStart();
+          }}
           onMoveQueueItem={(fromIndex, toIndex) => {
             playback.moveQueueItem(fromIndex, toIndex);
           }}
