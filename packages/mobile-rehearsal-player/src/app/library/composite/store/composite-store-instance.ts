@@ -20,7 +20,7 @@ import {
 
 /**
  * What happens to a loop that starts after a shortened composite's new end
- * (composite-loops-and-markers 6.4).
+ * (composite-loops-and-markers 6.4). Moshe, 2026-12-21: "Move it to the end".
  */
 const COMPOSITE_LOOP_PAST_END_RULE = 'move-to-end';
 
