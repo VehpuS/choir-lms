@@ -5,7 +5,10 @@ import { describe, it } from 'node:test';
 import { createFakeAudioContext } from '../../piano/fake-audio-context.js';
 import { createOrganVoice } from '../../piano/organ-voice.js';
 import type { LeadInJoinEngine } from './lead-in-join.js';
-import { createLeadInPlayer } from './lead-in-player.js';
+import {
+  createLeadInPlayer,
+  type LeadInPlayerDependencies,
+} from './lead-in-player.js';
 
 const plan = (totalMs: number): LeadInPlan => ({
   totalMs,
@@ -22,6 +25,7 @@ const createHarness = (
   options: {
     engine?: LeadInJoinEngine;
     hidden?: boolean;
+    playInBackground?: LeadInPlayerDependencies['playInBackground'];
     state?: string;
   } = {},
 ) => {
@@ -110,6 +114,7 @@ const createHarness = (
     loadReference: async () => {
       throw new Error('not in tests');
     },
+    playInBackground: options.playInBackground,
     timers,
     now: () => 50_000,
   });
@@ -129,6 +134,32 @@ describe('lead-in player', () => {
     assert.equal(await playback.outcome, 'skipped');
     assert.equal(playback.timing, undefined);
     assert.deepEqual(log, []);
+    assert.deepEqual(routes, []);
+  });
+
+  it('hands a hidden page to the background player when there is one', async () => {
+    const asked: number[] = [];
+    const background = {
+      outcome: Promise.resolve('joined' as const),
+      skip: () => undefined,
+      cancel: () => undefined,
+      timing: { startedAtMs: 1, entryAtMs: 2_001 },
+    };
+    const { player, routes } = createHarness({
+      hidden: true,
+      playInBackground: async (request) => {
+        asked.push(request.trackOffsetSeconds);
+        return background;
+      },
+    });
+    const playback = await player.play({
+      plan: plan(2_000),
+      trackOffsetSeconds: 30,
+      rate: 1,
+    });
+
+    assert.equal(playback, background);
+    assert.deepEqual(asked, [30]);
     assert.deepEqual(routes, []);
   });
 
