@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
 import { ScrollView } from 'react-native';
 
+import { useStickyHeaderTracking } from '../../components/sticky-header';
 import { resolveSavedPlaylistDetailEdgeAutoscrollDelta } from '../../library/playlists/utils/saved-playlist-detail-view-model';
 
 type MeasurableScrollView = ScrollView & {
@@ -19,6 +20,9 @@ export const useLibraryScreenScrollCoordination = () => {
   const contentHeightRef = useRef(0);
   const viewportTopInWindowRef = useRef(0);
   const viewportHeightRef = useRef(0);
+  // The Files view's header and selection bar pin under the Library header
+  // once the list scrolls past them (`StickyHeaderHost`).
+  const stickyHeader = useStickyHeaderTracking(scrollViewRef);
   const refreshViewportBounds = useCallback(() => {
     const measurableScrollView =
       scrollViewRef.current as MeasurableScrollView | null;
@@ -85,13 +89,16 @@ export const useLibraryScreenScrollCoordination = () => {
     },
     handleContentSizeChange(_width: number, contentHeight: number) {
       contentHeightRef.current = contentHeight;
+      stickyHeader.handleContentSizeChange();
     },
     handleLayout(event: { nativeEvent: { layout: { height: number } } }) {
       viewportHeightRef.current = event.nativeEvent.layout.height;
       refreshViewportBounds();
+      stickyHeader.handleLayout();
     },
     handleScroll(event: { nativeEvent: { contentOffset: { y: number } } }) {
       scrollOffsetYRef.current = event.nativeEvent.contentOffset.y;
+      stickyHeader.handleScroll(event);
     },
     isPlaylistReorderDragActive,
     restoreScrollOffsetY(offsetY: number) {
