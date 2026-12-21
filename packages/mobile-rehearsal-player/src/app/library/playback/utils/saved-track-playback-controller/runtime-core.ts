@@ -40,6 +40,9 @@ import { getTrackGain } from '../../track-gain';
 import type { SavedTrackProgress } from '../saved-track-progress-gate';
 import { isSavedTrackDownloadAbortError } from '../saved-track-web-download';
 import { cancelActiveLeadIn } from '../../../intro/lead-in/active-lead-in';
+import { createRestartFromBeginning } from './restart-from-beginning';
+import { isResumeAStart } from './resume-start';
+import { disarmStartFromBeginning } from './start-from-beginning-arm';
 import { isPageHidden } from '../page-visibility';
 import {
   type LoadPlayableItem,
@@ -329,6 +332,7 @@ export const createSavedTrackPlaybackRuntimeCore = (
     positionSeconds: number,
   ) => {
     cancelActiveLeadIn();
+    disarmStartFromBeginning();
     await ensureSavedTrackPlayerReady();
     await getSavedTrackPlayer().seekTo(positionSeconds);
 
@@ -405,6 +409,10 @@ export const createSavedTrackPlaybackRuntimeCore = (
     }
   };
 
+  const restartFromBeginning = createRestartFromBeginning(
+    seekActivePlayableItemTo,
+  );
+
   const resumePlayableItem = async (playableItem: PlayableItem) => {
     if (skipLeadInIfActive()) {
       return;
@@ -416,14 +424,11 @@ export const createSavedTrackPlaybackRuntimeCore = (
     try {
       await ensureSavedTrackPlayerReady();
 
-      if (
-        options.playbackState === trackPlayerState.Ended ||
-        options.activePlaylistSessionRef.current?.hasCompleted
-      ) {
-        await seekActivePlayableItemTo(
-          playableItem,
-          playableItem.range.startMs / 1000,
-        );
+      // Play after the end, or after `Back to start` while paused, is a start
+      // from the beginning, with the intro (track-lead-in 7.1).
+      if (isResumeAStart(options, playableItem)) {
+        await restartFromBeginning(playableItem, 'start');
+        return;
       }
 
       await getSavedTrackPlayer().play();

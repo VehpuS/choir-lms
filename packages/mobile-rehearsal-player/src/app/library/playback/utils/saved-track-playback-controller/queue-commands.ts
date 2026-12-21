@@ -7,6 +7,7 @@ import {
 import { createSavedTrackPlaybackRuntimeIssue } from '../saved-track-playback-view-model';
 import { getSavedTrackPlayer } from '../saved-track-player-interop';
 import { holdSavedTrackPlayerWebElementSource } from '../saved-track-player-web-load';
+import { createBackToStart } from './back-to-start';
 import type { SavedTrackPlaybackRuntimeCommands } from './runtime-commands';
 import {
   isSameQueuePosition,
@@ -98,22 +99,29 @@ export const createSavedTrackPlaybackQueueCommands = (
   };
 
   // Previous back to this item's start is a start too (track-lead-in
-  // Decision 2): while it plays, its intro plays again; paused, it only
-  // moves to the item's start.
-  const backToStart = async (playableItem: PlayableItem) => {
-    if (options.playbackState === trackPlayerState.Playing) {
-      await runtimeCommands.restartFromBeginning(playableItem, 'restart');
-      return;
-    }
-
-    await runtimeCommands.seekActivePlayableItemTo(
-      playableItem,
-      playableItem.range.startMs / 1000,
-    );
-  };
+  // Decision 2 and 7.1).
+  const backToStart = createBackToStart(options, runtimeCommands);
 
   return {
     advancePlaylistPlayback,
+    /** `Back to start` (7.1): the loaded item, queue or not. */
+    async backToStart() {
+      const currentPlayableItem = options.activePlayableItemRef.current;
+
+      if (!currentPlayableItem) {
+        return;
+      }
+
+      options.setIssue(null);
+
+      try {
+        await backToStart(currentPlayableItem);
+      } catch (error) {
+        options.setIssue(
+          createSavedTrackPlaybackRuntimeIssue(currentPlayableItem, error),
+        );
+      }
+    },
     async playNextQueueItem() {
       if (!options.activePlaylistSessionRef.current) {
         return;
