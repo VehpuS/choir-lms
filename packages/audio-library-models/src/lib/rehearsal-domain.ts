@@ -52,6 +52,11 @@ export type DriveAudioSource = {
   /** Links to the original recording; loops and adjusted tracks read their owner's. */
   originalLinks?: OriginalRecordingLink[];
   /**
+   * Set on a YouTube track (external-music-sources Decision 5): the video it
+   * plays in YouTube's own player. Such a track has no Drive file.
+   */
+  youtubeVideoId?: string;
+  /**
    * What plays before the track when it starts from its beginning; an
    * adjusted track without one plays its parent track's.
    */

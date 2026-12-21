@@ -20,23 +20,28 @@
 
 ## 3. YouTube tracks (option 3)
 
-- [ ] 3.1 YouTube video link parsing (`youtu.be`, `watch`, `shorts`, `music.youtube.com`), `isYouTubeSource`, `createYouTubeSource`, `getSourceCapabilities` (`audio-library-models`), with specs
-- [ ] 3.2 Library and bundle support: a YouTube source saves, files, tags, searches and round-trips through a bundle; Drive-only paths (offline, waveform, access checks, import reuse) skip it, with specs
-- [ ] 3.3 `From YouTube` in Add: paste a link, fetch the title from YouTube oEmbed (fallback: the link), one-time notice, save
-- [ ] 3.4 Generalise the composite-aware player wrapper to any active stand-in engine, with specs
-- [ ] 3.5 `YouTubeEngine` over the IFrame API (lazy script load, transport, snapped rates, state and errors), with specs against a fake player
-- [ ] 3.6 Playback screen: the visible player at 200 by 200 px or more, portrait mini-player opens the playback screen, pause on leaving it and on going to the background, landscape Now Playing pane
-- [ ] 3.7 Loops and marker jumps by polling, `Tap play to continue` when autoplay is blocked
-- [ ] 3.8 Capability gating: pitch, waveform, intros, recording, composites, `Keep offline`, Media Session and wake lock, each with its reason
-- [ ] 3.9 Unavailable videos (errors 100, 101, 150) marked with the reason and `Open in YouTube`
-- [ ] 3.10 CSP `script-src https://www.youtube.com` and `frame-src` for the IFrame API, with the CSP spec updated
-- [ ] 3.11 Browser scenarios: add from a link, play, seek, speed, loop, gating, with a stubbed IFrame API and no network
+- [x] 3.1 YouTube video link parsing (`youtu.be`, `watch`, `shorts`, `music.youtube.com`), `isYouTubeSource`, `createYouTubeSource`, `getSourceCapabilities` (`audio-library-models`), with specs
+- [x] 3.2 Library and bundle support: a YouTube source saves, files, tags, searches and round-trips through a bundle; Drive-only paths (offline, waveform, access checks, import reuse) skip it, with specs
+- [x] 3.3 `Add from YouTube` in the Files create menu (as built; design 9): paste a link, fetch the title from YouTube oEmbed (fallback: the link), one-time notice, save
+- [x] 3.4 Generalise the composite-aware player wrapper to any active stand-in engine, with specs
+- [x] 3.5 `YouTubeEngine` over the IFrame API (lazy script load, transport, snapped rates, state and errors), with specs against a fake player
+- [x] 3.6 Playback screen: the visible player at 200 by 200 px or more, portrait mini-player opens the playback screen, pause on leaving it and on going to the background, landscape Now Playing pane
+- [x] 3.7 Loops and marker jumps by polling, `Tap play to continue` when autoplay is blocked
+- [x] 3.8 Capability gating: pitch, waveform, intros, recording, composites, `Keep offline`, Media Session and wake lock, each with its reason
+- [x] 3.9 Unavailable videos (errors 100, 101, 150) marked with the reason and `Open in YouTube`
+- [x] 3.10 CSP `script-src https://www.youtube.com` and `frame-src` for the IFrame API, with the CSP spec updated
+- [x] 3.11 Browser scenarios: add from a link, play, pause, seek, speed, gating, with a stubbed IFrame API and no network
+- [ ] 3.12 Browser scenario: a YouTube loop wrapping at its end against the stub's clock (the loop range and the quarter-second check are covered by unit specs for now)
+- [x] 3.13 Speed readout shows the rate YouTube plays (0.80× set plays as 0.75×), from the snapped rate and the player's `onPlaybackRateChange`, without changing the session speed for other tracks; with specs
+- [x] 3.14 A video scrolled out of view pauses and carries on when scrolled back; leaving the playback screen or the app still pauses until play is pressed; with specs
 
 ## 4. Docs
 
-- [ ] 4.1 README sections (adding from the device, original links, YouTube tracks) and a playback doc section on the YouTube engine and why the app never saves copies from streaming services
+- [x] 4.1 README sections (adding from the device, original links, YouTube tracks) and a playback doc section on the YouTube engine and why the app never saves copies from streaming services
 
 ## Follow-ups
 
-- [ ] F.1 Native document picker for `Add from this device` (native has no upload path yet)
+- F.1 Moved to `native-playback-follow-ups` 1.16 (native document picker for `Add from this device`).
 - [ ] F.2 PWA share target so a file or a YouTube link shared from another Android app opens `Add` (iOS has no web share target)
+- F.3 Moved to `native-playback-follow-ups` 1.17 (YouTube tracks in the native app).
+- [ ] F.4 Browser scenario for the speed readout: the stub reports a snapped rate and the tile and Speed & pitch note read it

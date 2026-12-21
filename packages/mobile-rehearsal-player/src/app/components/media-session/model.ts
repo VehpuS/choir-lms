@@ -25,6 +25,14 @@ export const toMediaMetadata = (title: string) => ({
   title,
 });
 
+/**
+ * The title the lock screen shows, or null to clear it: an item the lock
+ * screen is not offered (a YouTube track) shows nothing, like no item.
+ */
+export const toMediaSessionTitle = (
+  snapshot: Pick<MediaSessionSnapshot, 'hasItem' | 'title'>,
+): string | null => (snapshot.hasItem ? snapshot.title : null);
+
 export const toPlaybackState = (
   snapshot: Pick<MediaSessionSnapshot, 'hasItem' | 'isPlaying'>,
 ): MediaSessionPlaybackState => {

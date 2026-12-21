@@ -174,6 +174,7 @@ export const resolveLoopMenuActions = (
       isPendingRemoval: false,
       isPlaylistMutating: options.isPlaylistMutating,
       loopName: row.loop.name,
+      source: row.source ?? undefined,
       lyrics: createLyricsMenuState({
         hasLyrics: options.hasLyricsFor(row.loop.sourceId),
         id: row.loop.id,

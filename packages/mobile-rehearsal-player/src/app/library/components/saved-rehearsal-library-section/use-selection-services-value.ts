@@ -16,6 +16,7 @@ type Options = Pick<
   | 'savedLibrarySources'
   | 'savedLoops'
   | 'savedPlaylists'
+  | 'toggleItemQueuePlayback'
   | 'updatePlaylist'
 > & { isDestinationActive: boolean };
 
@@ -35,6 +36,7 @@ export const useSelectionServicesValue = ({
   savedLibrarySources,
   savedLoops,
   savedPlaylists,
+  toggleItemQueuePlayback,
   updatePlaylist,
 }: Options): LibrarySelectionServices => {
   const composites = useComposites();
@@ -67,6 +69,9 @@ export const useSelectionServicesValue = ({
       files: libraryFiles,
       folders: libraryFiles.folders,
       isDestinationActive,
+      playItems: (items) => {
+        void toggleItemQueuePlayback([...items]);
+      },
       queueItemsNext: queuePlayableItemsNext,
       queueItemsUpNext: queuePlayableItemsUpNext,
       updatePlaylist,
@@ -84,6 +89,7 @@ export const useSelectionServicesValue = ({
       savedLibrarySources,
       savedLoops,
       savedPlaylists,
+      toggleItemQueuePlayback,
       updatePlaylist,
       updateTags,
     ],

@@ -1,4 +1,7 @@
-import type { PlayableItem } from '@org/audio-library-models';
+import {
+  getSourceCapabilities,
+  type PlayableItem,
+} from '@org/audio-library-models';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Platform,
@@ -86,6 +89,10 @@ export const PlaybackWaveform = ({
   const { peaks, gain: peakGain } = useItemWaveformPeaks(
     activePlayableItem.source,
   );
+  // A YouTube track has no sound to analyze, so it shows a plain track
+  // slider in place of the bars; it scrubs and shows markers the same way.
+  const showsPlainTrack = !getSourceCapabilities(activePlayableItem.source)
+    .waveform.supported;
   const bars = useMemo(() => {
     return resolvePlaybackWaveformBars({
       barCount: WAVEFORM_BAR_COUNT[variant],
@@ -257,36 +264,61 @@ export const PlaybackWaveform = ({
         style,
       ]}
     >
-      <View
-        pointerEvents="none"
-        style={[waveformStyles.barRow, BAR_ROW_STYLE[variant]]}
-      >
-        {bars.map((amplitude, index) => {
-          const isPlayed = isWaveformBarPlayed({
-            barCount: bars.length,
-            barIndex: index,
-            progressRatio: displayedRatio,
-          });
-          const barHeight = Math.max(
-            MIN_BAR_HEIGHT[variant],
-            Math.round(amplitude * waveformHeight),
-          );
-
-          return (
+      {showsPlainTrack ? (
+        <View
+          pointerEvents="none"
+          style={waveformStyles.plainTrackRow}
+          testID="playback-plain-track"
+        >
+          <View
+            style={[
+              waveformStyles.plainTrack,
+              { backgroundColor: colors.inactive },
+            ]}
+          >
             <View
-              key={`${variant}:${index}`}
               style={[
-                waveformStyles.bar,
-                BAR_STYLE[variant],
+                waveformStyles.plainTrackPlayed,
                 {
-                  backgroundColor: isPlayed ? colors.active : colors.inactive,
-                  height: barHeight,
+                  backgroundColor: colors.active,
+                  width: `${displayedRatio * 100}%`,
                 },
               ]}
             />
-          );
-        })}
-      </View>
+          </View>
+        </View>
+      ) : (
+        <View
+          pointerEvents="none"
+          style={[waveformStyles.barRow, BAR_ROW_STYLE[variant]]}
+        >
+          {bars.map((amplitude, index) => {
+            const isPlayed = isWaveformBarPlayed({
+              barCount: bars.length,
+              barIndex: index,
+              progressRatio: displayedRatio,
+            });
+            const barHeight = Math.max(
+              MIN_BAR_HEIGHT[variant],
+              Math.round(amplitude * waveformHeight),
+            );
+
+            return (
+              <View
+                key={`${variant}:${index}`}
+                style={[
+                  waveformStyles.bar,
+                  BAR_STYLE[variant],
+                  {
+                    backgroundColor: isPlayed ? colors.active : colors.inactive,
+                    height: barHeight,
+                  },
+                ]}
+              />
+            );
+          })}
+        </View>
+      )}
       {flags.length > 0 ? (
         <MarkerFlagsLayer
           flags={flags}

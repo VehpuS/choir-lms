@@ -80,6 +80,17 @@ describe('adjusted row meta', () => {
     );
   });
 
+  it('leads a YouTube video with its kind word', () => {
+    assert.equal(
+      formatTrackMetaLabel({
+        loopCount: 1,
+        source: { durationMs: 90000, mimeType: 'video/x-youtube' },
+        withDuration: true,
+      }),
+      'YouTube · 1:30 · 1 loop',
+    );
+  });
+
   it('keeps an adjusted track identifiable while Drive access is missing', () => {
     const unavailable = (item: DriveAudioSource): DriveAudioSource => ({
       ...item,

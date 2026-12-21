@@ -1,4 +1,4 @@
-import { isCompositeSource } from '@org/audio-library-models';
+import { hasDriveFile } from '@org/audio-library-models';
 
 import {
   resolvePlaylistPlaybackAdvance,
@@ -35,7 +35,7 @@ export const resolveNextQueueItemPrefetchRequest = (options: {
 
   if (
     !nextPlayableItem ||
-    isCompositeSource(nextPlayableItem.source) ||
+    !hasDriveFile(nextPlayableItem.source) ||
     nextPlayableItem.source.driveFileId === currentItem?.source.driveFileId
   ) {
     return null;

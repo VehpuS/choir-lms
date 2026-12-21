@@ -36,12 +36,13 @@ describe('getRecentPlaylistMenuActions', () => {
     }
   });
 
-  it('disables Queue playlist while nothing is playing', () => {
-    const queue = buildActions({ canQueueAsNext: false }).actions.find(
-      (action) => action.label === 'Queue playlist',
+  it('leaves Queue playlist out while nothing is playing', () => {
+    const labels = buildActions({ canQueueAsNext: false }).actions.map(
+      (action) => action.label,
     );
 
-    assert.equal(queue?.disabled, true);
+    assert.ok(!labels.includes('Queue playlist'));
+    assert.ok(labels.includes('View in library'));
   });
 
   it('closes the menu, then queues the playlist', () => {

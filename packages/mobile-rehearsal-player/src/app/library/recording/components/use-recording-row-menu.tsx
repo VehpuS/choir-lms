@@ -15,6 +15,7 @@ import type { BulkAcknowledgment } from '../../selection/bulk-playback-run';
 import { OptionsMenuSheet } from '../../components/options-menu-sheet';
 import type { OptionsMenuAction } from '../../components/options-menu-sheet/model';
 import { getRecordingsQueueAcknowledgment } from '../recordings-bulk-model';
+import { getRecordingRowQueueActions } from '../recording-row-queue-actions';
 import { getOfflineBatchRunner } from '../../offline/offline-batch';
 import { runRecordingOfflineAction } from '../recording-offline';
 import { resolveRecordingName } from '../recording-save-sheet-model';
@@ -55,7 +56,7 @@ export type RecordingPlaylistServices = {
   onAdded: (acknowledgment: BulkAcknowledgment) => void;
 };
 
-/** What `Play next` and `Add to queue` need; the menu offers them only when given. */
+/** What `Play next` and `Add to queue` need; the menu offers them only when given and something is playing. */
 export type RecordingQueueServices = {
   /** False when nothing is playing, so there is no queue to add to. */
   canQueue: boolean;
@@ -176,14 +177,10 @@ export const useRecordingRowMenu = ({
 
   const menuActions = (row: RecordingRow): OptionsMenuAction[] => [
     { id: 'play', label: 'Play', onPress: () => play(row.id) },
-    ...(queueServices
-      ? (['play-next', 'add-to-queue'] as const).map((action) => ({
-          id: action,
-          label: action === 'play-next' ? 'Play next' : 'Add to queue',
-          disabled: !queueServices.canQueue,
-          onPress: () => queue(row.id, action),
-        }))
-      : []),
+    ...getRecordingRowQueueActions(queueServices?.canQueue).map((action) => ({
+      ...action,
+      onPress: () => queue(row.id, action.id),
+    })),
     ...addToCompositeAction(row.id),
     ...(playlistServices
       ? [

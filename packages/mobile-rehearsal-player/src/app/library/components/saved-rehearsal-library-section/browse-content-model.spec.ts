@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import {
+  resolveSavedSourceTitle,
   resolveSearchNoResultsMessage,
+  resolveViewSources,
   shouldRenderCompositesView,
   shouldRenderRecordingsView,
 } from './browse-content-model';
@@ -101,5 +103,42 @@ describe('shouldRenderCompositesView', () => {
   it('is true only for the Composites view', () => {
     assert.equal(shouldRenderCompositesView('composites'), true);
     assert.equal(shouldRenderCompositesView('tracks'), false);
+  });
+});
+
+describe('YouTube view sources', () => {
+  const track = { id: 'drive:a', mimeType: 'audio/mpeg' };
+  const video = { id: 'youtube:b', mimeType: 'video/x-youtube' };
+
+  it('lists only YouTube videos under YouTube and leaves them out of Tracks', () => {
+    assert.deepEqual(resolveViewSources('youtube', [track, video]), [video]);
+    assert.deepEqual(resolveViewSources('tracks', [track, video]), [track]);
+    assert.deepEqual(resolveViewSources('files', [track, video]), [
+      track,
+      video,
+    ]);
+  });
+
+  it('heads the YouTube list with YouTube videos', () => {
+    assert.equal(
+      resolveSavedSourceTitle({
+        allCount: 3,
+        formatCount: (visible, total) => `${visible} of ${total}`,
+        isSearchResults: false,
+        view: 'youtube',
+        visibleCount: 2,
+      }),
+      'Saved YouTube videos (2 of 3)',
+    );
+    assert.equal(
+      resolveSavedSourceTitle({
+        allCount: 3,
+        formatCount: (visible, total) => `${visible} of ${total}`,
+        isSearchResults: true,
+        view: 'tracks',
+        visibleCount: 1,
+      }),
+      'Matching saved rehearsal tracks (1)',
+    );
   });
 });
