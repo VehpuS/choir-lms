@@ -33,6 +33,7 @@ export const CompactPlaybackContent = ({
   onSeekBackward,
   onSeekForward,
   onSeekToPosition,
+  onBackToStart,
   onSelectQueueMode,
   onSelectRepeatMode,
   onShowNowPlaying,
@@ -95,6 +96,7 @@ export const CompactPlaybackContent = ({
           onSeekBackward={onSeekBackward}
           onSeekForward={onSeekForward}
           onSeekToPosition={onSeekToPosition}
+          onBackToStart={onBackToStart}
           onSelectQueueMode={onSelectQueueMode}
           onSelectRepeatMode={onSelectRepeatMode}
           onOpenShaping={onShowShaping}

@@ -66,6 +66,8 @@ export type MobileShellProps = {
   onSeekBackward: () => void;
   onSeekForward: () => void;
   onSeekToPosition: (positionSeconds: number) => void;
+  /** `Restart`: back to the item's start, with its intro (track-lead-in 7.1). */
+  onBackToStart: () => void;
   onSaveQueueAsPlaylist: (name: string) => Promise<PlaylistDraftIssue | null>;
   onUpdateQueuePlaylist: () => Promise<PlaylistDraftIssue | null>;
   onSelectQueueMode: (mode: PlaylistPlaybackSession['queue']['mode']) => void;
@@ -112,6 +114,7 @@ export const MobileShell = ({
   onSeekBackward,
   onSeekForward,
   onSeekToPosition,
+  onBackToStart,
   onSaveQueueAsPlaylist,
   onUpdateQueuePlaylist,
   onSelectQueueMode,
@@ -323,6 +326,7 @@ export const MobileShell = ({
           onSeekBackward={onSeekBackward}
           onSeekForward={onSeekForward}
           onSeekToPosition={onSeekToPosition}
+          onBackToStart={onBackToStart}
           onSaveQueueAsPlaylist={() => {
             queuePlaylistState.openSaveDialog();
           }}

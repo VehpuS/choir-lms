@@ -59,6 +59,8 @@ type NowPlayingSurfaceProps = {
   onSeekBackward: () => void;
   onSeekForward: () => void;
   onSeekToPosition: (positionSeconds: number) => void;
+  /** `Restart`, held for half a second (track-lead-in 7.1). */
+  onBackToStart: () => void;
   onSelectQueueMode: (mode: RehearsalQueueMode) => void;
   onSelectRepeatMode: (mode: RepeatMode) => void;
   onShowQueue: () => void;
@@ -172,6 +174,7 @@ export const NowPlayingSurface = (props: NowPlayingSurfaceProps) => {
       activePlayableItem={props.activePlayableItem}
       canSeekActivePlayback={props.canSeekActivePlayback}
       onSeekToPosition={props.onSeekToPosition}
+      onBackToStart={props.onBackToStart}
       playbackPositionSeconds={props.playbackPositionSeconds}
       progressRatio={summary.waveformProgressRatio}
     />
