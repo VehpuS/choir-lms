@@ -189,7 +189,11 @@ export const BrowseSourceRow = ({
         kind: 'track',
       }),
       markers: createMarkersMenuState({ id: source.id, kind: 'track' }),
-      intro: createIntroMenuState({ id: source.id, kind: 'track' }),
+      intro: createIntroMenuState({
+        hasIntro: source.intro !== undefined,
+        id: source.id,
+        kind: 'track',
+      }),
       recordings: createSourceRecordingsMenuState(source, recordingCountFor),
       offline: createSourceOfflineMenuState(source),
       onAddToPlaylist: () => {

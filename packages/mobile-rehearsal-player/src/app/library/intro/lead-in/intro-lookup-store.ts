@@ -43,3 +43,21 @@ export const useIntroLookupSources = (
     setIntroLookupSources({ tracks: savedTracks, loops: savedLoops });
   }, [savedTracks, savedLoops]);
 };
+
+/**
+ * Whether a saved item has its own intro, for its menu's `Add lead-in` or
+ * `Edit lead-in` (track-lead-in 7.2). An adjusted track without one plays its
+ * parent's, but the sheet edits its own, so it reads `Add lead-in`.
+ */
+export const hasOwnIntro = (item: {
+  kind: string;
+  loopId?: string;
+  sourceId: string;
+}): boolean => {
+  const owner =
+    item.kind === 'loop' && item.loopId !== undefined
+      ? loops.get(item.loopId)
+      : tracks.get(item.sourceId);
+
+  return owner?.intro !== undefined;
+};

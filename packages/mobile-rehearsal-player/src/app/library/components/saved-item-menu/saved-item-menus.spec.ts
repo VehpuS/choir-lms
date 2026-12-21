@@ -52,7 +52,7 @@ const NO_LYRICS = { hasLyrics: false, onEditLyrics: () => undefined };
 const SHEET_MUSIC = { onOpenSheetMusic: () => undefined };
 const ORIGINAL_RECORDING = { onOpenOriginalRecording: () => undefined };
 const MARKERS = { onOpenMarkers: () => undefined };
-const INTRO = { onOpenIntro: () => undefined };
+const INTRO = { hasIntro: false, onOpenIntro: () => undefined };
 const OFFLINE = {
   canKeep: true,
   onKeep: () => undefined,
@@ -229,7 +229,7 @@ describe('shared saved-item menus', () => {
       'Sheet music',
       'Original recording',
       'Markers',
-      'Intro',
+      'Add lead-in',
       'Remove from library',
     ]);
   });
@@ -267,7 +267,7 @@ describe('shared saved-item menus', () => {
         'Sheet music',
         'Original recording',
         'Markers',
-        'Intro',
+        'Add lead-in',
         'Remove from library',
       ],
     );
@@ -391,7 +391,7 @@ describe('a track that needs access', () => {
       'Reconnect',
       'Show in Add',
       'Open in Google Drive',
-      'Intro',
+      'Add lead-in',
       'Keep offline',
     ]) {
       assert.equal(labels.includes(hidden), false, hidden);
@@ -415,7 +415,7 @@ describe('a track that needs access', () => {
     ).map((action) => action.label);
 
     assert.equal(labels.includes('Open in YouTube'), true);
-    for (const hidden of ['Intro', 'Recordings', 'Keep offline']) {
+    for (const hidden of ['Add lead-in', 'Recordings', 'Keep offline']) {
       assert.equal(labels.includes(hidden), false, hidden);
     }
     assert.equal(labels.includes('Markers'), true);

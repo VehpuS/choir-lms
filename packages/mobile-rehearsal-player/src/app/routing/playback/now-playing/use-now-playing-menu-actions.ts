@@ -20,6 +20,7 @@ import {
   resolveNowPlayingAddMarkerRequest,
   resolveNowPlayingMakeLoopRequest,
 } from './now-playing-menu-model';
+import { hasOwnIntro } from '../../../library/intro/lead-in/intro-lookup-store';
 
 /**
  * The playback overflow's actions: the Library's item actions, `Make loop`
@@ -61,6 +62,7 @@ export const useNowPlayingMenuActions = (options: {
         ]
       : []),
     ...resolveSavedItemShortcuts({
+      hasIntro: hasOwnIntro(activePlayableItem),
       hasLyrics,
       isSaved,
       item: activePlayableItem,

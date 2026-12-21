@@ -143,6 +143,20 @@ describe('resolveSavedItemShortcuts', () => {
     assert.equal(ids('video/x-youtube').includes('intro'), false);
   });
 
+  it('reads Edit lead-in for an item with its own intro, and Add lead-in before', () => {
+    const labelFor = (hasIntro?: boolean) =>
+      resolveSavedItemShortcuts({
+        hasIntro,
+        hasLyrics: false,
+        isSaved: true,
+        item: { kind: 'loop', loopId: 'loop-1', sourceId: 'drive:a' },
+      }).find(({ id }) => id === 'intro')?.label;
+
+    assert.equal(labelFor(true), 'Edit lead-in');
+    assert.equal(labelFor(false), 'Add lead-in');
+    assert.equal(labelFor(), 'Add lead-in');
+  });
+
   it('reads Edit lyrics once the owning track has lyrics, and Lyrics before', () => {
     const labelFor = (hasLyrics: boolean) =>
       resolveSavedItemShortcuts({
