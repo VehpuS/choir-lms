@@ -70,6 +70,17 @@ const closePlaybackView = async (page: Page) => {
   await tools.waitFor({ state: 'detached', timeout: WAIT_MS });
 };
 
+// The playback view's Back 15 seconds button, which only that view shows.
+const transportTop = async (page: Page) => {
+  const box = await visible(page, 'Back 15 seconds').boundingBox();
+
+  if (box === null) {
+    throw new Error('the transport is not on screen');
+  }
+
+  return box.y;
+};
+
 const holdRestart = async (page: Page, ms: number) => {
   const box = await (await restart(page)).boundingBox();
 
@@ -134,8 +145,28 @@ void runScenario({
 
     pass('A quick tap on Restart shows "Hold to restart" and does not restart');
 
+    const transportBefore = await transportTop(page);
     await holdRestart(page, HOLD_MS);
     await countCard(page).waitFor({ timeout: COUNT_APPEAR_MS });
+    const cardSelect = await page
+      .getByTestId('lead-in-count')
+      .filter({ visible: true })
+      .first()
+      .evaluate((element) => getComputedStyle(element).userSelect === 'none');
+
+    if (!cardSelect) {
+      throw new Error('the intro count can be selected under a held finger');
+    }
+
+    const transportDuringCount = await transportTop(page);
+
+    if (Math.abs(transportDuringCount - transportBefore) > 1) {
+      throw new Error(
+        `the intro count moved the transport by ${(transportDuringCount - transportBefore).toFixed(0)} px`,
+      );
+    }
+
+    pass('The intro count takes the Restart spot and moves nothing');
     await waitUntil(
       async () => {
         const at = await position(page);

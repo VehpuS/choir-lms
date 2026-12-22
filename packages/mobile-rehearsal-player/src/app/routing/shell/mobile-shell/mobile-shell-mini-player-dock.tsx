@@ -20,7 +20,10 @@ import { appTheme } from '../../../utils/theme';
 import { ariaStateProps } from '../../../components/aria-state';
 import { dockBleedStyle } from '../dock-bleed';
 import { LEFT_TO_RIGHT_LINE_STYLE } from '../../../utils/bidi-isolate';
-import { LeadInCountHost } from '../../../library/intro/lead-in/lead-in-count-card';
+import { skipActiveLeadIn } from '../../../library/intro/lead-in/active-lead-in';
+import { describeLeadInCountLine } from '../../../library/intro/lead-in/lead-in-count-model';
+import { LEAD_IN_COUNT_COPY } from '../../../library/intro/lead-in/lead-in-count-pill';
+import { useLeadInCount } from '../../../library/intro/lead-in/use-lead-in-count';
 
 const MINI_PLAYER_TOGGLE_ICON_SIZE = 20;
 
@@ -55,6 +58,10 @@ export const MobileShellMiniPlayerDock = ({
   const lyricsResolution = useLyricsFor({
     sourceId: activePlayableItem?.sourceId ?? '',
   });
+  // While an intro plays, its count shows in the mini-player itself, so the
+  // dock keeps its height (track-lead-in 7.8): the line reads the bar and
+  // the toggle shows the beat and skips the intro.
+  const leadInCount = useLeadInCount();
   const playbackToggleControl = miniPlayerSummary
     ? getPlaybackToggleControlModel({
         playbackToggleLabel,
@@ -64,9 +71,6 @@ export const MobileShellMiniPlayerDock = ({
 
   return (
     <View style={[styles.bottomDock, dockBleedStyle]}>
-      {miniPlayerSummary ? (
-        <LeadInCountHost style={styles.miniPlayerLeadIn} />
-      ) : null}
       {miniPlayerSummary ? (
         <View style={styles.miniPlayer}>
           <Pressable
@@ -95,10 +99,13 @@ export const MobileShellMiniPlayerDock = ({
                 text={miniPlayerSummary.title}
               />
               <Text
+                accessibilityLabel={leadInCount?.accessibilityLabel}
                 numberOfLines={1}
                 style={[styles.miniPlayerContext, LEFT_TO_RIGHT_LINE_STYLE]}
               >
-                {downloadLabel ?? miniPlayerSummary.context}
+                {leadInCount
+                  ? describeLeadInCountLine(leadInCount)
+                  : (downloadLabel ?? miniPlayerSummary.context)}
               </Text>
             </View>
           </Pressable>
@@ -125,40 +132,59 @@ export const MobileShellMiniPlayerDock = ({
               />
             </Pressable>
           ) : null}
-          <Pressable
-            accessibilityLabel={
-              playbackToggleControl?.accessibilityLabel ??
-              'Play current playback'
-            }
-            accessibilityRole="button"
-            accessibilityState={{
-              disabled: isPlaybackToggleDisabled,
-              selected: playbackToggleControl?.selected ?? false,
-            }}
-            {...ariaStateProps({
-              disabled: isPlaybackToggleDisabled,
-              selected: playbackToggleControl?.selected ?? false,
-            })}
-            disabled={isPlaybackToggleDisabled}
-            onPress={onTogglePlayback}
-            style={({ pressed }) => [
-              styles.miniPlayerActionButton,
-              pressed && !isPlaybackToggleDisabled
-                ? styles.miniPlayerPressed
-                : null,
-              isPlaybackToggleDisabled ? styles.miniPlayerActionDisabled : null,
-            ]}
-          >
-            {isPlaybackLoading ? (
-              <ActivityIndicator color={appTheme.colors.accentText} />
-            ) : (
-              <AppIcon
-                color={appTheme.colors.accentText}
-                name={playbackToggleControl?.iconName ?? 'play'}
-                size={MINI_PLAYER_TOGGLE_ICON_SIZE}
-              />
-            )}
-          </Pressable>
+          {leadInCount ? (
+            <Pressable
+              accessibilityLabel={LEAD_IN_COUNT_COPY.skip}
+              accessibilityRole="button"
+              onPress={skipActiveLeadIn}
+              style={({ pressed }) => [
+                styles.miniPlayerActionButton,
+                styles.miniPlayerLeadInBeat,
+                pressed ? styles.miniPlayerPressed : null,
+              ]}
+            >
+              <Text selectable={false} style={styles.miniPlayerLeadInBeatText}>
+                {leadInCount.ring}
+              </Text>
+            </Pressable>
+          ) : (
+            <Pressable
+              accessibilityLabel={
+                playbackToggleControl?.accessibilityLabel ??
+                'Play current playback'
+              }
+              accessibilityRole="button"
+              accessibilityState={{
+                disabled: isPlaybackToggleDisabled,
+                selected: playbackToggleControl?.selected ?? false,
+              }}
+              {...ariaStateProps({
+                disabled: isPlaybackToggleDisabled,
+                selected: playbackToggleControl?.selected ?? false,
+              })}
+              disabled={isPlaybackToggleDisabled}
+              onPress={onTogglePlayback}
+              style={({ pressed }) => [
+                styles.miniPlayerActionButton,
+                pressed && !isPlaybackToggleDisabled
+                  ? styles.miniPlayerPressed
+                  : null,
+                isPlaybackToggleDisabled
+                  ? styles.miniPlayerActionDisabled
+                  : null,
+              ]}
+            >
+              {isPlaybackLoading ? (
+                <ActivityIndicator color={appTheme.colors.accentText} />
+              ) : (
+                <AppIcon
+                  color={appTheme.colors.accentText}
+                  name={playbackToggleControl?.iconName ?? 'play'}
+                  size={MINI_PLAYER_TOGGLE_ICON_SIZE}
+                />
+              )}
+            </Pressable>
+          )}
           {/* Progress only, not a scrubber: it ignores touches. */}
           <View
             pointerEvents="none"
