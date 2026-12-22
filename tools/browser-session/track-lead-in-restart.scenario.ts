@@ -136,6 +136,19 @@ void runScenario({
 
     await holdRestart(page, HOLD_MS);
     await countCard(page).waitFor({ timeout: COUNT_APPEAR_MS });
+    const cardSelect = await countCard(page).evaluate((element) => {
+      let node: Element | null = element;
+
+      while (node && getComputedStyle(node).userSelect !== 'none') {
+        node = node.parentElement;
+      }
+
+      return node !== null;
+    });
+
+    if (!cardSelect) {
+      throw new Error('the intro count can be selected under a held finger');
+    }
     await waitUntil(
       async () => {
         const at = await position(page);

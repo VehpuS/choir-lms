@@ -40,13 +40,19 @@ export const LeadInCountCard = ({
       style={styles.readout}
     >
       <View style={[styles.ring, model.isAccent ? styles.ringAccent : null]}>
-        <Text style={styles.ringText}>{model.ring}</Text>
+        <Text selectable={false} style={styles.ringText}>
+          {model.ring}
+        </Text>
       </View>
       <View style={styles.copy}>
         {model.barLabel ? (
-          <Text style={styles.bar}>{model.barLabel}</Text>
+          <Text selectable={false} style={styles.bar}>
+            {model.barLabel}
+          </Text>
         ) : (
-          <Text style={styles.bar}>Intro</Text>
+          <Text selectable={false} style={styles.bar}>
+            Intro
+          </Text>
         )}
         {model.dots.length > 0 ? (
           <View style={styles.dots}>
@@ -62,7 +68,9 @@ export const LeadInCountCard = ({
       </View>
       {model.note ? (
         <View style={styles.noteChip}>
-          <Text style={styles.noteText}>{model.note}</Text>
+          <Text selectable={false} style={styles.noteText}>
+            {model.note}
+          </Text>
         </View>
       ) : null}
     </View>
@@ -76,7 +84,9 @@ export const LeadInCountCard = ({
         pressed ? styles.pressed : null,
       ]}
     >
-      <Text style={styles.skipText}>{LEAD_IN_COUNT_COPY.skip}</Text>
+      <Text selectable={false} style={styles.skipText}>
+        {LEAD_IN_COUNT_COPY.skip}
+      </Text>
     </Pressable>
   </View>
 );
@@ -97,6 +107,11 @@ export const LeadInCountHost = ({
 const styles = StyleSheet.create({
   bar: { color: colors.text, fontSize: 13, fontWeight: fontWeight.medium },
   card: {
+    // It appears under a finger still holding Restart, so a long press must
+    // not select its text or open iOS Safari's callout; react-native-web
+    // honors these, React Native's types do not list them.
+    userSelect: 'none',
+    WebkitTouchCallout: 'none',
     alignItems: 'center',
     backgroundColor: colors.surfaceRaised,
     borderColor: colors.borderSubtle,
@@ -106,7 +121,7 @@ const styles = StyleSheet.create({
     gap: space.sm,
     paddingHorizontal: space.md,
     paddingVertical: space.sm,
-  },
+  } as ViewStyle,
   copy: { flex: 1, gap: space.xs, minWidth: 0 },
   dot: {
     backgroundColor: colors.borderChip,
