@@ -23,13 +23,20 @@ import {
   hasUnsavedIntroEdits,
   introDraftReducer,
   introFromDraft,
+  introUsesTempo,
   type IntroToneSuggestion,
 } from './model';
+import { INTRO_PREVIEW_MUSIC_MS } from '../lead-in/intro-preview';
+import { describeIntroPreview } from './start-point';
 import { StartPointSection, type StartPointTrack } from './start-point-section';
 import { StartingNoteSection } from './starting-note-section';
 import { TempoSection } from './tempo-section';
 
 const NO_TEMPOS: readonly IntroTempoCandidate[] = [];
+
+/** The sheet's first line (track-lead-in 7.4): music apps rarely have one. */
+export const INTRO_ABOUT =
+  'An intro plays before this item each time it starts from the beginning: a count, a short silence or a starting note, so you come in on time and in tune.';
 
 export type IntroSheetProps = {
   /** The item's own saved intro; an adjusted track without one starts empty. */
@@ -187,6 +194,8 @@ export const IntroSheet = ({
       }
       isVisible
       onClose={requestClose}
+      // One height, so Cancel and Save stay put as sections open and close.
+      size="tall"
       title="Intro"
     >
       <ScrollView
@@ -196,24 +205,27 @@ export const IntroSheet = ({
         <Text numberOfLines={2} style={styles.itemName}>
           {itemName}
         </Text>
+        <Text style={styles.about}>{INTRO_ABOUT}</Text>
         <LeadInSection dispatch={dispatch} draft={draft} />
-        <TempoSection
-          audioCheck={
-            startAudioCheck ? (
-              <AudioCheckRow
-                fromMs={fromMs}
-                onRun={() => {
-                  audioCheck.run(fromMs);
-                }}
-                onStop={audioCheck.stop}
-                state={audioCheck.state}
-              />
-            ) : null
-          }
-          candidates={candidates}
-          dispatch={dispatch}
-          draft={draft}
-        />
+        {introUsesTempo(draft) ? (
+          <TempoSection
+            audioCheck={
+              startAudioCheck ? (
+                <AudioCheckRow
+                  fromMs={fromMs}
+                  onRun={() => {
+                    audioCheck.run(fromMs);
+                  }}
+                  onStop={audioCheck.stop}
+                  state={audioCheck.state}
+                />
+              ) : null
+            }
+            candidates={candidates}
+            dispatch={dispatch}
+            draft={draft}
+          />
+        ) : null}
         <StartingNoteSection
           dispatch={dispatch}
           draft={draft}
@@ -231,6 +243,10 @@ export const IntroSheet = ({
                   }
                 : undefined
             }
+            previewDescription={describeIntroPreview(
+              draft.mode,
+              INTRO_PREVIEW_MUSIC_MS,
+            )}
             track={startPointTrack}
           />
         ) : null}
@@ -248,11 +264,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: appTheme.space.xs,
   },
+  about: {
+    color: appTheme.colors.textMuted,
+    fontSize: 13,
+    lineHeight: 18,
+  },
   itemName: {
     ...appTheme.type.body,
     color: appTheme.colors.textMuted,
   },
+  // Fills the tall sheet between the title and the footer, and scrolls.
   scroll: {
-    flexGrow: 0,
+    flex: 1,
   },
 });

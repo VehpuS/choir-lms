@@ -25,6 +25,8 @@ export {
   createTransientPlaybackSession,
   createTransientPlaybackSessionFromItems,
   isTransientQueueSession,
+} from './transient-queue-session';
+export {
   movePlaylistPlaybackQueueItem,
   movePlaylistPlaybackQueueItemToEnd,
   movePlaylistPlaybackQueueItemToStart,

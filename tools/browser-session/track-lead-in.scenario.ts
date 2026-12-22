@@ -22,6 +22,9 @@ import { runScenario } from './scenario-runner';
 // and the Intro sheet's tap pad reads a tapped 120 BPM. What the player does
 // is read off its media element.
 const WAIT_MS = 5000;
+// How long an item may take to load and start its count once the queue has
+// moved to it, on a busy machine.
+const COUNT_APPEAR_MS = 10_000;
 const TONE_SECONDS = 30;
 const SHORT_SECONDS = 9;
 const TRIM_S = 3;
@@ -110,6 +113,13 @@ const countCard = (page: Page) =>
     .filter({ visible: true })
     .first();
 
+/** The mini-player's `<status> · Sunday Set · n of 2`, whatever the status. */
+const queuePosition = (page: Page, item: number) =>
+  page
+    .getByText(new RegExp(`· Sunday Set · ${item} of 2$`))
+    .filter({ visible: true })
+    .first();
+
 const position = async (page: Page) =>
   (await readMediaState(page))?.currentTime ?? NaN;
 
@@ -132,7 +142,7 @@ const START_SETTLE_MS = 1500;
  * make a 4 s count look like 3 s.
  */
 const countShownAt = async (page: Page, beatSeconds = BEAT_S) => {
-  await countCard(page).waitFor({ timeout: WAIT_MS });
+  await countCard(page).waitFor({ timeout: COUNT_APPEAR_MS });
   const at = Date.now();
   const label = (await countCard(page).getAttribute('aria-label')) ?? '';
   const match = /bar (\d+) of \d+, beat (\d+)/i.exec(label);
@@ -241,25 +251,23 @@ void runScenario({
     pass('Resume continues with no intro');
 
     // A playlist: the next item plays its intro, and Skip intro starts it now.
+    // The queue position is read whatever the status says: the player only
+    // shows `Playing` once the track itself starts, near the end of the count
+    // (1.5 s before the music in Chromium), so waiting for `Playing` left the
+    // steps below racing the count's last beats.
     await page.getByText('Playlists', { exact: true }).first().click();
     await page.getByLabel('Play Sunday Set').click();
-    await page
-      .getByText(/Playing · Sunday Set · 1 of 2/)
-      .first()
-      .waitFor({ timeout: 10_000 });
+    await queuePosition(page, 1).waitFor({ timeout: 10_000 });
     await timeCount(page);
     await expectStartedNear(page, TRIM_S, 'Alto Part');
-    await page
-      .getByText(/Playing · Sunday Set · 2 of 2/)
-      .first()
-      .waitFor({ timeout: 20_000 });
-    await countCard(page).waitFor({ timeout: WAIT_MS });
+    await queuePosition(page, 2).waitFor({ timeout: 20_000 });
+    await countCard(page).waitFor({ timeout: COUNT_APPEAR_MS });
     await shot('2-playlist-advance');
     pass('Moving on in a playlist plays the next item’s intro');
 
     const skippedAt = Date.now();
 
-    await page.getByLabel('Skip intro').first().click();
+    await visible(page, 'Skip intro').click();
     await countCard(page).waitFor({ state: 'hidden', timeout: WAIT_MS });
     const playingAt = await expectStartedNear(
       page,
@@ -288,7 +296,7 @@ void runScenario({
     // The Intro sheet's tap pad reads a tapped tempo.
     await page.getByText('Tracks', { exact: true }).first().click();
     await visible(page, 'Soprano Part options').click();
-    await chooseMenuItem(page, 'Intro');
+    await chooseMenuItem(page, 'Edit lead-in');
     await page.getByText('Tap the tempo', { exact: true }).click();
     const pad = page
       .getByLabel('Tap', { exact: true })
@@ -325,7 +333,55 @@ void runScenario({
     });
     await shot('3-tap-tempo');
     pass('Tapping at 120 BPM offers Use 120');
+
+    // The sheet says what an intro is, hides the tempo where nothing uses it,
+    // and takes a silence to a tenth of a second (7.4 to 7.6).
+    await page
+      .getByText(/^An intro plays before this item/)
+      .filter({ visible: true })
+      .first()
+      .waitFor({ timeout: WAIT_MS });
+    await page
+      .getByLabel('Silence', { exact: true })
+      .filter({ visible: true })
+      .first()
+      .click();
+    // The starting note lasts its first beat, which still needs the tempo.
+    await page
+      .getByLabel('Until the music', { exact: true })
+      .filter({ visible: true })
+      .first()
+      .click();
+    const silence = page
+      .getByLabel('Silence in seconds')
+      .filter({ visible: true })
+      .first();
+
+    await silence.waitFor({ timeout: WAIT_MS });
+
+    if (
+      (await page
+        .getByText('Tap the tempo', { exact: true })
+        .filter({ visible: true })
+        .count()) > 0
+    ) {
+      throw new Error(
+        'the Tempo section shows for a silence and a note until the music',
+      );
+    }
+
+    await silence.fill('1.3');
+    await silence.press('Enter');
+
+    if ((await silence.inputValue()) !== '1.3 s') {
+      throw new Error(
+        `a typed 1.3 s silence reads "${await silence.inputValue()}"`,
+      );
+    }
+
+    pass('A silence with a note until the music hides the tempo; 1.3 s typed');
     await page.getByText('Cancel', { exact: true }).first().click();
+    await page.getByText('Discard', { exact: true }).first().click();
 
     // At half speed the count takes twice as long. A new start from the
     // library goes back to 1.00×, so the speed is set during a playlist and

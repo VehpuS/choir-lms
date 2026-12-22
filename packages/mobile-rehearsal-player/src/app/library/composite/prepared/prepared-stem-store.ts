@@ -43,7 +43,8 @@ const isReadable = (
 ): record is StoredPreparedStem =>
   record !== undefined &&
   record.status === 'complete' &&
-  record.contentVersion === key.contentVersion;
+  record.contentVersion === key.contentVersion &&
+  (key.sampleRate === undefined || record.sampleRate === key.sampleRate);
 
 /**
  * Prepared stems (composite-tracks design Decision 9): each stem is stored as

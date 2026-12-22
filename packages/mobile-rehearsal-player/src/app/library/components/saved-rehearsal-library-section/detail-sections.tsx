@@ -6,6 +6,7 @@ import {
   type RehearsalLibraryFolderNode,
 } from '@org/audio-library-models';
 
+import { useCompositeOwnerSources } from '../../composite/owner/use-composite-owner-sources';
 import type { DriveLibrarySource } from '../../drive/utils/drive-library-view-model';
 import { SavedLoopSection } from '../../loops/components/saved-loop-section';
 import type { SavedLoopIssue } from '../../loops/utils/saved-loop-view-model';
@@ -95,6 +96,8 @@ export const SavedRehearsalLibraryLoopSectionContent = ({
   toggleActivePlayback,
   togglePlayableItemPlayback,
 }: SavedRehearsalLibraryLoopSectionContentProps) => {
+  // Loops can belong to a composite, whose synthetic source resolves them.
+  const ownerSources = useCompositeOwnerSources(savedLibrarySources);
   return (
     <SavedLoopSection
       activePlayableItem={activePlayableItem}
@@ -123,7 +126,7 @@ export const SavedRehearsalLibraryLoopSectionContent = ({
       savedLoopIssue={savedLoopIssue}
       savedLoops={savedLoops}
       totalLoopCount={totalLoopCount}
-      savedSources={savedLibrarySources}
+      savedSources={ownerSources}
       saveLoop={saveLoop}
       selectedTrack={selectedTrack}
       toggleActivePlayback={toggleActivePlayback}
@@ -188,6 +191,8 @@ export const SavedRehearsalLibraryPlaylistSectionContent = ({
   togglePlaylistPlayback,
   updatePlaylist,
 }: SavedRehearsalLibraryPlaylistSectionContentProps) => {
+  // Loops can belong to a composite, whose synthetic source resolves them.
+  const ownerSources = useCompositeOwnerSources(savedLibrarySources);
   const detailEmptyStateCopy = getPlaylistDetailEmptyStateCopy(
     playlistState.playlistDetailOrigin,
   );
@@ -217,7 +222,7 @@ export const SavedRehearsalLibraryPlaylistSectionContent = ({
       playbackState={playbackState}
       savedLoops={savedLoops}
       savedPlaylists={savedPlaylists}
-      savedSources={savedLibrarySources}
+      savedSources={ownerSources}
       selectedPlaylist={playlistState.selectedPlaylist}
       setIsReorderDragActive={setIsPlaylistReorderDragActive}
       setReorderDragMoveY={setPlaylistReorderDragMoveY}

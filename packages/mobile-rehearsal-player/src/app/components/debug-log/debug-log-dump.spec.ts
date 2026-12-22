@@ -7,7 +7,11 @@ import {
   registerDebugLogHeader,
   registerDebugLogSampler,
 } from './debug-log-header';
-import { buildDebugLogDump, serializeDebugLogDump } from './debug-log-dump';
+import {
+  buildDebugLogDump,
+  fitDebugLogDump,
+  serializeDebugLogDump,
+} from './debug-log-dump';
 
 const unregister: Array<() => void> = [];
 
@@ -102,6 +106,56 @@ describe('debug log dump', () => {
 
     assert.deepEqual(
       (JSON.parse(serializeDebugLogDump(empty)) as typeof dump).entries,
+      [],
+    );
+  });
+});
+
+describe('fitting the dump to a share sheet', () => {
+  const many = buildDebugLogDump({
+    stored: {
+      entries: Array.from({ length: 200 }, (_, index) => ({
+        t: index,
+        at: 1_000 + index,
+        session: 1,
+        area: 'sample',
+        event: 'state',
+        data: { index, note: 'x'.repeat(40) },
+      })),
+      sessions: [{ id: 1, startedAt: 0 }],
+      dropped: 3,
+    },
+    environment: { userAgent: 'test' },
+    header: {},
+    nowMs: 0,
+  });
+  const fullLength = serializeDebugLogDump(many).length;
+
+  it('leaves a log that fits as it is', () => {
+    assert.equal(fitDebugLogDump(many, fullLength + 100), many);
+  });
+
+  it('keeps the newest events that fit and says how many it left out', () => {
+    const limit = Math.floor(fullLength / 2);
+    const fitted = fitDebugLogDump(many, limit);
+    const text = serializeDebugLogDump(fitted);
+    const parsed = JSON.parse(text) as typeof many;
+
+    assert.ok(text.length <= limit, `${text.length} > ${limit}`);
+    assert.ok((fitted.trimmed ?? 0) > 0);
+    assert.equal(parsed.trimmed, fitted.trimmed);
+    assert.equal(parsed.entries.length + (fitted.trimmed ?? 0), 200);
+    assert.equal(parsed.entries.at(-1)?.data?.index, 199);
+    // Dropped by the buffer is a different count, kept as it was.
+    assert.equal(parsed.dropped, 3);
+  });
+
+  it('keeps no events when even one does not fit, and stays valid JSON', () => {
+    const fitted = fitDebugLogDump(many, 10);
+
+    assert.equal(fitted.trimmed, 200);
+    assert.deepEqual(
+      (JSON.parse(serializeDebugLogDump(fitted)) as typeof many).entries,
       [],
     );
   });

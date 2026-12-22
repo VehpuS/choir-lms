@@ -42,7 +42,10 @@ const UPDATE_PLAYLIST_FAILED: PlaylistDraftIssue = {
 };
 
 type UseBulkPlaybackActionsOptions = {
-  /** Something is playing; `Play next` and `Add to queue` need a queue to join. */
+  /**
+   * Something is playing; `Play next` and `Add to queue` need a queue to join.
+   * Without one only `Play` is offered.
+   */
   canQueue: boolean;
   collections: {
     composites?: readonly CompositeTrack[];
@@ -59,14 +62,16 @@ type UseBulkPlaybackActionsOptions = {
   /** Called after an action finished, so the surface can leave selection mode. */
   onCompleted: () => void;
   ownerId: string;
+  /** Starts a new queue of the items, in order (bulk `Play`). */
+  playItems: (items: readonly PlayableItem[]) => void;
   queueItemsNext: (items: readonly PlayableItem[]) => void;
   queueItemsUpNext: (items: readonly PlayableItem[]) => void;
   updatePlaylist: (playlist: Playlist) => Promise<Playlist | null>;
 };
 
 /**
- * The four playback and playlist bulk actions (design Decision 10) shared by
- * every selection surface. Each settles the playlists-in-folders and
+ * The playback and playlist bulk actions (design Decision 10, and `Play` from
+ * play-or-queue-by-playback-state) shared by every selection surface. Each settles the playlists-in-folders and
  * repeated-items questions first (9.5.1), then expands the selection in
  * display order and applies it as one block.
  */
@@ -79,6 +84,7 @@ export const useBulkPlaybackActions = ({
   onAcknowledge,
   onCompleted,
   ownerId,
+  playItems,
   queueItemsNext,
   queueItemsUpNext,
   updatePlaylist,
@@ -124,8 +130,8 @@ export const useBulkPlaybackActions = ({
     [close, onAcknowledge, onCompleted],
   );
 
-  const queueBlock = useCallback(
-    async (action: 'add-to-queue' | 'play-next') => {
+  const playBlock = useCallback(
+    async (action: 'add-to-queue' | 'play' | 'play-next') => {
       const expansionOptions = await resolveChoices(items, context);
 
       if (!expansionOptions) {
@@ -144,9 +150,14 @@ export const useBulkPlaybackActions = ({
         return;
       }
 
-      (action === 'play-next' ? queueItemsNext : queueItemsUpNext)(
-        prepared.playableItems,
-      );
+      const apply =
+        action === 'play'
+          ? playItems
+          : action === 'play-next'
+            ? queueItemsNext
+            : queueItemsUpNext;
+
+      apply(prepared.playableItems);
       finish(
         getBulkPlaybackAcknowledgment({
           action,
@@ -161,6 +172,7 @@ export const useBulkPlaybackActions = ({
       finish,
       items,
       onAcknowledge,
+      playItems,
       queueItemsNext,
       queueItemsUpNext,
       resolveChoices,
@@ -321,16 +333,19 @@ export const useBulkPlaybackActions = ({
         void startPlaylistStep('target');
       },
       addToQueue: () => {
-        void queueBlock('add-to-queue');
+        void playBlock('add-to-queue');
+      },
+      play: () => {
+        void playBlock('play');
       },
       playNext: () => {
-        void queueBlock('play-next');
+        void playBlock('play-next');
       },
       saveAsPlaylist: () => {
         void startPlaylistStep('name');
       },
     }),
-    [queueBlock, startPlaylistStep],
+    [playBlock, startPlaylistStep],
   );
 
   return { canQueue, effectivePlayableCount, nodes, run };

@@ -22,8 +22,11 @@ import type {
 } from './rehearsal-domain.ts';
 import { normalizeLibraryEntityTags } from './rehearsal-tags.ts';
 import { parseSourceLyrics } from './source-lyrics.ts';
+import { parseOriginalRecordingLinks } from './original-recording-link.ts';
 import { parseSourceSheetMusic } from './source-sheet-music.ts';
+import { isYouTubeVideoId } from './streaming-links.ts';
 import { parseTrackMarkers } from './track-markers.ts';
+import { YOUTUBE_MIME_TYPE } from './youtube-source.ts';
 
 /**
  * Field-level parsers for bundle entities. They check shape only; whether a
@@ -102,8 +105,19 @@ export const parseBundleSource = (
   if (
     !isRawRecord(value) ||
     !isNonEmptyString(value.id) ||
-    !isNonEmptyString(value.driveFileId) ||
     !isNonEmptyString(value.name)
+  ) {
+    return null;
+  }
+
+  const youtubeVideoId = readBundleYouTubeVideoId(value);
+
+  // Every track has a Drive file, except a YouTube video, which has none and
+  // must name a valid video (a YouTube-marked entry without one is dropped).
+  if (
+    value.mimeType === YOUTUBE_MIME_TYPE
+      ? youtubeVideoId === undefined
+      : !isNonEmptyString(value.driveFileId)
   ) {
     return null;
   }
@@ -119,6 +133,7 @@ export const parseBundleSource = (
   const lyrics = parseSourceLyrics(value.lyrics);
   const sheetMusic = parseSourceSheetMusic(value.sheetMusic);
   const markers = parseTrackMarkers(value.markers);
+  const originalLinks = parseOriginalRecordingLinks(value.originalLinks);
   const intro = normalizeItemIntro(value.intro, {
     kind: 'track',
     durationMs: optionalNumber(value.durationMs),
@@ -127,7 +142,7 @@ export const parseBundleSource = (
 
   return {
     id: value.id,
-    driveFileId: value.driveFileId,
+    driveFileId: youtubeVideoId === undefined ? String(value.driveFileId) : '',
     name: value.name,
     mimeType: isString(value.mimeType) ? value.mimeType : '',
     ...(isNonEmptyString(value.extension)
@@ -142,6 +157,8 @@ export const parseBundleSource = (
     ...(lyrics ? { lyrics } : {}),
     ...(sheetMusic ? { sheetMusic } : {}),
     ...(markers ? { markers } : {}),
+    ...(originalLinks ? { originalLinks } : {}),
+    ...(youtubeVideoId ? { youtubeVideoId } : {}),
     ...(intro ? { intro } : {}),
     ...(isDriveSourceLocation(value.sourceLocation)
       ? { sourceLocation: value.sourceLocation }
@@ -151,6 +168,14 @@ export const parseBundleSource = (
     createdAt: createdAtOf(value),
   };
 };
+
+/** A YouTube track's video, when the entry is marked as one and names a valid id. */
+const readBundleYouTubeVideoId = (
+  value: Record<string, unknown>,
+): string | undefined =>
+  value.mimeType === YOUTUBE_MIME_TYPE && isYouTubeVideoId(value.youtubeVideoId)
+    ? value.youtubeVideoId
+    : undefined;
 
 const withNumber = <Key extends string>(key: Key, value: unknown) => {
   const parsed = optionalNumber(value);
@@ -234,6 +259,7 @@ export const parseBundleLoop = (value: unknown): LibraryBundleLoop | null => {
     name: value.name,
     sourceId: value.sourceId,
     sourceName: isString(value.sourceName) ? value.sourceName : '',
+    ...(value.ownerKind === 'composite' ? { ownerKind: 'composite' } : {}),
     ...parseTags(value),
     startMs,
     endMs,

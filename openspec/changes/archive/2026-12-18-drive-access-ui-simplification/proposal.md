@@ -11,3 +11,5 @@ Issue #40: when Google Drive is disconnected or expired, every saved track row r
 ## Status
 
 Mock approved. Implemented: global `DriveSessionBanner`, dimmed Tracks rows with a cloud-slash icon (tap opens Reconnect), and short `AccessChip` labels for file-level reasons. The needs-access chip uses the warning glyph instead of the mock's lock, because the repo bans lock icons (pitch-lock guard).
+
+Later, PR #87 kept saved tracks with audio stored on the device playable and undimmed while the session is disconnected, so the mock's "every row dims" no longer holds. The spec delta follows the app. Archived on 2026-12-18 with that spec.

@@ -7,7 +7,7 @@ import {
 } from '@org/audio-library-models';
 
 import { PLAYABLE_SOURCE } from '../../../test-utils/library-test-fixtures.js';
-import { createTransientPlaybackSessionFromItems } from '../../playlists/utils/playlist-playback-queue-state.js';
+import { createTransientPlaybackSessionFromItems } from '../../playlists/utils/transient-queue-session.js';
 import { resolveNextQueueItemPrefetchRequest } from './saved-track-next-item-prefetch.js';
 
 const ACCESS_TOKEN = 'token-1';

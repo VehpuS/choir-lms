@@ -1,8 +1,9 @@
-import type {
-  IntroLookup,
-  ItemIntro,
-  ItemStartKind,
-  PlayableItem,
+import {
+  getSourceCapabilities,
+  type IntroLookup,
+  type ItemIntro,
+  type ItemStartKind,
+  type PlayableItem,
 } from '@org/audio-library-models';
 
 import {
@@ -67,14 +68,19 @@ export const startItemFromBeginning = async (
   const claim = claimLeadInStart();
   const shaping = dependencies.getShaping();
   const previewIntro = dependencies.takePreview?.(item.id) ?? null;
-  const leadIn = previewIntro
-    ? resolveIntroPreviewLeadIn({ item, intro: previewIntro, ...shaping })
-    : resolveItemLeadIn({
-        item,
-        kind,
-        ...(await dependencies.getIntroContext()),
-        ...shaping,
-      });
+  // A YouTube track's intro cannot be timed against YouTube's player, so it
+  // starts plainly (external-music-sources design 8).
+  const canLeadIn = getSourceCapabilities(item.source).intro.supported;
+  const leadIn = !canLeadIn
+    ? null
+    : previewIntro
+      ? resolveIntroPreviewLeadIn({ item, intro: previewIntro, ...shaping })
+      : resolveItemLeadIn({
+          item,
+          kind,
+          ...(await dependencies.getIntroContext()),
+          ...shaping,
+        });
   const startSeconds = leadIn?.startSeconds ?? start.plainStartSeconds;
   const stopPreview = (musicAtMs: number) => {
     if (previewIntro) {

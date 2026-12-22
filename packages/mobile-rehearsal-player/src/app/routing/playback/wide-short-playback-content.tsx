@@ -79,6 +79,7 @@ export const WideShortPlaybackContent = (props: PlaybackContentProps) => {
         onSeekBackward={props.onSeekBackward}
         onSeekForward={props.onSeekForward}
         onSeekToPosition={props.onSeekToPosition}
+        onBackToStart={props.onBackToStart}
         onSelectQueueMode={props.onSelectQueueMode}
         onSelectRepeatMode={props.onSelectRepeatMode}
         onShowQueue={props.onShowQueue}

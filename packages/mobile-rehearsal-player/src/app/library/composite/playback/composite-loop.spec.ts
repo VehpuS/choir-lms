@@ -8,6 +8,7 @@ import {
   createLoopPlayableItem,
   createTrackPlayableItem,
   createDriveAudioSource,
+  createYouTubeSource,
   type PlayableItem,
   type RepeatMode,
 } from '@org/audio-library-models';
@@ -82,6 +83,32 @@ describe('resolveCompositeLoop', () => {
     assert.equal(loopFor(loopItem, 'one', true), null);
     assert.equal(loopFor(trackItem, 'one'), null);
     assert.equal(loopFor(null, 'one'), null);
+  });
+
+  it('loops a loop of a YouTube track on its engine', () => {
+    const video = createYouTubeSource({
+      durationMs: 200_000,
+      name: 'Warm-up',
+      videoId: 'dQw4w9WgXcQ',
+    });
+    const videoLoop = createLoopPlayableItem(
+      {
+        id: 'l2',
+        name: 'Chorus',
+        sourceId: video.id,
+        sourceName: video.name,
+        startMs: 30_000,
+        endMs: 45_000,
+        createdAt: 'now',
+      } as never,
+      video,
+    );
+
+    assert.deepEqual(loopFor(videoLoop, 'one'), {
+      startMs: 30_000,
+      endMs: 45_000,
+    });
+    assert.equal(loopFor(videoLoop, 'one', true), null);
   });
 
   it('does not loop a composite whose length is not known', () => {

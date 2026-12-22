@@ -10,11 +10,13 @@ import type { FolderBrowserLocation } from './navigation';
  * What a picker is choosing a folder for. Pickers with the same purpose share
  * their recent destinations: Move, Copy and quick move all use `library-move`.
  * Saving sheet music and exporting recordings or composites keep separate Drive
- * lists, as they did before (design Decision 6).
+ * lists, as they did before (design Decision 6), and so do audio files added
+ * from the device (external-music-sources Decision 1).
  */
 export type RecentDestinationPurpose =
   | 'drive-export'
   | 'drive-save'
+  | 'drive-upload-track'
   | 'library-import'
   | 'library-move';
 

@@ -192,6 +192,7 @@ export const SavedRehearsalLibrarySection = (
     savedLibrarySources,
     savedLoops,
     savedPlaylists,
+    toggleItemQueuePlayback: props.toggleItemQueuePlayback,
     updatePlaylist,
   });
 

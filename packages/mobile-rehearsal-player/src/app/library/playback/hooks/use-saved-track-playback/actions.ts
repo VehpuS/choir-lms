@@ -218,6 +218,14 @@ export const createSavedTrackPlaybackActions = ({
 
       await playbackController.playNextQueueItem();
     },
+    /** `Back to start` (track-lead-in 7.1): the loaded item, with its intro. */
+    async backToStart() {
+      if (await requestAuthorizationIfExpired()) {
+        return;
+      }
+
+      await playbackController.backToStart();
+    },
     async skipToPreviousItem() {
       if (await requestAuthorizationIfExpired()) {
         return;

@@ -10,6 +10,8 @@ import {
   isCompositeSource,
   createPlaylistEntryFromComposite,
   getCompositeBadgeLabel,
+  getCompositeLibraryDurationMs,
+  getCompositeLibraryState,
   isCompositeItem,
   resolveCompositePlayableItem,
 } from './composite-playable.ts';
@@ -174,5 +176,50 @@ describe('a composite as an owner', () => {
 
   it('does not treat a Drive source as a composite', () => {
     assert.equal(isCompositeSource({ mimeType: 'audio/mpeg' }), false);
+  });
+});
+
+describe('composites with a recording stem', () => {
+  const withTake: Pick<CompositeTrack, 'stems'> = {
+    stems: [
+      ...composite.stems,
+      {
+        id: 's3',
+        trackId: 't2',
+        recording: { id: 'rec-1', durationMs: 4000 },
+        name: 'Bass (Recording 1)',
+        offsetMs: 300_000,
+        mine: true,
+      },
+    ],
+  };
+  const sources = [track('t1', 200_000), track('t2', 200_000)];
+
+  it('counts the take with the length copied when it was added', () => {
+    assert.equal(getCompositeLibraryDurationMs(withTake, { sources }), 304_000);
+  });
+
+  it('leaves a deleted take out of the length and flags it', () => {
+    const library = { sources, recordingIds: new Set<string>() };
+
+    assert.equal(getCompositeLibraryDurationMs(withTake, library), 200_500);
+    assert.equal(
+      getCompositeLibraryState(withTake, library),
+      'partly-playable',
+    );
+    assert.equal(
+      getCompositeLibraryState(withTake, {
+        sources,
+        recordingIds: new Set(['rec-1']),
+      }),
+      'playable',
+    );
+  });
+
+  it('never plays the take track for a take whose track is gone', () => {
+    assert.equal(
+      getCompositeLibraryState(withTake, { sources: [track('t1', 200_000)] }),
+      'partly-playable',
+    );
   });
 });

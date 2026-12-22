@@ -3,7 +3,11 @@ import { aggregateRehearsalLibraryTags } from '@org/audio-library-runtime';
 import { useMemo } from 'react';
 
 import { resolveSavedRehearsalLibraryVisibleSections } from '../../saved-rehearsal-library/detail-mode';
-import { shouldRenderSavedLibraryBrowseContent } from './browse-content-model';
+import {
+  resolveSavedSourceTitle,
+  resolveViewSources,
+  shouldRenderSavedLibraryBrowseContent,
+} from './browse-content-model';
 import { useLoopSaveWithFilesLocation } from './library-files-loop-save';
 import type { SavedRehearsalLibrarySectionProps } from './types';
 import { usePlaylistFilesAddItems } from './use-playlist-files-add-items';
@@ -154,9 +158,17 @@ export const useSavedRehearsalLibrarySectionOrchestration = ({
   const showResults =
     sectionState.isSearchPanelVisible &&
     sectionState.searchState.isLibrarySearchMode;
-  const savedSourceTitle = showResults
-    ? `Matching saved rehearsal tracks (${sectionState.searchState.visibleSavedLibrarySources.length})`
-    : `Saved rehearsal tracks (${formatSectionCount(sectionState.searchState.visibleSavedLibrarySources.length, savedLibrarySources.length)})`;
+  const savedSourceTitle = resolveSavedSourceTitle({
+    allCount: resolveViewSources(sectionState.selectedView, savedLibrarySources)
+      .length,
+    formatCount: formatSectionCount,
+    isSearchResults: showResults,
+    view: sectionState.selectedView,
+    visibleCount: resolveViewSources(
+      sectionState.selectedView,
+      sectionState.searchState.visibleSavedLibrarySources,
+    ).length,
+  });
   const visibleSections = resolveSavedRehearsalLibraryVisibleSections(
     sectionState.selectedView,
   );

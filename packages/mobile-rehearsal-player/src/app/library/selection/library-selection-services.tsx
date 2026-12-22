@@ -21,7 +21,10 @@ import type { BulkAcknowledgment } from './bulk-playback-run';
 // the playback queue, playlist writes, and the completion acknowledgment.
 export type LibrarySelectionServices = {
   acknowledge: (acknowledgment: BulkAcknowledgment) => void;
-  /** Something is playing; `Play next` and `Add to queue` need a queue to join. */
+  /**
+   * Something is playing; `Play next` and `Add to queue` need a queue to join.
+   * Without one, bulk bars offer only `Play`.
+   */
   canQueue: boolean;
   collections: {
     composites?: readonly CompositeTrack[];
@@ -39,6 +42,8 @@ export type LibrarySelectionServices = {
   folders: RehearsalLibraryFolderNode[];
   /** False while another tab is showing, so an open selection ends. */
   isDestinationActive: boolean;
+  /** Starts a new queue of the items, in order (bulk `Play`). */
+  playItems: (items: readonly PlayableItem[]) => void;
   queueItemsNext: (items: readonly PlayableItem[]) => void;
   queueItemsUpNext: (items: readonly PlayableItem[]) => void;
   updatePlaylist: (playlist: Playlist) => Promise<Playlist | null>;

@@ -13,6 +13,7 @@ import type { SavedTrackPlaybackControllerOptions } from './shared';
 
 export type SavedTrackPlaybackController = SavedTrackPlaybackRuntimeCommands & {
   advancePlaylistPlayback: () => Promise<void>;
+  backToStart: () => Promise<void>;
   playNextQueueItem: () => Promise<void>;
   playPreviousQueueItem: () => Promise<void>;
   jumpToMarker: (

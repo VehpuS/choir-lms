@@ -3,8 +3,11 @@ import { MAX_COMPOSITE_RECORD_NAME_LENGTH } from '@org/audio-library-models';
 import type { LibraryFilesConfirmationDialogContent } from '../../selection/library-files-confirmation-dialog';
 import type { OptionsMenuAction } from '../../components/options-menu-sheet/model';
 import {
+  MARKERS_LABEL,
   requestSavedItemAction,
   SHEET_MUSIC_LABEL,
+  VIEW_LOOPS_LABEL,
+  type SavedItemRequestAction,
 } from '../../components/saved-item-menu/saved-item-requests';
 import {
   createLyricsMenuState,
@@ -26,36 +29,57 @@ export const RENAME_TITLE = 'Rename composite';
 export const RENAME_FIELD_LABEL = 'Composite name';
 export const MAX_COMPOSITE_NAME_LENGTH = MAX_COMPOSITE_RECORD_NAME_LENGTH;
 
+export const MAKE_LOOP_LABEL = 'Make loop';
+
 /**
  * `Lyrics` and `Sheet music` for a composite, the same two the playback menu
- * offers (composite-tracks 12.20): the requests carry the composite's id, and
- * the lyrics and sheet music hosts resolve its stems.
+ * offers (composite-tracks 12.20), then its own `Make loop`, `View loops` and
+ * `Markers` (composite-loops-and-markers 4.1). The requests carry the
+ * composite's id; the hosts resolve its stems or its synthetic source.
  */
 export const resolveCompositeContentActions = (options: {
   compositeId: string;
   hasLyrics: boolean;
-}): OptionsMenuAction[] => [
-  ...resolveLyricsMenuActions(
-    createLyricsMenuState({
-      hasLyrics: options.hasLyrics,
-      id: options.compositeId,
-      kind: 'track',
-    }),
-    'composite',
-  ),
-  {
-    id: 'composite:sheet-music',
-    label: SHEET_MUSIC_LABEL,
-    onPress: () => {
-      requestSavedItemAction({
-        action: 'composite-sheet-music',
+}): OptionsMenuAction[] => {
+  const request = (action: SavedItemRequestAction) => () => {
+    requestSavedItemAction({ action, id: options.compositeId, kind: 'track' });
+  };
+
+  return [
+    ...resolveLyricsMenuActions(
+      createLyricsMenuState({
+        hasLyrics: options.hasLyrics,
         id: options.compositeId,
         kind: 'track',
-      });
+      }),
+      'composite',
+    ),
+    {
+      id: 'composite:sheet-music',
+      label: SHEET_MUSIC_LABEL,
+      onPress: request('composite-sheet-music'),
+      tone: 'secondary',
     },
-    tone: 'secondary',
-  },
-];
+    {
+      id: 'composite:make-loop',
+      label: MAKE_LOOP_LABEL,
+      onPress: request('make-loop'),
+      tone: 'secondary',
+    },
+    {
+      id: 'composite:view-loops',
+      label: VIEW_LOOPS_LABEL,
+      onPress: request('view-track-loops'),
+      tone: 'secondary',
+    },
+    {
+      id: 'composite:markers',
+      label: MARKERS_LABEL,
+      onPress: request('markers'),
+      tone: 'secondary',
+    },
+  ];
+};
 
 export const resolveCompositeRowMenu = (options: {
   isPlayable: boolean;

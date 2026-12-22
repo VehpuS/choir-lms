@@ -47,6 +47,8 @@ export const runScenario = async (options: {
   mediaProbe?: boolean;
   /** Recordings to seed; see `openMockLibrarySession`. */
   recordings?: MockStoredRecording[];
+  /** Give the seeded recordings real audio; see `openMockLibrarySession`. */
+  recordingsWithTone?: boolean;
   /** A fake microphone playing the choir stem; see `openMockLibrarySession`. */
   microphone?: boolean;
   /** See `openMockLibrarySession`: `'ask'` leaves the microphone choice unset. */
@@ -87,6 +89,7 @@ export const runScenario = async (options: {
     microphone: options.microphone,
     microphoneChoice: options.microphoneChoice,
     recordings: options.recordings,
+    recordingsWithTone: options.recordingsWithTone,
     viewport: options.viewport,
     webFiles: options.webFiles,
   });

@@ -191,4 +191,60 @@ describe('library-files model composites', () => {
       0,
     );
   });
+
+  it("resolves a composite's loop against the composite, in folders and in search", () => {
+    const loop = {
+      createdAt: '2026-11-09T10:00:00.000Z',
+      endMs: 20_000,
+      id: 'loop:composite-1:1',
+      name: 'Opening',
+      ownerId: 'local',
+      ownerKind: 'composite' as const,
+      sourceId: COMPOSITE.id,
+      sourceName: COMPOSITE.name,
+      startMs: 10_000,
+      updatedAt: '2026-11-09T10:00:00.000Z',
+    };
+    const tree: RehearsalLibraryFileTree = {
+      ...TREE,
+      fileLinks: [
+        {
+          entityId: loop.id,
+          entityKind: 'loop',
+          id: 'file-link:loop:1',
+          parentFolderId: 'folder:library-root',
+        },
+      ],
+    };
+    const build = (activeSearchQuery?: string) =>
+      buildLibraryFilesExplorerState({
+        currentFolderId: 'folder:library-root',
+        savedComposites: [COMPOSITE],
+        savedLoops: [loop],
+        savedPlaylists: [],
+        savedSources: [AVAILABLE_SOURCE, UNAVAILABLE_SOURCE],
+        searchOptions: activeSearchQuery
+          ? {
+              activeSearchQuery,
+              entityFilter: 'all',
+              searchScope: 'all-files',
+              selectedTagFilters: [],
+              tagFilterMatchMode: 'all',
+            }
+          : undefined,
+        tree,
+      }).rows;
+
+    for (const [row] of [build(), build('opening')]) {
+      assert.equal(row?.kind, 'loop');
+      assert.equal(
+        row?.kind === 'loop' ? row.source?.id : undefined,
+        COMPOSITE.id,
+      );
+      assert.equal(
+        row?.kind === 'loop' ? row.playableItem?.range.startMs : undefined,
+        10_000,
+      );
+    }
+  });
 });

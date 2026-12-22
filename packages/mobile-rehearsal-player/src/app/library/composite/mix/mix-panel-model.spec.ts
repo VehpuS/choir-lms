@@ -62,6 +62,43 @@ describe('buildMixPanelModel', () => {
     assert.equal(model.summary, 'All parts · 2 of 3 sounding');
   });
 
+  it('says a recording stem’s recording was deleted, once the recordings are known', () => {
+    const withTake = {
+      ...composite,
+      stems: [
+        ...stems,
+        {
+          id: 'r',
+          trackId: 't-a',
+          recording: { id: 'rec-1', durationMs: 5_000 },
+          name: 'Alto (Take 1)',
+          offsetMs: 0,
+          mine: false,
+        },
+      ],
+    };
+    const build = (recordingIds?: ReadonlySet<string>) =>
+      buildMixPanelModel({
+        composite: withTake,
+        mix: createDefaultMix(withTake.stems),
+        library: everyTrack,
+        recordingIds,
+      }).rows[3];
+
+    assert.equal(build()?.isMissing, false);
+    assert.equal(build(new Set(['rec-1']))?.isMissing, false);
+    assert.equal(build(new Set())?.isMissing, true);
+    assert.equal(build(new Set())?.missingLabel, 'Recording deleted');
+    assert.equal(
+      buildMixPanelModel({
+        composite,
+        mix: composite.defaultMix,
+        library: library(['t-s', 't-b']),
+      }).rows[1]?.missingLabel,
+      'Stem missing',
+    );
+  });
+
   it('names a preset the mix matches', () => {
     const mix: CompositeMix = {
       levels: {

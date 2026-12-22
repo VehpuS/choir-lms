@@ -9,6 +9,7 @@ import {
   subscribeActiveCompositeEngine,
   subscribeCompositeEnded,
 } from './active-composite.js';
+import { debugLog } from '../../../components/debug-log/debug-log-instance.js';
 import { createTestEngine } from './composite-test-engine.js';
 
 afterEach(() => clearActiveCompositeEngine());
@@ -90,5 +91,32 @@ describe('active composite', () => {
     assert.equal(test.state.disposed, false);
     assert.equal(changes, 2);
     stop();
+  });
+
+  it('logs the engine becoming active and cleared, and each change with its position', () => {
+    debugLog.clear();
+    debugLog.setRecording(true);
+
+    const test = createTestEngine();
+
+    setActiveCompositeEngine(test.engine, 'track');
+    test.engine.play();
+    test.emit();
+    clearActiveCompositeEngine();
+    debugLog.setRecording(false);
+
+    const events = debugLog
+      .read()
+      .entries.filter((entry) => entry.area === 'engine')
+      .map((entry) => [entry.event, entry.data]);
+
+    debugLog.clear();
+
+    assert.deepEqual(events[0], ['active', { kind: 'track' }]);
+    assert.equal(
+      events.some(([event]) => event === 'change'),
+      true,
+    );
+    assert.deepEqual(events.at(-1), ['cleared', { kind: null }]);
   });
 });

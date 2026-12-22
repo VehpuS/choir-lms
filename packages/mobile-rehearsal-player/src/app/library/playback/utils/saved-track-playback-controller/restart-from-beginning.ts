@@ -1,5 +1,5 @@
 import {
-  isCompositeSource,
+  hasDriveFile,
   type ItemStartKind,
   type PlayableItem,
 } from '@org/audio-library-models';
@@ -30,7 +30,8 @@ export const createRestartFromBeginning =
     // Resets a finished queue and stops any lead-in before the new start.
     await seekActivePlayableItemTo(playableItem, startSeconds);
 
-    if (isCompositeSource(playableItem.source)) {
+    // A composite or a YouTube video plays on its own engine, already at the start.
+    if (!hasDriveFile(playableItem.source)) {
       await getSavedTrackPlayer().play();
       return;
     }

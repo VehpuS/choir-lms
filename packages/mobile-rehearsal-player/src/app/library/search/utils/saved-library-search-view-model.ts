@@ -1,4 +1,9 @@
-import type { NamedLoop, Playlist } from '@org/audio-library-models';
+import {
+  isYouTubeSource,
+  type DriveAudioSource,
+  type NamedLoop,
+  type Playlist,
+} from '@org/audio-library-models';
 
 import type { DriveLibrarySource } from '../../drive/utils/drive-library-view-model';
 
@@ -7,7 +12,8 @@ export type LibrarySearchEntityFilter =
   | 'tracks'
   | 'loops'
   | 'playlists'
-  | 'composites';
+  | 'composites'
+  | 'youtube';
 
 export type TagFilterMatchMode = 'all' | 'any';
 
@@ -80,6 +86,14 @@ export const normalizeSearchQuery = (value: string) => {
 const includesNormalizedQuery = (value: string, query: string) => {
   return value.toLocaleLowerCase().includes(query);
 };
+
+/**
+ * Which filter choice a saved source answers to: YouTube videos are their own
+ * type (`YouTube`), every other source a track (youtube-track-type design 1).
+ */
+export const resolveSourceEntityType = (
+  source: Pick<DriveAudioSource, 'mimeType'>,
+): 'tracks' | 'youtube' => (isYouTubeSource(source) ? 'youtube' : 'tracks');
 
 export const matchesEntityFilter = (
   entityFilter: LibrarySearchEntityFilter,
@@ -159,14 +173,20 @@ export const filterSavedLibrarySourcesByQuery = (options: {
   sources: DriveLibrarySource[];
   tagFilterMatchMode: TagFilterMatchMode;
 }) => {
-  if (!matchesEntityFilter(options.entityFilter, 'tracks')) {
-    return [];
-  }
-
   const normalizedQuery = normalizeSearchQuery(options.activeSearchQuery ?? '');
   const selectedTags = normalizeSelectedTags(options.selectedTagFilters ?? []);
 
   return options.sources.filter((source) => {
+    // `Tracks` keeps tracks, `YouTube` keeps YouTube videos.
+    if (
+      !matchesEntityFilter(
+        options.entityFilter,
+        resolveSourceEntityType(source),
+      )
+    ) {
+      return false;
+    }
+
     if (!normalizedQuery) {
       return matchesSelectedTags({
         matchMode: options.tagFilterMatchMode,

@@ -5,6 +5,7 @@ import {
   createCompositePlayableItem,
   createDriveAudioSource,
   createTrackPlayableItem,
+  createYouTubeSource,
   type CompositeTrack,
 } from '@org/audio-library-models';
 
@@ -61,6 +62,23 @@ describe('resolveBulkOfflineFiles', () => {
         sources: [SOPRANO, BASS],
       }),
       [],
+    );
+  });
+
+  it('leaves out a YouTube track, which has no Drive file to keep', () => {
+    const files = resolveBulkOfflineFiles(
+      [
+        createTrackPlayableItem(
+          createYouTubeSource({ name: 'Warm-up', videoId: 'dQw4w9WgXcQ' }),
+        ),
+        createTrackPlayableItem(SOPRANO),
+      ],
+      { sources: [SOPRANO] },
+    );
+
+    assert.deepEqual(
+      files.map((file) => file.driveFileId),
+      ['soprano'],
     );
   });
 });

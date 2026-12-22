@@ -4,8 +4,10 @@ import { describe, it } from 'node:test';
 import {
   createDebugLog,
   debugLogId,
+  MAX_EVENTS_PER_WINDOW,
   scrubLogText,
   toLogValue,
+  withoutNames,
   type DebugLogEntry,
 } from './debug-log-core';
 
@@ -139,6 +141,54 @@ describe('debug log buffer', () => {
   });
 });
 
+describe('debug log rate limit', () => {
+  it('keeps the first events of a flood, drops and counts the rest, and says so once', () => {
+    const { clock, log } = setup(5000);
+
+    log.setRecording(true);
+    for (let index = 0; index < MAX_EVENTS_PER_WINDOW + 100; index += 1) {
+      log.record('a', 'flood');
+    }
+
+    assert.equal(log.read().entries.length, MAX_EVENTS_PER_WINDOW);
+
+    clock.perf += 1000;
+    log.record('a', 'later');
+
+    const events = log.read().entries.map((entry) => entry.event);
+    const marker = log
+      .read()
+      .entries.find((entry) => entry.event === 'rate-limited');
+
+    assert.equal(events.filter((event) => event === 'rate-limited').length, 1);
+    assert.deepEqual(marker?.data, {
+      skipped: 101,
+      perSecondLimit: MAX_EVENTS_PER_WINDOW,
+    });
+    assert.equal(events.at(-1), 'later');
+    assert.equal(log.getSnapshot().dropped >= 101, true);
+  });
+
+  it('lets a steady log through, however long it runs', () => {
+    const { clock, log } = setup(5000);
+
+    log.setRecording(true);
+    for (let second = 0; second < 5; second += 1) {
+      for (let index = 0; index < 50; index += 1) {
+        log.record('a', 'steady');
+      }
+
+      clock.perf += 1000;
+    }
+
+    assert.equal(
+      log.read().entries.filter((entry) => entry.event === 'steady').length,
+      250,
+    );
+    assert.equal(log.getSnapshot().dropped, 0);
+  });
+});
+
 describe('debug log sessions', () => {
   it('keeps restored events under their own session and starts a new one', () => {
     const { log } = setup();
@@ -246,6 +296,13 @@ describe('scrubLogText', () => {
     );
   });
 
+  it('removes email addresses, such as the account in a sign-in error', () => {
+    assert.equal(
+      scrubLogText('Access denied for singer.name+choir@gmail.com (403)'),
+      'Access denied for …email… (403)',
+    );
+  });
+
   it('keeps ordinary text, device names and numbers', () => {
     assert.equal(scrubLogText('Soundcore P40i'), 'Soundcore P40i');
     assert.equal(
@@ -259,5 +316,21 @@ describe('scrubLogText', () => {
       toLogValue({ error: 'see https://x.example/a/b?token=secret' }),
       { error: 'see https://x.example/…' },
     );
+  });
+});
+
+describe('withoutNames', () => {
+  it('cuts the named items out of a message the app wrote', () => {
+    assert.equal(
+      withoutNames('Could not read "Alto Part" in Choir', [
+        'Alto Part',
+        'Choir',
+      ]),
+      'Could not read "…name…" in …name…',
+    );
+  });
+
+  it('leaves names too short to be told from ordinary words', () => {
+    assert.equal(withoutNames('a file failed', ['a', ' ']), 'a file failed');
   });
 });

@@ -37,7 +37,7 @@ const buildRow = (isPlayable: boolean): LibraryFilesRow => ({
 });
 
 describe('resolveFilesRowMenuActions for a composite file', () => {
-  it('offers queue, playlist, lyrics, sheet music, move, rename and delete, in that order', () => {
+  it('offers queue, playlist, move, lyrics, sheet music, loops, markers, rename and delete, in that order', () => {
     const { options } = createBaseOptions();
     const labels = resolveFilesRowMenuActions({
       ...options,
@@ -51,6 +51,9 @@ describe('resolveFilesRowMenuActions for a composite file', () => {
       'Move to folder',
       'Lyrics',
       'Sheet music',
+      'Make loop',
+      'View loops',
+      'Markers',
       'Rename',
       'Delete composite',
     ]);

@@ -100,10 +100,14 @@ const keepReachableFolders = (
   return folders.filter((folder) => kept.has(folder.id));
 };
 
-/** Drops stems whose track is not in the bundle; a composite left with too few is dropped. */
+/**
+ * Drops stems whose track is not in the bundle, and recording stems whose
+ * recording is not; a composite left with too few is dropped.
+ */
 const resolveComposite = (
   value: unknown,
   sourceIds: ReadonlySet<string>,
+  recordingIds: ReadonlySet<string>,
 ): LibraryBundleComposite | null => {
   const composite = parseCompositeTrack(value);
 
@@ -111,7 +115,11 @@ const resolveComposite = (
     return null;
   }
 
-  const stems = composite.stems.filter((stem) => sourceIds.has(stem.trackId));
+  const stems = composite.stems.filter(
+    (stem) =>
+      sourceIds.has(stem.trackId) &&
+      (stem.recording === undefined || recordingIds.has(stem.recording.id)),
+  );
   const stemIds = new Set(stems.map((stem) => stem.id));
   const { lyricsStemId, ...rest } = composite;
 
@@ -217,17 +225,46 @@ const resolveBundle = (
   );
   const folderIds = new Set(folders.map((folder) => folder.id));
 
-  const loops = uniqBy(
+  const parsedLoops = uniqBy(
     rawLoops.flatMap((entry) => parseBundleLoop(entry) ?? []),
     (loop) => loop.id,
-  ).filter((loop) => sourceIds.has(loop.sourceId));
-  const loopById = new Map(loops.map((loop) => [loop.id, loop]));
+  );
+  // A composite's loop names the composite, so it is kept once composites are known.
+  const trackLoops = parsedLoops.filter(
+    (loop) => loop.ownerKind !== 'composite' && sourceIds.has(loop.sourceId),
+  );
+
+  const loopIdSet = new Set(trackLoops.map((loop) => loop.id));
+  const adjustedIds = new Set(
+    sources.filter((source) => source.adjustment).map((source) => source.id),
+  );
+  const recordings = uniqBy(
+    rawRecordings.flatMap((entry) => parseBundleRecording(entry) ?? []),
+    (recording) => recording.id,
+  ).filter(({ lineage }) => {
+    return (
+      sourceIds.has(lineage.trackId) &&
+      (lineage.adjustedId === undefined ||
+        adjustedIds.has(lineage.adjustedId)) &&
+      (lineage.loopId === undefined || loopIdSet.has(lineage.loopId))
+    );
+  });
+
+  const recordingIds = new Set(recordings.map((recording) => recording.id));
 
   const composites = uniqBy(
-    rawComposites.flatMap((entry) => resolveComposite(entry, sourceIds) ?? []),
+    rawComposites.flatMap(
+      (entry) => resolveComposite(entry, sourceIds, recordingIds) ?? [],
+    ),
     (composite) => composite.id,
   );
   const compositeIds = new Set(composites.map((composite) => composite.id));
+  const loops = parsedLoops.filter((loop) =>
+    loop.ownerKind === 'composite'
+      ? compositeIds.has(loop.sourceId)
+      : loopIdSet.has(loop.id),
+  );
+  const loopById = new Map(loops.map((loop) => [loop.id, loop]));
 
   let droppedPlaylistEntries = 0;
   const playlists = uniqBy(
@@ -239,11 +276,12 @@ const resolveBundle = (
         return compositeIds.has(item.sourceId);
       }
 
-      return (
-        sourceIds.has(item.sourceId) &&
-        (item.kind !== 'loop' ||
-          loopById.get(item.loopId ?? '')?.sourceId === item.sourceId)
-      );
+      if (item.kind === 'loop') {
+        // The loop decides whether its owner is a track or a composite.
+        return loopById.get(item.loopId ?? '')?.sourceId === item.sourceId;
+      }
+
+      return sourceIds.has(item.sourceId);
     });
 
     droppedPlaylistEntries +=
@@ -271,24 +309,7 @@ const resolveBundle = (
       (link.parentFolderId === null || folderIds.has(link.parentFolderId)),
   );
 
-  const loopIdSet = new Set(loops.map((loop) => loop.id));
-  const adjustedIds = new Set(
-    sources.filter((source) => source.adjustment).map((source) => source.id),
-  );
-  const recordings = uniqBy(
-    rawRecordings.flatMap((entry) => parseBundleRecording(entry) ?? []),
-    (recording) => recording.id,
-  ).filter(({ lineage }) => {
-    return (
-      sourceIds.has(lineage.trackId) &&
-      (lineage.adjustedId === undefined ||
-        adjustedIds.has(lineage.adjustedId)) &&
-      (lineage.loopId === undefined || loopIdSet.has(lineage.loopId))
-    );
-  });
-
   // An entry that plays a recording is only as good as the recording it names.
-  const recordingIds = new Set(recordings.map((recording) => recording.id));
   const playlistsWithRecordings = playlists.map((playlist) => {
     const items = playlist.items.filter(
       (item) =>

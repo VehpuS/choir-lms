@@ -107,6 +107,28 @@ What follows:
 
    The Sound check therefore reads out which player has the track, what the rule sees and why a track stayed on the media element, and has a test switch that keeps tracks on the media element while listening, so one real track can be compared on both players in one session (task 2.8d).
 
+### 7. First debug log from the phone (maintainer, 2026-12-14)
+
+The file came from an iPhone (iOS Safari 27.2 build, the home-screen app) in which playback stuck in `Preparing for listening` with pitch detection on, and the app then restarted. Two sessions: the first from 18:10, the second from the restart at 18:14.
+
+1. **The stuck preparing and the restart were caused by the debug log, not by the audio.** 212,771 events were written while the buffer holds 3000, and the 750 `sample` events that remain fall inside 46 ms. The sampler started its next timer from inside its own callback on a scope whose timer was an interval, so the number of timers doubled every second. The second session shows the same thing from its start: 13 heartbeat writes (one per ten ticks) in six seconds is about 130 ticks, which is 1 + 2 + 4 + 8 + 16 + 32 + 64. The main thread was starved, the preparing could not finish, and the system closed the page. Recording was stored on, so it started again after the restart. Fixed: one interval for the whole recording, a limit of 300 events a second in the log (the rest counted and dropped, with one `rate-limited` line), and a spec on the real browser timers (`in-app-debug-log` design Decision 8).
+2. **The engine's audio context was running at 16,000 Hz.** The sample reads `engineContext: { state: running, sampleRate: 16000 }` with `sessionType: play-and-record` and the microphone open: an iPhone gives a new `AudioContext` the sample rate of its output when it is created, and with the earbuds in their hands-free mode that is 16 kHz. Everything such a context plays is limited to 8 kHz, which is the thin sound, for as long as the context lives, and prepared audio is stored at the context's rate and was reused whatever the rate. This is a likely reason the real track on the engine was thin in round 2 although the Sound check's test sounds (contexts created before the microphone opened) were clear. Fixed: the engine, the playback graph and the piano create their contexts at 48 kHz explicitly (`create-playback-audio-context.ts`), and prepared audio is asked for by rate, so a 16 kHz copy is prepared again.
+3. What the log could not show: the events before the flood were dropped, so the session type changes, the microphone's opening and the hand-over decisions of that run are lost. The retained state says `player: media-element`, `isCapturing: true`, `rule.isMicrophoneOpen: true`, and the element with no source (`readyState 0`, `networkState 3`): a track loading onto the engine, stuck.
+
+### 8. Second debug log from the phone (maintainer, 2026-12-14, with the fixes live)
+
+The log (one session, 75 s, with an audio degradation heard while it ran, and no marks pressed) shows the setup right and nothing that coincides with the degradation:
+
+- The engine's context was asked for 48 kHz while the microphone was open and **got 48 kHz** (Findings 7 is fixed). The microphone opened the iPhone's own microphone at 44.1 kHz, with the session `play-and-record` from 32.9 s. A 3:10 track was prepared for the first time in 3.6 s and loaded onto the engine at 51.6 s (`player: track`, the rule saying engine, the media element idle). No fallback, no hand-over.
+- Three `devicechange` events during the microphone's opening (34.9 to 38.7 s) show the headset renegotiating its route: the default output flipped to `Speaker` for about 0.1 s and back to `soundcore P40i`, and the default input to the earbuds' microphone for about 3.7 s and back to the iPhone's. All of it finished 13 s before the track started.
+- From the engine starting (51.6 s) to the last event (67.1 s) **nothing was logged**: no device change, session type change, context state change, microphone track mute or fallback; the samples at 52 s and 62 s are identical. So whatever degraded is not in what the page could see: either it is the headset's route (which the page cannot observe) or it is glitching (dropouts, stutter) that the log did not yet measure.
+
+**Maintainer's answer (2026-12-15): the sound was thin and muffled like a phone call**, so it is the headset's hands-free link, not glitching, and he saw the mark bar. Something changed while playback was running that the page does not see.
+
+Also in the sample: the open microphone's track settings (label, ready state, muted, sample rate) and its context's state and rate, and a check every five seconds of the device list that logs a difference as `changed-without-event`, since a headset switching to its hands-free link may change either without an event the page hears.
+
+The log now also records the engine's transport (`engine` `change` with the state and position, `active`, `cleared`, `stem-unavailable`), audio context state changes, a timer's lateness (`page` `event-loop-lag`, over 250 ms), the engine context's clock against the wall clock every three seconds (`clock` `tick`: a context that falls behind has dropped audio), and the session type with each `audioSession` state change. Next device check: say whether the sound is thin and muffled or crackly and skipping, and mark it.
+
 ## Goals / Non-Goals
 
 **Goals**

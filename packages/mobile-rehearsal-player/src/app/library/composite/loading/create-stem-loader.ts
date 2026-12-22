@@ -15,11 +15,18 @@ export type StemTrack = {
   version?: string;
 };
 
+type MaybePromise<Value> = Value | Promise<Value>;
+
 export type StemLoaderDependencies<Track extends StemTrack> = {
   compositeId: string;
-  stems: readonly Pick<CompositeStem, 'id' | 'trackId'>[];
+  stems: readonly Pick<CompositeStem, 'id' | 'trackId' | 'recording'>[];
   /** The library track for a stem, or undefined when it was deleted. */
   getTrack: (trackId: string) => Track | undefined;
+  /**
+   * The source of a stem that plays a recording, or undefined when the
+   * recording was deleted. Without it a recording stem is always missing.
+   */
+  getRecording?: (recordingId: string) => MaybePromise<Track | undefined>;
   store: Pick<PreparedStemStore, 'has' | 'open' | 'begin'>;
   /** The track's audio through the normal path: caches, offline store, then Drive. */
   fetchBlob: (track: Track, signal: AbortSignal) => Promise<Blob>;
@@ -28,10 +35,10 @@ export type StemLoaderDependencies<Track extends StemTrack> = {
   targetSampleRate: number;
 };
 
-/** A stem whose track is gone from the library: flagged `Stem missing`, the rest play. */
+/** A stem whose track or recording is gone: flagged missing, the rest play. */
 export class StemMissingError extends Error {
   constructor(readonly stemId: string) {
-    super('This stem’s track is no longer in the library.');
+    super('This stem’s track or recording is no longer here.');
     this.name = 'StemMissingError';
   }
 }
@@ -41,30 +48,81 @@ const UNVERSIONED = 'unversioned';
 const DOWNLOAD_SHARE = 0.6;
 const FULL_PROGRESS = 1;
 
+/**
+ * A recording's prepared content version: its audio never changes after it is
+ * saved, so the id alone keys it.
+ */
+export const recordingStemVersion = (recordingId: string) =>
+  `recording:${recordingId}`;
+
+/**
+ * What a stem's prepared copy is keyed by, without checking that its source is
+ * still there: the library track for a track stem, the recording for a
+ * recording stem.
+ */
+export const stemContentSource = (
+  stem: Pick<CompositeStem, 'trackId' | 'recording'>,
+  getTrack: (
+    trackId: string,
+  ) => { id: string; modifiedTime?: string } | undefined,
+): StemTrack | undefined => {
+  if (stem.recording) {
+    return {
+      id: stem.recording.id,
+      version: recordingStemVersion(stem.recording.id),
+    };
+  }
+
+  const track = getTrack(stem.trackId);
+
+  return track ? { id: track.id, version: track.modifiedTime } : undefined;
+};
+
+const resolveSource = async <Track extends StemTrack>(
+  dependencies: Pick<
+    StemLoaderDependencies<Track>,
+    'getTrack' | 'getRecording'
+  >,
+  stem: Pick<CompositeStem, 'trackId' | 'recording'>,
+): Promise<Track | undefined> => {
+  if (stem.recording) {
+    return dependencies.getRecording?.(stem.recording.id);
+  }
+
+  return dependencies.getTrack(stem.trackId);
+};
+
 export const preparedKeyFor = (
   compositeId: string,
   stemId: string,
   track: StemTrack,
+  sampleRate?: number,
 ): PreparedStemKey => ({
   compositeId,
   stemId,
   contentVersion: track.version ?? UNVERSIONED,
+  ...(sampleRate === undefined ? {} : { sampleRate }),
 });
 
 /**
  * Whether opening this composite has to prepare any stem: a stem whose track
- * has no prepared copy at its current version. That is the `first time only`
+ * or recording has no prepared copy at its current version. That is the `first time only`
  * case the playback screen explains; a track that is gone does not count (it
  * is flagged missing, not prepared).
  */
 export const needsPreparing = async <Track extends StemTrack>(
   dependencies: Pick<
     StemLoaderDependencies<Track>,
-    'compositeId' | 'stems' | 'getTrack' | 'store'
+    | 'compositeId'
+    | 'stems'
+    | 'getTrack'
+    | 'getRecording'
+    | 'store'
+    | 'targetSampleRate'
   >,
 ): Promise<boolean> => {
   for (const stem of dependencies.stems) {
-    const track = dependencies.getTrack(stem.trackId);
+    const track = await resolveSource(dependencies, stem);
 
     if (!track) {
       continue;
@@ -73,7 +131,12 @@ export const needsPreparing = async <Track extends StemTrack>(
     const isPrepared =
       track.version !== undefined &&
       (await dependencies.store.has(
-        preparedKeyFor(dependencies.compositeId, stem.id, track),
+        preparedKeyFor(
+          dependencies.compositeId,
+          stem.id,
+          track,
+          dependencies.targetSampleRate,
+        ),
       ));
 
     if (!isPrepared) {
@@ -98,13 +161,18 @@ export const createStemLoader = <Track extends StemTrack>(
     const stem = dependencies.stems.find(
       (candidate) => candidate.id === stemId,
     );
-    const track = stem ? dependencies.getTrack(stem.trackId) : undefined;
+    const track = stem ? await resolveSource(dependencies, stem) : undefined;
 
     if (!stem || !track) {
       throw new StemMissingError(stemId);
     }
 
-    const key = preparedKeyFor(dependencies.compositeId, stemId, track);
+    const key = preparedKeyFor(
+      dependencies.compositeId,
+      stemId,
+      track,
+      dependencies.targetSampleRate,
+    );
 
     if (track.version !== undefined && (await dependencies.store.has(key))) {
       const prepared = await dependencies.store.open(key);

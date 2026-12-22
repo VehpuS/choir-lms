@@ -5,6 +5,7 @@ import type { CompositeStem, CompositeTrack } from '@org/audio-library-models';
 
 import {
   formatOffsetLabel,
+  formatStemSheetMusicLabel,
   MAX_STEM_OFFSET_MS,
   resolveStemOptionsModel,
   stepOffsetMs,
@@ -42,6 +43,35 @@ describe('stepOffsetMs', () => {
     assert.equal(
       stepOffsetMs(-MAX_STEM_OFFSET_MS + 5, -100),
       -MAX_STEM_OFFSET_MS,
+    );
+  });
+
+  it('keeps an offset past the limit unless the step moves it back toward zero', () => {
+    const far = 95_000;
+
+    assert.equal(stepOffsetMs(far, 100), far);
+    assert.equal(stepOffsetMs(far, -100), far - 100);
+    assert.equal(stepOffsetMs(-far, 10), -far + 10);
+    assert.equal(stepOffsetMs(-far, -10), -far);
+  });
+
+  it('describes a recording stem by its take, not the track', () => {
+    const model = resolveStemOptionsModel({
+      composite: composite([
+        stem('a'),
+        {
+          ...stem('r', { offsetMs: 95_000 }),
+          recording: { id: 'rec-1', durationMs: 42_000 },
+        },
+      ]),
+      stemId: 'r',
+      track: { name: 'Ubi caritas · Alto', durationMs: 199_000 },
+    });
+
+    assert.equal(model?.subtitle, 'Your recording · 0:42');
+    assert.deepEqual(
+      model?.steps.map((step) => step.disabled),
+      [false, false, true, true],
     );
   });
 });
@@ -110,5 +140,67 @@ describe('resolveStemOptionsModel', () => {
         ?.removeAsksToDelete,
       false,
     );
+  });
+
+  describe('the sheet music row', () => {
+    const track = { name: 'Tenor Part' };
+    const file = (id: string) => ({ id, label: `Score ${id}` });
+
+    it('opens the one file of the track straight away', () => {
+      const model = resolveStemOptionsModel({
+        composite: three,
+        stemId: 'a',
+        track,
+        sheetMusic: [file('s1')],
+      });
+
+      assert.deepEqual(model?.sheetMusic, {
+        kind: 'one',
+        label: 'View sheet music',
+        sheetMusicId: 's1',
+        fileLabel: 'Score s1',
+      });
+    });
+
+    it('counts several files and opens the list to choose from', () => {
+      const model = resolveStemOptionsModel({
+        composite: three,
+        stemId: 'a',
+        track,
+        sheetMusic: [file('s1'), file('s2'), file('s3')],
+      });
+
+      assert.deepEqual(model?.sheetMusic, {
+        kind: 'several',
+        label: 'Sheet music (3)',
+        count: 3,
+      });
+      assert.equal(formatStemSheetMusicLabel(2), 'Sheet music (2)');
+    });
+
+    it('shows no row when the track has no sheet music', () => {
+      for (const sheetMusic of [undefined, []]) {
+        assert.equal(
+          resolveStemOptionsModel({
+            composite: three,
+            stemId: 'a',
+            track,
+            sheetMusic,
+          })?.sheetMusic,
+          null,
+        );
+      }
+    });
+
+    it('shows no row when the track is gone', () => {
+      assert.equal(
+        resolveStemOptionsModel({
+          composite: three,
+          stemId: 'a',
+          sheetMusic: [file('s1')],
+        })?.sheetMusic,
+        null,
+      );
+    });
   });
 });

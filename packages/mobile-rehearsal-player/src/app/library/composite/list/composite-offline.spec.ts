@@ -44,6 +44,22 @@ describe('resolveCompositeOfflineSources', () => {
       ['a'],
     );
   });
+
+  it('keeps no file for a recording stem', () => {
+    const composite = {
+      stems: [
+        stem('s1', 'a'),
+        { ...stem('s2', 'b'), recording: { id: 'r1', durationMs: 1_000 } },
+      ],
+    };
+
+    assert.deepEqual(
+      resolveCompositeOfflineSources(composite, [file('a'), file('b')]).map(
+        ({ id }) => id,
+      ),
+      ['a'],
+    );
+  });
 });
 
 describe('resolveCompositeOfflineState', () => {

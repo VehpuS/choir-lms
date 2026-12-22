@@ -1,4 +1,9 @@
-import type { PlayableItem } from '@org/audio-library-models';
+import {
+  getSourceCapabilities,
+  isCompositeSource,
+  type DriveAudioSource,
+  type PlayableItem,
+} from '@org/audio-library-models';
 
 // Outside the Library (Recents, Up next, the playback sheet) an item's menu
 // offers the same item actions as in the Library (task 8.26). The flows they
@@ -18,10 +23,12 @@ export type SavedItemRequestAction =
   | 'keep-offline'
   | 'make-loop'
   | 'markers'
+  | 'original-recording'
   | 'recordings'
   | 'remove-from-library'
   | 'remove-offline'
   | 'sheet-music'
+  | 'sheet-music-view'
   | 'view-track-loops';
 
 /** Playlist actions: Recents' playlist rows reuse the saved playlist menu. */
@@ -50,6 +57,11 @@ export type SavedItemRequest = {
   positionMs?: number;
   /** `markers` only: the flag whose row actions to open straight away. */
   markerKey?: string;
+  /**
+   * `sheet-music-view` only: the sheet music source of the track (`id`) to open
+   * in the full-screen viewer, skipping the manager (stem-sheet-music-shortcut).
+   */
+  sheetMusicId?: string;
 };
 
 /** Everything a menu can ask the Library for over this channel. */
@@ -62,8 +74,14 @@ const listeners = new Set<Listener>();
 export const ADD_LYRICS_LABEL = 'Lyrics';
 export const EDIT_LYRICS_LABEL = 'Edit lyrics';
 export const SHEET_MUSIC_LABEL = 'Sheet music';
+export const ORIGINAL_RECORDING_LABEL = 'Original recording';
 export const MARKERS_LABEL = 'Markers';
-export const INTRO_LABEL = 'Intro';
+/** The `Intro` sheet's menu action (track-lead-in 7.2): Add or Edit, by whether the item has its own. */
+export const ADD_LEAD_IN_LABEL = 'Add lead-in';
+export const EDIT_LEAD_IN_LABEL = 'Edit lead-in';
+
+export const resolveLeadInLabel = (hasIntro: boolean) =>
+  hasIntro ? EDIT_LEAD_IN_LABEL : ADD_LEAD_IN_LABEL;
 export const KEEP_OFFLINE_LABEL = 'Keep offline';
 export const REMOVE_OFFLINE_LABEL = 'Remove from offline';
 export const DOWNLOADING_OFFLINE_LABEL = 'Downloading…';
@@ -91,6 +109,45 @@ export type SavedItemShortcut = {
   tone?: 'destructive';
 };
 
+type SavedItemShortcutTarget = Pick<
+  PlayableItem,
+  'kind' | 'loopId' | 'sourceId'
+> & {
+  /** Tells a composite's loop apart from a track's (its source is synthetic). */
+  source?: Pick<DriveAudioSource, 'mimeType'>;
+};
+
+export const VIEW_LOOPS_LABEL = 'View loops';
+
+/**
+ * A composite's add-to-playlist, lyrics and sheet music, addressed by the
+ * composite's id: shared by the composite and its loops.
+ */
+const resolveCompositeContentShortcuts = (options: {
+  hasLyrics: boolean;
+  item: SavedItemShortcutTarget;
+}): SavedItemShortcut[] => {
+  const id = options.item.sourceId;
+
+  return [
+    {
+      id: 'add-to-playlist',
+      label: 'Add to playlist',
+      request: { action: 'composite-add-to-playlist', id, kind: 'track' },
+    },
+    {
+      id: 'edit-lyrics',
+      label: options.hasLyrics ? EDIT_LYRICS_LABEL : ADD_LYRICS_LABEL,
+      request: { action: 'edit-lyrics', id, kind: 'track' },
+    },
+    {
+      id: 'sheet-music',
+      label: SHEET_MUSIC_LABEL,
+      request: { action: 'composite-sheet-music', id, kind: 'track' },
+    },
+  ];
+};
+
 /**
  * The item actions a menu outside the Library offers for a playable item, in
  * the Library menu's order. Nothing is offered while the item's track or loop
@@ -100,36 +157,42 @@ export type SavedItemShortcut = {
 export const resolveSavedItemShortcuts = (options: {
   /** Whether the item's owning track has lyrics: the entry reads `Edit lyrics`. */
   hasLyrics: boolean;
+  /** Whether the item has its own intro: the entry reads `Edit lead-in`. */
+  hasIntro?: boolean;
   isSaved: boolean;
-  item: Pick<PlayableItem, 'kind' | 'loopId' | 'sourceId'>;
+  /** The item's track, when known: a YouTube track has no `Intro` (design 8). */
+  item: SavedItemShortcutTarget;
 }): SavedItemShortcut[] => {
   const { isSaved, item } = options;
+  const canSetIntro = item.source
+    ? getSourceCapabilities(item.source).intro.supported
+    : true;
 
-  // A composite is not a saved track; what it offers is read from its stems.
+  // A composite is not a saved track; what it offers is read from its stems,
+  // plus its own markers and loops (composite-loops-and-markers 4.1).
   if (item.kind === 'composite') {
+    const compositeRequest = (action: SavedItemRequestAction) => ({
+      action,
+      id: item.sourceId,
+      kind: 'track' as const,
+    });
+
     return [
+      ...resolveCompositeContentShortcuts(options),
       {
-        id: 'add-to-playlist',
-        label: 'Add to playlist',
-        request: {
-          action: 'composite-add-to-playlist',
-          id: item.sourceId,
-          kind: 'track',
-        },
+        id: 'markers',
+        label: MARKERS_LABEL,
+        request: compositeRequest('markers'),
       },
       {
-        id: 'edit-lyrics',
-        label: options.hasLyrics ? EDIT_LYRICS_LABEL : ADD_LYRICS_LABEL,
-        request: { action: 'edit-lyrics', id: item.sourceId, kind: 'track' },
+        id: 'make-loop',
+        label: 'Make loop',
+        request: compositeRequest('make-loop'),
       },
       {
-        id: 'sheet-music',
-        label: SHEET_MUSIC_LABEL,
-        request: {
-          action: 'composite-sheet-music',
-          id: item.sourceId,
-          kind: 'track',
-        },
+        id: 'view-track-loops',
+        label: VIEW_LOOPS_LABEL,
+        request: compositeRequest('view-track-loops'),
       },
     ];
   }
@@ -139,6 +202,46 @@ export const resolveSavedItemShortcuts = (options: {
   }
 
   const isLoop = item.kind === 'loop' && item.loopId !== undefined;
+
+  // A composite's loop: the composite's lyrics and sheet music, the loop's own
+  // playlist, tags, markers, editor and removal. No original recording or
+  // intro, which a composite has none of (intro is follow-up F.6).
+  if (isLoop && item.source && isCompositeSource(item.source)) {
+    const id = item.loopId ?? item.sourceId;
+    const [addToPlaylist, ...content] =
+      resolveCompositeContentShortcuts(options);
+
+    return [
+      {
+        ...addToPlaylist,
+        request: { action: 'add-to-playlist', id, kind: 'loop' },
+      },
+      // Tags belong to the loop itself (composite-loops-and-markers 6.5).
+      {
+        id: 'edit-tags',
+        label: 'Edit tags',
+        request: { action: 'edit-tags', id, kind: 'loop' },
+      },
+      ...content,
+      {
+        id: 'markers',
+        label: MARKERS_LABEL,
+        request: { action: 'markers', id, kind: 'loop' },
+      },
+      {
+        id: 'edit-loop',
+        label: 'Edit loop',
+        request: { action: 'edit-loop', id, kind: 'loop' },
+      },
+      {
+        id: 'remove-from-library',
+        label: 'Remove from library',
+        request: { action: 'remove-from-library', id, kind: 'loop' },
+        tone: 'destructive',
+      },
+    ];
+  }
+
   const kind = isLoop ? 'loop' : 'track';
   const id = isLoop ? (item.loopId ?? item.sourceId) : item.sourceId;
   const shortcuts: SavedItemShortcut[] = [
@@ -163,16 +266,24 @@ export const resolveSavedItemShortcuts = (options: {
       request: { action: 'sheet-music', id, kind },
     },
     {
+      id: 'original-recording',
+      label: ORIGINAL_RECORDING_LABEL,
+      request: { action: 'original-recording', id, kind },
+    },
+    {
       id: 'markers',
       label: MARKERS_LABEL,
       request: { action: 'markers', id, kind },
     },
-    {
-      id: 'intro',
-      label: INTRO_LABEL,
-      request: { action: 'edit-intro', id, kind },
-    },
   ];
+
+  if (canSetIntro) {
+    shortcuts.push({
+      id: 'intro',
+      label: resolveLeadInLabel(options.hasIntro ?? false),
+      request: { action: 'edit-intro', id, kind },
+    });
+  }
 
   shortcuts.push(
     isLoop

@@ -197,10 +197,12 @@ export const createListeningAudio = (
       });
 
       await store.markUsed(
-        preparedKeyFor(ownerId, LISTENING_STEM_ID, {
-          id: track.id,
-          version: track.modifiedTime,
-        }),
+        preparedKeyFor(
+          ownerId,
+          LISTENING_STEM_ID,
+          { id: track.id, version: track.modifiedTime },
+          context.sampleRate,
+        ),
       );
 
       if (isFirstTime) {

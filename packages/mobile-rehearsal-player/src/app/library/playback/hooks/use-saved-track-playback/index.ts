@@ -1,6 +1,10 @@
 import { useListeningHandover } from '../../listening-engine/use-listening-handover';
 import { usePrepareAhead } from '../../listening-engine/use-prepare-ahead';
-import { type PlayableItem, type RepeatMode } from '@org/audio-library-models';
+import {
+  getSourceCapabilities,
+  type PlayableItem,
+  type RepeatMode,
+} from '@org/audio-library-models';
 import { type DriveAuthorizationState } from '@org/google-drive';
 import type { Dispatch, SetStateAction } from 'react';
 import { useRef, useState } from 'react';
@@ -218,7 +222,12 @@ export const useSavedTrackPlayback = (
     },
     snapshot: {
       durationSeconds: progress.duration,
-      hasItem: activePlayableItem !== null,
+      // A YouTube track only plays while its player is on screen, so it is
+      // not offered to the lock screen (external-music-sources design 8).
+      hasItem:
+        activePlayableItem !== null &&
+        getSourceCapabilities(activePlayableItem.source)['lock-screen']
+          .supported,
       isPlaying,
       playbackRate: shaping.effective.speedMultiplier,
       positionSeconds: progress.position,
