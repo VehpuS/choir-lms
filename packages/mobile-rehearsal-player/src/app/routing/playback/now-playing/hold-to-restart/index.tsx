@@ -117,7 +117,7 @@ export const HoldToRestartButton = (props: { onRestart: () => void }) => {
         name="replay"
         size={ICON_SIZE}
       />
-      <Text style={styles.label}>
+      <Text selectable={false} style={styles.label}>
         {hinting ? RESTART_HINT_LABEL : RESTART_LABEL}
       </Text>
     </Pressable>
