@@ -48,6 +48,37 @@ const WITHOUT_BASS: CompositeMix = {
 const NO_SHAPING = { rate: 1, pitchSemitones: 0 };
 
 describe('buildCompositeExportModel', () => {
+  it('times a recording stem by its take and leaves it out once deleted', () => {
+    const withTake = {
+      ...composite,
+      stems: [
+        ...composite.stems,
+        {
+          ...stem('s5', 'Bass (Take 1)'),
+          trackId: 't-s4',
+          offsetMs: 300_000,
+          recording: { id: 'rec-1', durationMs: 10_000 },
+        },
+      ],
+    };
+    const build = (recordingIds: ReadonlySet<string>) =>
+      buildCompositeExportModel({
+        composite: withTake,
+        mix: ALL_PARTS,
+        recordingIds,
+        sampleRate: 44_100,
+        shaping: NO_SHAPING,
+        tracks: tracks(),
+      });
+
+    assert.equal(build(new Set(['rec-1'])).durationMs, 310_000);
+    assert.equal(build(new Set()).durationMs, MS);
+    assert.equal(
+      build(new Set()).missingNote,
+      'Bass (Take 1) is not included: its recording was deleted.',
+    );
+  });
+
   it('names the file after the composite and the mix', () => {
     const model = buildCompositeExportModel({
       composite,

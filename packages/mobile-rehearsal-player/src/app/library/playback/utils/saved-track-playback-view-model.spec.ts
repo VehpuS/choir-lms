@@ -5,6 +5,7 @@ import { describe, it } from 'node:test';
 
 import {
   createCompositePlayableItem,
+  createCompositeSource,
   createLoopPlayableItem,
   createTrackPlayableItem,
 } from '@org/audio-library-models';
@@ -19,6 +20,7 @@ import {
   createSavedTrackPlaybackAuthorizationIssue,
   createSavedTrackPlaybackPreconditionIssue,
   createSavedTrackPlaybackRequest,
+  createSavedTrackPlaybackRuntimeIssue,
   getSavedTrackPlaybackActionCopy,
   getSavedTrackPlaybackItemIssue,
   getSavedTrackPlaybackStatusCopy,
@@ -27,8 +29,20 @@ import {
   resolveSynchronizedPlayableItem,
   shouldRepeatSingleItemPlayback,
 } from './saved-track-playback-view-model.js';
+import { YouTubeUnavailableError } from '../../youtube/youtube-unavailable-error.js';
 
 describe('saved track playback view-model', () => {
+  it('says why a YouTube video will not play and where to watch it', () => {
+    const issue = createSavedTrackPlaybackRuntimeIssue(
+      createTrackPlayableItem(PLAYABLE_SOURCE),
+      new YouTubeUnavailableError(150),
+    );
+
+    assert.equal(issue.title, 'Video unavailable');
+    assert.match(issue.message, /owner of this video/);
+    assert.match(issue.message, /Open in YouTube/);
+  });
+
   it('creates a full-track playback request with a Drive media URL and bearer token', () => {
     const playbackRequest = createSavedTrackPlaybackRequest({
       accessToken: 'drive-token',
@@ -74,6 +88,24 @@ describe('saved track playback view-model', () => {
 
     assert.equal(playbackRequest.track.id, 'track:drive:alto-line:entry-1');
     assert.equal(playbackRequest.playableItem.playlistEntryId, 'entry-1');
+  });
+
+  it('lets a YouTube track play while Drive access has expired, since it needs no Drive', () => {
+    const signedOut: typeof AUTHORIZED_STATE = {
+      scope: AUTHORIZED_STATE.scope,
+      status: 'expired',
+    };
+    const youtube = createTrackPlayableItem({
+      ...PLAYABLE_SOURCE,
+      driveFileId: '',
+      mimeType: 'video/x-youtube',
+      youtubeVideoId: 'dQw4w9WgXcQ',
+    });
+
+    assert.equal(
+      createSavedTrackPlaybackPreconditionIssue(signedOut, youtube),
+      null,
+    );
   });
 
   it('blocks full-track playback when a saved source is unavailable', () => {
@@ -288,6 +320,33 @@ describe('saved track playback view-model', () => {
       }),
       activeComposite,
     );
+  });
+
+  it("keeps a composite's loop on the composite's source, which is not among the tracks", () => {
+    const compositeSource = createCompositeSource(
+      {
+        createdAt: '2026-05-10T10:00:00.000Z',
+        id: 'composite-1',
+        markers: [],
+        name: 'Seeded SATB',
+      },
+      { durationMs: 60000 },
+    );
+    const compositeLoop = {
+      ...SAVED_LOOP,
+      ownerKind: 'composite' as const,
+      sourceId: compositeSource.id,
+    };
+    const activeLoop = createLoopPlayableItem(compositeLoop, compositeSource);
+
+    const syncedLoop = resolveSynchronizedPlayableItem({
+      loops: [compositeLoop],
+      playableItem: activeLoop,
+      sources: [PLAYABLE_SOURCE],
+    });
+
+    assert.deepEqual(syncedLoop, activeLoop);
+    assert.equal(hasPlayableItemChanged(activeLoop, syncedLoop), false);
   });
 
   it('resolves to null when the active loop has been removed from the library', () => {

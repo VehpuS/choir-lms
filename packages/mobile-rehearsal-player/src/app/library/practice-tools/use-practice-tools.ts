@@ -1,7 +1,10 @@
 import { useState } from 'react';
 
 import { useLayoutClass } from '../../routing/shell/layout-class';
-import { useIsCompositePlaying } from '../composite/playback/use-active-composite';
+import {
+  useIsCompositePlaying,
+  useIsYouTubePlaying,
+} from '../composite/playback/use-active-composite';
 import { pianoCapabilities } from '../piano/piano-capabilities';
 import { resolvePianoPresentation } from '../piano/piano-overlay-model';
 import { pitchCapabilities } from '../pitch/pitch-capabilities';
@@ -53,13 +56,18 @@ export const usePracticeTools = ({
   // tool hands the track back to the media element (clear-playback-while-
   // listening design Decision 4).
   const isCompositeActive = useIsCompositePlaying();
+  // Nor can a recording be timed against YouTube's player (external-music-
+  // sources design 8), so the entry is hidden while a YouTube track plays.
+  const isYouTubeActive = useIsYouTubePlaying();
   const canListen = pitchCapabilities().canListen;
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const model = getPracticeToolsModel({
     piano: pianoCapabilities().canPlay ? { checked: isPianoOpen } : null,
     pitch: canListen ? { checked: isMonitorOpen } : null,
     recording:
-      recordingCapabilities().canRecord && !isCompositeActive
+      recordingCapabilities().canRecord &&
+      !isCompositeActive &&
+      !isYouTubeActive
         ? { checked: isStripOpen }
         : null,
   });

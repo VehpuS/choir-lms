@@ -7,6 +7,7 @@ import {
 
 import { DEBUG_LOG_COPY } from '../../components/debug-log/debug-log-copy';
 import { INTRO_SETTINGS_COPY } from '../../library/intro/intro-preferences';
+import { YOUTUBE_VIDEO_SIZE_COPY } from '../../library/youtube/player/youtube-video-size';
 import { RECORDINGS_STORAGE_COPY } from '../../library/recording/recordings-storage-model';
 import { formatPresetSize } from '../../library/offline/format-byte-size';
 import { AUDIO_CACHE_BUDGET_PRESETS_BYTES } from '../../library/playback/audio-cache/audio-cache-budget';
@@ -58,6 +59,11 @@ export const SETTINGS_CATEGORIES: readonly SettingsCategory[] = [
     summary: INTRO_SETTINGS_COPY.settingsSummary,
     title: INTRO_SETTINGS_COPY.settingsTitle,
   },
+  {
+    key: 'youtube',
+    summary: YOUTUBE_VIDEO_SIZE_COPY.settingsSummary,
+    title: YOUTUBE_VIDEO_SIZE_COPY.settingsTitle,
+  },
   { key: 'piano', summary: 'Sound and note names', title: 'Piano' },
   {
     key: 'pitch',
@@ -98,6 +104,8 @@ export type SettingsCategoryAvailability = {
   canPlayPiano: boolean;
   canStoreOffline: boolean;
   canStoreRecordings: boolean;
+  /** YouTube's player shows in the web app only (external-music-sources design 9). */
+  canPlayYouTube?: boolean;
 };
 
 /**
@@ -112,8 +120,13 @@ export const visibleSettingsCategories = ({
   canPlayPiano,
   canStoreOffline,
   canStoreRecordings,
+  canPlayYouTube = false,
 }: SettingsCategoryAvailability) => {
   return SETTINGS_CATEGORIES.filter((category) => {
+    if (category.key === 'youtube') {
+      return canPlayYouTube;
+    }
+
     if (category.key === 'piano') {
       return canPlayPiano;
     }

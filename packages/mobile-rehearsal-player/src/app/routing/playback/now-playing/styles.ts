@@ -144,10 +144,14 @@ export const nowPlayingStyles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: space.sm,
   },
   timecode: {
     ...type.timecode,
   },
+  // Equal flexible sides keep the Restart pill in the middle of the row.
+  timecodeStart: { flex: 1 },
+  timecodeEnd: { flex: 1, textAlign: 'right' },
   transportRow: {
     flexDirection: 'row',
     flexWrap: 'nowrap',

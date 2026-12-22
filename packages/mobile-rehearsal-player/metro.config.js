@@ -18,12 +18,14 @@ const customConfig = {
   },
   resolver: {
     // `worklet` carries the SoundTouch AudioWorklet processor (web pitch
-    // shifting) and `jslib` the beat tracker the intro's audio check runs in a
-    // worker, as assets, so they are served as files instead of bundled.
+    // shifting), `jslib` the beat tracker the intro's audio check runs in a
+    // worker and `wasm` pdf.js's image decoders, as assets, so they are served
+    // as files instead of bundled.
     assetExts: [
       ...assetExts.filter((ext) => ext !== 'svg'),
       'worklet',
       'jslib',
+      'wasm',
     ],
     sourceExts: [...sourceExts, 'cjs', 'mjs', 'svg'],
   },

@@ -2,7 +2,10 @@ import type { DriveAuthorizationState } from '@org/google-drive';
 import { getDriveAudioSource } from '@org/google-drive';
 import { useEffect, useRef, useState } from 'react';
 
-import type { PlayableItem } from '@org/audio-library-models';
+import {
+  isCompositeSource,
+  type PlayableItem,
+} from '@org/audio-library-models';
 import { runtimeConfig } from '../../../../config/runtime';
 import type { DriveLibrarySource } from '../../drive/utils/drive-library-view-model';
 import { requestLoopBuilderSourceDuration } from '../utils/request-loop-builder-source-duration';
@@ -208,6 +211,11 @@ export const usePreparedLoopBuilderTrack = (
   ]);
 
   const prepareLoopBuilderTrack = async (source: DriveLibrarySource) => {
+    // A composite already knows its length from its stems.
+    if (isCompositeSource(source)) {
+      return;
+    }
+
     await requestSourceDuration(source, {
       retryFailedLookup: true,
       showPending: true,

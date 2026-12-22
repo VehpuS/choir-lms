@@ -5,7 +5,9 @@ import {
 } from '@org/google-drive';
 
 import { runtimeConfig } from '../../../config/runtime';
+import { logDebug } from '../../components/debug-log/debug-log-instance';
 import { LOCAL_REHEARSAL_LIBRARY_OWNER_ID } from '../storage/local-library-storage';
+import { runWithDriveImportLog } from './drive-import-debug-log';
 import { executeDriveImportPlan } from './drive-import-executor';
 import type { DriveImportControllerDependencies } from './use-drive-import-controller';
 
@@ -32,24 +34,32 @@ export const createDriveImportControllerDependencies = (
     });
   },
   async executePlan({ onProgress, plan, signal }) {
-    return executeDriveImportPlan({
-      async loadDriveSource(source, loadSignal) {
-        const refreshedSource = await getDriveAudioSource({
-          accessToken: requireAccessToken(accessToken),
-          driveFileId: source.driveFileId,
-          signal: loadSignal,
-          supportedExtensions: runtimeConfig.supportedAudioExtensions,
-          supportedMimeTypes: runtimeConfig.supportedAudioMimeTypes,
-        });
-
-        return { ...source, ...refreshedSource };
-      },
-      onProgress,
-      ownerId: LOCAL_REHEARSAL_LIBRARY_OWNER_ID,
+    return runWithDriveImportLog(
       plan,
-      repository: practiceRepository,
-      signal,
-    });
+      () =>
+        executeDriveImportPlan({
+          async loadDriveSource(source, loadSignal) {
+            const refreshedSource = await getDriveAudioSource({
+              accessToken: requireAccessToken(accessToken),
+              driveFileId: source.driveFileId,
+              signal: loadSignal,
+              supportedExtensions: runtimeConfig.supportedAudioExtensions,
+              supportedMimeTypes: runtimeConfig.supportedAudioMimeTypes,
+            });
+
+            return { ...source, ...refreshedSource };
+          },
+          onProgress,
+          ownerId: LOCAL_REHEARSAL_LIBRARY_OWNER_ID,
+          plan,
+          repository: practiceRepository,
+          signal,
+        }),
+      {
+        now: () => globalThis.performance?.now?.() ?? Date.now(),
+        record: logDebug,
+      },
+    );
   },
   async loadLibraryState() {
     const [sources, loops, playlists, composites, tree] = await Promise.all([

@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react';
 import {
   shouldReportPosition,
   toMediaMetadata,
+  toMediaSessionTitle,
   toPlaybackState,
   toPositionState,
   type MediaSessionSnapshot,
@@ -59,11 +60,14 @@ export const useMediaSession = ({
 
   latestOnCommand.current = onCommand;
 
-  // The remote buttons, for as long as the player is mounted.
+  const { hasItem } = snapshot;
+
+  // The remote buttons, while an item is offered to the lock screen: without
+  // one they would act on a player the lock screen does not show.
   useEffect(() => {
     const session = getMediaSession();
 
-    if (!session) {
+    if (!session || !hasItem) {
       return undefined;
     }
 
@@ -86,9 +90,9 @@ export const useMediaSession = ({
         }
       }
     };
-  }, []);
+  }, [hasItem]);
 
-  const { title } = snapshot;
+  const title = toMediaSessionTitle(snapshot);
 
   useEffect(() => {
     const session = getMediaSession();

@@ -1,11 +1,13 @@
 import type { OptionsMenuAction } from '../components/options-menu-sheet/model';
 import {
-  INTRO_LABEL,
   requestSavedItemAction,
+  resolveLeadInLabel,
 } from '../components/saved-item-menu/saved-item-requests';
 
 /** What a Library menu needs to offer the `Intro` sheet for one item. */
 export type IntroMenuState = {
+  /** Whether the item has its own intro: `Edit lead-in`, else `Add lead-in`. */
+  hasIntro: boolean;
   onOpenIntro: () => void;
 };
 
@@ -21,7 +23,7 @@ export const resolveIntroMenuActions = (
   return [
     {
       id: `${idPrefix}:intro`,
-      label: INTRO_LABEL,
+      label: resolveLeadInLabel(intro.hasIntro),
       onPress: intro.onOpenIntro,
       tone: 'secondary',
     },
@@ -30,9 +32,11 @@ export const resolveIntroMenuActions = (
 
 /** Menu state for a track (by source id) or a loop (by loop id). */
 export const createIntroMenuState = (options: {
+  hasIntro: boolean;
   id: string;
   kind: 'loop' | 'track';
 }): IntroMenuState => ({
+  hasIntro: options.hasIntro,
   onOpenIntro: () => {
     requestSavedItemAction({
       action: 'edit-intro',

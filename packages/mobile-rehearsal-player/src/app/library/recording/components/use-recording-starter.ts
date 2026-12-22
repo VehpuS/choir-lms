@@ -12,6 +12,7 @@ import {
   getRecordingOwnerForItem,
 } from '../recording-start-request';
 import { getRecordingTransport } from '../recording-transport';
+import { canRecordOver } from '../recording-strip-model';
 import { getRecordingsStore } from '../recordings-store-instance';
 
 const newRecordingId = () =>
@@ -36,6 +37,11 @@ export const useRecordingStarter = ({
 
       if (!current) {
         throw new Error('No track to record');
+      }
+
+      // A YouTube track cannot be timed against (external-music-sources design 8).
+      if (!canRecordOver(current)) {
+        throw new Error('This track cannot be recorded over');
       }
 
       // Opening the Recording tool moves a track off the engine; the take's

@@ -47,6 +47,8 @@ type StartPointSectionProps = {
   firstBeatMs?: number;
   /** Plays the last bar of the edited intro into the music. */
   onPreview?: () => void;
+  /** What `Preview` plays, shown under its button. */
+  previewDescription?: string;
   track: StartPointTrack;
 };
 
@@ -59,6 +61,7 @@ export const StartPointSection = ({
   draft,
   firstBeatMs,
   onPreview,
+  previewDescription,
   track,
 }: StartPointSectionProps) => {
   const { durationMs, item } = track;
@@ -174,12 +177,15 @@ export const StartPointSection = ({
         )}
         {onPreview ? (
           <OutlinedActionButton
-            accessibilityHint="Plays the last bar of the intro into the music from this start point"
+            accessibilityHint={previewDescription}
             label="Preview"
             onPress={onPreview}
           />
         ) : null}
       </View>
+      {onPreview && previewDescription ? (
+        <Text style={introSheetStyles.helper}>{previewDescription}</Text>
+      ) : null}
     </View>
   );
 };

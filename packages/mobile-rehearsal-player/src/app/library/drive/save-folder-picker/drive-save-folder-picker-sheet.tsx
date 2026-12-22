@@ -32,10 +32,10 @@ type DriveSaveFolderPickerSheetProps = {
   onCancel: () => void;
   onChoose: (target: DriveSaveFolderTarget) => void;
   onReconnectDrive: () => void;
-  /** Sheet music saves and recording or composite exports remember apart. */
+  /** Sheet music saves, exports and device tracks remember apart. */
   recentPurpose: Extract<
     RecentDestinationPurpose,
-    'drive-export' | 'drive-save'
+    'drive-export' | 'drive-save' | 'drive-upload-track'
   >;
 };
 

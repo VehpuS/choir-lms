@@ -1,4 +1,5 @@
 import type { PdfDocument, PdfJs } from './pdf-web-types';
+import { getPdfBinaryDataOptions } from './pdfjs-binary-data';
 
 const PASSWORD_ERROR_NAME = 'PasswordException';
 
@@ -8,11 +9,16 @@ let pdfjsPromise: Promise<PdfJs> | undefined;
 // the main thread (pdf.js's "fake worker") because the real one needs a static
 // file served at a known path; spike 9.2 measured this as fast enough, and a
 // real worker is the fallback if long PDFs make the page jank.
+//
+// These are pdf.js's `legacy` builds: the modern ones need `Promise.try`,
+// which Safari only has from 18.2 and Node 22 not at all. Both builds read
+// `import.meta`, which the root `babel.config.json` rewrites for Metro (see
+// `tools/babel/pdfjs-import-meta.cjs`).
 const loadPdfjs = (): Promise<PdfJs> => {
   pdfjsPromise ??= (async () => {
     const [pdfModule, workerModule] = await Promise.all([
-      import('pdfjs-dist/build/pdf'),
-      import('pdfjs-dist/build/pdf.worker'),
+      import('pdfjs-dist/legacy/build/pdf.mjs'),
+      import('pdfjs-dist/legacy/build/pdf.worker.mjs'),
     ]);
     const worker = workerModule as {
       default?: unknown;
@@ -41,18 +47,28 @@ export const isPasswordError = (error: unknown): boolean => {
   );
 };
 
-/** Opens a document and measures every page at scale 1. */
+/**
+ * Opens a document and measures every page at scale 1. Destroying the returned
+ * document also tears down the loading task, which pdf.js 4+ requires because
+ * the document itself no longer has `destroy`.
+ */
 export const openPdf = async (bytes: Uint8Array) => {
   const pdfjs = await loadPdfjs();
 
   // pdf.js may take ownership of the buffer, so it gets its own copy.
-  const doc: PdfDocument = await pdfjs.getDocument({
+  const task = pdfjs.getDocument({
     data: bytes.slice(),
     // Scores come from links and shared files, so the font-compiling `eval`
-    // path stays off (CVE-2024-4367). Staying on pdf.js 3.x is deliberate:
-    // 4.x ships top-level `await`, which Metro's web bundle cannot run.
+    // path stays off (CVE-2024-4367).
     isEvalSupported: false,
-  }).promise;
+    ...getPdfBinaryDataOptions(),
+  });
+  const loaded = await task.promise;
+  const doc: PdfDocument = {
+    destroy: () => task.destroy(),
+    getPage: (pageNumber) => loaded.getPage(pageNumber),
+    numPages: loaded.numPages,
+  };
   const pages = await Promise.all(
     Array.from({ length: doc.numPages }, async (_, index) => {
       const page = await doc.getPage(index + 1);

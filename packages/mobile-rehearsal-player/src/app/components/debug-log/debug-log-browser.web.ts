@@ -13,7 +13,7 @@ type BrowserScope = {
     mediaDevices?: EventTargetLike & {
       enumerateDevices?: () => Promise<Array<{ kind: string; label: string }>>;
     };
-    audioSession?: EventTargetLike & { state?: string };
+    audioSession?: EventTargetLike & { state?: string; type?: string };
   };
 };
 
@@ -54,12 +54,14 @@ export const createBrowserDebugLogScope = (): DebugLogScope | null => {
     },
     visibilityState: () => browser().document?.visibilityState ?? 'unknown',
     audioSessionState: () => browser().navigator?.audioSession?.state ?? null,
+    audioSessionType: () => browser().navigator?.audioSession?.type ?? null,
+    now: () => globalThis.performance?.now?.() ?? Date.now(),
     listDevices: async () =>
       (await browser().navigator?.mediaDevices?.enumerateDevices?.())?.map(
         ({ kind, label }) => ({ kind, label }),
       ) ?? [],
-    setTimer: (callback, ms) => setInterval(callback, ms),
-    clearTimer: (handle) =>
+    repeat: (callback, ms) => setInterval(callback, ms),
+    stopRepeating: (handle) =>
       clearInterval(handle as ReturnType<typeof setInterval>),
   };
 };

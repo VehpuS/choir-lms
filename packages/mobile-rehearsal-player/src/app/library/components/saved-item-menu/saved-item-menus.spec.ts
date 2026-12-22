@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { createLoopPlayableItem } from '@org/audio-library-models';
+import {
+  createLoopPlayableItem,
+  createYouTubeSource,
+} from '@org/audio-library-models';
 
 import { getPlaylistOptionsMenuActions } from '../../playlists/utils/saved-playlist-view-model';
 import type { LibraryFilesRow } from '../../saved-rehearsal-library/library-files-model';
@@ -47,8 +50,15 @@ const withoutFilesViewActions = (actions: OptionsMenuAction[]) => {
 // Files rows always offer lyrics, so the shared menus are built with them too.
 const NO_LYRICS = { hasLyrics: false, onEditLyrics: () => undefined };
 const SHEET_MUSIC = { onOpenSheetMusic: () => undefined };
+const ORIGINAL_RECORDING = { onOpenOriginalRecording: () => undefined };
 const MARKERS = { onOpenMarkers: () => undefined };
-const INTRO = { onOpenIntro: () => undefined };
+const INTRO = { hasIntro: false, onOpenIntro: () => undefined };
+const OFFLINE = {
+  canKeep: true,
+  onKeep: () => undefined,
+  onRemove: () => undefined,
+  state: 'none' as const,
+};
 
 const trackContext = (
   overrides: Partial<SavedTrackMenuContext> = {},
@@ -60,6 +70,7 @@ const trackContext = (
   canReconnect: true,
   lyrics: NO_LYRICS,
   sheetMusic: SHEET_MUSIC,
+  originalRecording: ORIGINAL_RECORDING,
   markers: MARKERS,
   intro: INTRO,
   isLoopBuilderPreparing: false,
@@ -92,6 +103,7 @@ const loopContext = (): SavedLoopMenuContext => ({
   hasPlayableItem: true,
   lyrics: NO_LYRICS,
   sheetMusic: SHEET_MUSIC,
+  originalRecording: ORIGINAL_RECORDING,
   markers: MARKERS,
   intro: INTRO,
   isEditingLoop: false,
@@ -215,8 +227,9 @@ describe('shared saved-item menus', () => {
       'Edit tags',
       'Lyrics',
       'Sheet music',
+      'Original recording',
       'Markers',
-      'Intro',
+      'Add lead-in',
       'Remove from library',
     ]);
   });
@@ -252,8 +265,9 @@ describe('shared saved-item menus', () => {
         'Edit tags',
         'Lyrics',
         'Sheet music',
+        'Original recording',
         'Markers',
-        'Intro',
+        'Add lead-in',
         'Remove from library',
       ],
     );
@@ -356,5 +370,63 @@ describe('a track that needs access', () => {
 
     assert.equal(labels.includes('Reconnect'), true);
     assert.equal(labels.includes('Get access…'), false);
+  });
+
+  it('gives a YouTube track Open in YouTube and drops Drive, intro and offline actions', () => {
+    const youTubeSource = {
+      ...createYouTubeSource({ name: 'Warm-up', videoId: 'dQw4w9WgXcQ' }),
+      availability: SOURCE.availability,
+      locationLabel: 'YouTube',
+    } as typeof SOURCE;
+    const labels = resolveSavedTrackMenu(
+      trackContext({
+        offline: OFFLINE,
+        source: youTubeSource,
+      }),
+      { idPrefix: 'track:youtube' },
+    ).map((action) => action.label);
+
+    assert.equal(labels.includes('Open in YouTube'), true);
+    for (const hidden of [
+      'Reconnect',
+      'Show in Add',
+      'Open in Google Drive',
+      'Add lead-in',
+      'Keep offline',
+    ]) {
+      assert.equal(labels.includes(hidden), false, hidden);
+    }
+    assert.equal(labels.includes('Play next'), true);
+    assert.equal(labels.includes('Markers'), true);
+    assert.equal(labels.includes('Remove from library'), true);
+  });
+
+  it('gives a loop of a YouTube track Open in YouTube and drops intro, recordings and offline', () => {
+    const labels = resolveSavedLoopMenu(
+      {
+        ...loopContext(),
+        offline: OFFLINE,
+        source: createYouTubeSource({
+          name: 'Warm-up',
+          videoId: 'dQw4w9WgXcQ',
+        }),
+      },
+      { idPrefix: 'loop:youtube' },
+    ).map((action) => action.label);
+
+    assert.equal(labels.includes('Open in YouTube'), true);
+    for (const hidden of ['Add lead-in', 'Recordings', 'Keep offline']) {
+      assert.equal(labels.includes(hidden), false, hidden);
+    }
+    assert.equal(labels.includes('Markers'), true);
+    assert.equal(
+      resolveSavedLoopMenu(
+        { ...loopContext(), offline: OFFLINE },
+        { idPrefix: 'loop' },
+      )
+        .map((action) => action.label)
+        .includes('Keep offline'),
+      true,
+    );
   });
 });

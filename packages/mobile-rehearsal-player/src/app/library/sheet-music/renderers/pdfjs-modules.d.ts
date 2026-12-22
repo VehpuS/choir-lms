@@ -1,12 +1,13 @@
-// `pdfjs-dist` 3.x ships no types for its prebuilt entry points, which are
-// the ones that bundle under Metro (spike 9.2). The slice used is described
-// structurally in `pdf-renderer.web.ts`.
-declare module 'pdfjs-dist/build/pdf' {
+// `pdfjs-dist` ships no types for its worker entry point. Its main entry has
+// types, but they need the DOM library, which the app's TypeScript config
+// does not carry, so both are declared opaquely and the slice used is
+// described structurally in `pdf-web-types.ts`.
+declare module 'pdfjs-dist/legacy/build/pdf.mjs' {
   const pdfjs: unknown;
   export = pdfjs;
 }
 
-declare module 'pdfjs-dist/build/pdf.worker' {
+declare module 'pdfjs-dist/legacy/build/pdf.worker.mjs' {
   const worker: unknown;
   export = worker;
 }

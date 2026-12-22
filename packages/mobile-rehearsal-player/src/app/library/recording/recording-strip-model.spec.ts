@@ -6,6 +6,7 @@ import type { PunchState } from '@org/audio-mixing';
 import { buildRecordingFixture } from './recording-fixtures.js';
 import type { RecordingSessionState } from './recording-session.js';
 import {
+  canRecordOver,
   getRecordingStripModel,
   type RecordingStripModel,
 } from './recording-strip-model.js';
@@ -281,5 +282,16 @@ describe('recording strip model', () => {
 
       assert.equal(recording.kind, 'recording');
     });
+  });
+});
+
+describe('canRecordOver', () => {
+  it('allows a Drive track and no track, but not a YouTube video', () => {
+    assert.equal(canRecordOver(null), true);
+    assert.equal(canRecordOver({ source: { mimeType: 'audio/mpeg' } }), true);
+    assert.equal(
+      canRecordOver({ source: { mimeType: 'video/x-youtube' } }),
+      false,
+    );
   });
 });

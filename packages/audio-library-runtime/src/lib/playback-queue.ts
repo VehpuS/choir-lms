@@ -5,6 +5,7 @@ import {
   normalizePlaylist,
   resolveCompositePlayableItem,
   resolveRecordingPlayableItem,
+  withCompositeOwnerSources,
   type CompositeTrack,
   type DriveAudioSource,
   type NamedLoop,
@@ -55,8 +56,10 @@ export const resolvePlaylistItems = (
     loops,
     (loop) => loop.id,
   );
+  // A loop can belong to a composite, so loops resolve against the composites'
+  // synthetic sources too (composite-loops-and-markers 2.2).
   const sourcesById: Partial<Record<string, DriveAudioSource>> = keyBy(
-    sources,
+    withCompositeOwnerSources(sources, composites),
     (source) => source.id,
   );
 
@@ -166,8 +169,10 @@ export const resolveFolderPlayableItems = (
     loops,
     (loop) => loop.id,
   );
+  // A loop can belong to a composite, so loops resolve against the composites'
+  // synthetic sources too (composite-loops-and-markers 2.2).
   const sourcesById: Partial<Record<string, DriveAudioSource>> = keyBy(
-    sources,
+    withCompositeOwnerSources(sources, composites),
     (source) => source.id,
   );
 

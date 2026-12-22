@@ -10,6 +10,7 @@ type Provider = () => unknown;
 
 const headers = new Map<string, Provider>();
 const samplers = new Map<string, Provider>();
+const clocks = new Map<string, Provider>();
 const HEADER_TIMEOUT_MS = 2000;
 
 export const registerDebugLogHeader = (name: string, provider: Provider) => {
@@ -18,6 +19,34 @@ export const registerDebugLogHeader = (name: string, provider: Provider) => {
   return () => {
     headers.delete(name);
   };
+};
+
+/** A source of the audio clock against the wall clock, read every few seconds while recording. */
+export const registerDebugLogClock = (name: string, provider: Provider) => {
+  clocks.set(name, provider);
+
+  return () => {
+    clocks.delete(name);
+  };
+};
+
+/** The registered clocks, or null when none has anything to say. */
+export const readDebugLogClocks = (): Record<string, DebugLogValue> | null => {
+  const result: Record<string, DebugLogValue> = {};
+
+  for (const [name, provider] of clocks) {
+    try {
+      const value = provider();
+
+      if (value !== null && value !== undefined) {
+        result[name] = toLogValue(value);
+      }
+    } catch (error) {
+      result[name] = { error: toLogValue(error) };
+    }
+  }
+
+  return Object.keys(result).length > 0 ? result : null;
 };
 
 export const registerDebugLogSampler = (name: string, sampler: Provider) => {

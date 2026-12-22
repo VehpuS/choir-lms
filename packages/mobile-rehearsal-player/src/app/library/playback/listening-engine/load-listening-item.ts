@@ -1,7 +1,4 @@
-import {
-  isCompositeSource,
-  type PlayableItem,
-} from '@org/audio-library-models';
+import { hasDriveFile, type PlayableItem } from '@org/audio-library-models';
 
 import {
   loadCompositeItemIntoPlayer,
@@ -36,7 +33,7 @@ export const shouldPlayOnListeningEngine = (
   !state.isRecordingToolOpen &&
   !state.isAppHidden &&
   !state.isEngineOffForTest &&
-  !isCompositeSource(item.source) &&
+  hasDriveFile(item.source) &&
   item.recordingId === undefined;
 
 export type LoadListeningItemOptions = {

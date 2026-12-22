@@ -10,6 +10,7 @@ import type {
   NamedLoop,
   Recording,
 } from '@org/audio-library-models';
+import { getYouTubeVideoId } from '@org/audio-library-models';
 
 /** Re-keys one library entity into its bundle form; ids come from the builder. */
 
@@ -25,6 +26,12 @@ const rekeyMix = (
     }),
   ),
 });
+
+const withYouTubeVideoId = (source: DriveAudioSource) => {
+  const youtubeVideoId = getYouTubeVideoId(source);
+
+  return youtubeVideoId ? { youtubeVideoId } : {};
+};
 
 export const buildSource = (
   source: DriveAudioSource,
@@ -47,6 +54,10 @@ export const buildSource = (
   ...(source.lyrics !== undefined ? { lyrics: source.lyrics } : {}),
   ...(source.sheetMusic !== undefined ? { sheetMusic: source.sheetMusic } : {}),
   ...(source.markers !== undefined ? { markers: source.markers } : {}),
+  ...(source.originalLinks !== undefined
+    ? { originalLinks: source.originalLinks }
+    : {}),
+  ...withYouTubeVideoId(source),
   ...(source.intro !== undefined ? { intro: source.intro } : {}),
   ...(source.sourceLocation !== undefined
     ? { sourceLocation: source.sourceLocation }
@@ -72,6 +83,7 @@ export const buildLoop = (
   name: loop.name,
   sourceId,
   sourceName: loop.sourceName,
+  ...(loop.ownerKind !== undefined ? { ownerKind: loop.ownerKind } : {}),
   ...(loop.tags !== undefined ? { tags: loop.tags } : {}),
   ...(loop.tagAddedAt !== undefined ? { tagAddedAt: loop.tagAddedAt } : {}),
   startMs: loop.startMs,
@@ -86,10 +98,17 @@ export const buildComposite = (
   composite: CompositeTrack,
   id: string,
   sourceIds: ReadonlyMap<string, string>,
+  /** Device recording id to bundle id, for the recordings in this bundle. */
+  recordingIds: ReadonlyMap<string, string> = new Map(),
 ): LibraryBundleComposite => {
+  // A recording stem travels only with its recording; played as its track it
+  // would double that voice (composite-recording-stems design).
+  const stems = composite.stems.filter(
+    (stem) => !stem.recording || recordingIds.has(stem.recording.id),
+  );
   // Stem and preset ids are re-keyed too, so no device-made id is kept.
   const stemIds = new Map(
-    composite.stems.map((stem, index) => [stem.id, `${id}-st${index + 1}`]),
+    stems.map((stem, index) => [stem.id, `${id}-st${index + 1}`]),
   );
 
   const { lyricsStemId, ...rest } = composite;
@@ -97,10 +116,18 @@ export const buildComposite = (
   return {
     ...rest,
     id,
-    stems: composite.stems.map((stem) => ({
+    stems: stems.map((stem) => ({
       ...stem,
       id: stemIds.get(stem.id) ?? stem.id,
       trackId: sourceIds.get(stem.trackId) ?? '',
+      ...(stem.recording
+        ? {
+            recording: {
+              ...stem.recording,
+              id: recordingIds.get(stem.recording.id) ?? '',
+            },
+          }
+        : {}),
     })),
     defaultMix: rekeyMix(composite.defaultMix, stemIds),
     presets: composite.presets.map((preset, index) => ({

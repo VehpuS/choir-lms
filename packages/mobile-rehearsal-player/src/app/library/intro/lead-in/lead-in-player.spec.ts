@@ -5,7 +5,10 @@ import { describe, it } from 'node:test';
 import { createFakeAudioContext } from '../../piano/fake-audio-context.js';
 import { createOrganVoice } from '../../piano/organ-voice.js';
 import type { LeadInJoinEngine } from './lead-in-join.js';
-import { createLeadInPlayer } from './lead-in-player.js';
+import {
+  createLeadInPlayer,
+  type LeadInPlayerDependencies,
+} from './lead-in-player.js';
 
 const plan = (totalMs: number): LeadInPlan => ({
   totalMs,
@@ -22,6 +25,7 @@ const createHarness = (
   options: {
     engine?: LeadInJoinEngine;
     hidden?: boolean;
+    playInBackground?: LeadInPlayerDependencies['playInBackground'];
     state?: string;
   } = {},
 ) => {
@@ -110,6 +114,7 @@ const createHarness = (
     loadReference: async () => {
       throw new Error('not in tests');
     },
+    playInBackground: options.playInBackground,
     timers,
     now: () => 50_000,
   });
@@ -129,6 +134,32 @@ describe('lead-in player', () => {
     assert.equal(await playback.outcome, 'skipped');
     assert.equal(playback.timing, undefined);
     assert.deepEqual(log, []);
+    assert.deepEqual(routes, []);
+  });
+
+  it('hands a hidden page to the background player when there is one', async () => {
+    const asked: number[] = [];
+    const background = {
+      outcome: Promise.resolve('joined' as const),
+      skip: () => undefined,
+      cancel: () => undefined,
+      timing: { startedAtMs: 1, entryAtMs: 2_001 },
+    };
+    const { player, routes } = createHarness({
+      hidden: true,
+      playInBackground: async (request) => {
+        asked.push(request.trackOffsetSeconds);
+        return background;
+      },
+    });
+    const playback = await player.play({
+      plan: plan(2_000),
+      trackOffsetSeconds: 30,
+      rate: 1,
+    });
+
+    assert.equal(playback, background);
+    assert.deepEqual(asked, [30]);
     assert.deepEqual(routes, []);
   });
 
@@ -221,6 +252,53 @@ describe('lead-in player', () => {
     assert.deepEqual(log, ['play at 0.500 from 30.000']);
     assert.equal(element.currentTime, 30);
     assert.equal(await playback.outcome, 'cancelled');
+  });
+
+  it('keeps counting through the early start, until the track itself starts', async () => {
+    const { element, log, player, runUntil } = createHarness();
+    const playback = await player.play({
+      plan: plan(2_000),
+      trackOffsetSeconds: 30,
+      rate: 1,
+    });
+    let settled: string | null = null;
+
+    void playback.outcome.then((value) => {
+      settled = value;
+    });
+
+    // Entry at 2.1 s. The element starts 1.5 s early for the closed loop,
+    // which has no tap here and so never runs, as on a busy device.
+    await runUntil(1.5);
+
+    assert.deepEqual(log, ['play at 0.600 from 28.525']);
+    assert.equal(settled, null);
+
+    // `Skip` still works there, back to the start point.
+    playback.skip();
+    await runUntil(3);
+
+    assert.equal(element.currentTime, 30);
+    assert.equal(await playback.outcome, 'cancelled');
+  });
+
+  it('joins once the track itself starts', async () => {
+    const { player, runUntil } = createHarness();
+    const playback = await player.play({
+      plan: plan(2_000),
+      trackOffsetSeconds: 30,
+      rate: 1,
+    });
+    let settled: string | null = null;
+
+    void playback.outcome.then((value) => {
+      settled = value;
+    });
+
+    await runUntil(2.05);
+    assert.equal(settled, null);
+    await runUntil(2.2);
+    assert.equal(settled, 'joined');
   });
 
   it('on cancel, starts nothing', async () => {

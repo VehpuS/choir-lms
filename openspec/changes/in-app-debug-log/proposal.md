@@ -24,5 +24,6 @@ What it never holds: audio, track or file names, or anything typed by the person
 ## Impact
 
 - `packages/mobile-rehearsal-player/src/app/components/debug-log/` (the buffer, storage, watchers, dump, share and the mark bar), `screens/settings/` (the category and page), and one-line writes in the audio session arbiter, the microphone source, the listening hand-over and loads, the Media Session and the media element watcher.
-- Web only for now: download and copy need the browser. The buffer itself is platform-neutral so native can share it later.
+- The page watchers are web only. On native the log records what areas write, and `Share log` (the system share sheet) and `Copy log` take it off the phone (tasks F2).
+- Drive and library events: the sign-in, Drive loads, adding Drive files to the library and keeping files offline (tasks F1).
 - No new dependencies.

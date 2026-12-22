@@ -6,7 +6,7 @@ import { describe, it } from 'node:test';
 import { createTrackPlayableItem } from '@org/audio-library-models';
 
 import { PLAYABLE_SOURCE } from '../../../test-utils/library-test-fixtures.js';
-import { createTransientPlaybackSessionFromItems } from './playlist-playback-queue-state.js';
+import { createTransientPlaybackSessionFromItems } from './transient-queue-session.js';
 import { rebuildQueueSessionForMode } from './queue-session-mode.js';
 import {
   buildWarmupsPlaybackSession,

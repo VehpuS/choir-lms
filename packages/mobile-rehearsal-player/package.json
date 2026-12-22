@@ -77,6 +77,8 @@
         "inputs": [
           "default",
           "^production",
+          "{workspaceRoot}/babel.config.json",
+          "{workspaceRoot}/tools/babel/**/*",
           "{workspaceRoot}/package-lock.json"
         ],
         "outputs": [
@@ -97,6 +99,8 @@
           "!{projectRoot}/src/**/*.spec.tsx",
           "!{projectRoot}/src/test-support/**/*",
           "!{projectRoot}/dist-browser-test/**/*",
+          "{workspaceRoot}/babel.config.json",
+          "{workspaceRoot}/tools/babel/**/*",
           "{workspaceRoot}/package-lock.json"
         ],
         "outputs": [
@@ -118,6 +122,8 @@
         "inputs": [
           "default",
           "^production",
+          "{workspaceRoot}/babel.config.json",
+          "{workspaceRoot}/tools/babel/**/*",
           "{workspaceRoot}/package-lock.json"
         ],
         "options": {
@@ -204,7 +210,7 @@
     "metro-config": "*",
     "metro-resolver": "*",
     "opensheetmusicdisplay": "^2.2.1",
-    "pdfjs-dist": "3.11.174",
+    "pdfjs-dist": "6.5.438",
     "phosphor-react-native": "*",
     "react": "19.1.0",
     "react-native": "*",

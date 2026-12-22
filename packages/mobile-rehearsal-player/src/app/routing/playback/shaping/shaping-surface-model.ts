@@ -48,8 +48,18 @@ export type PlaybackShapingControls = {
   ambient: ShapingAxes;
   /** False where pitch cannot be shifted (native, tasks 8.51). */
   canShapePitch: boolean;
+  /**
+   * Why pitch cannot be shifted for the item playing, where that is the
+   * item and not the device (a YouTube track); absent otherwise.
+   */
+  pitchUnavailableReason?: string | null;
   /** What is applied now: the item's own transform, else the ambient. */
   effective: ShapingAxes;
+  /**
+   * The speed the item actually plays at, where its player offers set speeds
+   * only (a YouTube track); absent otherwise.
+   */
+  playedSpeedMultiplier?: number | null;
   isItemTransformActive: boolean;
   /**
    * Why the controls cannot change now, or `null`/absent when they can. A
@@ -119,6 +129,34 @@ export const getItemOverrideNote = (
 };
 
 export const SPEED_HELPER = 'Continuous. Pitch is never shifted by speed.';
+
+// Below this gap the played speed reads the same at two decimals.
+const PLAYED_SPEED_TOLERANCE = 0.005;
+
+/**
+ * The played speed, where it differs from the speed set: YouTube offers set
+ * speeds only, so 0.80× plays as 0.75×. Null when they match or it is unknown.
+ */
+export const resolvePlayedSpeed = (
+  speedMultiplier: number,
+  playedSpeedMultiplier: number | null | undefined,
+): number | null =>
+  playedSpeedMultiplier != null &&
+  Math.abs(playedSpeedMultiplier - speedMultiplier) > PLAYED_SPEED_TOLERANCE
+    ? playedSpeedMultiplier
+    : null;
+
+/** Says what speed YouTube plays, under the speed control. */
+export const getPlayedSpeedNote = (
+  speedMultiplier: number,
+  playedSpeedMultiplier: number | null | undefined,
+): string | null => {
+  const played = resolvePlayedSpeed(speedMultiplier, playedSpeedMultiplier);
+
+  return played === null
+    ? null
+    : `YouTube plays this at ${formatSpeedMultiplier(played)}, its nearest speed.`;
+};
 export const PITCH_HELPER = 'Semitone steps, −12 to +12. Tempo is unchanged.';
 export const TEMPO_SOURCE_HELPER =
   'BPM and score-follow (MIDI / MusicXML) arrive later; dynamic tempo maps then replace the flat multiplier.';
@@ -211,6 +249,8 @@ export const stepPitchSemitones = (current: number, delta: number) => {
 export const getPitchControlModel = (options: {
   canShapePitch: boolean;
   pitchSemitones: number;
+  /** Replaces the device reason when the item itself cannot be shifted. */
+  unavailableReason?: string | null;
 }) => {
   const { canShapePitch, pitchSemitones } = options;
 
@@ -223,7 +263,9 @@ export const getPitchControlModel = (options: {
     isInert: !canShapePitch,
     isShaped: canShapePitch && isPitchShaped({ pitchSemitones }),
     readout: formatPitchSemitones(pitchSemitones),
-    unavailableReason: canShapePitch ? null : PITCH_UNAVAILABLE_REASON,
+    unavailableReason: canShapePitch
+      ? null
+      : (options.unavailableReason ?? PITCH_UNAVAILABLE_REASON),
   };
 };
 
@@ -261,12 +303,25 @@ const INERT_PITCH_TILE_READOUT = '—';
 
 /** The 1f practice row's Speed and Pitch readout tiles; both open 1i. */
 export const getPracticeShapingTiles = (
-  controls: Pick<PlaybackShapingControls, 'canShapePitch' | 'effective'>,
+  controls: Pick<
+    PlaybackShapingControls,
+    | 'canShapePitch'
+    | 'effective'
+    | 'pitchUnavailableReason'
+    | 'playedSpeedMultiplier'
+  >,
 ): PracticeShapingTile[] => {
-  const speed = getSpeedControlModel(controls.effective.speedMultiplier);
+  // The tile reads what plays: a YouTube track's nearest offered speed.
+  const speed = getSpeedControlModel(
+    resolvePlayedSpeed(
+      controls.effective.speedMultiplier,
+      controls.playedSpeedMultiplier,
+    ) ?? controls.effective.speedMultiplier,
+  );
   const pitch = getPitchControlModel({
     canShapePitch: controls.canShapePitch,
     pitchSemitones: controls.effective.pitchSemitones,
+    unavailableReason: controls.pitchUnavailableReason,
   });
   const pitchReadout = pitch.isInert ? INERT_PITCH_TILE_READOUT : pitch.readout;
 
@@ -281,7 +336,7 @@ export const getPracticeShapingTiles = (
     },
     {
       accessibilityLabel: pitch.isInert
-        ? `Pitch. ${PITCH_UNAVAILABLE_REASON}. Open speed and pitch`
+        ? `Pitch. ${pitch.unavailableReason}. Open speed and pitch`
         : `Pitch ${pitch.readout}. Open speed and pitch`,
       isInert: pitch.isInert,
       isShaped: pitch.isShaped,

@@ -50,17 +50,38 @@ const MAX_STRING_LENGTH = 200;
 const MAX_ARRAY_LENGTH = 50;
 const MAX_DEPTH = 4;
 const TENTH = 10;
+/** More events than this in one second are a runaway writer, not a log: the rest are counted and dropped. */
+export const MAX_EVENTS_PER_WINDOW = 300;
+export const RATE_WINDOW_MS = 1000;
 
 const URL_PATTERN = /https?:\/\/([^\s/"')]+)[^\s"')]*/g;
 /** A Drive file id, a token, a blob name: long runs of letters, digits, `-` and `_`. */
 const ID_PATTERN = /[A-Za-z0-9_-]{25,}/g;
+/** An email address, such as the Google account in a sign-in error. */
+const EMAIL_PATTERN = /[^\s@"'<>()]+@[^\s@"'<>()]+\.[A-Za-z]{2,}/g;
 
 /**
- * Text with addresses cut to their host and long identifiers removed, so an
- * error message that quotes a Drive address cannot carry a file id into a log.
+ * Text with addresses cut to their host, email addresses and long identifiers
+ * removed, so an error message that quotes a Drive address or the signed-in
+ * account cannot carry a file id or an email into a log.
  */
 export const scrubLogText = (text: string): string =>
-  text.replace(URL_PATTERN, 'https://$1/…').replace(ID_PATTERN, '…id…');
+  text
+    .replace(URL_PATTERN, 'https://$1/…')
+    .replace(EMAIL_PATTERN, '…email…')
+    .replace(ID_PATTERN, '…id…');
+
+/** The shortest name worth cutting out: one letter would cut ordinary words. */
+const MIN_REDACTED_NAME_LENGTH = 3;
+
+/**
+ * Text with the given names (a track's or a folder's) cut out, for an error
+ * message the app wrote around an item it names.
+ */
+export const withoutNames = (text: string, names: readonly string[]): string =>
+  names
+    .filter((name) => name.trim().length >= MIN_REDACTED_NAME_LENGTH)
+    .reduce((result, name) => result.split(name).join('…name…'), text);
 
 /** Plain JSON out of anything: long strings cut, deep or long values trimmed, the rest dropped. */
 export const toLogValue = (input: unknown, depth = 0): DebugLogValue => {
@@ -171,7 +192,38 @@ export const createDebugLog = (dependencies: DebugLogDependencies) => {
     listeners.forEach((listener) => listener());
   };
 
+  let windowStart = dependencies.now();
+  let windowCount = 0;
+  let windowSkipped = 0;
+
   const push = (area: string, event: string, data?: unknown) => {
+    const nowMs = dependencies.now();
+
+    if (nowMs - windowStart >= RATE_WINDOW_MS) {
+      const skipped = windowSkipped;
+
+      windowStart = nowMs;
+      windowCount = 0;
+      windowSkipped = 0;
+
+      if (skipped > 0) {
+        // Once a window, so a flood leaves one line saying how big it was.
+        push('log', 'rate-limited', {
+          skipped,
+          perSecondLimit: MAX_EVENTS_PER_WINDOW,
+        });
+      }
+    }
+
+    if (windowCount >= MAX_EVENTS_PER_WINDOW) {
+      windowSkipped += 1;
+      dropped += 1;
+
+      return;
+    }
+
+    windowCount += 1;
+
     const entry: DebugLogEntry = {
       t: Math.round((dependencies.now() - sessionStartedPerf) * TENTH) / TENTH,
       at: dependencies.wallNow(),

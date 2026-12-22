@@ -203,6 +203,41 @@ describe('prepared stem store', () => {
   });
 });
 
+describe('prepared stem store sample rate', () => {
+  it('does not read a stem prepared at another rate than the one asked for', async () => {
+    const t = setup();
+
+    await prepare(t, key(), [Int16Array.of(1, 2, 3)]);
+
+    assert.equal(await t.store.has(key({ sampleRate: SAMPLE_RATE })), true);
+    assert.equal(await t.store.has(key({ sampleRate: 16_000 })), false);
+    assert.equal(await t.store.open(key({ sampleRate: 16_000 })), null);
+  });
+
+  it('reads it at any rate when none is asked for', async () => {
+    const t = setup();
+
+    await prepare(t, key(), [Int16Array.of(1)]);
+
+    assert.equal(await t.store.has(key()), true);
+  });
+
+  it('replaces the stem when it is prepared again at the new rate', async () => {
+    const t = setup();
+    const writer = await t.store.begin(key({ sampleRate: 48_000 }), {
+      sampleRate: 48_000,
+    });
+
+    await writer.write(Int16Array.of(1, 2));
+    await writer.finish();
+    await prepare(t, key({ sampleRate: SAMPLE_RATE }), [Int16Array.of(1)]);
+
+    assert.equal(t.recordIds().length, 1);
+    assert.equal(await t.store.has(key({ sampleRate: 48_000 })), false);
+    assert.equal(await t.store.has(key({ sampleRate: SAMPLE_RATE })), true);
+  });
+});
+
 describe('prepared stem store last use', () => {
   it('reports the latest use of an owner, moved on by markUsed', async () => {
     const t = setup();

@@ -87,9 +87,8 @@ void runScenario({
     await startSelecting();
     await pick('Alto Part');
     await pick('Soprano Part');
-    // Two same-length tracks offer "Composite…" on the bar, so the playlist
-    // action is under the more-actions menu.
-    await page.getByLabel('More actions').click();
+    // With nothing playing the bar is Play, the "Composite…" two same-length
+    // tracks offer, and Add to playlist.
     await page.getByText('Add to playlist', { exact: true }).click();
     await page.getByText('Sunday Set', { exact: true }).last().click();
     await page.waitForFunction(
@@ -113,7 +112,6 @@ void runScenario({
     await startSelecting();
     await pick('Alto Part');
     await pick('Soprano Part');
-    await page.getByLabel('More actions').click();
     await page.getByText('Add to playlist', { exact: true }).click();
     await page.getByText('New playlist…', { exact: true }).click();
     await page.getByLabel('Playlist name').fill('Fresh Set');

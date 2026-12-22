@@ -8,7 +8,10 @@ import type {
   RehearsalLibraryFileTree,
   RehearsalLibraryFolderNode,
 } from '@org/audio-library-models';
-import { MIN_COMPOSITE_STEMS } from '@org/audio-library-models';
+import {
+  isCompositeLoop,
+  MIN_COMPOSITE_STEMS,
+} from '@org/audio-library-models';
 
 /**
  * Decides which library entities a bundle holds (library-bundle spec: a
@@ -108,6 +111,18 @@ const selectSources = (
   return new Set([...ids].filter((id) => byId.has(id)));
 };
 
+/** Whether a loop's owner, a track or a composite (composite-loops-and-markers 6.1), is selected. */
+const isLoopOwnerIn = (
+  loop: Pick<NamedLoop, 'ownerKind' | 'sourceId'>,
+  owners: {
+    sourceIds: ReadonlySet<string>;
+    compositeIds: ReadonlySet<string>;
+  },
+) =>
+  (isCompositeLoop(loop) ? owners.compositeIds : owners.sourceIds).has(
+    loop.sourceId,
+  );
+
 type LinkedEntityIds = Record<RehearsalLibraryEntityKind, ReadonlySet<string>>;
 
 /**
@@ -130,7 +145,12 @@ const collectOutsideReferences = (
   ]);
   const baseLoopIds = new Set(
     input.loops
-      .filter((loop) => baseSourceIds.has(loop.sourceId))
+      .filter((loop) =>
+        isLoopOwnerIn(loop, {
+          sourceIds: baseSourceIds,
+          compositeIds: baseCompositeIds,
+        }),
+      )
       .map((loop) => loop.id),
   );
   const playlists = input.playlists.filter(
@@ -144,14 +164,18 @@ const collectOutsideReferences = (
   const trackIds = new Set(linked.track);
   const compositeIds = new Set(linked.composite);
   const loopIds = new Set<string>();
+  // A loop brings its owner: a track, or a composite (and so its stems).
+  const addLoop = (loop: NamedLoop | undefined) => {
+    if (!loop) {
+      return;
+    }
+
+    loopIds.add(loop.id);
+    (isCompositeLoop(loop) ? compositeIds : trackIds).add(loop.sourceId);
+  };
 
   for (const loopId of linked.loop) {
-    const loop = loopById.get(loopId);
-
-    if (loop) {
-      loopIds.add(loop.id);
-      trackIds.add(loop.sourceId);
-    }
+    addLoop(loopById.get(loopId));
   }
 
   for (const entry of playlists.flatMap((playlist) => playlist.items)) {
@@ -162,12 +186,7 @@ const collectOutsideReferences = (
     if (entry.kind === 'composite') {
       compositeIds.add(entry.sourceId);
     } else if (entry.kind === 'loop' && entry.loopId !== undefined) {
-      const loop = loopById.get(entry.loopId);
-
-      if (loop) {
-        loopIds.add(loop.id);
-        trackIds.add(loop.sourceId);
-      }
+      addLoop(loopById.get(entry.loopId));
     } else {
       trackIds.add(entry.sourceId);
     }
@@ -181,6 +200,7 @@ const collectOutsideReferences = (
 
   return {
     baseSourceIds,
+    baseCompositeIds,
     trackIds,
     compositeIds,
     loopIds,
@@ -223,21 +243,6 @@ export const selectLibraryBundleContents = (
       : selectSources(input.sources, expansion?.trackIds ?? linkedIds('track'));
   const sources = input.sources.filter((source) => sourceIds.has(source.id));
 
-  // A track pulled in from outside brings only the loops something refers to,
-  // not every loop it owns.
-  const loops = input.loops.filter(
-    (loop) =>
-      sourceIds.has(loop.sourceId) &&
-      (!expansion ||
-        expansion.baseSourceIds.has(loop.sourceId) ||
-        expansion.loopIds.has(loop.id)),
-  );
-  const linkedLoopIds = linkedIds('loop');
-  leftOut += input.loops.filter(
-    (loop) => linkedLoopIds.has(loop.id) && !sourceIds.has(loop.sourceId),
-  ).length;
-  const loopIds = new Set(loops.map((loop) => loop.id));
-
   const linkedCompositeIds = new Set([
     ...linkedIds('composite'),
     ...(expansion?.compositeIds ?? []),
@@ -263,6 +268,26 @@ export const selectLibraryBundleContents = (
   }
 
   const compositeIds = new Set(composites.map((composite) => composite.id));
+  const owners = { sourceIds, compositeIds };
+
+  // An owner pulled in from outside brings only the loops something refers
+  // to, not every loop it owns.
+  const loops = input.loops.filter(
+    (loop) =>
+      isLoopOwnerIn(loop, owners) &&
+      (!expansion ||
+        isLoopOwnerIn(loop, {
+          sourceIds: expansion.baseSourceIds,
+          compositeIds: expansion.baseCompositeIds,
+        }) ||
+        expansion.loopIds.has(loop.id)),
+  );
+  const linkedLoopIds = linkedIds('loop');
+  leftOut += input.loops.filter(
+    (loop) => linkedLoopIds.has(loop.id) && !isLoopOwnerIn(loop, owners),
+  ).length;
+  const loopIds = new Set(loops.map((loop) => loop.id));
+
   const linkedPlaylistIds = linkedIds('playlist');
   const playlists = input.playlists.filter((playlist) => {
     if (expansion) {
