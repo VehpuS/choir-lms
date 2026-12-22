@@ -98,6 +98,25 @@ void runScenario({
     await page.getByLabel(/^Now playing:/).click();
     await restart(page).waitFor({ timeout: WAIT_MS });
 
+    const selection = await restart(page).evaluate((element) => {
+      const style = getComputedStyle(element);
+      const label = element.lastElementChild;
+
+      return {
+        callout: style.getPropertyValue('-webkit-touch-callout'),
+        label: label ? getComputedStyle(label).userSelect : 'none',
+        pill: style.userSelect || style.getPropertyValue('-webkit-user-select'),
+      };
+    });
+
+    if (selection.pill !== 'none' || selection.label !== 'none') {
+      throw new Error(
+        `holding Restart can select text: ${JSON.stringify(selection)}`,
+      );
+    }
+
+    pass('Holding Restart cannot select its label or the times beside it');
+
     await restart(page).click();
     await page
       .getByText('Hold to restart', { exact: true })
