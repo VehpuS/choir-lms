@@ -2,7 +2,10 @@ import type { LeadInPlan } from '@org/audio-mixing';
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { getLeadInCountModel } from './lead-in-count-model.js';
+import {
+  describeLeadInCountLine,
+  getLeadInCountModel,
+} from './lead-in-count-model.js';
 
 const beat = (atMs: number, bar: number, beatInBar: number) => ({
   atMs,
@@ -109,5 +112,46 @@ describe('lead-in count model', () => {
 
     assert.equal(getLeadInCountModel(punch, 1_000), null);
     assert.equal(getLeadInCountModel(punch, 2_000)?.ring, '1');
+  });
+});
+
+describe('lead-in count line', () => {
+  const base = {
+    accessibilityLabel: '',
+    dots: [],
+    isAccent: false,
+  };
+
+  it('reads the bar and the beat, with the note while it sounds', () => {
+    assert.equal(
+      describeLeadInCountLine({
+        ...base,
+        barLabel: 'Bar 1 of 2',
+        note: null,
+        ring: '3',
+      }),
+      'Intro · Bar 1 of 2 · beat 3',
+    );
+    assert.equal(
+      describeLeadInCountLine({
+        ...base,
+        barLabel: 'Bar 2 of 2',
+        note: 'G3',
+        ring: '4',
+      }),
+      'Intro · Bar 2 of 2 · beat 4 · G3',
+    );
+  });
+
+  it('reads the seconds left of a silence', () => {
+    assert.equal(
+      describeLeadInCountLine({
+        ...base,
+        barLabel: null,
+        note: null,
+        ring: '2',
+      }),
+      'Intro · music in 2 s',
+    );
   });
 });

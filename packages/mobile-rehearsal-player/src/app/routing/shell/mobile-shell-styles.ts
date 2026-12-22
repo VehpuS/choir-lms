@@ -1,4 +1,4 @@
-import { StyleSheet } from 'react-native';
+import { StyleSheet, type ViewStyle } from 'react-native';
 
 import { appTheme } from '../../utils/theme';
 import { RAIL_WIDTH } from './shell-dimensions';
@@ -70,7 +70,14 @@ export const styles = StyleSheet.create({
     backgroundColor: colors.surfaceRaised,
   },
   /** The intro's count, above the mini-player while it plays. */
-  miniPlayerLeadIn: { marginHorizontal: 16, marginTop: 10 },
+  // react-native-web honors `userSelect`; React Native's types do not list it.
+  miniPlayerLeadInBeat: { userSelect: 'none' } as ViewStyle,
+  miniPlayerLeadInBeatText: {
+    color: appTheme.colors.text,
+    fontSize: 17,
+    fontVariant: ['tabular-nums'],
+    fontWeight: appTheme.fontWeight.medium,
+  },
   miniPlayer: {
     position: 'relative',
     flexDirection: 'row',

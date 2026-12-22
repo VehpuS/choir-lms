@@ -88,6 +88,7 @@ From the user's phone tests: playing a track on its own and moving through a que
 - [x] 7.6 Fractions of a second for a silence: the length can be typed (0.5 to 30 s, to a tenth of a second), as the BPM is, beside the existing steps.
   - Result (2026-12-21): the silence's value between the ± steps is a field (16 pt, so iOS does not zoom); `parseTypedSeconds` takes "1,5 s" or "0.8", and `clampSilentSeconds` keeps 0.5–30 s to a tenth.
 - [x] 7.7 The `Start point` preview says what it plays (the last bar of the count, or the last second of a silence, then 4 s of the music), and the sheet keeps one height so `Cancel` and `Save` stay at the bottom of the screen while sections open and close.
+- [x] 7.8 The count without moving the layout (the user's phone check, 2026-12-22: the count card between the timeline and the transport pushed the transport down, and it selected text under a finger still holding Restart). **The user's choice (2026-12-22): in the Restart spot.** **Done:** `LeadInCountPill` replaces `LeadInCountCard`: the beat, a dot per beat, the starting note and `Skip intro`, in the Restart spot, with the start time reading the bar; it allows no text selection. The mini-player and the side pane show the count in their status line; the mini-player's toggle shows the beat and skips the intro. The Restart scenario checks that the transport does not move.
   - Result (2026-12-21): `describeIntroPreview` under `Preview`; the sheet is `size="tall"`.
 
 ## Follow-ups

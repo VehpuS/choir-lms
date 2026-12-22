@@ -33,7 +33,6 @@ import { nowPlayingStyles as styles } from './styles';
 import { NowPlayingTransportRow } from './now-playing-transport-row';
 import { darkScrollbarStyle } from '../../../components/dark-scrollbar';
 import { LEFT_TO_RIGHT_LINE_STYLE } from '../../../utils/bidi-isolate';
-import { LeadInCountHost } from '../../../library/intro/lead-in/lead-in-count-card';
 import { YouTubePlayerSlot } from '../../../library/youtube/player/youtube-player-slot';
 
 const LOOP_CHIP_ICON_SIZE = 16;
@@ -272,8 +271,6 @@ export const NowPlayingSurface = (props: NowPlayingSurfaceProps) => {
         ) : (
           timeline
         )}
-
-        <LeadInCountHost />
 
         <NowPlayingTransportRow
           canSeekActivePlayback={props.canSeekActivePlayback}

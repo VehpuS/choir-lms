@@ -89,3 +89,15 @@ export const getLeadInCountModel = (
     accessibilityLabel: `Intro, ${barLabel.toLowerCase()}, beat ${beat.beatInBar}${noteText}`,
   };
 };
+
+/**
+ * The count as one status line, for the mini-player and the side pane, so
+ * they show the intro without growing (track-lead-in 7.8).
+ */
+export const describeLeadInCountLine = (model: LeadInCountModel) => {
+  const count = model.barLabel
+    ? `${model.barLabel} · beat ${model.ring}`
+    : `music in ${model.ring} s`;
+
+  return model.note ? `Intro · ${count} · ${model.note}` : `Intro · ${count}`;
+};

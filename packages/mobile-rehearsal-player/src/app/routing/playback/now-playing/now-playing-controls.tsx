@@ -18,6 +18,8 @@ import { PlaybackWaveform } from '../../../components/playback-waveform';
 import { getPlaybackBoundsSeconds } from '../../../components/playback-waveform/model';
 import { useWaveformMarkers } from '../../../library/markers/hooks/use-playback-markers';
 import { appTheme } from '../../../utils/theme';
+import { LeadInCountPill } from '../../../library/intro/lead-in/lead-in-count-pill';
+import { useLeadInCount } from '../../../library/intro/lead-in/use-lead-in-count';
 import { HoldToRestartButton } from './hold-to-restart';
 import { getNowPlayingTimelineLabels } from './now-playing-model';
 import { nowPlayingStyles as styles } from './styles';
@@ -66,6 +68,8 @@ export const NowPlayingTimeline = (props: {
     getTimelineSeconds(props.activePlayableItem, props.playbackPositionSeconds),
   );
   const waveformMarkers = useWaveformMarkers(props.activePlayableItem);
+  // While an intro plays, its count takes the Restart spot (track-lead-in 7.8).
+  const leadInCount = useLeadInCount();
 
   return (
     <View style={styles.timeline}>
@@ -79,9 +83,11 @@ export const NowPlayingTimeline = (props: {
       />
       <View style={styles.timelineScale}>
         <Text style={[styles.timecode, styles.timecodeStart]}>
-          {labels.elapsed}
+          {leadInCount ? (leadInCount.barLabel ?? 'Intro') : labels.elapsed}
         </Text>
-        {props.onBackToStart && props.canSeekActivePlayback ? (
+        {leadInCount ? (
+          <LeadInCountPill model={leadInCount} />
+        ) : props.onBackToStart && props.canSeekActivePlayback ? (
           <HoldToRestartButton onRestart={props.onBackToStart} />
         ) : null}
         <Text style={[styles.timecode, styles.timecodeEnd]}>

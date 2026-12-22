@@ -14,7 +14,8 @@ import { MAX_DRAG_SHIFT } from './pane-expand-model';
 import { SHELL_LAYERS } from '../shell-layers';
 import { usePaneExpandGesture } from './use-pane-expand-gesture';
 import type { MiniPlayerSummary } from '../shell-model';
-import { LeadInCountHost } from '../../../library/intro/lead-in/lead-in-count-card';
+import { describeLeadInCountLine } from '../../../library/intro/lead-in/lead-in-count-model';
+import { useLeadInCount } from '../../../library/intro/lead-in/use-lead-in-count';
 
 const { colors, space } = appTheme;
 
@@ -87,6 +88,9 @@ export const NowPlayingPane = ({
   );
 
   const gesture = usePaneExpandGesture(onOpenNowPlaying);
+  // While an intro plays, the pane's status line reads its count, so the
+  // pane does not grow (track-lead-in 7.8).
+  const leadInCount = useLeadInCount();
 
   return (
     <Animated.View
@@ -141,10 +145,13 @@ export const NowPlayingPane = ({
             {miniPlayerSummary.title}
           </Text>
           <Text
+            accessibilityLabel={leadInCount?.accessibilityLabel}
             numberOfLines={2}
             style={[styles.context, LEFT_TO_RIGHT_LINE_STYLE]}
           >
-            {downloadLabel ?? miniPlayerSummary.context}
+            {leadInCount
+              ? describeLeadInCountLine(leadInCount)
+              : (downloadLabel ?? miniPlayerSummary.context)}
           </Text>
         </Pressable>
         {/* Progress only, not a scrubber: it ignores touches. */}
@@ -158,7 +165,6 @@ export const NowPlayingPane = ({
             ]}
           />
         </View>
-        <LeadInCountHost />
         <NowPlayingTransportRow
           canSeekActivePlayback={false}
           canSkipNextItem={canSkipNextItem}
