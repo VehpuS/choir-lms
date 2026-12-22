@@ -71,9 +71,11 @@ const evening = withMockPlaylistItems(buildMockPlaylist('Evening Set'), [
   { source: tenor },
 ]);
 
+// The mini-player's label: its status line shows the intro's count while
+// the intro plays, but its label always says where the queue is.
 const queuePosition = (page: Page, item: number) =>
   page
-    .getByText(new RegExp(`· Evening Set · ${item} of 2$`))
+    .getByLabel(new RegExp(`^Now playing: .*· Evening Set · ${item} of 2`))
     .filter({ visible: true })
     .first();
 

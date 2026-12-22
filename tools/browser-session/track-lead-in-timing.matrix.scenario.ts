@@ -183,7 +183,7 @@ void runScenario({
       .first()
       .click();
     await page
-      .getByText(/Playing · Timing Set · 1 of 2/)
+      .getByLabel(/^Now playing: .*· Timing Set · 1 of 2/)
       .first()
       .waitFor({ timeout: 10_000 });
     await page.getByLabel(/^Now playing:/).click();
