@@ -1,4 +1,4 @@
-import { StyleSheet } from 'react-native';
+import { StyleSheet, type ViewStyle } from 'react-native';
 
 import { appTheme } from '../../../utils/theme';
 
@@ -145,7 +145,9 @@ export const nowPlayingStyles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: space.sm,
-  },
+    // Holding Restart must not start a selection across the times beside it.
+    userSelect: 'none',
+  } as ViewStyle,
   timecode: {
     ...type.timecode,
   },

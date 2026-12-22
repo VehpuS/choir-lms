@@ -1,4 +1,4 @@
-import { StyleSheet } from 'react-native';
+import { StyleSheet, type ViewStyle } from 'react-native';
 
 import { appTheme } from '../../../../utils/theme';
 
@@ -27,5 +27,9 @@ export const holdToRestartStyles = StyleSheet.create({
     overflow: 'hidden',
     paddingHorizontal: space.md,
     paddingVertical: space.xxs,
-  },
+    // A long press must not select the label or open iOS Safari's callout;
+    // react-native-web honors these, React Native's types do not list them.
+    userSelect: 'none',
+    WebkitTouchCallout: 'none',
+  } as ViewStyle,
 });
