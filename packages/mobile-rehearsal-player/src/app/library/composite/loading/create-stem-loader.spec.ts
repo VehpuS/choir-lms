@@ -6,7 +6,11 @@ import { createPreparedStemStore } from '../prepared/prepared-stem-store';
 import { createMemoryPreparedStemsBackend } from '../prepared/prepared-stem-test-support';
 import {
   createStemLoader,
+  needsPreparing,
+  preparedKeyFor,
+  recordingStemVersion,
   StemMissingError,
+  stemContentSource,
   type StemTrack,
 } from './create-stem-loader';
 
@@ -125,5 +129,98 @@ describe('createStemLoader', () => {
     await assert.rejects(result, isSavedTrackDownloadAbortError);
     assert.equal(t.calls.decode, 0);
     assert.deepEqual(t.recordIds(), []);
+  });
+});
+
+describe('createStemLoader with recording stems', () => {
+  const setupRecording = (savedRecordingIds: string[]) => {
+    const memory = createMemoryPreparedStemsBackend();
+    const store = createPreparedStemStore(memory.backend);
+    const fetched: string[] = [];
+    const dependencies = {
+      compositeId: 'c1',
+      stems: [
+        { id: 's1', trackId: 't1' },
+        {
+          id: 's2',
+          trackId: 't1',
+          recording: { id: 'r1', durationMs: 500 },
+        },
+      ],
+      getTrack: (trackId: string) =>
+        trackId === 't1' ? { id: 't1', version: 'v1' } : undefined,
+      getRecording: async (recordingId: string) =>
+        savedRecordingIds.includes(recordingId)
+          ? { id: recordingId, version: recordingStemVersion(recordingId) }
+          : undefined,
+      store,
+      fetchBlob: async (track: StemTrack) => {
+        fetched.push(track.id);
+
+        return new Blob(['audio']);
+      },
+      decode: async () => ({
+        channels: [new Float32Array(SAMPLES).fill(0.25)],
+        sampleRate: RATE,
+      }),
+      targetSampleRate: RATE,
+    };
+    const load = (stemId: string) =>
+      createStemLoader(dependencies)({
+        stemId,
+        signal: new AbortController().signal,
+        onProgress: () => undefined,
+      });
+
+    return { dependencies, fetched, load, store };
+  };
+
+  it('loads a recording stem from the recording, keyed by its id', async () => {
+    const t = setupRecording(['r1']);
+
+    await t.load('s2');
+
+    assert.deepEqual(t.fetched, ['r1']);
+    assert.equal(
+      await t.store.has(
+        preparedKeyFor('c1', 's2', { id: 'r1', version: 'recording:r1' }, RATE),
+      ),
+      true,
+    );
+    assert.equal(await needsPreparing(t.dependencies), true);
+
+    await t.load('s1');
+    assert.equal(await needsPreparing(t.dependencies), false);
+
+    await t.load('s2');
+    assert.deepEqual(t.fetched, ['r1', 't1']);
+  });
+
+  it('flags a recording stem whose recording was deleted as missing', async () => {
+    const t = setupRecording([]);
+
+    await assert.rejects(t.load('s2'), StemMissingError);
+    assert.deepEqual(t.fetched, []);
+  });
+
+  it('keys peaks by the recording for a recording stem', () => {
+    assert.deepEqual(
+      stemContentSource(
+        { trackId: 't1', recording: { id: 'r1', durationMs: 500 } },
+        () => ({ id: 't1', modifiedTime: 'v1' }),
+      ),
+      { id: 'r1', version: 'recording:r1' },
+    );
+    assert.deepEqual(
+      stemContentSource({ trackId: 't1' }, () => ({
+        id: 't1',
+        modifiedTime: 'v1',
+      })),
+      { id: 't1', version: 'v1' },
+    );
+    assert.equal(
+      stemContentSource({ trackId: 'gone' }, () => undefined),
+      undefined,
+    );
   });
 });

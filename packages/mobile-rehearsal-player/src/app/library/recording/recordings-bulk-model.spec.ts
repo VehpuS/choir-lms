@@ -7,7 +7,7 @@ import type { OfflineState } from '../offline/offline-state-store';
 
 import { buildRecordingFixture } from './recording-fixtures.js';
 import {
-  NO_QUEUE_REASON,
+  NOTHING_PLAYABLE_REASON,
   getDeleteRecordingsTitle,
   getRecordingsBulkModel,
   getRecordingsQueueAcknowledgment,
@@ -61,15 +61,16 @@ describe('getRecordingsBulkModel', () => {
     assert.deepEqual(
       model.actions.map((action) => action.id),
       [
-        'play-next',
-        'add-to-queue',
+        'play',
         'add-to-playlist',
         'offline',
+        'play-next',
+        'add-to-queue',
         'export',
         'delete',
       ],
     );
-    assert.equal(model.actions[5].tone, 'destructive');
+    assert.equal(model.actions[6].tone, 'destructive');
   });
 
   it('plays the recordings whose track is still in the library and counts the rest', () => {
@@ -80,19 +81,34 @@ describe('getRecordingsBulkModel', () => {
     assert.equal(model.actions[0].isDisabled, false);
   });
 
-  it('explains that the queue needs something playing', () => {
-    const [playNext] = build([recordingOn('r1', 'a')], {
+  it('offers Play and no queue actions while nothing is playing', () => {
+    const model = build([recordingOn('r1', 'a')], { canQueue: false });
+
+    assert.deepEqual(
+      model.actions.map((action) => action.id),
+      ['play', 'add-to-playlist', 'offline', 'export', 'delete'],
+    );
+    assert.equal(model.actions[0].label, 'Play');
+    assert.equal(model.actions[0].isDisabled, false);
+  });
+
+  it('disables Play when nothing selected can play', () => {
+    const [play] = build([recordingOn('r1', 'gone')], {
       canQueue: false,
     }).actions;
 
-    assert.equal(playNext.isDisabled, true);
-    assert.equal(playNext.disabledReason, NO_QUEUE_REASON);
+    assert.equal(play.id, 'play');
+    assert.equal(play.isDisabled, true);
+    assert.equal(play.disabledReason, NOTHING_PLAYABLE_REASON);
   });
 
   it('disables the queue actions when nothing selected can play', () => {
-    const [playNext] = build([recordingOn('r1', 'gone')]).actions;
+    const playNext = build([recordingOn('r1', 'gone')]).actions.find(
+      (action) => action.id === 'play-next',
+    );
 
-    assert.equal(playNext.isDisabled, true);
+    assert.equal(playNext?.isDisabled, true);
+    assert.equal(playNext?.disabledReason, NOTHING_PLAYABLE_REASON);
   });
 
   it('keeps each track once and switches to Remove when all are kept', () => {
@@ -114,6 +130,18 @@ describe('recordings bulk copy', () => {
       title: 'Added to queue',
       message:
         '1 recording added to the end of the queue. 1 recording left out: the track is no longer in your library.',
+    });
+  });
+
+  it('says how many recordings play, and what was left out', () => {
+    const model = build([recordingOn('r1', 'a'), recordingOn('r2', 'gone')], {
+      canQueue: false,
+    });
+
+    assert.deepEqual(getRecordingsQueueAcknowledgment('play', model), {
+      title: 'Playing',
+      message:
+        '1 recording playing in order. 1 recording left out: the track is no longer in your library.',
     });
   });
 

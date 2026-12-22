@@ -23,6 +23,9 @@ const PROPER_NAMES: ReadonlySet<string> = new Set([
   'Grand',
   'Holm',
   'I',
+  // `YouTube Music` and `Spotify` are the streaming services that original-
+  // recording links name.
+  'Music',
   'My',
   'OAuth',
   // Part of the Salamander Grand Piano credit in Settings.
@@ -31,6 +34,7 @@ const PROPER_NAMES: ReadonlySet<string> = new Set([
   // The default Drive folder for auto-exported recordings is `Choir Recordings`
   // (rehearsal-recording design Decision 19), and `Wi-Fi` is the network brand.
   'Recordings',
+  'Spotify',
   'Wi-Fi',
   'iOS',
 ]);

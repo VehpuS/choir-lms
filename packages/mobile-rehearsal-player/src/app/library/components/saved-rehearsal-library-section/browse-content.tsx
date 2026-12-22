@@ -8,13 +8,15 @@ import {
   shouldRenderFilesExplorer,
   shouldRenderFilesLoopBuilder,
   shouldRenderSavedTagsList,
+  resolveViewSources,
+  YOUTUBE_VIEW_EMPTY_MESSAGE,
 } from './browse-content-model';
 import type { SavedRehearsalLibraryBrowseContentProps } from './browse-content-types';
 import { BrowsePlaylistCards } from './browse-playlist-cards';
 import { BrowseSourceGroup } from './browse-source-group';
 import { resolveFilesPlaylistAddMode } from './files-playlist-add-mode';
 import { SavedRehearsalLibraryFilesView } from './files-view';
-import { SearchNoResults } from './search-no-results';
+import { LibraryViewEmptyMessage, SearchNoResults } from './search-no-results';
 import { useTracksRename } from './use-tracks-rename';
 
 export const SavedRehearsalLibraryBrowseContent = ({
@@ -88,6 +90,11 @@ export const SavedRehearsalLibraryBrowseContent = ({
   });
 
   const savedComposites = useComposites();
+  // YouTube videos list under `YouTube`, not `Tracks` (youtube-track-type 2.2).
+  const viewSources = resolveViewSources(
+    selectedView,
+    searchState.visibleSavedLibrarySources,
+  );
   const tracksRename = useTracksRename({
     files: libraryFiles,
     onShowSuccessFeedback: onShowLibraryFilesSuccessFeedback,
@@ -291,7 +298,7 @@ export const SavedRehearsalLibraryBrowseContent = ({
           savedLoops={savedLoops}
           savedSourceTitle={savedSourceTitle}
           searchQuery={searchState.activeLibrarySearchQuery}
-          sources={searchState.visibleSavedLibrarySources}
+          sources={viewSources}
           toggleItemQueuePlayback={toggleItemQueuePlayback}
           toggleSourcePlayback={toggleSourcePlayback}
         />
@@ -304,10 +311,16 @@ export const SavedRehearsalLibraryBrowseContent = ({
           files: 0,
           loops: searchState.visibleSavedLoops.length,
           playlists: searchState.visiblePlaylistCards.length,
-          tracks: searchState.visibleSavedLibrarySources.length,
+          tracks: viewSources.length,
+          youtube: viewSources.length,
         }}
         view={selectedView}
       />
+      {selectedView === 'youtube' &&
+      viewSources.length === 0 &&
+      !searchState.activeLibrarySearchQuery ? (
+        <LibraryViewEmptyMessage message={YOUTUBE_VIEW_EMPTY_MESSAGE} />
+      ) : null}
       {tracksRename.renameDialog}
     </>
   );

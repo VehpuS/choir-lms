@@ -1,6 +1,6 @@
 import type { PlayableItem } from '@org/audio-library-models';
 
-import { isTransientQueueSession } from '../../library/playlists/utils/playlist-playback-queue-state';
+import { isTransientQueueSession } from '../../library/playlists/utils/transient-queue-session';
 import type { PlaylistPlaybackSession } from '../../library/playlists/utils/saved-playlist-playback-view-model';
 import {
   buildRecentPlaylistItem,

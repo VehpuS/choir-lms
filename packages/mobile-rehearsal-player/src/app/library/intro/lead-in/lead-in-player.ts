@@ -70,6 +70,11 @@ export type LeadInPlayerDependencies = {
     src: string,
     startSeconds: number,
   ) => Promise<LeadInReference>;
+  /**
+   * With the page hidden, plays the lead-in through the track's own element
+   * instead (7.3); without it, a hidden page skips the lead-in.
+   */
+  playInBackground?: (request: LeadInRequest) => Promise<LeadInPlayback>;
   timers?: LeadInJoinTimers;
   /** Wall-clock milliseconds, for the on-screen count. */
   now?: () => number;
@@ -165,6 +170,10 @@ export const createLeadInPlayer = (dependencies: LeadInPlayerDependencies) => {
     });
 
   const play = async (request: LeadInRequest): Promise<LeadInPlayback> => {
+    if (dependencies.isPageHidden() && dependencies.playInBackground) {
+      return dependencies.playInBackground(request);
+    }
+
     const graph = dependencies.getGraph();
     const element = dependencies.getElement();
 
@@ -294,6 +303,15 @@ export const createLeadInPlayer = (dependencies: LeadInPlayerDependencies) => {
         });
         // The item's speed, whatever the loop left it at.
         element.playbackRate = rate;
+      }
+
+      // The element starts ahead of the track (0.3 s, or 1.5 s with the
+      // closed loop, which can end early or not run at all on a busy device).
+      // The count, and `Skip`, last until the track itself starts.
+      const untilTrack = trackAt - context.currentTime;
+
+      if (state === 'counting' && untilTrack > 0) {
+        await wait(untilTrack);
       }
 
       if (state === 'counting') {

@@ -134,9 +134,14 @@ export const useRecordingsSelection = ({
         return;
       }
 
-      (id === 'play-next'
-        ? services.queueItemsNext
-        : services.queueItemsUpNext)(model.playable);
+      const apply =
+        id === 'play'
+          ? services.playItems
+          : id === 'play-next'
+            ? services.queueItemsNext
+            : services.queueItemsUpNext;
+
+      apply(model.playable);
       services.acknowledge(getRecordingsQueueAcknowledgment(id, model));
       cancel();
     },

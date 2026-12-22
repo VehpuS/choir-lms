@@ -13,6 +13,7 @@ import {
   createSourceRecordingsMenuState,
 } from '../../recording/recordings-menu-action';
 import { createSheetMusicMenuState } from '../../sheet-music/utils/sheet-music-menu-action';
+import { createOriginalRecordingMenuState } from '../../original-recording/original-recording-menu-action';
 import type { LibraryFilesRow } from '../../saved-rehearsal-library/library-files-model';
 import type { OptionsMenuAction } from '../options-menu-sheet/model';
 import type {
@@ -101,8 +102,16 @@ export const resolveTrackMenuActions = (
         id: row.source.id,
         kind: 'track',
       }),
+      originalRecording: createOriginalRecordingMenuState({
+        id: row.source.id,
+        kind: 'track',
+      }),
       markers: createMarkersMenuState({ id: row.source.id, kind: 'track' }),
-      intro: createIntroMenuState({ id: row.source.id, kind: 'track' }),
+      intro: createIntroMenuState({
+        hasIntro: row.source.intro !== undefined,
+        id: row.source.id,
+        kind: 'track',
+      }),
       recordings: createSourceRecordingsMenuState(
         row.source,
         options.recordingCountFor,
@@ -169,12 +178,17 @@ export const resolveLoopMenuActions = (
       isPendingRemoval: false,
       isPlaylistMutating: options.isPlaylistMutating,
       loopName: row.loop.name,
+      source: row.source ?? undefined,
       lyrics: createLyricsMenuState({
         hasLyrics: options.hasLyricsFor(row.loop.sourceId),
         id: row.loop.id,
         kind: 'loop',
       }),
       sheetMusic: createSheetMusicMenuState({
+        id: row.loop.id,
+        kind: 'loop',
+      }),
+      originalRecording: createOriginalRecordingMenuState({
         id: row.loop.id,
         kind: 'loop',
       }),
@@ -185,7 +199,11 @@ export const resolveLoopMenuActions = (
           : undefined,
       intro:
         row.source !== null
-          ? createIntroMenuState({ id: row.loop.id, kind: 'loop' })
+          ? createIntroMenuState({
+              hasIntro: row.loop.intro !== undefined,
+              id: row.loop.id,
+              kind: 'loop',
+            })
           : undefined,
       recordings: createLoopRecordingsMenuState(
         row.loop.id,

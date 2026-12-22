@@ -1,5 +1,6 @@
 import {
   checkStemLengths,
+  isYouTubeSource,
   MIN_COMPOSITE_STEMS,
   type DriveAudioSource,
 } from '@org/audio-library-models';
@@ -41,7 +42,10 @@ export const resolveMakeCompositeSelection = (options: {
   /** False where composites cannot be made (no handler, or an unsupported platform). */
   canMakeComposite: boolean;
   items: readonly BulkSelectionItem[];
-  sources: ReadonlyArray<Pick<DriveAudioSource, 'id' | 'durationMs'>>;
+  sources: ReadonlyArray<
+    Pick<DriveAudioSource, 'id' | 'durationMs'> &
+      Partial<Pick<DriveAudioSource, 'mimeType'>>
+  >;
 }): MakeCompositeSelection => {
   if (!options.canMakeComposite) {
     return NOT_OFFERED;
@@ -56,6 +60,20 @@ export const resolveMakeCompositeSelection = (options: {
     trackIds.length !== options.items.length ||
     trackIds.length < MIN_COMPOSITE_STEMS
   ) {
+    return NOT_OFFERED;
+  }
+
+  // A YouTube video cannot be a stem: the app cannot reach its sound.
+  const hasYouTubeTrack = trackIds.some((id) => {
+    const source = options.sources.find((candidate) => candidate.id === id);
+
+    return (
+      source?.mimeType !== undefined &&
+      isYouTubeSource({ mimeType: source.mimeType })
+    );
+  });
+
+  if (hasYouTubeTrack) {
     return NOT_OFFERED;
   }
 

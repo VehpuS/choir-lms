@@ -39,6 +39,7 @@ type MobileShellPlaybackSurfaceProps = {
   onSeekBackward: () => void;
   onSeekForward: () => void;
   onSeekToPosition: (positionSeconds: number) => void;
+  onBackToStart: () => void;
   onSelectQueueMode: (mode: PlaylistPlaybackSession['queue']['mode']) => void;
   onSelectRepeatMode: (
     mode: PlaylistPlaybackSession['queue']['repeatMode'],
@@ -86,6 +87,7 @@ export const MobileShellPlaybackSurface = (
       onSeekBackward={props.onSeekBackward}
       onSeekForward={props.onSeekForward}
       onSeekToPosition={props.onSeekToPosition}
+      onBackToStart={props.onBackToStart}
       onSelectQueueMode={props.onSelectQueueMode}
       onSelectRepeatMode={props.onSelectRepeatMode}
       onShowNowPlaying={props.onShowNowPlaying}

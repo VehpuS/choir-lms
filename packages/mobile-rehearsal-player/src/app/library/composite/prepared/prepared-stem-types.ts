@@ -10,6 +10,12 @@ export type PreparedStemKey = {
   compositeId: string;
   stemId: string;
   contentVersion: string;
+  /**
+   * The rate the stem is wanted at. A stem prepared at another rate is not the
+   * one asked for and is prepared again (an engine context that ran at 16 kHz
+   * left thin audio in the store). Absent: any rate will do.
+   */
+  sampleRate?: number;
 };
 
 /**

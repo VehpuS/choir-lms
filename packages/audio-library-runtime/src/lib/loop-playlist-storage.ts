@@ -19,6 +19,7 @@ export async function saveLoopToRepository(
   loop: NamedLoop,
 ) {
   const normalizedLoop = normalizeStoredLoops({
+    composites: await repository.listComposites(loop.ownerId),
     loops: [loop],
     sources: await repository.listSources(loop.ownerId),
   })[0];
@@ -134,6 +135,7 @@ export async function listLoopsFromRepository(
 ): Promise<NamedLoop[]> {
   const storedLoops = await readStoredCollection<unknown>('loops', ownerId);
   const normalizedLoops = normalizeStoredLoops({
+    composites: await repository.listComposites(ownerId),
     loops: storedLoops,
     sources: await repository.listSources(ownerId),
   }).map((loop) =>

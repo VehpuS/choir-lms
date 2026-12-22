@@ -40,6 +40,7 @@ import {
   trackPlayerEvent,
   trackPlayerState,
 } from './shared';
+import { getActiveLeadIn } from '../../../intro/lead-in/active-lead-in';
 
 type UseSavedTrackPlaybackEffectsOptions = {
   activePlayableItem: PlayableItem | null;
@@ -306,7 +307,10 @@ export const useSavedTrackPlaybackEffects = ({
       !activePlayableItem ||
       // A composite engine that loops wraps by itself; seeking back here too
       // would restart it a second time.
-      getActiveCompositeEngine()?.getLoop()
+      getActiveCompositeEngine()?.getLoop() ||
+      // In the background a lead-in plays as a file on the track's element,
+      // whose position is the file's, not the item's (track-lead-in 7.3).
+      getActiveLeadIn()
     ) {
       return;
     }

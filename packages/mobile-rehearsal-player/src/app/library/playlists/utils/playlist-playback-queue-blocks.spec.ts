@@ -10,7 +10,7 @@ import {
   createTransientPlaybackSessionFromItems,
   dedupePlayableItems,
   isTransientQueueSession,
-} from './playlist-playback-queue-state.js';
+} from './transient-queue-session.js';
 import { buildWarmupsPlaybackSession } from './saved-playlist-test-fixtures.js';
 import {
   queuePlayableItemsAsNext,

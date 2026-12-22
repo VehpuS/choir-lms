@@ -15,7 +15,12 @@ import {
   MenuRow,
 } from '../../components/options-menu-sheet/menu-group';
 import { MAX_STEM_NAME_LENGTH } from '../create/create-sheet-model';
-import { STEM_OPTIONS_COPY, type StemOptionsModel } from './stem-options-model';
+import {
+  STEM_OPTIONS_COPY,
+  type StemOptionsModel,
+  type StemSheetMusicModel,
+} from './stem-options-model';
+import { StemSheetMusicRow } from './stem-sheet-music-row';
 
 const { colors, space, radius, type } = appTheme;
 
@@ -32,16 +37,20 @@ type CompositeStemOptionsSheetProps = {
   onDeleteComposite: () => void;
   /** The link is left out without it. */
   onShowOriginalTrack?: () => void;
+  /** The stem's sheet music row, shown when `model.sheetMusic` has one. */
+  onOpenSheetMusic: (row: StemSheetMusicModel) => void;
 };
 
 /**
  * Edits one stem of a composite: its name (saved when the field is left or the
- * sheet closes), whether it is the user's part, its offset and removal.
+ * sheet closes), whether it is the user's part, its offset and removal. Also
+ * opens the stem track's sheet music when it has any.
  */
 export const CompositeStemOptionsSheet = ({
   model,
   onClose,
   onDeleteComposite,
+  onOpenSheetMusic,
   onRemove,
   onRename,
   onShowOriginalTrack,
@@ -121,6 +130,13 @@ export const CompositeStemOptionsSheet = ({
           ))}
         </View>
         <Text style={styles.label}>{STEM_OPTIONS_COPY.offsetHint}</Text>
+        <StemSheetMusicRow
+          onOpen={(row) => {
+            commitName();
+            onOpenSheetMusic(row);
+          }}
+          row={model.sheetMusic}
+        />
         {isAskingToDelete ? (
           <View style={styles.ask}>
             <Text style={styles.rowTitle}>

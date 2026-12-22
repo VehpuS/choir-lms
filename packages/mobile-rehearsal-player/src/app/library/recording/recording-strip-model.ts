@@ -1,4 +1,8 @@
-import { formatRecordingDuration } from '@org/audio-library-models';
+import {
+  formatRecordingDuration,
+  getSourceCapabilities,
+  type DriveAudioSource,
+} from '@org/audio-library-models';
 
 import {
   formatMarkerReference,
@@ -7,6 +11,16 @@ import {
 import type { PunchState } from '@org/audio-mixing';
 import type { RecordingSessionState } from './recording-session';
 import type { TimeLeftReadout } from './recording-storage-limit';
+
+/**
+ * Whether a take can be timed against this item, which a YouTube track's
+ * player does not allow (external-music-sources design 8). True with no item:
+ * the strip then says to open a track.
+ */
+export const canRecordOver = (
+  item: { source: Pick<DriveAudioSource, 'mimeType'> } | null,
+): boolean =>
+  item === null || getSourceCapabilities(item.source).recording.supported;
 
 export const RECORDING_STRIP_COPY = {
   continueLabel: 'Continue',

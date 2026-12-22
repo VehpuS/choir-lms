@@ -6,7 +6,7 @@ import { EqualizerMark } from '../../components/equalizer-mark';
 import { OverflowMenuTrigger } from '../../components/overflow-menu-trigger';
 import { appTheme } from '../../utils/theme';
 import type { RecentRehearsalItem } from './history';
-import { getRecentRowMeta, getRecentRowPresentation } from './row-model';
+import { getRecentRowMetaParts, getRecentRowPresentation } from './row-model';
 
 type RecentRehearsalRowProps = {
   isLast: boolean;
@@ -34,6 +34,7 @@ export const RecentRehearsalRow = ({
     kind: recentRehearsal.kind,
   });
   const isTileActive = presentation.tileTone === 'active';
+  const meta = getRecentRowMetaParts({ isPlaying, recentRehearsal });
 
   return (
     <View style={[styles.row, isLast ? null : styles.rowSeparated]}>
@@ -51,9 +52,17 @@ export const RecentRehearsalRow = ({
         >
           {recentRehearsal.title}
         </Text>
-        <Text numberOfLines={1} style={styles.meta}>
-          {getRecentRowMeta({ isPlaying, recentRehearsal })}
-        </Text>
+        {/* The lead truncates; the duration after it stays whole. */}
+        <View style={styles.metaRow}>
+          <Text numberOfLines={1} style={[styles.meta, styles.metaLead]}>
+            {meta.lead}
+          </Text>
+          {meta.duration ? (
+            <Text numberOfLines={1} style={styles.meta}>
+              {meta.duration}
+            </Text>
+          ) : null}
+        </View>
       </View>
       {isPlaying ? (
         <EqualizerMark />
@@ -110,9 +119,16 @@ const styles = StyleSheet.create({
   titlePlaying: {
     color: colors.accentText,
   },
+  metaRow: {
+    flexDirection: 'row',
+    minWidth: 0,
+  },
   meta: {
     ...appTheme.type.rowMeta,
     fontVariant: [...appTheme.tabularNumbers],
+  },
+  metaLead: {
+    flexShrink: 1,
   },
   // Inline in the row rather than pinned to a card's top-right corner.
   overflowTrigger: {

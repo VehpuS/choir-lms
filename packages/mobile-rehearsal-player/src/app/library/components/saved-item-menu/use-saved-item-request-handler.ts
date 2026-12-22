@@ -1,6 +1,7 @@
 import type { NamedLoop } from '@org/audio-library-models';
 import { useEffect } from 'react';
 
+import { useCompositeOwnerSources } from '../../composite/owner/use-composite-owner-sources';
 import { requestLoopBuilder } from '../../loops/utils/loop-builder-request';
 import type { DriveLibrarySource } from '../../drive/utils/drive-library-view-model';
 import type { SavedRehearsalLibraryView } from '../../saved-rehearsal-library/detail-mode';
@@ -32,6 +33,9 @@ type SavedItemRequestHandlers = {
 export const useSavedItemRequestHandler = (
   handlers: SavedItemRequestHandlers,
 ) => {
+  // Make loop and View loops also open for a composite (by its id).
+  const ownerSources = useCompositeOwnerSources(handlers.savedLibrarySources);
+
   useEffect(() => {
     return subscribeToSavedItemRequests((request: SavedLibraryRequest) => {
       if (request.kind === 'playlist') {
@@ -66,6 +70,20 @@ export const useSavedItemRequestHandler = (
         return;
       }
 
+      const owner = ownerSources.find(({ id }) => id === request.id);
+
+      if (owner && request.action === 'make-loop') {
+        requestLoopBuilder({ sourceId: owner.id, startMs: 0 });
+        return;
+      }
+
+      if (owner && request.action === 'view-track-loops') {
+        handlers.setSelectedView('loops');
+        handlers.openTrackLoopView(owner.id);
+        return;
+      }
+
+      // Everything else is for tracks only, never a composite.
       const source = handlers.savedLibrarySources.find(
         ({ id }) => id === request.id,
       );
@@ -78,11 +96,6 @@ export const useSavedItemRequestHandler = (
         handlers.openSourcePlaylistSelector(source.id);
       } else if (request.action === 'edit-tags') {
         handlers.openSourceTagEditor(source);
-      } else if (request.action === 'make-loop') {
-        requestLoopBuilder({ sourceId: source.id, startMs: 0 });
-      } else if (request.action === 'view-track-loops') {
-        handlers.setSelectedView('loops');
-        handlers.openTrackLoopView(source.id);
       } else if (request.action === 'remove-from-library') {
         handlers.removeSource(source);
       }

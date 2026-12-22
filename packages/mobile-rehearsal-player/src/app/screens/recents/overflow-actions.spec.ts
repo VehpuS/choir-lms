@@ -23,15 +23,16 @@ describe('getRecentsOverflowActionState', () => {
     );
   });
 
-  it('disables queue actions when there is no active queue session', () => {
+  it('leaves the queue actions out while nothing is playing', () => {
     const actions = getRecentsOverflowActionState({
       canQueueAsNext: false,
       isViewInLibraryAvailable: true,
     });
 
-    assert.equal(actions[0]?.disabled, true);
-    assert.equal(actions[1]?.disabled, true);
-    assert.equal(actions[2]?.disabled, false);
+    assert.deepEqual(
+      actions.map((action) => ({ disabled: action.disabled, id: action.id })),
+      [{ disabled: false, id: 'view-in-library' }],
+    );
   });
 
   it('disables view in library when the recent item has no saved-library match', () => {
@@ -61,14 +62,16 @@ describe('getRecentsOverflowActionState', () => {
     );
   });
 
-  it('disables Queue playlist while nothing is playing', () => {
+  it('leaves Queue playlist out while nothing is playing', () => {
     const actions = getRecentsOverflowActionState({
       canQueueAsNext: false,
       isPlaylist: true,
       isViewInLibraryAvailable: true,
     });
 
-    assert.equal(actions[0]?.id, 'queue-playlist');
-    assert.equal(actions[0]?.disabled, true);
+    assert.deepEqual(
+      actions.map((action) => action.id),
+      ['view-in-library'],
+    );
   });
 });

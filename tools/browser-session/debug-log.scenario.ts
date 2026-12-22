@@ -112,6 +112,9 @@ void runScenario({
     await shot('2-marked');
     pass('A mark can be put from the library while a track plays');
 
+    // Long enough for the audio clock to be written (every few seconds).
+    await page.waitForTimeout(4500);
+
     // Download the log and read it.
     await openDebugLog(page);
 
@@ -184,6 +187,8 @@ void runScenario({
     );
 
     for (const expected of [
+      'engine:active',
+      'clock:tick',
       'log:recording-started',
       'page:visibility',
       'sample:state',
@@ -201,6 +206,47 @@ void runScenario({
     }
 
     pass('The file holds no track name and no Drive id');
+
+    // Copy log puts the same log on the clipboard (the session grants Chromium
+    // the clipboard, so the copy is read back here, not checked by hand).
+    await page.getByText('Copy log', { exact: true }).click();
+    await page
+      .getByText('Log copied', { exact: true })
+      .waitFor({ timeout: WAIT_MS });
+
+    const copiedText = await page.evaluate(() =>
+      navigator.clipboard.readText(),
+    );
+    const copied = JSON.parse(copiedText) as LogFile;
+    const copiedMark = copied.entries.find(
+      (entry) => entry.area === 'mark' && entry.data?.label === 'Sound is thin',
+    );
+
+    if (copied.format !== 'choirlms-debug-log' || !copiedMark) {
+      throw new Error('the copied log has no format or no mark');
+    }
+
+    if (copied.entries.length < log.entries.length) {
+      throw new Error(
+        `the copied log has fewer events (${copied.entries.length}) than the download (${log.entries.length})`,
+      );
+    }
+
+    if (
+      copiedText.includes('Alto Part') ||
+      copiedText.includes(alto.driveFileId)
+    ) {
+      throw new Error('the copied log holds a track name or a Drive id');
+    }
+
+    if ((await page.getByLabel('Debug log text').count()) > 0) {
+      throw new Error('the select-it fallback showed after a copy that worked');
+    }
+
+    await shot('3-copied');
+    pass(
+      'Copy log puts the same log on the clipboard, with the mark and no names',
+    );
 
     // Turning it off keeps the log for downloading, and the bar goes.
     await page.getByLabel('Record a debug log', { exact: true }).click();

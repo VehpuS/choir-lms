@@ -51,3 +51,23 @@ export const formatTrimMs = (ms: number) => {
 export const formatNudge = (deltaMs: number) => {
   return `${deltaMs > 0 ? '+' : '−'}${Math.abs(deltaMs)} ms`;
 };
+
+/**
+ * What `Preview` plays (track-lead-in 7.7): the last bar of a count, or the
+ * last second of a silence, then the first few seconds of the music.
+ */
+export const describeIntroPreview = (
+  mode: 'off' | 'silent' | 'count',
+  musicMs: number,
+) => {
+  const music = `${Math.round(musicMs / 1000)} s of the music`;
+
+  switch (mode) {
+    case 'count':
+      return `Preview plays the last bar of the count, then ${music}.`;
+    case 'silent':
+      return `Preview plays the last second of the silence, then ${music}.`;
+    case 'off':
+      return `Preview plays ${music} from the start point.`;
+  }
+};

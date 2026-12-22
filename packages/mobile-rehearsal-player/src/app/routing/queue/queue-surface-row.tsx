@@ -18,6 +18,7 @@ import { appTheme } from '../../utils/theme';
 import type { UpNextSurfaceSummary } from '../shell/shell-model';
 import { getQueueRowPresentation } from './queue-surface-row-model';
 import { queueStyles as styles } from './styles';
+import { hasOwnIntro } from '../../library/intro/lead-in/intro-lookup-store';
 
 export type QueueSurfaceRowProps = {
   item: UpNextSurfaceSummary['items'][number];
@@ -68,6 +69,7 @@ export const QueueSurfaceRow = ({
   const hasLyrics = useHasLyrics(item.itemRef);
   // The Library's item actions, then this surface's own queue actions (task 8.26).
   const itemActions = resolveSavedItemShortcuts({
+    hasIntro: hasOwnIntro(item.itemRef),
     hasLyrics,
     isSaved,
     item: item.itemRef,

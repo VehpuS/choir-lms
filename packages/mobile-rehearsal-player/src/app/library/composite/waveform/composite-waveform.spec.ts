@@ -5,6 +5,7 @@ import type { WaveformPeaks } from '@org/audio-library-models';
 
 import {
   combineCompositeWaveform,
+  layCompleteCompositeStemPeaks,
   layCompositeStemPeaks,
 } from './composite-waveform';
 
@@ -44,5 +45,34 @@ describe('composite waveform', () => {
       layCompositeStemPeaks([{ stemId: 'a', offsetMs: 0, peaks: null }]),
       null,
     );
+  });
+});
+
+describe('composite waveform before the composite plays', () => {
+  const stems = [
+    { stemId: 'a', offsetMs: 0, peaks: peaks(100, 100) },
+    { stemId: 'b', offsetMs: 0, peaks: null },
+  ];
+
+  it('draws nothing while a stem is not prepared yet', () => {
+    assert.equal(
+      layCompleteCompositeStemPeaks(stems, { isPlaying: false }),
+      null,
+    );
+  });
+
+  it('draws once every stem is prepared', () => {
+    const laid = layCompleteCompositeStemPeaks(
+      [stems[0], { ...stems[1], peaks: peaks(50, 50) }],
+      { isPlaying: false },
+    );
+
+    assert.deepEqual(laid?.stemIds, ['a', 'b']);
+  });
+
+  it('draws the stems it has while the composite plays, as before', () => {
+    const laid = layCompleteCompositeStemPeaks(stems, { isPlaying: true });
+
+    assert.deepEqual(laid?.stemIds, ['a']);
   });
 });

@@ -31,6 +31,7 @@ import {
 import { resolveCompositeSheetMusicOps } from '../../composite/content/composite-sheet-music-ops';
 import { DriveSheetMusicPickerSheet } from '../drive-picker/drive-sheet-music-picker-sheet';
 import { SheetMusicManagerSheet } from './sheet-music-manager-sheet';
+import { resolveSheetMusicViewTarget } from './view-request-model';
 import type { SaveLinkOutcome } from '../save-to-drive/save-flow-model';
 import { SaveToDriveSheet } from '../save-to-drive/save-to-drive-sheet';
 import type { SavedDriveFileResult } from '../save-to-drive/use-save-to-drive';
@@ -63,7 +64,9 @@ const CAN_SAVE_TO_DRIVE = Platform.OS === 'web';
 /**
  * Opens the sheet music manager when any menu asks for it over the saved-item
  * request channel, and the full-screen viewer from a source's `View`. A loop or
- * adjusted track manages its owning track's list (design Decision 8).
+ * adjusted track manages its owning track's list (design Decision 8). A
+ * `sheet-music-view` request opens the viewer alone, and closing it closes
+ * everything (stem-sheet-music-shortcut design Decisions 3-4).
  */
 export const SheetMusicHost = ({
   authorization,
@@ -87,6 +90,8 @@ export const SheetMusicHost = ({
   );
   const item = trackItem;
   const [viewerSourceId, setViewerSourceId] = useState<string | null>(null);
+  // Opened straight on one source: no manager under the viewer.
+  const [isViewerOnly, setIsViewerOnly] = useState(false);
   const [isPickingFromDrive, setIsPickingFromDrive] = useState(false);
   // Remounting the manager after a Drive pick returns it to the list.
   const [managerKey, setManagerKey] = useState(0);
@@ -99,7 +104,28 @@ export const SheetMusicHost = ({
     return subscribeToSavedItemRequests((request) => {
       if (request.action === 'composite-sheet-music') {
         setItem(null);
+        setIsViewerOnly(false);
         setCompositeId(request.id);
+        return;
+      }
+
+      if (request.action === 'sheet-music-view') {
+        const target = resolveSheetMusicViewTarget(
+          { trackId: request.id, sheetMusicId: request.sheetMusicId },
+          savedLibrarySources,
+        );
+
+        if (target?.kind === 'external') {
+          void Linking.openURL(target.url);
+          return;
+        }
+
+        setCompositeId(null);
+        setItem(target?.item ?? null);
+        setIsViewerOnly(target?.kind === 'viewer');
+        setViewerSourceId(
+          target?.kind === 'viewer' ? target.sheetMusicId : null,
+        );
         return;
       }
 
@@ -108,6 +134,7 @@ export const SheetMusicHost = ({
       }
 
       setCompositeId(null);
+      setIsViewerOnly(false);
 
       if (request.kind === 'loop') {
         const loop = savedLoops.find(({ id }) => id === request.id);
@@ -173,6 +200,15 @@ export const SheetMusicHost = ({
   // A saved file replaces the link (keeping its id, label, and part selection)
   // or, from the device, is added as a new Drive source; the viewer then opens
   // on it. A link removed while the upload ran is reported, not brought back.
+  const closeAll = () => {
+    setItem(null);
+    setCompositeId(null);
+    setSaveTarget(null);
+    setViewerSourceId(null);
+    setIsViewerOnly(false);
+    setIsPickingFromDrive(false);
+  };
+
   const linkSavedFile = async (
     file: SavedDriveFileResult,
   ): Promise<SaveLinkOutcome> => {
@@ -220,57 +256,53 @@ export const SheetMusicHost = ({
 
   return (
     <>
-      <SheetMusicManagerSheet
-        key={managerKey}
-        canMutate={true}
-        onAddLink={ops.add}
-        onChooseDevice={
-          CAN_SAVE_TO_DRIVE
-            ? () => setSaveTarget({ kind: 'device' })
-            : undefined
-        }
-        onChooseDrive={() => {
-          setIsPickingFromDrive(true);
-        }}
-        combined={
-          compositeView
-            ? {
-                addLabel: COMPOSITE_SHEET_MUSIC_ADD_LABEL,
-                editableIds: compositeView.editableIds,
-                emptyMessage: COMPOSITE_SHEET_MUSIC_EMPTY_MESSAGE,
-                limitMessage: COMPOSITE_SHEET_MUSIC_LIMIT_MESSAGE,
-                ownCount: compositeView.ownCount,
-                useLines: compositeView.useLines,
-              }
-            : undefined
-        }
-        onClose={() => {
-          setItem(null);
-          setCompositeId(null);
-          setSaveTarget(null);
-          setViewerSourceId(null);
-          setIsPickingFromDrive(false);
-        }}
-        onOpenExternal={openExternal}
-        onOpenSource={(source) => {
-          if (isViewableSource(source)) {
-            setViewerSourceId(source.id);
-            return;
+      {isViewerOnly ? null : (
+        <SheetMusicManagerSheet
+          key={managerKey}
+          canMutate={true}
+          onAddLink={ops.add}
+          onChooseDevice={
+            CAN_SAVE_TO_DRIVE
+              ? () => setSaveTarget({ kind: 'device' })
+              : undefined
           }
+          onChooseDrive={() => {
+            setIsPickingFromDrive(true);
+          }}
+          combined={
+            compositeView
+              ? {
+                  addLabel: COMPOSITE_SHEET_MUSIC_ADD_LABEL,
+                  editableIds: compositeView.editableIds,
+                  emptyMessage: COMPOSITE_SHEET_MUSIC_EMPTY_MESSAGE,
+                  limitMessage: COMPOSITE_SHEET_MUSIC_LIMIT_MESSAGE,
+                  ownCount: compositeView.ownCount,
+                  useLines: compositeView.useLines,
+                }
+              : undefined
+          }
+          onClose={closeAll}
+          onOpenExternal={openExternal}
+          onOpenSource={(source) => {
+            if (isViewableSource(source)) {
+              setViewerSourceId(source.id);
+              return;
+            }
 
-          openExternal(resolveExternalUrl(source));
-        }}
-        onRemove={(source) => ops.remove(source.id)}
-        onRename={(source, label) => ops.update(source.id, { label })}
-        onSaveToDrive={
-          CAN_SAVE_TO_DRIVE
-            ? (source) => setSaveTarget({ kind: 'link', sourceId: source.id })
-            : undefined
-        }
-        ownerName={owner.name}
-        sources={sources}
-        suggestedQuery={suggestSheetMusicQuery(owner.name)}
-      />
+            openExternal(resolveExternalUrl(source));
+          }}
+          onRemove={(source) => ops.remove(source.id)}
+          onRename={(source, label) => ops.update(source.id, { label })}
+          onSaveToDrive={
+            CAN_SAVE_TO_DRIVE
+              ? (source) => setSaveTarget({ kind: 'link', sourceId: source.id })
+              : undefined
+          }
+          ownerName={owner.name}
+          sources={sources}
+          suggestedQuery={suggestSheetMusicQuery(owner.name)}
+        />
+      )}
       {isPickingFromDrive ? (
         <DriveSheetMusicPickerSheet
           existingSources={sources}
@@ -304,6 +336,11 @@ export const SheetMusicHost = ({
             void ops.update(sourceId, { pdfLayout });
           }}
           onClose={() => {
+            if (isViewerOnly) {
+              closeAll();
+              return;
+            }
+
             setViewerSourceId(null);
           }}
           onOpenExternal={openExternal}

@@ -10,11 +10,13 @@ import type { DriveLibrarySource } from '../../drive/utils/drive-library-view-mo
 import {
   matchesEntityFilter,
   matchesSelectedTags,
+  resolveSourceEntityType,
   normalizeSelectedTags,
   type LibrarySearchEntityFilter,
   type TagFilterMatchMode,
 } from '../../search/utils/saved-library-search-view-model';
 import { folderContainsMatchingEntity } from './folder-contains-matching-entity';
+import { buildLoopSourcesById } from './loop-sources';
 import {
   buildCompositeRow,
   buildEntityNameByKey,
@@ -56,6 +58,10 @@ export const buildDefaultRows = (options: {
     options.savedSources.map((source) => {
       return [source.id, source] as const;
     }),
+  );
+  const loopSourcesById = buildLoopSourcesById(
+    options.savedSources,
+    options.savedComposites,
   );
   const savedLoopsById = new Map(
     options.savedLoops.map((loop) => {
@@ -120,14 +126,15 @@ export const buildDefaultRows = (options: {
     }
 
     if (fileLink.entityKind === 'track') {
-      if (hasActiveFilter && !matchesEntityFilter(entityFilter, 'tracks')) {
-        return [] as LibraryFilesRow[];
-      }
-
       const source = savedSourcesById.get(fileLink.entityId);
 
       if (
         !source ||
+        (hasActiveFilter &&
+          !matchesEntityFilter(
+            entityFilter,
+            resolveSourceEntityType(source),
+          )) ||
         (hasActiveFilter &&
           !matchesSelectedTags({
             matchMode: tagFilterMatchMode,
@@ -172,7 +179,7 @@ export const buildDefaultRows = (options: {
           entityNameByKey: options.entityNameByKey,
           fileLink,
           loop,
-          source: savedSourcesById.get(loop.sourceId) ?? null,
+          source: loopSourcesById.get(loop.sourceId) ?? null,
         }),
       ];
     }

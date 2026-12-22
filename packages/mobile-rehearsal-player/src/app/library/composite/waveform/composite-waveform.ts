@@ -57,6 +57,22 @@ export const layCompositeStemPeaks = (
   };
 };
 
+/**
+ * Lays the stems' peaks out only when the drawing would be the whole mix: once
+ * the composite plays every stem is prepared, but before that (the loop
+ * editor opened from a list) a stem may not be, and a part of the mix would
+ * misdraw the composite (composite-loops-and-markers 6.3).
+ */
+export const layCompleteCompositeStemPeaks = (
+  stems: Parameters<typeof layCompositeStemPeaks>[0],
+  options: { isPlaying: boolean },
+): LaidStemPeaks | null => {
+  const isComplete =
+    options.isPlaying || stems.every((stem) => stem.peaks !== null);
+
+  return isComplete ? layCompositeStemPeaks(stems) : null;
+};
+
 export const combineCompositeWaveform = (
   laid: LaidStemPeaks,
   gains: Readonly<Record<string, number>>,

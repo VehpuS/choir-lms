@@ -176,12 +176,13 @@ export const createAdjustedTrackSource = (options: {
 
   const createdAt = options.createdAt ?? new Date().toISOString();
   // Drive provenance (location, tags) stays with the source; the adjusted
-  // track resolves "original location" actions through `sourceRef`. Lyrics and
-  // sheet music, and markers stay there too and are read through
-  // `resolveLyricsOwner`, never copied.
+  // track resolves "original location" actions through `sourceRef`. Lyrics,
+  // sheet music, markers and original-recording links stay there too and are
+  // read through `resolveLyricsOwner`, never copied.
   const inheritedSource = omit(source, [
     'lyrics',
     'markers',
+    'originalLinks',
     'sheetMusic',
     'sourceLocation',
     'tags',
