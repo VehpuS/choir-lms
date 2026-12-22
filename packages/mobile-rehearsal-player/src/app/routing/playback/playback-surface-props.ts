@@ -42,6 +42,8 @@ export type PlaybackSurfaceProps = {
   onSeekBackward: () => void;
   onSeekForward: () => void;
   onSeekToPosition: (positionSeconds: number) => void;
+  /** `Restart`: back to the item's start, with its intro (track-lead-in 7.1). */
+  onBackToStart: () => void;
   onSelectQueueMode: (mode: RehearsalQueueMode) => void;
   onSaveQueueAsPlaylist: () => void;
   onSelectRepeatMode: (mode: RepeatMode) => void;

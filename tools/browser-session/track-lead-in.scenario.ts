@@ -296,7 +296,7 @@ void runScenario({
     // The Intro sheet's tap pad reads a tapped tempo.
     await page.getByText('Tracks', { exact: true }).first().click();
     await visible(page, 'Soprano Part options').click();
-    await chooseMenuItem(page, 'Intro');
+    await chooseMenuItem(page, 'Edit lead-in');
     await page.getByText('Tap the tempo', { exact: true }).click();
     const pad = page
       .getByLabel('Tap', { exact: true })
@@ -333,7 +333,55 @@ void runScenario({
     });
     await shot('3-tap-tempo');
     pass('Tapping at 120 BPM offers Use 120');
+
+    // The sheet says what an intro is, hides the tempo where nothing uses it,
+    // and takes a silence to a tenth of a second (7.4 to 7.6).
+    await page
+      .getByText(/^An intro plays before this item/)
+      .filter({ visible: true })
+      .first()
+      .waitFor({ timeout: WAIT_MS });
+    await page
+      .getByLabel('Silence', { exact: true })
+      .filter({ visible: true })
+      .first()
+      .click();
+    // The starting note lasts its first beat, which still needs the tempo.
+    await page
+      .getByLabel('Until the music', { exact: true })
+      .filter({ visible: true })
+      .first()
+      .click();
+    const silence = page
+      .getByLabel('Silence in seconds')
+      .filter({ visible: true })
+      .first();
+
+    await silence.waitFor({ timeout: WAIT_MS });
+
+    if (
+      (await page
+        .getByText('Tap the tempo', { exact: true })
+        .filter({ visible: true })
+        .count()) > 0
+    ) {
+      throw new Error(
+        'the Tempo section shows for a silence and a note until the music',
+      );
+    }
+
+    await silence.fill('1.3');
+    await silence.press('Enter');
+
+    if ((await silence.inputValue()) !== '1.3 s') {
+      throw new Error(
+        `a typed 1.3 s silence reads "${await silence.inputValue()}"`,
+      );
+    }
+
+    pass('A silence with a note until the music hides the tempo; 1.3 s typed');
     await page.getByText('Cancel', { exact: true }).first().click();
+    await page.getByText('Discard', { exact: true }).first().click();
 
     // At half speed the count takes twice as long. A new start from the
     // library goes back to 1.00×, so the speed is set during a playlist and

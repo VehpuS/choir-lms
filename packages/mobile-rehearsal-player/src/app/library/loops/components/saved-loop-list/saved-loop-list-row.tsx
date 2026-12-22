@@ -160,7 +160,11 @@ export const SavedLoopListRow = ({
           : undefined,
       intro:
         playableItem !== null
-          ? createIntroMenuState({ id: loopCard.loop.id, kind: 'loop' })
+          ? createIntroMenuState({
+              hasIntro: loopCard.loop.intro !== undefined,
+              id: loopCard.loop.id,
+              kind: 'loop',
+            })
           : undefined,
       recordings: createLoopRecordingsMenuState(
         loopCard.loop.id,

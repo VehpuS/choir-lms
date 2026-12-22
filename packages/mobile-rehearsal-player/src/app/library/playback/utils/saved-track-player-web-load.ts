@@ -37,6 +37,11 @@ export const holdSavedTrackPlayerWebElementSource = () => {
 };
 
 type SavedTrackPlayerWebSwapRequest = {
+  /**
+   * False leaves the element paused on the new source, for a lead-in that
+   * plays first (track-lead-in 7.3). Defaults to true.
+   */
+  play?: boolean;
   /** The Drive media url of the next track. */
   url: string;
   /** Drive content version; the swap needs the bytes cached at this version. */
@@ -334,7 +339,7 @@ export const patchSavedTrackPlayerWebRuntime = (
 
   let activeBlobUrls: string[] = [];
 
-  swapSourceInPlace = ({ sourceVersion, url }) => {
+  swapSourceInPlace = ({ play = true, sourceVersion, url }) => {
     const mediaElement =
       dependencies.windowApi.rntp?.getMediaElement?.() ?? null;
     const driveFileId = parseDriveFileId(url);
@@ -357,8 +362,12 @@ export const patchSavedTrackPlayerWebRuntime = (
     watchSavedTrackPlayerWebElementPlay(mediaElement);
     activeBlobUrls = [blobUrl];
     mediaElement.src = blobUrl;
-    // A refusal is reported by the play watch; nothing else to do here.
-    mediaElement.play().catch(() => undefined);
+
+    if (play) {
+      // A refusal is reported by the play watch; nothing else to do here.
+      mediaElement.play().catch(() => undefined);
+    }
+
     revokeSavedTrackBlobUrls(previousBlobUrls, dependencies);
 
     return true;

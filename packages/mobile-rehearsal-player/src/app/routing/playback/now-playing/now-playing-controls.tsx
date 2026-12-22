@@ -18,6 +18,7 @@ import { PlaybackWaveform } from '../../../components/playback-waveform';
 import { getPlaybackBoundsSeconds } from '../../../components/playback-waveform/model';
 import { useWaveformMarkers } from '../../../library/markers/hooks/use-playback-markers';
 import { appTheme } from '../../../utils/theme';
+import { HoldToRestartButton } from './hold-to-restart';
 import { getNowPlayingTimelineLabels } from './now-playing-model';
 import { nowPlayingStyles as styles } from './styles';
 import { getPracticeShapingTiles } from '../shaping/shaping-surface-model';
@@ -56,6 +57,7 @@ const getTimelineSeconds = (
 export const NowPlayingTimeline = (props: {
   activePlayableItem: PlayableItem;
   canSeekActivePlayback: boolean;
+  onBackToStart?: () => void;
   onSeekToPosition: (positionSeconds: number) => void;
   playbackPositionSeconds: number;
   progressRatio: number;
@@ -76,8 +78,15 @@ export const NowPlayingTimeline = (props: {
         variant="scrubber"
       />
       <View style={styles.timelineScale}>
-        <Text style={styles.timecode}>{labels.elapsed}</Text>
-        <Text style={styles.timecode}>{labels.remaining}</Text>
+        <Text style={[styles.timecode, styles.timecodeStart]}>
+          {labels.elapsed}
+        </Text>
+        {props.onBackToStart && props.canSeekActivePlayback ? (
+          <HoldToRestartButton onRestart={props.onBackToStart} />
+        ) : null}
+        <Text style={[styles.timecode, styles.timecodeEnd]}>
+          {labels.remaining}
+        </Text>
       </View>
     </View>
   );

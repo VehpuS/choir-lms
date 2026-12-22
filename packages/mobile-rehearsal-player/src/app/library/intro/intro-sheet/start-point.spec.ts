@@ -7,6 +7,7 @@ import {
   formatTrimMs,
   trimFromRatio,
   trimWindowMs,
+  describeIntroPreview,
 } from './start-point';
 
 describe('the intro start point', () => {
@@ -35,5 +36,20 @@ describe('the intro start point', () => {
     assert.equal(formatTrimMs(0), 'Starts at the beginning');
     assert.equal(formatNudge(-100), '−100 ms');
     assert.equal(formatNudge(10), '+10 ms');
+  });
+
+  it('says what the preview plays for a count, a silence and no lead-in', () => {
+    assert.equal(
+      describeIntroPreview('count', 4000),
+      'Preview plays the last bar of the count, then 4 s of the music.',
+    );
+    assert.equal(
+      describeIntroPreview('silent', 4000),
+      'Preview plays the last second of the silence, then 4 s of the music.',
+    );
+    assert.equal(
+      describeIntroPreview('off', 4000),
+      'Preview plays 4 s of the music from the start point.',
+    );
   });
 });
