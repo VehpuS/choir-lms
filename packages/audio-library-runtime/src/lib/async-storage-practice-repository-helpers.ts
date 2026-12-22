@@ -5,13 +5,17 @@ import {
   parseLoopTransform,
   parseSourceAdjustment,
   parseSourceLyrics,
+  parseOriginalRecordingLinks,
   parseSourceSheetMusic,
   parseTrackMarkers,
   withResolvedTagAddedAt,
+  type CompositeTrack,
   type DriveAudioSource,
   type NamedLoop,
   type RehearsalLibraryFileTree,
 } from '@org/audio-library-models';
+
+import { omit } from 'es-toolkit/compat';
 
 import { writeStoredLibraryFileTree } from './practice-repository-storage';
 import {
@@ -43,13 +47,20 @@ const hasNonEmptyString = (value: unknown): value is string => {
 const normalizeStoredLoop = (options: {
   loop: unknown;
   sourceNameById: ReadonlyMap<string, string>;
+  compositeNameById: ReadonlyMap<string, string>;
 }): NamedLoop | null => {
   if (!isRecord(options.loop) || !hasNonEmptyString(options.loop.sourceId)) {
     return null;
   }
 
+  // A loop on a composite takes its name from the composite; an owner kind
+  // this build does not know is dropped, leaving a loop whose track is gone
+  // rather than losing the loop.
+  const isComposite = options.loop.ownerKind === 'composite';
   const sourceName =
-    options.sourceNameById.get(options.loop.sourceId) ??
+    (isComposite ? options.compositeNameById : options.sourceNameById).get(
+      options.loop.sourceId,
+    ) ??
     (hasNonEmptyString(options.loop.sourceName)
       ? options.loop.sourceName
       : null);
@@ -62,13 +73,14 @@ const normalizeStoredLoop = (options: {
     intro: storedIntro,
     transform: storedTransform,
     ...loopWithoutTransform
-  } = options.loop;
+  } = omit(options.loop, ['ownerKind']);
   const transform = parseLoopTransform(storedTransform);
   const intro = normalizeItemIntro(storedIntro, { kind: 'loop' });
   const normalizedLoop = {
     ...loopWithoutTransform,
     ...(transform ? { transform } : {}),
     ...(intro ? { intro } : {}),
+    ...(isComposite ? { ownerKind: 'composite' as const } : {}),
     sourceId: options.loop.sourceId,
     sourceName,
   };
@@ -89,6 +101,7 @@ export const normalizeStoredSources = (
       intro: storedIntro,
       lyrics: storedLyrics,
       markers: storedMarkers,
+      originalLinks: storedOriginalLinks,
       sheetMusic: storedSheetMusic,
       sourceLocation,
       ...sourceWithoutLocation
@@ -105,6 +118,7 @@ export const normalizeStoredSources = (
     const lyrics = parseSourceLyrics(storedLyrics);
     const sheetMusic = parseSourceSheetMusic(storedSheetMusic);
     const markers = parseTrackMarkers(storedMarkers);
+    const originalLinks = parseOriginalRecordingLinks(storedOriginalLinks);
     const intro = normalizeItemIntro(storedIntro, {
       kind: 'track',
       durationMs: source.durationMs,
@@ -121,6 +135,7 @@ export const normalizeStoredSources = (
         ...(lyrics ? { lyrics } : {}),
         ...(sheetMusic ? { sheetMusic } : {}),
         ...(markers ? { markers } : {}),
+        ...(originalLinks ? { originalLinks } : {}),
         ...(intro ? { intro } : {}),
         ...(adjustment
           ? {
@@ -147,18 +162,21 @@ export const resolveSourceForSave = (options: {
   const sourceLocation =
     options.source.sourceLocation ?? options.priorSource?.sourceLocation;
   // Re-saving a track (for example when Drive metadata is refreshed) must not
-  // drop lyrics, sheet music, markers or an intro the incoming record does not
-  // know about.
+  // drop lyrics, sheet music, markers, original links or an intro the incoming
+  // record does not know about.
   const lyrics = options.source.lyrics ?? options.priorSource?.lyrics;
   const sheetMusic =
     options.source.sheetMusic ?? options.priorSource?.sheetMusic;
   const markers = options.source.markers ?? options.priorSource?.markers;
+  const originalLinks =
+    options.source.originalLinks ?? options.priorSource?.originalLinks;
   const intro = options.source.intro ?? options.priorSource?.intro;
   const sourceWithPreservedMetadata: DriveAudioSource = {
     ...options.source,
     ...(lyrics === undefined ? {} : { lyrics }),
     ...(sheetMusic === undefined ? {} : { sheetMusic }),
     ...(markers === undefined ? {} : { markers }),
+    ...(originalLinks === undefined ? {} : { originalLinks }),
     ...(intro === undefined ? {} : { intro }),
     ...(tags === undefined ? {} : { tags }),
     ...(sourceLocation === undefined ? {} : { sourceLocation }),
@@ -177,15 +195,23 @@ export const resolveSourceForSave = (options: {
 export const normalizeStoredLoops = (options: {
   loops: unknown[];
   sources: DriveAudioSource[];
+  /** A composite loop's name follows its composite (composite-loops-and-markers 2.2). */
+  composites?: readonly Pick<CompositeTrack, 'id' | 'name'>[];
 }) => {
   const sourceNameById = new Map(
     options.sources.map((source) => {
       return [source.id, source.name] as const;
     }),
   );
+  const compositeNameById = new Map(
+    (options.composites ?? []).map((composite) => {
+      return [composite.id, composite.name] as const;
+    }),
+  );
 
   return options.loops.flatMap((loop) => {
     const normalizedLoop = normalizeStoredLoop({
+      compositeNameById,
       loop,
       sourceNameById,
     });

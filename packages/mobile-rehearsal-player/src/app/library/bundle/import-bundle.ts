@@ -90,7 +90,8 @@ export const buildImportPreview = async (
     ...new Set(
       options.bundle.sources
         .map((source) => source.driveFileId)
-        .filter((id) => !known.has(id)),
+        // A YouTube track has no Drive file to check.
+        .filter((id) => id !== '' && !known.has(id)),
     ),
   ];
   const probe = await deps.drive.probe(toProbe, options.signal);

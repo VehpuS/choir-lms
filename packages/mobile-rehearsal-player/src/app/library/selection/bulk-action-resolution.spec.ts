@@ -25,7 +25,8 @@ const resolve = (
   surface: BulkSurface,
   items: BulkSelectionItem[],
   effectivePlayableCount = items.length,
-) => resolveBulkActions({ effectivePlayableCount, items, surface });
+  canQueue = true,
+) => resolveBulkActions({ canQueue, effectivePlayableCount, items, surface });
 const idsOf = (actions: ResolvedBulkAction[]): BulkActionId[] =>
   actions.map(({ id }) => id);
 const find = (actions: ResolvedBulkAction[], id: BulkActionId) => {
@@ -38,9 +39,9 @@ const find = (actions: ResolvedBulkAction[], id: BulkActionId) => {
 
 describe('resolveBulkActions offers per surface', () => {
   const PLAYBACK_FIRST: BulkActionId[] = [
-    'play-next',
-    'add-to-queue',
+    'play',
     'add-to-playlist',
+    'save-as-playlist',
   ];
 
   it('puts the three always-visible actions first on every surface', () => {
@@ -65,10 +66,11 @@ describe('resolveBulkActions offers per surface', () => {
 
   it('offers Move and Delete from folder on Files only', () => {
     assert.deepEqual(idsOf(resolve('files', [track])), [
-      'play-next',
-      'add-to-queue',
+      'play',
       'add-to-playlist',
       'save-as-playlist',
+      'play-next',
+      'add-to-queue',
       'edit-tags',
       'keep-offline',
       'remove-offline',
@@ -88,10 +90,11 @@ describe('resolveBulkActions offers per surface', () => {
 
   it('offers Remove from playlist, and no entity actions, in playlist detail', () => {
     assert.deepEqual(idsOf(resolve('playlist-detail', [track])), [
-      'play-next',
-      'add-to-queue',
+      'play',
       'add-to-playlist',
       'save-as-playlist',
+      'play-next',
+      'add-to-queue',
       'keep-offline',
       'remove-offline',
       'remove-from-playlist',
@@ -100,6 +103,7 @@ describe('resolveBulkActions offers per surface', () => {
 
   it('disables the offline actions with the playback ones when nothing would play', () => {
     const actions = resolveBulkActions({
+      canQueue: true,
       effectivePlayableCount: 0,
       items: [folder],
       surface: 'files',
@@ -130,6 +134,96 @@ describe('resolveBulkActions offers per surface', () => {
       find(resolve('playlist-detail', [track]), 'remove-from-playlist').tone,
       'destructive',
     );
+  });
+});
+
+describe('resolveBulkActions playback actions', () => {
+  const SURFACES: BulkSurface[] = [
+    'files',
+    'tracks',
+    'loops',
+    'playlists',
+    'playlist-detail',
+    'tag-detail',
+    'library-search',
+  ];
+
+  it('offers Play and no queue actions while nothing is playing', () => {
+    for (const surface of SURFACES) {
+      const offered = idsOf(resolve(surface, [track], 1, false));
+
+      assert.deepEqual(
+        offered.slice(0, 3),
+        ['play', 'add-to-playlist', 'save-as-playlist'],
+        surface,
+      );
+      assert.equal(offered.includes('play-next'), false, surface);
+      assert.equal(offered.includes('add-to-queue'), false, surface);
+    }
+  });
+
+  it('labels it Play and disables it when nothing would play', () => {
+    assert.equal(
+      find(resolve('tracks', [track], 1, false), 'play').label,
+      'Play',
+    );
+
+    const play = find(resolve('files', [folder], 0, false), 'play');
+
+    assert.equal(play.isDisabled, true);
+    assert.equal(
+      play.disabledReason,
+      'This selection has no tracks or loops to play.',
+    );
+  });
+
+  it('keeps Play on the bar while something plays, with the queue actions first in the overflow', () => {
+    for (const surface of SURFACES) {
+      assert.deepEqual(
+        idsOf(resolve(surface, [track])).slice(0, 5),
+        [
+          'play',
+          'add-to-playlist',
+          'save-as-playlist',
+          'play-next',
+          'add-to-queue',
+        ],
+        surface,
+      );
+    }
+  });
+
+  it('puts a Make composite that is not emphasised first in the overflow while nothing plays', () => {
+    const actions = resolveBulkActions({
+      canQueue: false,
+      effectivePlayableCount: 2,
+      items: [track, { ...track, entityId: 'u', key: 'k-u' }],
+      makeComposite: { emphasised: false },
+      surface: 'tracks',
+    });
+
+    assert.deepEqual(idsOf(actions).slice(0, 4), [
+      'play',
+      'add-to-playlist',
+      'save-as-playlist',
+      'make-composite',
+    ]);
+  });
+
+  it('keeps an emphasised Make composite on the bar beside Play', () => {
+    const actions = resolveBulkActions({
+      canQueue: false,
+      effectivePlayableCount: 2,
+      items: [track, { ...track, entityId: 'u', key: 'k-u' }],
+      makeComposite: { emphasised: true },
+      surface: 'tracks',
+    });
+
+    assert.deepEqual(idsOf(actions).slice(0, 3), [
+      'play',
+      'make-composite',
+      'add-to-playlist',
+    ]);
   });
 });
 
@@ -214,6 +308,7 @@ describe('resolveBulkActions Make composite', () => {
   const two = [track, { ...track, entityId: 'u', key: 'k-u' }];
   const offerOn = (surface: BulkSurface, emphasised: boolean) =>
     resolveBulkActions({
+      canQueue: true,
       effectivePlayableCount: 2,
       items: two,
       makeComposite: { emphasised },
@@ -224,11 +319,11 @@ describe('resolveBulkActions Make composite', () => {
     const actions = offerOn('tracks', false);
 
     assert.deepEqual(idsOf(actions).slice(0, 5), [
-      'play-next',
-      'add-to-queue',
+      'play',
       'add-to-playlist',
-      'make-composite',
       'save-as-playlist',
+      'make-composite',
+      'play-next',
     ]);
     assert.equal(find(actions, 'make-composite').label, 'Make composite…');
     // The bar needs a shorter label to fit at phone width.
@@ -240,19 +335,19 @@ describe('resolveBulkActions Make composite', () => {
     const actions = offerOn('tracks', true);
 
     assert.deepEqual(idsOf(actions).slice(0, 4), [
-      'play-next',
-      'add-to-queue',
+      'play',
       'make-composite',
       'add-to-playlist',
+      'save-as-playlist',
     ]);
     assert.equal(find(actions, 'make-composite').tone, 'accent');
   });
 
   it('is offered on Files too, in the same place as on Tracks', () => {
     assert.deepEqual(idsOf(offerOn('files', false)).slice(0, 4), [
-      'play-next',
-      'add-to-queue',
+      'play',
       'add-to-playlist',
+      'save-as-playlist',
       'make-composite',
     ]);
   });

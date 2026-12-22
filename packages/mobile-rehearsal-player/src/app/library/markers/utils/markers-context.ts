@@ -1,6 +1,10 @@
 import {
+  createCompositePlayableItem,
   createLoopPlayableItem,
   createTrackPlayableItem,
+  isCompositeSource,
+  type CompositeTrack,
+  type DriveAudioSource,
   type MarkerRange,
   type NamedLoop,
   type PlayableItem,
@@ -22,15 +26,40 @@ export type MarkersContext = {
   loop?: NamedLoop;
 };
 
+type MarkersComposite = Pick<
+  CompositeTrack,
+  'id' | 'name' | 'createdAt' | 'stems' | 'markers'
+>;
+
 /**
- * Builds the context for a `Markers` request from a track's source id or a
- * loop id. Returns null when the item no longer exists (a loop whose track was
- * removed has no markers to show).
+ * The item a jump plays for a whole owner: the composite itself when the
+ * owner is a composite's synthetic source, so it plays and reads as the
+ * composite, otherwise the track.
+ */
+const createOwnerPlayableItem = (
+  source: DriveAudioSource,
+  composites: readonly MarkersComposite[],
+): PlayableItem => {
+  const composite = isCompositeSource(source)
+    ? composites.find(({ id }) => id === source.id)
+    : undefined;
+
+  return composite
+    ? createCompositePlayableItem(composite, { durationMs: source.durationMs })
+    : createTrackPlayableItem(source);
+};
+
+/**
+ * Builds the context for a `Markers` request from a track's or composite's
+ * source id or a loop id. `savedSources` is the owner list (tracks plus each
+ * composite's synthetic source). Returns null when the item no longer exists
+ * (a loop whose track was removed has no markers to show).
  */
 export const resolveMarkersContext = (
   request: MarkersRequest,
   savedSources: readonly DriveLibrarySource[],
   savedLoops: readonly NamedLoop[],
+  composites: readonly MarkersComposite[] = [],
 ): MarkersContext | null => {
   if (request.kind === 'loop') {
     const loop = savedLoops.find(({ id }) => id === request.id);
@@ -53,6 +82,6 @@ export const resolveMarkersContext = (
   const source = savedSources.find(({ id }) => id === request.id);
 
   return source
-    ? { item: source, target: createTrackPlayableItem(source) }
+    ? { item: source, target: createOwnerPlayableItem(source, composites) }
     : null;
 };

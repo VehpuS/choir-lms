@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import { Linking } from 'react-native';
 
 import { useDriveLibrary } from '../drive/hooks/use-drive-library';
+import { useCompositeOwnerSources } from '../composite/owner/use-composite-owner-sources';
 import { usePreparedLoopBuilderTrack } from '../loops/hooks/use-prepared-loop-builder-track';
 import { useSavedLoops } from '../loops/hooks/use-saved-loops';
 import { useSourceLyrics } from '../lyrics/hooks/use-source-lyrics';
@@ -10,6 +11,7 @@ import { useSourceMarkers } from '../markers/hooks/use-source-markers';
 import { useItemIntros } from '../intro/use-item-intros';
 import { useIntroLookupSources } from '../intro/lead-in/intro-lookup-store';
 import { useSourceSheetMusic } from '../sheet-music/hooks/use-source-sheet-music';
+import { useSourceOriginalLinks } from '../original-recording/hooks/use-source-original-links';
 import type { useSavedTrackPlayback } from '../playback/hooks/use-saved-track-playback';
 import { getSavedTrackPlaybackStatusCopy } from '../playback/utils/saved-track-playback-view-model';
 import { useSavedPlaylists } from '../playlists/hooks/use-saved-playlists';
@@ -82,9 +84,13 @@ export const useRehearsalLibraryController = ({
   useIntroLookupSources(savedLibrary.savedSources, savedLoops.savedLoops);
   const sourceLyrics = useSourceLyrics(savedLibrary);
   const sourceSheetMusic = useSourceSheetMusic(savedLibrary);
+  const sourceOriginalLinks = useSourceOriginalLinks(savedLibrary);
+  // Loops and markers can belong to a composite as well as a track.
+  const savedOwnerSources = useCompositeOwnerSources(savedLibrary.savedSources);
   const sourceMarkers = useSourceMarkers({
     ...savedLibrary,
     savedLoops: savedLoops.savedLoops,
+    savedSources: savedOwnerSources,
   });
   const itemIntros = useItemIntros({
     canMutateLibrary: savedLibrary.canMutateLibrary,
@@ -106,6 +112,7 @@ export const useRehearsalLibraryController = ({
     savedPlaylists: playlists.savedPlaylists,
     savedSources: savedLibrarySources,
   });
+  const ownerSources = useCompositeOwnerSources(savedLibrarySources);
   useOfflineRequestHandler({
     accessToken:
       authState.status === 'authorized' ? authState.accessToken : undefined,
@@ -127,7 +134,7 @@ export const useRehearsalLibraryController = ({
 
   useClearStaleLoopSource({
     isLibraryLoading: savedLibrary.isLoading,
-    savedSources: savedLibrary.savedSources,
+    savedSources: savedOwnerSources,
     selectedLoopSourceId,
     setSelectedLoopSourceId,
   });
@@ -183,7 +190,7 @@ export const useRehearsalLibraryController = ({
     playbackDurationSeconds: playback.progress.duration,
     persistResolvedSourceDuration: savedLibrary.saveResolvedSourceDuration,
     resolveTrackDuration: playback.resolveTrackDuration,
-    savedSources: savedLibrarySources,
+    savedSources: ownerSources,
     selectedSourceId: savedLibraryRemovalActions.selectedLoopSourceId,
   });
   const openLoopBuilderForSource = useOpenLoopBuilderForSource({
@@ -266,6 +273,7 @@ export const useRehearsalLibraryController = ({
       files: libraryFiles,
       savedLibraryIssue: savedLibrary.issue,
       savedLibrarySources,
+      ownerSources,
       savedLoopIssue: savedLoops.issue,
       savedLoops: savedLoops.savedLoops,
       savedLibraryStatusCopy,
@@ -273,6 +281,7 @@ export const useRehearsalLibraryController = ({
       markers: sourceMarkers,
       intros: itemIntros,
       sheetMusic: sourceSheetMusic,
+      originalLinks: sourceOriginalLinks,
       saveLoop: savedLoops.saveLoop,
       saveSource: savedLibrary.saveSource,
       saveResolvedSourceDuration: savedLibrary.saveResolvedSourceDuration,

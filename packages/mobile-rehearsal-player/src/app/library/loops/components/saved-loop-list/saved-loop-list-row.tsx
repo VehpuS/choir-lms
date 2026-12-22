@@ -16,6 +16,7 @@ import { createIntroMenuState } from '../../../intro/intro-menu-action';
 import { createMarkersMenuState } from '../../../markers/utils/markers-menu-action';
 import { createLoopRecordingsMenuState } from '../../../recording/recordings-menu-action';
 import { createSheetMusicMenuState } from '../../../sheet-music/utils/sheet-music-menu-action';
+import { createOriginalRecordingMenuState } from '../../../original-recording/original-recording-menu-action';
 import {
   getSavedTrackPlaybackActionCopy,
   getSavedTrackPlaybackItemIssue,
@@ -138,12 +139,17 @@ export const SavedLoopListRow = ({
       isPendingRemoval: pendingLoopId === loopCard.loop.id,
       isPlaylistMutating,
       loopName: loopCard.loop.name,
+      source: playableItem?.source,
       lyrics: createLyricsMenuState({
         hasLyrics,
         id: loopCard.loop.id,
         kind: 'loop',
       }),
       sheetMusic: createSheetMusicMenuState({
+        id: loopCard.loop.id,
+        kind: 'loop',
+      }),
+      originalRecording: createOriginalRecordingMenuState({
         id: loopCard.loop.id,
         kind: 'loop',
       }),
@@ -154,7 +160,11 @@ export const SavedLoopListRow = ({
           : undefined,
       intro:
         playableItem !== null
-          ? createIntroMenuState({ id: loopCard.loop.id, kind: 'loop' })
+          ? createIntroMenuState({
+              hasIntro: loopCard.loop.intro !== undefined,
+              id: loopCard.loop.id,
+              kind: 'loop',
+            })
           : undefined,
       recordings: createLoopRecordingsMenuState(
         loopCard.loop.id,

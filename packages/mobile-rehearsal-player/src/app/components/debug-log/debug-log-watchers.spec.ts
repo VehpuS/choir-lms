@@ -3,8 +3,12 @@ import { describe, it } from 'node:test';
 
 import { createDebugLog, type DebugLogValue } from './debug-log-core';
 import {
+  CLOCK_EVERY_TICKS,
+  DEVICE_POLL_TICKS,
   installDebugLogWatchers,
+  LAG_LIMIT_MS,
   SAMPLE_HEARTBEAT_TICKS,
+  SAMPLE_INTERVAL_MS,
   type DebugLogScope,
   type ScopeListener,
   type WatchedTarget,
@@ -17,11 +21,13 @@ const setup = () => {
   const timers: Array<{ callback: () => void; cleared: boolean }> = [];
   const state = {
     visibility: 'visible',
+    now: 0,
     samples: { audio: { player: 'media element' } } as Record<
       string,
       DebugLogValue
     >,
     devices: [{ kind: 'audioinput', label: 'Phone' }],
+    clock: null as Record<string, DebugLogValue> | null,
   };
   const scope: DebugLogScope = {
     on: (target: WatchedTarget, type, listener) => {
@@ -33,15 +39,17 @@ const setup = () => {
     },
     visibilityState: () => state.visibility,
     audioSessionState: () => 'active',
+    audioSessionType: () => 'play-and-record',
+    now: () => state.now,
     listDevices: async () => state.devices,
-    setTimer: (callback) => {
+    repeat: (callback) => {
       const timer = { callback, cleared: false };
 
       timers.push(timer);
 
       return timer;
     },
-    clearTimer: (handle) => {
+    stopRepeating: (handle) => {
       (handle as { cleared: boolean }).cleared = true;
     },
   };
@@ -52,16 +60,19 @@ const setup = () => {
     log,
     scope,
     readSamples: () => state.samples,
+    readClock: () => state.clock,
   });
   const events = () =>
     log
       .read()
       .entries.filter((entry) => entry.area !== 'log')
       .map((entry) => `${entry.area}:${entry.event}`);
-  const tick = () => {
-    const live = timers.filter((timer) => !timer.cleared);
+  const tick = (advanceMs = SAMPLE_INTERVAL_MS) => {
+    state.now += advanceMs;
 
-    live.at(-1)?.callback();
+    for (const timer of timers.filter((item) => !item.cleared)) {
+      timer.callback();
+    }
   };
 
   return { events, listeners, log, scope, state, tick, timers, uninstall };
@@ -153,7 +164,7 @@ describe('debug log watchers', () => {
     assert.deepEqual(changed?.data, {
       devices: [{ kind: 'audioinput', label: 'Earbuds' }],
     });
-    assert.deepEqual(state?.data, { state: 'active' });
+    assert.deepEqual(state?.data, { state: 'active', type: 'play-and-record' });
   });
 
   it('samples each second, writing only a change and a heartbeat', () => {
@@ -176,6 +187,94 @@ describe('debug log watchers', () => {
     }
 
     assert.equal(samples(), 3);
+  });
+
+  it('logs a timer that fires late, and not one that is on time', () => {
+    const t = setup();
+
+    t.tick();
+    t.tick(SAMPLE_INTERVAL_MS + LAG_LIMIT_MS - 1);
+    assert.equal(
+      t.log.read().entries.some((entry) => entry.event === 'event-loop-lag'),
+      false,
+    );
+
+    t.tick(SAMPLE_INTERVAL_MS + 2400);
+
+    const lag = t.log
+      .read()
+      .entries.find((entry) => entry.event === 'event-loop-lag');
+
+    assert.deepEqual(lag?.data, { lagMs: 2400 });
+  });
+
+  it('writes the audio clock every few ticks while there is one, and nothing without', () => {
+    const t = setup();
+    const clocks = () =>
+      t.log.read().entries.filter((entry) => entry.area === 'clock').length;
+
+    for (let index = 0; index < CLOCK_EVERY_TICKS * 2; index += 1) {
+      t.tick();
+    }
+
+    assert.equal(clocks(), 0);
+
+    t.state.clock = { engine: { contextMs: 5000, wallMs: 5000 } };
+
+    for (let index = 0; index < CLOCK_EVERY_TICKS * 2; index += 1) {
+      t.tick();
+    }
+
+    assert.equal(clocks(), 2);
+  });
+
+  it('notices a device change that raised no event, once', async () => {
+    const t = setup();
+
+    await settle();
+    t.state.devices = [{ kind: 'audiooutput', label: 'Speaker' }];
+
+    for (let index = 0; index < DEVICE_POLL_TICKS * 2; index += 1) {
+      t.tick();
+      await settle();
+    }
+
+    const found = t.log
+      .read()
+      .entries.filter((entry) => entry.event === 'changed-without-event');
+
+    assert.equal(found.length, 1);
+    assert.deepEqual(found[0].data, {
+      devices: [{ kind: 'audiooutput', label: 'Speaker' }],
+    });
+  });
+
+  it('does not report the devices again when they are as they were logged', async () => {
+    const t = setup();
+
+    await settle();
+
+    for (let index = 0; index < DEVICE_POLL_TICKS * 2; index += 1) {
+      t.tick();
+      await settle();
+    }
+
+    assert.equal(
+      t.log
+        .read()
+        .entries.some((entry) => entry.event === 'changed-without-event'),
+      false,
+    );
+  });
+
+  it('starts exactly one repeating timer, however many ticks run', () => {
+    const t = setup();
+
+    for (let index = 0; index < 20; index += 1) {
+      t.tick();
+    }
+
+    assert.equal(t.timers.length, 1);
   });
 
   it('stops listening and sampling when removed', () => {

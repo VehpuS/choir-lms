@@ -12,7 +12,8 @@ import { formatTrackMetaLabel } from '../../saved-rehearsal-library/library-file
  */
 export const formatTracksRowMeta = (options: {
   loopCount: number;
-  source: Pick<DriveLibrarySource, 'adjustment' | 'durationMs' | 'tags'>;
+  source: Pick<DriveLibrarySource, 'adjustment' | 'durationMs' | 'tags'> &
+    Partial<Pick<DriveLibrarySource, 'mimeType'>>;
 }) => {
   return formatTrackMetaLabel({ ...options, withDuration: false });
 };

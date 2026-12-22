@@ -14,7 +14,7 @@ The browser suite drives the real Expo web export in Chromium against a mock
 library, a mock Google Drive, generated audio and a fake microphone, with no
 network. Read `tools/browser-session/README.md` first: it lists every helper and
 what each existing scenario covers. For the design, see
-`openspec/changes/broad-browser-tests/design.md`.
+`openspec/changes/archive/2026-12-18-broad-browser-tests/design.md`.
 
 ## When to use it
 

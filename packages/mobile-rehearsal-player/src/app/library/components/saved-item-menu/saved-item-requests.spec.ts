@@ -36,7 +36,7 @@ describe('resolveSavedItemShortcuts', () => {
     );
   });
 
-  it('offers a playing composite its lyrics and combined sheet music, even though it is not a saved track', () => {
+  it('offers a playing composite its lyrics, combined sheet music, markers and loops, even though it is not a saved track', () => {
     assert.deepEqual(
       resolveSavedItemShortcuts({
         hasLyrics: false,
@@ -47,6 +47,33 @@ describe('resolveSavedItemShortcuts', () => {
         ['add-to-playlist', 'composite-add-to-playlist', 'c1'],
         ['edit-lyrics', 'edit-lyrics', 'c1'],
         ['sheet-music', 'composite-sheet-music', 'c1'],
+        ['markers', 'markers', 'c1'],
+        ['make-loop', 'make-loop', 'c1'],
+        ['view-track-loops', 'view-track-loops', 'c1'],
+      ],
+    );
+  });
+
+  it("offers a composite's saved loop the composite's lyrics and sheet music and the loop's own actions", () => {
+    assert.deepEqual(
+      resolveSavedItemShortcuts({
+        hasLyrics: true,
+        isSaved: true,
+        item: {
+          kind: 'loop',
+          loopId: 'loop-1',
+          source: { mimeType: 'audio/x-composite' },
+          sourceId: 'c1',
+        },
+      }).map(({ label, request }) => [label, request.action, request.id]),
+      [
+        ['Add to playlist', 'add-to-playlist', 'loop-1'],
+        ['Edit tags', 'edit-tags', 'loop-1'],
+        ['Edit lyrics', 'edit-lyrics', 'c1'],
+        ['Sheet music', 'composite-sheet-music', 'c1'],
+        ['Markers', 'markers', 'loop-1'],
+        ['Edit loop', 'edit-loop', 'loop-1'],
+        ['Remove from library', 'remove-from-library', 'loop-1'],
       ],
     );
   });
@@ -65,6 +92,7 @@ describe('resolveSavedItemShortcuts', () => {
         'edit-tags',
         'edit-lyrics',
         'sheet-music',
+        'original-recording',
         'markers',
         'intro',
         'make-loop',
@@ -89,6 +117,7 @@ describe('resolveSavedItemShortcuts', () => {
         'edit-tags',
         'edit-lyrics',
         'sheet-music',
+        'original-recording',
         'markers',
         'intro',
         'edit-loop',
@@ -100,6 +129,32 @@ describe('resolveSavedItemShortcuts', () => {
         ({ request }) => request.id === 'loop-1' && request.kind === 'loop',
       ),
     );
+  });
+
+  it('leaves Intro out for a YouTube track, which cannot time one', () => {
+    const ids = (mimeType: string) =>
+      resolveSavedItemShortcuts({
+        hasLyrics: false,
+        isSaved: true,
+        item: { kind: 'track', source: { mimeType }, sourceId: 'drive:a' },
+      }).map(({ id }) => id);
+
+    assert.equal(ids('audio/mpeg').includes('intro'), true);
+    assert.equal(ids('video/x-youtube').includes('intro'), false);
+  });
+
+  it('reads Edit lead-in for an item with its own intro, and Add lead-in before', () => {
+    const labelFor = (hasIntro?: boolean) =>
+      resolveSavedItemShortcuts({
+        hasIntro,
+        hasLyrics: false,
+        isSaved: true,
+        item: { kind: 'loop', loopId: 'loop-1', sourceId: 'drive:a' },
+      }).find(({ id }) => id === 'intro')?.label;
+
+    assert.equal(labelFor(true), 'Edit lead-in');
+    assert.equal(labelFor(false), 'Add lead-in');
+    assert.equal(labelFor(), 'Add lead-in');
   });
 
   it('reads Edit lyrics once the owning track has lyrics, and Lyrics before', () => {
@@ -133,6 +188,28 @@ describe('the Sheet music shortcut', () => {
       shortcutFor({ kind: 'loop', loopId: 'loop-1', sourceId: 'drive:a' })
         ?.request,
       { action: 'sheet-music', id: 'loop-1', kind: 'loop' },
+    );
+  });
+});
+
+describe('the Original recording shortcut', () => {
+  it('addresses the track or loop it was opened from', () => {
+    const shortcutFor = (
+      item: Parameters<typeof resolveSavedItemShortcuts>[0]['item'],
+    ) =>
+      resolveSavedItemShortcuts({ hasLyrics: true, isSaved: true, item }).find(
+        ({ id }) => id === 'original-recording',
+      );
+
+    assert.deepEqual(shortcutFor({ kind: 'track', sourceId: 'drive:a' }), {
+      id: 'original-recording',
+      label: 'Original recording',
+      request: { action: 'original-recording', id: 'drive:a', kind: 'track' },
+    });
+    assert.deepEqual(
+      shortcutFor({ kind: 'loop', loopId: 'loop-1', sourceId: 'drive:a' })
+        ?.request,
+      { action: 'original-recording', id: 'loop-1', kind: 'loop' },
     );
   });
 });

@@ -2,10 +2,11 @@ import {
   MAX_SILENT_LEAD_IN_SECONDS,
   MIN_SILENT_LEAD_IN_SECONDS,
 } from '@org/audio-library-models';
-import type { Dispatch } from 'react';
-import { Text, View } from 'react-native';
+import { useState, type Dispatch } from 'react';
+import { Text, TextInput, View } from 'react-native';
 
 import { SegmentedControl } from '../../../components/segmented-control';
+import { appTheme } from '../../../utils/theme';
 import {
   IntroSectionTitle,
   IntroStepper,
@@ -18,6 +19,7 @@ import {
   type IntroDraft,
   type IntroDraftAction,
   type IntroLeadInMode,
+  parseTypedSeconds,
 } from './model';
 import { describeIntroLeadIn } from './lead-in-summary';
 
@@ -34,6 +36,59 @@ const UNIT_OPTIONS = [
 
 const formatSeconds = (seconds: number) => {
   return `${Number.isInteger(seconds) ? seconds : seconds.toFixed(1)} s`;
+};
+
+/**
+ * The silence's length, typed to a tenth of a second (track-lead-in 7.6): kept
+ * as text while typing and applied when the field is left, like the BPM.
+ */
+const SilenceSecondsField = ({
+  dispatch,
+  seconds,
+}: {
+  dispatch: Dispatch<IntroDraftAction>;
+  seconds: number;
+}) => {
+  const shown = formatSeconds(seconds);
+  const [text, setText] = useState(shown);
+  const [typedFrom, setTypedFrom] = useState(shown);
+
+  // A step from the buttons replaces the text.
+  if (typedFrom !== shown) {
+    setTypedFrom(shown);
+    setText(shown);
+  }
+
+  const apply = () => {
+    const typed = parseTypedSeconds(text);
+
+    if (typed === null) {
+      setText(shown);
+      return;
+    }
+
+    dispatch({ seconds: typed, type: 'silent-seconds-typed' });
+    // The draft may clamp or round it to the same value, so show it again.
+    setText(shown);
+    setTypedFrom('');
+  };
+
+  return (
+    <TextInput
+      accessibilityHint={`From ${MIN_SILENT_LEAD_IN_SECONDS} to ${MAX_SILENT_LEAD_IN_SECONDS} seconds, to a tenth of a second`}
+      accessibilityLabel="Silence in seconds"
+      inputMode="decimal"
+      keyboardType="decimal-pad"
+      onBlur={apply}
+      onChangeText={setText}
+      onSubmitEditing={apply}
+      placeholderTextColor={appTheme.colors.textMuted}
+      returnKeyType="done"
+      selectTextOnFocus
+      style={introSheetStyles.stepperInput}
+      value={text}
+    />
+  );
 };
 
 /** `Lead-in`: Off, Silence or Count, with the count's or silence's options. */
@@ -97,6 +152,12 @@ export const LeadInSection = ({
           onStep={(direction) => {
             dispatch({ direction, type: 'silent-seconds-stepped' });
           }}
+          valueSlot={
+            <SilenceSecondsField
+              dispatch={dispatch}
+              seconds={draft.silentSeconds}
+            />
+          }
           valueText={formatSeconds(draft.silentSeconds)}
         />
       ) : null}

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import type {
+  CompositeTrack,
   NamedLoop,
   RehearsalLibraryFileLinkNode,
   RehearsalLibraryFolderNode,
@@ -168,5 +169,55 @@ describe('resolveTagQueuePlayableItems', () => {
     });
 
     assert.deepEqual(result, []);
+  });
+
+  it("plays a tagged composite loop over its composite's source", () => {
+    const composite: CompositeTrack = {
+      createdAt: '2026-05-10T10:00:00.000Z',
+      defaultMix: { levels: {} },
+      id: 'composite-1',
+      name: 'Seeded SATB',
+      presets: [],
+      stems: [
+        {
+          id: 'stem-1',
+          trackId: PLAYABLE_SOURCE.id,
+          name: 'A',
+          offsetMs: 0,
+          mine: true,
+        },
+        {
+          id: 'stem-2',
+          trackId: TENOR_SOURCE.id,
+          name: 'B',
+          offsetMs: 0,
+          mine: false,
+        },
+      ],
+    };
+    const compositeLoop: NamedLoop = {
+      ...SAVED_LOOP,
+      id: 'loop:composite-opening',
+      ownerKind: 'composite',
+      sourceId: composite.id,
+      sourceName: composite.name,
+      tags: ['warmups'],
+    };
+
+    const result = resolveTagQueuePlayableItems(
+      [{ kind: 'loop', item: compositeLoop }],
+      {
+        composites: [composite],
+        fileLinks: [],
+        folders: [],
+        loops: [compositeLoop],
+        sources: [PLAYABLE_SOURCE, TENOR_SOURCE],
+      },
+    );
+
+    assert.deepEqual(
+      result.map((item) => [item.id, item.source.id]),
+      [[`loop:${compositeLoop.id}`, composite.id]],
+    );
   });
 });

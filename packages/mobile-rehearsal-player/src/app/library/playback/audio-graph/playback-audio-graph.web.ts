@@ -1,3 +1,4 @@
+import { createPlaybackAudioContext } from '../../../components/audio-session/create-playback-audio-context';
 import type { LeadInAudioContext } from '../../intro/lead-in/lead-in-sound';
 import {
   createPlaybackAudioGraph,
@@ -16,7 +17,11 @@ export type SharedPlaybackContext = LeadInAudioContext & {
   };
 };
 
-type WebScope = { AudioContext?: new () => SharedPlaybackContext };
+type WebScope = {
+  AudioContext?: new (options?: {
+    sampleRate?: number;
+  }) => SharedPlaybackContext;
+};
 
 let shared: PlaybackAudioGraph<SharedPlaybackContext, object> | null = null;
 
@@ -30,7 +35,8 @@ export const getPlaybackAudioGraph = () => {
   }
 
   shared ??= createPlaybackAudioGraph<SharedPlaybackContext, object>({
-    createAudioContext: () => new AudioContextConstructor(),
+    createAudioContext: () =>
+      createPlaybackAudioContext(AudioContextConstructor, 'playback-graph'),
   });
 
   return shared;

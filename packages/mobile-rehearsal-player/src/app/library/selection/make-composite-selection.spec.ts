@@ -86,4 +86,17 @@ describe('resolveMakeCompositeSelection', () => {
     assert.deepEqual(result.offer, { emphasised: false });
     assert.equal(result.lengthLine, null);
   });
+
+  it('offers nothing when a YouTube track is selected', () => {
+    const selection = resolveMakeCompositeSelection({
+      canMakeComposite: true,
+      items: ['a', 'b'].map(track),
+      sources: [
+        { durationMs: 60_000, id: 'a' },
+        { durationMs: 60_000, id: 'b', mimeType: 'video/x-youtube' },
+      ],
+    });
+
+    assert.equal(selection.offer, null);
+  });
 });

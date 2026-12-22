@@ -8,6 +8,8 @@ import {
   hasUnsavedIntroEdits,
   introDraftReducer,
   introFromDraft,
+  introUsesTempo,
+  parseTypedSeconds,
   type IntroDraft,
   type IntroDraftAction,
   type IntroSuggestionAction,
@@ -141,6 +143,43 @@ describe('the Intro sheet draft', () => {
     );
 
     assert.equal(shortest.silentSeconds, 0.5);
+  });
+
+  it('takes a typed silence to a tenth of a second, within its range', () => {
+    const draft = apply(createIntroDraft({ intro: undefined }), {
+      mode: 'silent',
+      type: 'mode-changed',
+    });
+    const typed = (seconds: number) =>
+      apply(draft, { seconds, type: 'silent-seconds-typed' }).silentSeconds;
+
+    assert.equal(typed(1.25), 1.3);
+    assert.equal(typed(0.1), 0.5);
+    assert.equal(typed(45), 30);
+    assert.equal(parseTypedSeconds('1,5 s'), 1.5);
+    assert.equal(parseTypedSeconds('0.8'), 0.8);
+    assert.equal(parseTypedSeconds(''), null);
+    assert.equal(parseTypedSeconds('soon'), null);
+  });
+
+  it('uses the tempo for a count or a starting note that lasts beats', () => {
+    const empty = createIntroDraft({ intro: undefined });
+    const silent = apply(empty, { mode: 'silent', type: 'mode-changed' });
+    const withNote = (kind: 'first-beat' | 'until-music' | 'into-music') =>
+      apply(
+        silent,
+        { type: 'tone-changed', value: true },
+        { kind, type: 'tone-sustain-changed' },
+      );
+
+    assert.equal(
+      introUsesTempo(apply(empty, { mode: 'count', type: 'mode-changed' })),
+      true,
+    );
+    assert.equal(introUsesTempo(silent), false);
+    assert.equal(introUsesTempo(withNote('until-music')), false);
+    assert.equal(introUsesTempo(withNote('first-beat')), true);
+    assert.equal(introUsesTempo(withNote('into-music')), true);
   });
 
   it('edits the starting note and keeps its values while the section is off', () => {

@@ -121,6 +121,11 @@ const describeTracks = (tracks: MediaStreamTrackLike[]) =>
     };
   });
 
+let openMicrophoneState: {
+  tracks: MediaStreamTrackLike[];
+  context: MicAudioContextLike;
+} | null = null;
+
 const openMicrophone = async (emitter: PcmEmitter): Promise<OpenMicrophone> => {
   const {
     navigator,
@@ -182,7 +187,10 @@ const openMicrophone = async (emitter: PcmEmitter): Promise<OpenMicrophone> => {
     outputLatency: context.outputLatency ?? null,
   });
 
+  openMicrophoneState = { tracks, context };
+
   const closeAll = () => {
+    openMicrophoneState = null;
     logDebug('mic', 'closed');
     tracks.forEach((track) => track.stop());
     void context.close().catch(() => undefined);
@@ -287,3 +295,17 @@ const webPcmSource: PcmSource = createSharedPcmSource({
 });
 
 export const getPcmSource = (): PcmSource => webPcmSource;
+
+/**
+ * What the open microphone is doing now, for the debug log's sample: a headset
+ * that switches to its hands-free link can change the track's sample rate or
+ * mute it without any event the page hears. Null when no microphone is open.
+ */
+export const describeOpenMicrophone = () =>
+  openMicrophoneState
+    ? {
+        tracks: describeTracks(openMicrophoneState.tracks),
+        contextState: openMicrophoneState.context.state,
+        contextSampleRate: openMicrophoneState.context.sampleRate,
+      }
+    : null;

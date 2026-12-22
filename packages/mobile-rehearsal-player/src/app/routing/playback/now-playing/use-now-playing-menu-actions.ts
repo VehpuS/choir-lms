@@ -1,4 +1,7 @@
-import type { PlayableItem } from '@org/audio-library-models';
+import {
+  getSourceCapabilities,
+  type PlayableItem,
+} from '@org/audio-library-models';
 
 import {
   useHasLyrics,
@@ -13,9 +16,11 @@ import { RECORDINGS_MENU_LABEL } from '../../../library/recording/recordings-pan
 import { useRecordingsMenuCount } from '../../../library/recording/use-recordings-menu-count';
 import { requestLoopBuilder } from '../../../library/loops/utils/loop-builder-request';
 import {
+  isCompositeOwnedItem,
   resolveNowPlayingAddMarkerRequest,
   resolveNowPlayingMakeLoopRequest,
 } from './now-playing-menu-model';
+import { hasOwnIntro } from '../../../library/intro/lead-in/intro-lookup-store';
 
 /**
  * The playback overflow's actions: the Library's item actions, `Make loop`
@@ -39,6 +44,9 @@ export const useNowPlayingMenuActions = (options: {
   });
   const hasLyrics = useHasLyrics(activePlayableItem);
   const recordingsCount = useRecordingsMenuCount(activePlayableItem);
+  // A YouTube track cannot be recorded over, so it has no `Recordings` (design 8).
+  const canRecord = getSourceCapabilities(activePlayableItem.source).recording
+    .supported;
 
   return [
     ...(makeLoopRequest
@@ -54,6 +62,7 @@ export const useNowPlayingMenuActions = (options: {
         ]
       : []),
     ...resolveSavedItemShortcuts({
+      hasIntro: hasOwnIntro(activePlayableItem),
       hasLyrics,
       isSaved,
       item: activePlayableItem,
@@ -89,33 +98,41 @@ export const useNowPlayingMenuActions = (options: {
           tone: shortcut.tone,
         };
 
-        return shortcut.id === 'markers' && addMarkerRequest
-          ? [
-              action,
-              {
-                id: 'add-marker-here',
-                label: ADD_MARKER_HERE_LABEL,
-                onPress: () => {
-                  closeMenu();
-                  requestSavedItemAction(addMarkerRequest);
-                },
-                tone: undefined,
-              },
-              {
-                id: 'recordings',
-                label: RECORDINGS_MENU_LABEL,
-                meta: recordingsCount,
-                onPress: () => {
-                  closeMenu();
-                  requestSavedItemAction({
-                    ...addMarkerRequest,
-                    action: 'recordings',
-                  });
-                },
-                tone: undefined,
-              },
-            ]
-          : [action];
+        if (shortcut.id !== 'markers' || !addMarkerRequest) {
+          return [action];
+        }
+
+        const recordingsAction = {
+          id: 'recordings',
+          label: RECORDINGS_MENU_LABEL,
+          meta: recordingsCount,
+          onPress: () => {
+            closeMenu();
+            requestSavedItemAction({
+              ...addMarkerRequest,
+              action: 'recordings',
+            });
+          },
+          tone: undefined,
+        };
+
+        return [
+          action,
+          {
+            id: 'add-marker-here',
+            label: ADD_MARKER_HERE_LABEL,
+            onPress: () => {
+              closeMenu();
+              requestSavedItemAction(addMarkerRequest);
+            },
+            tone: undefined,
+          },
+          // A composite's loop records under its stems, and a YouTube track
+          // cannot be recorded over (design 8).
+          ...(isCompositeOwnedItem(activePlayableItem) || !canRecord
+            ? []
+            : [recordingsAction]),
+        ];
       }),
   ];
 };

@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { isYouTubeSource } from '@org/audio-library-models';
 import { SafeAreaView, View } from 'react-native';
 
 import { OfflineSaveHost } from '../../../library/offline/save-queue/offline-save-host';
@@ -65,6 +66,8 @@ export type MobileShellProps = {
   onSeekBackward: () => void;
   onSeekForward: () => void;
   onSeekToPosition: (positionSeconds: number) => void;
+  /** `Restart`: back to the item's start, with its intro (track-lead-in 7.1). */
+  onBackToStart: () => void;
   onSaveQueueAsPlaylist: (name: string) => Promise<PlaylistDraftIssue | null>;
   onUpdateQueuePlaylist: () => Promise<PlaylistDraftIssue | null>;
   onSelectQueueMode: (mode: PlaylistPlaybackSession['queue']['mode']) => void;
@@ -111,6 +114,7 @@ export const MobileShell = ({
   onSeekBackward,
   onSeekForward,
   onSeekToPosition,
+  onBackToStart,
   onSaveQueueAsPlaylist,
   onUpdateQueuePlaylist,
   onSelectQueueMode,
@@ -157,6 +161,30 @@ export const MobileShell = ({
     }
   }, [miniPlayerSummary]);
 
+  const youtubeItemId =
+    activePlayableItem && isYouTubeSource(activePlayableItem.source)
+      ? activePlayableItem.id
+      : null;
+
+  // A YouTube video plays only where its player can be seen: the playback
+  // screen opens for it (external-music-sources Decision 5).
+  useEffect(() => {
+    if (youtubeItemId) {
+      setActivePlaybackSurface('now-playing');
+    }
+  }, [youtubeItemId]);
+
+  // Play from the mini-player, the side pane or the chip shows the player
+  // first too, so a paused video it starts is on screen (the engine waits for
+  // the slot before it plays).
+  const togglePlaybackFromOutside = () => {
+    if (youtubeItemId && playbackState !== 'playing') {
+      setActivePlaybackSurface('now-playing');
+    }
+
+    onTogglePlayback();
+  };
+
   useEffect(() => {
     if (!requestedDestination || requestedDestinationRequestId === undefined) {
       return;
@@ -202,7 +230,7 @@ export const MobileShell = ({
         playbackPositionSeconds={playbackPositionSeconds}
         playingChip={getPianoPlayingChip({
           miniPlayerSummary,
-          onTogglePlayback,
+          onTogglePlayback: togglePlaybackFromOutside,
           playbackState,
           playbackToggleLabel,
         })}
@@ -221,7 +249,7 @@ export const MobileShell = ({
             miniPlayerSummary={miniPlayerSummary}
             onOpenNowPlaying={openNowPlaying}
             onSelectDestination={handleSelectDestination}
-            onTogglePlayback={onTogglePlayback}
+            onTogglePlayback={togglePlaybackFromOutside}
             playbackState={playbackState}
             playbackToggleLabel={playbackToggleLabel}
           />
@@ -262,7 +290,7 @@ export const MobileShell = ({
             onOpenNowPlaying={openNowPlaying}
             onSkipNextItem={onSkipNextItem}
             onSkipPreviousItem={onSkipPreviousItem}
-            onTogglePlayback={onTogglePlayback}
+            onTogglePlayback={togglePlaybackFromOutside}
             playbackToggleLabel={playbackToggleLabel}
             shapingLabel={nowPlayingSummary?.shapingLabel ?? null}
             supportsQueueNavigation={
@@ -298,6 +326,7 @@ export const MobileShell = ({
           onSeekBackward={onSeekBackward}
           onSeekForward={onSeekForward}
           onSeekToPosition={onSeekToPosition}
+          onBackToStart={onBackToStart}
           onSaveQueueAsPlaylist={() => {
             queuePlaylistState.openSaveDialog();
           }}

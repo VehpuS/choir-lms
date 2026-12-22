@@ -12,7 +12,10 @@ import {
   loadCompositeEngine,
   setCompositeEngineLoader,
 } from './composite-engine-loader.js';
-import { loadCompositeItemIntoPlayer } from './load-composite-item.js';
+import {
+  loadCompositeItemIntoPlayer,
+  supersedeEngineLoads,
+} from './load-composite-item.js';
 
 const item = createCompositePlayableItem(
   {
@@ -139,5 +142,29 @@ describe('loadCompositeEngine', () => {
     setCompositeEngineLoader(async () => test.engine);
 
     assert.equal(await loadCompositeEngine(item, {}), test.engine);
+  });
+
+  it('disposes an engine whose load a newer one superseded, and never activates it', async () => {
+    const slow = createTestEngine();
+    let finishSlow: (engine: typeof slow.engine) => void = () => undefined;
+    const loading = loadCompositeItemIntoPlayer({
+      item,
+      player: { reset: async () => undefined },
+      loadEngine: () =>
+        new Promise((resolve) => {
+          finishSlow = resolve;
+        }),
+      volume: 1,
+      initialPositionSeconds: 0,
+      shouldPlay: true,
+    });
+
+    await Promise.resolve();
+    supersedeEngineLoads();
+    finishSlow(slow.engine);
+
+    await assert.rejects(loading, { name: 'AbortError' });
+    assert.equal(getActiveCompositeEngine(), null);
+    assert.deepEqual(slow.calls, [['dispose']]);
   });
 });

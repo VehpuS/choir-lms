@@ -111,6 +111,14 @@ A note picked on the piano, or suggested from the score: the first sounding note
 
 The web build is static on GitHub Pages with no backend. If GetSongBPM, Deezer or AcoustID do not send CORS headers, online lookup needs a small proxy, or it is native-only. Spike 1.2 decides this before any lookup UI is built. Keys ship in the client. Each lookup is an explicit user action, and the request sends only the title, the artist and, with `Identify from audio`, the fingerprint and duration. Browser scenarios declare these hosts and serve them from a mock.
 
+**Result of spike 1.2 (2026-12-18):** no proxy. Checked from the deployed app in Chromium:
+
+- **GetSongBPM** (`api.getsong.co`, moved from `api.getsongbpm.com`): readable from the browser (`Access-Control-Allow-Origin: *`) with the key in the `api_key` query parameter. A key in the `X-API-KEY` header fails the preflight. Free, commercial use included, but it needs a key registered to the site's URL and an email address, a visible link to GetSongBPM.com before the key is requested, and stays under 3,000 requests an hour for the one key every user shares.
+- **AcoustID**: readable from the browser with the keys in the query, not in its headers. Free for non-commercial use only, 3 requests a second per user, and from 1 January 2027 each lookup needs the user's own AcoustID key, so `Identify from audio` would need every user to link an AcoustID account. It returns recordings, not tempos, and needs a Chromaprint fingerprint computed in the browser.
+- **Deezer**: not readable from the browser (no allow-origin; its JSONP is blocked by the CSP). It found 13 of 17 sample files with approximate BPMs, and its terms want an agreement for commercial use. Left out of the web build; it can be reconsidered for native.
+
+**Decided by the user (2026-12-18):** hold the lookup (4.5) until GetSongBPM's match rate is known. If it is built, the web version is GetSongBPM only, with the GetSongBPM credit shown wherever its tempo appears, as the mock already does. Its match rate on the sample files is measured first, with a key, by `GETSONGBPM_API_KEY=... node spike/track-lead-in/lookup-check.mjs` (pointed at `api.getsong.co`).
+
 ### 9. Punch-in benefits
 
 - The pre-roll gains `Count in` (click, at the track tempo if one is set, otherwise tap or typed) and `Starting tone` options, using the same plan and renderer.

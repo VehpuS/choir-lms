@@ -1,5 +1,6 @@
 import {
   createTrackPlayableItem,
+  isYouTubeSource,
   type PlayableItem,
   type Playlist,
 } from '@org/audio-library-models';
@@ -48,6 +49,7 @@ const KIND_ICONS: Record<LibraryFilesRow['kind'], AppIconName> = {
 // An adjusted track or loop wears the waveform glyph (mockup 1j), so a row with
 // its own speed or pitch is never mistaken for its source (task 8.61).
 const ADJUSTED_ROW_ICON: AppIconName = 'waveform';
+const YOUTUBE_ROW_ICON: AppIconName = 'video-outline';
 
 export const getFilesRowLeadingIconName = (
   row: LibraryFilesRow,
@@ -56,7 +58,14 @@ export const getFilesRowLeadingIconName = (
     (row.kind === 'track' && row.source.adjustment !== undefined) ||
     (row.kind === 'loop' && row.loop.transform !== undefined);
 
-  return isAdjusted ? ADJUSTED_ROW_ICON : KIND_ICONS[row.kind];
+  if (isAdjusted) {
+    return ADJUSTED_ROW_ICON;
+  }
+
+  // A YouTube video is its own kind of item (youtube-track-type design 1).
+  return row.kind === 'track' && isYouTubeSource(row.source)
+    ? YOUTUBE_ROW_ICON
+    : KIND_ICONS[row.kind];
 };
 
 const getRowPlayableItem = (row: LibraryFilesRow): PlayableItem | null => {

@@ -1,4 +1,4 @@
-import type { NamedLoop } from '@org/audio-library-models';
+import { isYouTubeSource, type NamedLoop } from '@org/audio-library-models';
 import type { DriveAuthorizationState } from '@org/google-drive';
 import { pickBy } from 'es-toolkit';
 import { keyBy } from 'es-toolkit/compat';
@@ -88,7 +88,8 @@ export const resolveSavedRehearsalLibrarySources = (
 
   if (options.authState.status === 'expired') {
     return options.savedSources.map((source) => {
-      return hasStoredCopy(source)
+      // A YouTube track needs no Drive session (external-music-sources 3.5).
+      return hasStoredCopy(source) || isYouTubeSource(source)
         ? source
         : markSavedSourceUnavailable(
             source,
@@ -100,7 +101,8 @@ export const resolveSavedRehearsalLibrarySources = (
 
   if (options.authState.status !== 'authorized') {
     return options.savedSources.map((source) => {
-      return hasStoredCopy(source)
+      // A YouTube track needs no Drive session (external-music-sources 3.5).
+      return hasStoredCopy(source) || isYouTubeSource(source)
         ? source
         : markSavedSourceUnavailable(
             source,
