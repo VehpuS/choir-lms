@@ -76,6 +76,14 @@ describe('getBulkPlaybackAcknowledgment', () => {
     );
     assert.deepEqual(
       getBulkPlaybackAcknowledgment({
+        action: 'play',
+        count: 3,
+        leftOutCount: 0,
+      }),
+      { message: '3 items playing in order.', title: 'Playing' },
+    );
+    assert.deepEqual(
+      getBulkPlaybackAcknowledgment({
         action: 'add-to-queue',
         count: 3,
         leftOutCount: 0,

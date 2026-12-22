@@ -1,3 +1,5 @@
+import { logDebug } from '../../../components/debug-log/debug-log-instance';
+import { createPlaybackAudioContext } from '../../../components/audio-session/create-playback-audio-context';
 import { SoundTouchNode } from '@soundtouchjs/audio-worklet';
 
 import { loadProcessorModuleUrl } from '../../playback/shaping/web-pitch-shifter.web';
@@ -33,7 +35,7 @@ export type WebCompositeContext = EngineContext &
   };
 
 type WebScope = {
-  AudioContext?: new () => WebCompositeContext;
+  AudioContext?: new (options?: { sampleRate?: number }) => WebCompositeContext;
   AudioWorkletNode?: unknown;
 };
 
@@ -47,7 +49,7 @@ export const getCompositeAudioContext = (): WebCompositeContext | null => {
     return null;
   }
 
-  sharedContext ??= new Constructor();
+  sharedContext ??= createPlaybackAudioContext(Constructor, 'engine');
 
   return sharedContext;
 };
@@ -146,5 +148,7 @@ export const createWebCompositeEngine = async (options: {
     initialGains: options.initialGains,
     limiter: limiter as never,
     pitchStage,
+    onStemUnavailable: (stemId, error) =>
+      logDebug('engine', 'stem-unavailable', { stem: stemId, error }),
   });
 };

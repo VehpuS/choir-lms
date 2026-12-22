@@ -70,6 +70,7 @@ export const DEFAULT_TONE_MIDI = 60;
 export type IntroDraftAction =
   | { type: 'mode-changed'; mode: IntroLeadInMode }
   | { type: 'silent-seconds-stepped'; direction: 1 | -1 }
+  | { type: 'silent-seconds-typed'; seconds: number }
   | { type: 'count-length-stepped'; direction: 1 | -1 }
   | { type: 'count-unit-changed'; unit: IntroCountUnit }
   | { type: 'accent-changed'; value: boolean }
@@ -179,6 +180,35 @@ const reduceTone = (draft: IntroDraft, action: IntroDraftAction) => {
   }
 };
 
+/** A silence's length: 0.5 to 30 s, to a tenth of a second (track-lead-in 7.6). */
+export const clampSilentSeconds = (seconds: number) => {
+  return (
+    Math.round(
+      clamp(seconds, MIN_SILENT_LEAD_IN_SECONDS, MAX_SILENT_LEAD_IN_SECONDS) *
+        10,
+    ) / 10
+  );
+};
+
+/** A typed silence length in seconds, or null when it is not a number. */
+export const parseTypedSeconds = (text: string): number | null => {
+  const value = Number(text.trim().replace(',', '.').replace(/\s*s$/i, ''));
+
+  return text.trim() === '' || !Number.isFinite(value) ? null : value;
+};
+
+/**
+ * Whether the tempo matters to this intro (track-lead-in 7.5): a count, or a
+ * starting note that lasts a number of beats. The `Tempo` section shows only
+ * then; a saved tempo is kept either way.
+ */
+export const introUsesTempo = (draft: IntroDraft): boolean => {
+  return (
+    draft.mode === 'count' ||
+    (draft.toneOn && draft.tone.sustain.kind !== 'until-music')
+  );
+};
+
 const reduceDraft = (
   draft: IntroDraft,
   action: Exclude<IntroDraftAction, IntroTempoAction>,
@@ -189,11 +219,14 @@ const reduceDraft = (
     case 'silent-seconds-stepped':
       return {
         ...draft,
-        silentSeconds: clamp(
+        silentSeconds: clampSilentSeconds(
           draft.silentSeconds + action.direction * SILENT_SECONDS_STEP,
-          MIN_SILENT_LEAD_IN_SECONDS,
-          MAX_SILENT_LEAD_IN_SECONDS,
         ),
+      };
+    case 'silent-seconds-typed':
+      return {
+        ...draft,
+        silentSeconds: clampSilentSeconds(action.seconds),
       };
     case 'count-length-stepped': {
       const { max, min } = countLimits(draft.countUnit);

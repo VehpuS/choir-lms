@@ -19,10 +19,7 @@ import {
   normalizeStoredSources,
 } from './async-storage-practice-repository-helpers';
 
-import {
-  listStoredComposites,
-  updateStoredComposites,
-} from './composites-storage';
+import { listStoredComposites } from './composites-storage';
 import {
   importLibraryEntities,
   importLibraryTreeNodes,
@@ -56,6 +53,7 @@ import {
   saveLoopToRepository,
   savePlaylistToRepository,
 } from './loop-playlist-storage';
+import { deleteCompositeFromRepository } from './delete-composite-from-repository';
 import { deleteSourceFromRepository } from './delete-source-from-repository';
 import { saveSource } from './save-source';
 import {
@@ -80,6 +78,12 @@ import {
   type SheetMusicAddition,
   type SheetMusicChange,
 } from './source-sheet-music-storage';
+import {
+  addOriginalLinkToRepository,
+  removeOriginalLinkFromRepository,
+  renameOriginalLinkInRepository,
+  type OriginalLinkAddition,
+} from './source-original-links-storage';
 
 export class AsyncStoragePracticeRepository implements PracticeRepository {
   async listSources(ownerId: string) {
@@ -141,9 +145,7 @@ export class AsyncStoragePracticeRepository implements PracticeRepository {
     ownerId: string,
     compositeId: string,
   ): Promise<CompositeTrack[]> {
-    return updateStoredComposites(ownerId, (composites) =>
-      composites.filter(({ id }) => id !== compositeId),
-    );
+    return deleteCompositeFromRepository(this, ownerId, compositeId);
   }
 
   async listPlaylists(ownerId: string) {
@@ -319,6 +321,33 @@ export class AsyncStoragePracticeRepository implements PracticeRepository {
       sourceId,
       sheetMusicId,
     );
+  }
+
+  async addOriginalLink(
+    ownerId: string,
+    sourceId: string,
+    addition: OriginalLinkAddition,
+  ) {
+    return addOriginalLinkToRepository(this, ownerId, sourceId, addition);
+  }
+
+  async renameOriginalLink(
+    ownerId: string,
+    sourceId: string,
+    linkId: string,
+    label: string,
+  ) {
+    return renameOriginalLinkInRepository(
+      this,
+      ownerId,
+      sourceId,
+      linkId,
+      label,
+    );
+  }
+
+  async removeOriginalLink(ownerId: string, sourceId: string, linkId: string) {
+    return removeOriginalLinkFromRepository(this, ownerId, sourceId, linkId);
   }
 
   async updateLibraryTags(ownerId: string, change: LibraryTagChange) {

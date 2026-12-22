@@ -9,6 +9,7 @@ import { saveRecordingFile } from '../../recording/export/save-recording-file';
 import { getCompositeAudioContext } from '../engine/create-web-composite-engine';
 import { createStemLoader } from '../loading/create-stem-loader';
 import {
+  appRecordingSources,
   buildStemLoaderDependencies,
   type AudioDecoder,
   fetchTrackBlob,
@@ -49,6 +50,7 @@ export const createCompositeExportDependencies = (options: {
         context,
         dependencies: {
           fetchBlob: fetchTrackBlob,
+          recordings: appRecordingSources(),
           store: getPreparedStemStore(),
         },
         getTrack: options.getTrack,

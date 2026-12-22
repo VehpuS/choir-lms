@@ -1,4 +1,8 @@
-import type { PlayableItem } from '@org/audio-library-models';
+import {
+  isYouTubeSource,
+  type DriveAudioSource,
+  type PlayableItem,
+} from '@org/audio-library-models';
 
 import type {
   SavedRehearsalLibraryDetailMode,
@@ -49,6 +53,48 @@ export const shouldRenderCompositesView = (
   return selectedView === 'composites';
 };
 
+/**
+ * The saved sources a view's list shows: YouTube videos are their own type,
+ * so `YouTube` shows only them and `Tracks` everything else
+ * (youtube-track-type design 1). Other views show the list unchanged.
+ */
+export const resolveViewSources = <
+  Source extends Pick<DriveAudioSource, 'mimeType'>,
+>(
+  view: SavedRehearsalLibraryView,
+  sources: Source[],
+): Source[] => {
+  if (view === 'youtube') {
+    return sources.filter((source) => isYouTubeSource(source));
+  }
+
+  return view === 'tracks'
+    ? sources.filter((source) => !isYouTubeSource(source))
+    : sources;
+};
+
+/**
+ * The heading over a view's source list, counted from what that view lists:
+ * `YouTube videos` in the YouTube view, rehearsal tracks elsewhere.
+ */
+export const resolveSavedSourceTitle = (options: {
+  allCount: number;
+  formatCount: (visible: number, total: number) => string;
+  isSearchResults: boolean;
+  view: SavedRehearsalLibraryView;
+  visibleCount: number;
+}) => {
+  const noun =
+    options.view === 'youtube' ? 'YouTube videos' : 'rehearsal tracks';
+
+  return options.isSearchResults
+    ? `Matching saved ${noun} (${options.visibleCount})`
+    : `Saved ${noun} (${options.formatCount(options.visibleCount, options.allCount)})`;
+};
+
+export const YOUTUBE_VIEW_EMPTY_MESSAGE =
+  'No YouTube videos yet. Add one with “Add from YouTube” in a folder’s add menu.';
+
 export const shouldRenderFilesLoopBuilder = (options: {
   activeLibrarySearchQuery: string | null;
   selectedTrack: PlayableItem | null;
@@ -78,6 +124,8 @@ export type SearchResultCounts = {
   loops: number;
   playlists: number;
   tracks: number;
+  /** Absent where a view lists no YouTube videos. */
+  youtube?: number;
 };
 
 const SEARCH_NO_RESULTS_NOUNS: Partial<
@@ -87,6 +135,7 @@ const SEARCH_NO_RESULTS_NOUNS: Partial<
   loops: 'saved loops',
   playlists: 'playlists',
   tracks: 'saved tracks',
+  youtube: 'YouTube videos',
 };
 
 // A search that matches nothing in Tracks, Loops or Playlists used to leave
@@ -104,7 +153,7 @@ export const resolveSearchNoResultsMessage = (options: {
     // The Composites view words its own no-results message.
     options.view === 'composites'
       ? 0
-      : options.resultCounts[options.view];
+      : (options.resultCounts[options.view] ?? 0);
 
   if (!noun || !options.query || resultCount > 0) {
     return null;

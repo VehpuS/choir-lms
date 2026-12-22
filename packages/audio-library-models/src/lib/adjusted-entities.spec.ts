@@ -92,6 +92,27 @@ describe('adjusted tracks', () => {
     assert.equal(adjusted.sheetMusic, undefined);
   });
 
+  it('does not copy the source original-recording links', () => {
+    const adjusted = createAdjustedTrackSource({
+      source: {
+        ...source,
+        originalLinks: [
+          {
+            id: 'original:1',
+            url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+            service: 'youtube',
+            label: 'Official video',
+            embed: { kind: 'youtube', videoId: 'dQw4w9WgXcQ' },
+            addedAt: '2026-10-01T00:00:00.000Z',
+          },
+        ],
+      },
+      transform: slowAndLow,
+    });
+
+    assert.equal(adjusted.originalLinks, undefined);
+  });
+
   it('does not copy the source markers', () => {
     const adjusted = createAdjustedTrackSource({
       source: {

@@ -9,6 +9,7 @@ import {
 import { OptionsMenuSheet } from '../../library/components/options-menu-sheet';
 import type { RecentPlayableRehearsalItem } from './history';
 import { getRecentsOverflowActionState } from './overflow-actions';
+import { hasOwnIntro } from '../../library/intro/lead-in/intro-lookup-store';
 
 type RecentRehearsalMenuProps = {
   canQueueAsNext: boolean;
@@ -54,6 +55,7 @@ export const RecentRehearsalMenu = ({
     section: 'row',
   }));
   const itemActions = resolveSavedItemShortcuts({
+    hasIntro: hasOwnIntro(recentRehearsal.playableItem),
     hasLyrics,
     isSaved,
     item: recentRehearsal.playableItem,

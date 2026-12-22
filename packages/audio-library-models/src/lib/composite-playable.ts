@@ -4,7 +4,13 @@ import {
   type CompositeState,
 } from './composite-availability.ts';
 import {
+  clampToCompositeLength,
+  COMPOSITE_MIME_TYPE,
+  isCompositeSource,
+} from './composite-source-kind.ts';
+import {
   getCompositeDurationMs,
+  getStemTrackId,
   type CompositeTrack,
 } from './composite-track.ts';
 import {
@@ -12,6 +18,7 @@ import {
   type PlayableItem,
   type PlaylistEntry,
 } from './rehearsal-domain.ts';
+import { parseTrackMarkers } from './track-markers.ts';
 
 /**
  * A composite as a playable item (composite-tracks design Decision 1 and the
@@ -22,7 +29,7 @@ import {
  */
 
 export const COMPOSITE_ITEM_PREFIX = 'composite:';
-export const COMPOSITE_MIME_TYPE = 'audio/x-composite';
+export { COMPOSITE_MIME_TYPE, isCompositeSource };
 const NO_DRIVE_FILE_ID = '';
 
 export const getCompositeBadgeLabel = (stemCount: number): string => {
@@ -36,20 +43,17 @@ type LibraryTrack = Pick<
 
 export type CompositeLibrary = {
   sources: readonly LibraryTrack[];
+  /**
+   * The recordings on this device, where the caller knows them; a recording
+   * stem whose recording is not here is then missing. Without it a recording
+   * stem counts as present until loading finds it gone.
+   */
+  recordingIds?: ReadonlySet<string>;
 };
 
 const toLibraryMap = (library: CompositeLibrary) => {
   return new Map(library.sources.map((source) => [source.id, source]));
 };
-
-/**
- * Whether a source is a composite's synthetic one. A loop of a composite is a
- * `loop` item over such a source, so the engine is chosen by the source and not
- * by the item kind.
- */
-export const isCompositeSource = (
-  source: Pick<DriveAudioSource, 'mimeType'>,
-): boolean => source.mimeType === COMPOSITE_MIME_TYPE;
 
 /**
  * Synthetic sources to add to the saved sources wherever an owner is resolved
@@ -82,28 +86,45 @@ export const getCompositeLibraryState = (
   library: CompositeLibrary,
 ): CompositeState => {
   return getCompositeState(
-    getStemStates(composite.stems, toLibraryMap(library)),
+    getStemStates(
+      composite.stems,
+      toLibraryMap(library),
+      undefined,
+      library.recordingIds,
+    ),
   );
 };
 
 /**
  * The composite's length from its stems, or undefined while a stem that is
  * still in the library has no known duration. A stem that left the library
- * does not count, since it will not sound.
+ * does not count, since it will not sound. A recording stem counts with the
+ * length copied when it was added.
  */
 export const getCompositeLibraryDurationMs = (
   composite: Pick<CompositeTrack, 'stems'>,
   library: CompositeLibrary,
 ): number | undefined => {
   const byId = toLibraryMap(library);
-  const present = composite.stems.filter((stem) => byId.has(stem.trackId));
+  const timings = composite.stems.flatMap((stem) => {
+    const trackId = getStemTrackId(stem);
 
-  return getCompositeDurationMs(
-    present.map((stem) => ({
-      offsetMs: stem.offsetMs,
-      durationMs: byId.get(stem.trackId)?.durationMs,
-    })),
-  );
+    if (trackId === undefined) {
+      const isPresent =
+        stem.recording !== undefined &&
+        (library.recordingIds?.has(stem.recording.id) ?? true);
+
+      return isPresent && stem.recording
+        ? [{ offsetMs: stem.offsetMs, durationMs: stem.recording.durationMs }]
+        : [];
+    }
+
+    return byId.has(trackId)
+      ? [{ offsetMs: stem.offsetMs, durationMs: byId.get(trackId)?.durationMs }]
+      : [];
+  });
+
+  return getCompositeDurationMs(timings);
 };
 
 /** The synthetic source: no Drive file, the composite id as its own id. */
@@ -111,6 +132,15 @@ export const createCompositeSource = (
   composite: Pick<CompositeTrack, 'id' | 'name' | 'createdAt' | 'markers'>,
   options: { durationMs?: number; isAvailable?: boolean } = {},
 ): DriveAudioSource => {
+  // Markers past the end of a composite that got shorter sit at its end
+  // (composite-loops-and-markers 3.2).
+  const markers = parseTrackMarkers(
+    composite.markers?.map((marker) => ({
+      ...marker,
+      positionMs: clampToCompositeLength(marker.positionMs, options.durationMs),
+    })),
+  );
+
   return {
     id: composite.id,
     provider: 'google-drive',
@@ -120,7 +150,7 @@ export const createCompositeSource = (
     ...(options.durationMs !== undefined
       ? { durationMs: options.durationMs }
       : {}),
-    ...(composite.markers ? { markers: composite.markers } : {}),
+    ...(markers ? { markers } : {}),
     createdAt: composite.createdAt,
     availability:
       options.isAvailable === false

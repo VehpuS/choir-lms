@@ -18,6 +18,11 @@ export const useWaveformPeaks = (source: {
   const version = resolveWaveformSourceVersion(source.modifiedTime);
 
   useEffect(() => {
+    // A track with no Drive file (a YouTube video) has nothing to analyze.
+    if (key === '') {
+      return;
+    }
+
     waveformPeakRegistry.request(key, version);
   }, [key, version]);
 

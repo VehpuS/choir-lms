@@ -43,16 +43,48 @@ export type CompositeMixPreset = {
   mix: CompositeMix;
 };
 
+/**
+ * A recording played as a stem (composite-recording-stems design): its id in
+ * the recordings store and its length, copied when it was added, since a
+ * recording's audio never changes after it is saved.
+ */
+export type CompositeStemRecording = {
+  id: string;
+  durationMs: number;
+};
+
+export type CompositeStemSourceKind = 'track' | 'recording';
+
 export type CompositeStem = {
   id: string;
-  /** The library track this stem plays; the track may later be missing. */
+  /**
+   * The library track this stem plays; the track may later be missing. For a
+   * recording stem, the track the recording was sung over (its lyrics and sheet
+   * music are the stem's), never what it plays.
+   */
   trackId: string;
+  /** Present when the stem plays a recording instead of its track. */
+  recording?: CompositeStemRecording;
   name: string;
   /** Later when positive, earlier (start trimmed) when negative. */
   offsetMs: number;
   /** Whether this is the user's own part (`This is my part`). */
   mine: boolean;
 };
+
+/** Whether a stem plays a library track or a recording. */
+export const getStemSourceKind = (
+  stem: Pick<CompositeStem, 'recording'>,
+): CompositeStemSourceKind => (stem.recording ? 'recording' : 'track');
+
+/**
+ * The library track whose audio the stem plays, or undefined for a recording
+ * stem. Audio paths (availability, length, loading, export, offline) read this;
+ * content paths (lyrics, sheet music) read `trackId`.
+ */
+export const getStemTrackId = (
+  stem: Pick<CompositeStem, 'trackId' | 'recording'>,
+): string | undefined => (stem.recording ? undefined : stem.trackId);
 
 export type CompositeTrack = {
   id: string;
@@ -242,6 +274,22 @@ export const parseCompositeMix = (value: unknown): CompositeMix => {
   return { levels };
 };
 
+const parseStemRecording = (
+  value: unknown,
+): CompositeStemRecording | undefined => {
+  if (
+    !isRecord(value) ||
+    !isNonEmptyString(value.id) ||
+    typeof value.durationMs !== 'number' ||
+    !Number.isFinite(value.durationMs) ||
+    value.durationMs <= 0
+  ) {
+    return undefined;
+  }
+
+  return { id: value.id, durationMs: Math.round(value.durationMs) };
+};
+
 const parseCompositeStem = (value: unknown): CompositeStem | undefined => {
   if (
     !isRecord(value) ||
@@ -252,10 +300,21 @@ const parseCompositeStem = (value: unknown): CompositeStem | undefined => {
   }
 
   const name = isString(value.name) ? collapseWhitespace(value.name) : '';
+  // A recording stem whose recording cannot be read is dropped rather than
+  // played as its track, which would double that voice.
+  const recording =
+    value.recording === undefined
+      ? undefined
+      : parseStemRecording(value.recording);
+
+  if (value.recording !== undefined && !recording) {
+    return undefined;
+  }
 
   return {
     id: value.id,
     trackId: value.trackId,
+    ...(recording ? { recording } : {}),
     name,
     offsetMs:
       typeof value.offsetMs === 'number' && Number.isFinite(value.offsetMs)

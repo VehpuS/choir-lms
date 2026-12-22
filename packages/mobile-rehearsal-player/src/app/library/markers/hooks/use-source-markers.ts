@@ -1,5 +1,6 @@
 import {
   deriveLoopMarkers,
+  isCompositeSource,
   resolveMarkerOwner,
   type DerivedLoopMarker,
   type NamedLoop,
@@ -11,6 +12,8 @@ import type {
 } from '@org/audio-library-runtime';
 import { useCallback } from 'react';
 
+import { getCompositeStore } from '../../composite/store/composite-store-instance';
+import type { CompositeStore } from '../../composite/store/composite-store';
 import type { DriveLibrarySource } from '../../drive/utils/drive-library-view-model';
 import type { LyricsItem } from '../../lyrics/hooks/use-source-lyrics';
 import {
@@ -68,7 +71,16 @@ type UseSourceMarkersOptions = {
   canMutateLibrary: boolean;
   refreshSources: () => Promise<void>;
   savedLoops: readonly NamedLoop[];
+  /** Saved tracks plus composites' synthetic sources (`useCompositeOwnerSources`). */
   savedSources: readonly DriveLibrarySource[];
+};
+
+type MarkerWrite = Promise<{ status: MarkerWriteStatus; marker?: TrackMarker }>;
+
+/** One edit, for a saved track (in the library) and for a composite (its store). */
+type MarkerWriters = {
+  track: (ownerId: string) => MarkerWrite;
+  composite: (store: CompositeStore, owner: DriveLibrarySource) => MarkerWrite;
 };
 
 export const useSourceMarkers = ({
@@ -84,13 +96,13 @@ export const useSourceMarkers = ({
   );
 
   // Edits always land on the owning track, so a loop or adjusted track being
-  // played edits its parent's markers (design Decision 2).
+  // played edits its parent's markers (design Decision 2). A composite, or a
+  // loop of one, edits the composite's own markers in its store, which
+  // republishes them (composite-loops-and-markers 4.1).
   const writeMarkers = useCallback(
     async (
       item: MarkersItem,
-      write: (
-        ownerId: string,
-      ) => Promise<{ status: MarkerWriteStatus; marker?: TrackMarker }>,
+      writers: MarkerWriters,
     ): Promise<MarkerActionResult> => {
       const owner = resolveMarkerOwner(item, savedSources);
 
@@ -99,7 +111,13 @@ export const useSourceMarkers = ({
       }
 
       try {
-        const result = await enqueueLibraryWrite(() => write(owner.id));
+        if (isCompositeSource(owner)) {
+          const result = await writers.composite(getCompositeStore(), owner);
+
+          return { status: result.status, marker: result.marker };
+        }
+
+        const result = await enqueueLibraryWrite(() => writers.track(owner.id));
 
         await refreshSources();
 
@@ -113,39 +131,52 @@ export const useSourceMarkers = ({
 
   const addMarker = useCallback(
     (item: MarkersItem, addition: MarkerAddition) =>
-      writeMarkers(item, (ownerId) =>
-        practiceRepository.addMarker(
-          LOCAL_REHEARSAL_LIBRARY_OWNER_ID,
-          ownerId,
-          addition,
-        ),
-      ),
+      writeMarkers(item, {
+        track: (ownerId) =>
+          practiceRepository.addMarker(
+            LOCAL_REHEARSAL_LIBRARY_OWNER_ID,
+            ownerId,
+            addition,
+          ),
+        composite: (store, owner) =>
+          store.addMarker(owner.id, addition, {
+            durationMs: owner.durationMs,
+          }),
+      }),
     [writeMarkers],
   );
 
   const renameMarker = useCallback(
     (item: MarkersItem, markerId: string, name: string) =>
-      writeMarkers(item, (ownerId) =>
-        practiceRepository.renameMarker(
-          LOCAL_REHEARSAL_LIBRARY_OWNER_ID,
-          ownerId,
-          markerId,
-          name,
-        ),
-      ),
+      writeMarkers(item, {
+        track: (ownerId) =>
+          practiceRepository.renameMarker(
+            LOCAL_REHEARSAL_LIBRARY_OWNER_ID,
+            ownerId,
+            markerId,
+            name,
+          ),
+        composite: (store, owner) =>
+          store.renameMarker(owner.id, markerId, name),
+      }),
     [writeMarkers],
   );
 
   const moveMarker = useCallback(
     (item: MarkersItem, markerId: string, positionMs: number) =>
-      writeMarkers(item, (ownerId) =>
-        practiceRepository.moveMarker(
-          LOCAL_REHEARSAL_LIBRARY_OWNER_ID,
-          ownerId,
-          markerId,
-          positionMs,
-        ),
-      ),
+      writeMarkers(item, {
+        track: (ownerId) =>
+          practiceRepository.moveMarker(
+            LOCAL_REHEARSAL_LIBRARY_OWNER_ID,
+            ownerId,
+            markerId,
+            positionMs,
+          ),
+        composite: (store, owner) =>
+          store.moveMarker(owner.id, markerId, positionMs, {
+            durationMs: owner.durationMs,
+          }),
+      }),
     [writeMarkers],
   );
 
@@ -153,13 +184,15 @@ export const useSourceMarkers = ({
   // `restoreMarker`.
   const deleteMarker = useCallback(
     (item: MarkersItem, markerId: string) =>
-      writeMarkers(item, (ownerId) =>
-        practiceRepository.deleteMarker(
-          LOCAL_REHEARSAL_LIBRARY_OWNER_ID,
-          ownerId,
-          markerId,
-        ),
-      ),
+      writeMarkers(item, {
+        track: (ownerId) =>
+          practiceRepository.deleteMarker(
+            LOCAL_REHEARSAL_LIBRARY_OWNER_ID,
+            ownerId,
+            markerId,
+          ),
+        composite: (store, owner) => store.deleteMarker(owner.id, markerId),
+      }),
     [writeMarkers],
   );
 

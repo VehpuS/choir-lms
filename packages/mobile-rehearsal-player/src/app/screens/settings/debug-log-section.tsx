@@ -10,6 +10,7 @@ import { OutlinedActionButton } from '../../components/outlined-action-button';
 import {
   DEBUG_LOG_COPY,
   describeLogCount,
+  describeTrimmed,
 } from '../../components/debug-log/debug-log-copy';
 import {
   buildDebugLogText,
@@ -19,11 +20,14 @@ import {
 import {
   canShareDebugLog,
   copyDebugLog,
+  debugLogShareMaxChars,
+  debugLogTakeAway,
   downloadDebugLog,
+  shareDebugLog,
 } from '../../components/debug-log/debug-log-share';
 import { appTheme } from '../../utils/theme';
 
-/** Settings > Debug log: record, download, copy and clear (in-app-debug-log). */
+/** Settings > Debug log: record, download (web) or share (native), copy and clear (in-app-debug-log). */
 export const DebugLogSection = () => {
   const snapshot = useSyncExternalStore(
     debugLog.subscribe,
@@ -61,32 +65,64 @@ export const DebugLogSection = () => {
       </Text>
       {canShare ? (
         <View style={styles.actions}>
-          <OutlinedActionButton
-            disabled={snapshot.count === 0}
-            label={DEBUG_LOG_COPY.download}
-            onPress={() => {
-              void buildDebugLogText().then((text) => {
-                setStatus(
-                  downloadDebugLog(text, debugLogFileName())
-                    ? DEBUG_LOG_COPY.downloaded
-                    : DEBUG_LOG_COPY.copyFailed,
+          {debugLogTakeAway === 'download' ? (
+            <OutlinedActionButton
+              disabled={snapshot.count === 0}
+              label={DEBUG_LOG_COPY.download}
+              onPress={() => {
+                void buildDebugLogText().then(({ text }) => {
+                  setManualText(null);
+                  setStatus(
+                    downloadDebugLog(text, debugLogFileName())
+                      ? DEBUG_LOG_COPY.downloaded
+                      : DEBUG_LOG_COPY.downloadFailed,
+                  );
+                });
+              }}
+              variant="neutral"
+            />
+          ) : (
+            <OutlinedActionButton
+              disabled={snapshot.count === 0}
+              label={DEBUG_LOG_COPY.share}
+              onPress={() => {
+                void buildDebugLogText(debugLogShareMaxChars).then(
+                  async ({ text, trimmed }) => {
+                    const outcome = await shareDebugLog(
+                      text,
+                      debugLogFileName(),
+                    );
+
+                    setManualText(null);
+                    setStatus(
+                      outcome === 'shared'
+                        ? describeTrimmed(DEBUG_LOG_COPY.shared, trimmed)
+                        : outcome === 'failed'
+                          ? DEBUG_LOG_COPY.shareFailed
+                          : null,
+                    );
+                  },
                 );
-              });
-            }}
-            variant="neutral"
-          />
+              }}
+              variant="neutral"
+            />
+          )}
           <OutlinedActionButton
             disabled={snapshot.count === 0}
             label={DEBUG_LOG_COPY.copy}
             onPress={() => {
-              void buildDebugLogText().then(async (text) => {
-                const copied = await copyDebugLog(text);
+              void buildDebugLogText(debugLogShareMaxChars).then(
+                async ({ text, trimmed }) => {
+                  const copied = await copyDebugLog(text);
 
-                setStatus(
-                  copied ? DEBUG_LOG_COPY.copied : DEBUG_LOG_COPY.copyFailed,
-                );
-                setManualText(copied ? null : text);
-              });
+                  setStatus(
+                    copied
+                      ? describeTrimmed(DEBUG_LOG_COPY.copied, trimmed)
+                      : DEBUG_LOG_COPY.copyFailed,
+                  );
+                  setManualText(copied ? null : text);
+                },
+              );
             }}
             variant="neutral"
           />

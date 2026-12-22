@@ -7,6 +7,7 @@ import { useEscapeToDismiss } from '../../components/escape-to-dismiss/use-escap
 import { useFocusOnMount } from '../../components/focus-on-mount/use-focus-on-mount';
 import { SurfaceIconButton } from '../../components/surface-icon-button';
 import { isOfflineStorageSupported } from '../../library/offline/offline-actions';
+import { CAN_PLAY_YOUTUBE } from '../../library/youtube/player/youtube-iframe-api';
 import { pianoCapabilities } from '../../library/piano/piano-capabilities';
 import { pitchCapabilities } from '../../library/pitch/pitch-capabilities';
 import { recordingsStorageSupported } from '../../library/recording/recording-capabilities';
@@ -22,6 +23,7 @@ import {
   visibleSettingsCategories,
 } from './model';
 import { IntrosSection } from './intros-section';
+import { YouTubeSection } from './youtube-section';
 import { MyPartsSection } from './my-parts-section';
 import { OfflineStorageSection } from './offline-storage-section';
 import { PianoSection } from './piano-section';
@@ -42,6 +44,8 @@ const renderCategoryPage = (page: SettingsCategoryKey) => {
       return <BulkSelectionsSection />;
     case 'intros':
       return <IntrosSection />;
+    case 'youtube':
+      return <YouTubeSection />;
     case 'debug-log':
       return <DebugLogSection />;
     case 'piano':
@@ -127,6 +131,7 @@ export const SettingsScreen = () => {
               canPlayPiano: pianoCapabilities().canPlay,
               canStoreOffline: isOfflineStorageSupported,
               canStoreRecordings: recordingsStorageSupported(),
+              canPlayYouTube: CAN_PLAY_YOUTUBE,
             })}
             onSelect={(next) => {
               settingsNavigationStore.openPage(next.key);

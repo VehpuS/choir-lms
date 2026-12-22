@@ -1,12 +1,14 @@
 import type { DriveAudioSource } from '@org/audio-library-models';
 import { useSyncExternalStore } from 'react';
 
+import { logDebug } from '../../../components/debug-log/debug-log-instance';
 import type { SaveQueue } from './save-queue';
 import type { SaveJobKeeper } from './save-job-keeper';
 import { createSaveJobKeeper } from './save-job-keeper';
 import { partialStore } from '../partials/partial-store';
 import type { PartialStore } from '../partials/partial-store-types';
 import { getBrowserSaveJobStorage } from './save-job-record';
+import { followSaveSessionInLog } from './save-queue-debug-log';
 import type { SaveQueueSnapshot, SaveStartOptions } from './save-queue-types';
 import type { SourceSaveFile, StartedSave } from './source-save';
 
@@ -265,6 +267,10 @@ export const offlineSaveSession = createOfflineSaveSession({
   }),
   partials: partialStore,
 });
+
+// Keeping files offline is written to the debug log (a no-op until a person
+// turns recording on).
+followSaveSessionInLog(offlineSaveSession, logDebug);
 
 // A reload or a closed tab frees the save for the next launch at once.
 const page = globalThis as {

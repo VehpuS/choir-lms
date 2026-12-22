@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 
 import { MarkerFlagsLayer } from '../../../../components/playback-waveform/marker-flags-layer';
+import { useItemWaveformPeaks } from '../../../../components/playback-waveform/use-item-waveform-peaks';
 import {
   resolveWaveformFlags,
   type WaveformFlag,
@@ -20,10 +21,7 @@ import { AppIcon } from '../../../../components/app-icon';
 import { ariaStateProps } from '../../../../components/aria-state';
 import { MIN_BAR_HEIGHT } from '../../../../components/playback-waveform/variants';
 import { resolvePlaybackWaveformBars } from '../../../../components/playback-waveform/model';
-import {
-  useWaveformPeaks,
-  useWaveformPeaksPending,
-} from '../../../playback/waveform-peaks/use-waveform-peaks';
+import { useWaveformPeaksPending } from '../../../playback/waveform-peaks/use-waveform-peaks';
 import { appTheme } from '../../../../utils/theme';
 import {
   getLoopEditorHandleRatio,
@@ -91,8 +89,11 @@ export const LoopEditorWaveform = ({
 }: LoopEditorWaveformProps) => {
   const [layoutWidth, setLayoutWidth] = useState(0);
   const durationMs = trackDurationMs ?? 0;
-  const peaks = useWaveformPeaks(selectedTrack.source);
   const isAnalyzing = useWaveformPeaksPending(selectedTrack.source);
+  // A composite draws its stems' mix once they are prepared, even unplayed.
+  const { peaks, gain: peakGain } = useItemWaveformPeaks(selectedTrack.source, {
+    readPrepared: true,
+  });
   // The indicator stays up for exactly as long as something is outstanding:
   // the track's length, then the waveform's analysis.
   const loadingLabel = isLoading
@@ -103,10 +104,11 @@ export const LoopEditorWaveform = ({
   const bars = useMemo(() => {
     return resolvePlaybackWaveformBars({
       barCount: BAR_COUNT,
+      gain: peakGain,
       item: selectedTrack,
       peaks,
     });
-  }, [peaks, selectedTrack]);
+  }, [peakGain, peaks, selectedTrack]);
   const region = getLoopEditorRegion(range, durationMs);
   const flags = useMemo(() => {
     return resolveWaveformFlags({

@@ -1,6 +1,7 @@
 import {
   formatTransformLabel,
   getSourceDisplayDurationMs,
+  isYouTubeSource,
 } from '@org/audio-library-models';
 import { compact } from 'es-toolkit/compat';
 
@@ -19,6 +20,8 @@ export const formatPluralizedCount = (count: number, noun: string) => {
 };
 
 const ADJUSTED_TRACK_KIND_LABEL = 'Adjusted track';
+/** A YouTube video's kind word, which leads its meta line (youtube-track-type design 1). */
+export const YOUTUBE_KIND_LABEL = 'YouTube';
 
 /**
  * A track's meta line (screens 1b, 1c): duration, tags, and loop count, or
@@ -28,11 +31,16 @@ const ADJUSTED_TRACK_KIND_LABEL = 'Adjusted track';
  */
 export const formatTrackMetaLabel = (options: {
   loopCount: number;
-  source: Pick<DriveLibrarySource, 'adjustment' | 'durationMs' | 'tags'>;
+  source: Pick<DriveLibrarySource, 'adjustment' | 'durationMs' | 'tags'> &
+    Partial<Pick<DriveLibrarySource, 'mimeType'>>;
   withDuration: boolean;
 }) => {
   const { adjustment } = options.source;
+  const isYouTube =
+    options.source.mimeType !== undefined &&
+    isYouTubeSource({ mimeType: options.source.mimeType });
   const parts = compact([
+    isYouTube ? YOUTUBE_KIND_LABEL : undefined,
     adjustment ? ADJUSTED_TRACK_KIND_LABEL : undefined,
     adjustment ? formatTransformLabel(adjustment.transform) : undefined,
     options.withDuration

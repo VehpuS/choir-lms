@@ -10,6 +10,7 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { isDriveAuthorizationFailure } from '../../../auth/google-drive/utils/authorization';
+import { logDebug } from '../../../components/debug-log/debug-log-instance';
 import {
   createFolderBrowserNavigation,
   folderBrowserNavigationReducer,
@@ -29,6 +30,7 @@ import {
 } from '../utils/drive-browse-cache';
 import { loadDriveDiscovery } from '../utils/drive-discovery-load';
 import { createDriveDiscoveryRequest } from '../utils/drive-discovery-request';
+import { startDriveListLog } from '../utils/drive-list-debug-log';
 import {
   createSuspendedDriveSearch,
   resolveRestoredSearchToSkip,
@@ -173,6 +175,17 @@ export const useDriveLibrary = (
     }
 
     const request = createDriveDiscoveryRequest();
+    const listLog = startDriveListLog(
+      {
+        depth: navigationStack.length,
+        mode: activeSearchQuery === null ? 'browse' : 'search',
+        root: currentLocation.rootKind,
+      },
+      {
+        now: () => globalThis.performance?.now?.() ?? Date.now(),
+        record: logDebug,
+      },
+    );
 
     setIsLoading(true);
     setIssue(null);
@@ -188,16 +201,29 @@ export const useDriveLibrary = (
       pathCache: pathCacheRef.current,
       request,
     })
+      .then(() => {
+        if (request.shouldApplyResult()) {
+          listLog.finished();
+        } else {
+          listLog.cancelled();
+        }
+      })
       .catch((error: unknown) => {
         if (!request.shouldApplyResult()) {
+          listLog.cancelled();
           return;
         }
 
         if (error instanceof Error && error.name === 'AbortError') {
+          listLog.cancelled();
           return;
         }
 
-        if (isDriveAuthorizationFailure(error)) {
+        const sessionRefused = isDriveAuthorizationFailure(error);
+
+        listLog.failed(error, sessionRefused);
+
+        if (sessionRefused) {
           onAuthorizationExpired?.();
           setIssue(null);
           return;

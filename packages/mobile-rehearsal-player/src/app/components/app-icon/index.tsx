@@ -49,6 +49,7 @@ import { MusicNotesSimpleIcon } from 'phosphor-react-native/src/icons/MusicNotes
 import { PauseIcon } from 'phosphor-react-native/src/icons/Pause';
 import { PencilSimpleIcon } from 'phosphor-react-native/src/icons/PencilSimple';
 import { MicrophoneIcon } from 'phosphor-react-native/src/icons/Microphone';
+import { MonitorPlayIcon } from 'phosphor-react-native/src/icons/MonitorPlay';
 import { PianoKeysIcon } from 'phosphor-react-native/src/icons/PianoKeys';
 import { PlayIcon } from 'phosphor-react-native/src/icons/Play';
 import { RecordIcon } from 'phosphor-react-native/src/icons/Record';
@@ -136,6 +137,7 @@ const PHOSPHOR_COMPONENTS: Record<PhosphorGlyph, Icon> = {
   Pause: PauseIcon,
   PencilSimple: PencilSimpleIcon,
   Microphone: MicrophoneIcon,
+  MonitorPlay: MonitorPlayIcon,
   Record: RecordIcon,
   Stop: StopIcon,
   PianoKeys: PianoKeysIcon,

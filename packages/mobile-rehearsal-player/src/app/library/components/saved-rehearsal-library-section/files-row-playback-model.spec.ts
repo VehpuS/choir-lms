@@ -127,6 +127,16 @@ describe('Files row leading glyph', () => {
       'waveform',
     );
   });
+
+  it('gives a YouTube video its own video glyph', () => {
+    assert.equal(
+      getFilesRowLeadingIconName({
+        ...TRACK_ROW,
+        source: { ...SOURCE, mimeType: 'video/x-youtube' },
+      }),
+      'video-outline',
+    );
+  });
 });
 
 describe('resolveFilesRowPlaybackPresentation', () => {

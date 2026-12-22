@@ -1,12 +1,14 @@
-import type {
-  CompositeTrack,
-  DriveAudioSource,
+import {
+  getStemTrackId,
+  type CompositeTrack,
+  type DriveAudioSource,
 } from '@org/audio-library-models';
 import { useEffect, useMemo, useState } from 'react';
 
 import type { useGoogleDriveAuthorization } from '../../../auth/google-drive/hooks/use-authorization';
 import { getPlaybackShapingSession } from '../../playback/shaping';
 import { DriveSaveFolderPickerSheet } from '../../drive/save-folder-picker/drive-save-folder-picker-sheet';
+import { useSavedRecordingIds } from '../../recording/use-saved-recording-ids';
 import { getLibraryTrack } from '../library-tracks';
 import { peekSessionMix } from '../mix/session-mix-store';
 import { getCompositesSnapshot } from '../store/composite-store-instance';
@@ -42,6 +44,7 @@ const ExportDialog = ({ authorization, composite, onClose }: DialogProps) => {
       rate: getPlaybackShapingSession().getState().effective.speedMultiplier,
     },
   }));
+  const recordingIds = useSavedRecordingIds();
   const dependencies = useMemo(
     () =>
       createCompositeExportDependencies({
@@ -54,7 +57,8 @@ const ExportDialog = ({ authorization, composite, onClose }: DialogProps) => {
   const model = useMemo(() => {
     const tracks = new Map<string, DriveAudioSource>(
       composite.stems.flatMap((stem) => {
-        const track = getLibraryTrack(stem.trackId);
+        const trackId = getStemTrackId(stem);
+        const track = trackId ? getLibraryTrack(trackId) : undefined;
 
         return track ? [[track.id, track] as const] : [];
       }),
@@ -66,8 +70,9 @@ const ExportDialog = ({ authorization, composite, onClose }: DialogProps) => {
       sampleRate: dependencies?.sampleRate ?? ESTIMATE_SAMPLE_RATE,
       shaping: snapshot.shaping,
       tracks,
+      recordingIds,
     });
-  }, [composite, dependencies, snapshot]);
+  }, [composite, dependencies, recordingIds, snapshot]);
   const state = useCompositeExport({
     accessToken,
     compositeId: composite.id,

@@ -1,12 +1,18 @@
 import { debugLogId } from '../../../../components/debug-log/debug-log-core';
 import {
+  hasDriveFile,
   isCompositeSource,
+  isYouTubeSource,
   type PlayableItem,
 } from '@org/audio-library-models';
 
 import { getActiveCompositeEngine } from '../../../composite/playback/active-composite';
 import { loadCompositeEngine } from '../../../composite/playback/composite-engine-loader';
-import { loadCompositeItemIntoPlayer } from '../../../composite/playback/load-composite-item';
+import {
+  loadCompositeItemIntoPlayer,
+  supersedeEngineLoads,
+} from '../../../composite/playback/load-composite-item';
+import { loadYouTubeEngine } from '../../../youtube/player/load-youtube-engine';
 import { logDebug } from '../../../../components/debug-log/debug-log-instance';
 import { createControllerListeningHandover } from './listening-handover';
 import { setAppListeningHandover } from '../../listening-engine/handover';
@@ -34,6 +40,13 @@ import { getTrackGain } from '../../track-gain';
 import type { SavedTrackProgress } from '../saved-track-progress-gate';
 import { isSavedTrackDownloadAbortError } from '../saved-track-web-download';
 import { cancelActiveLeadIn } from '../../../intro/lead-in/active-lead-in';
+import {
+  readyBackgroundLeadIn,
+  startBackgroundLeadIn,
+} from './background-lead-in-advance';
+import { createRestartFromBeginning } from './restart-from-beginning';
+import { isResumeAStart } from './resume-start';
+import { disarmStartFromBeginning } from './start-from-beginning-arm';
 import { isPageHidden } from '../page-visibility';
 import {
   type LoadPlayableItem,
@@ -163,33 +176,45 @@ export const createSavedTrackPlaybackRuntimeCore = (
     // Whatever loads now replaces a track still being prepared for the engine,
     // and what was said about the last track no longer applies.
     getListeningTrackLoads().supersede();
+    supersedeEngineLoads();
     getListeningFallbackStore().clear();
     cancelActiveLeadIn();
     logDebug('playback', 'load', {
       item: debugLogId(playableItem.source.id),
-      kind: isCompositeSource(playableItem.source) ? 'composite' : 'track',
+      kind: isCompositeSource(playableItem.source)
+        ? 'composite'
+        : isYouTubeSource(playableItem.source)
+          ? 'youtube'
+          : 'track',
       rule: getListeningRuleState(),
     });
 
-    // A composite has no Drive file or media element: it loads through its own
-    // engine (task 3.5), after the player is reset to release the last track.
-    if (isCompositeSource(playableItem.source)) {
+    // A composite or a YouTube video has no Drive file or media element: it
+    // loads through its own engine (composite task 3.5, external-music-sources
+    // task 3.5), after the player is reset to release the last track.
+    if (!hasDriveFile(playableItem.source)) {
       if (loadOptions?.syncActivePlayableItem !== false) {
         options.setActivePlayableItem(playableItem);
       }
 
       await ensureSavedTrackPlayerReady();
 
+      const isYouTube = isYouTubeSource(playableItem.source);
+
       return loadCompositeItemIntoPlayer({
         item: playableItem,
         player: getSavedTrackPlayer(),
-        loadEngine: (item) => loadCompositeEngine(item, { accessToken }),
+        kind: isYouTube ? 'youtube' : 'composite',
+        loadEngine: (item) =>
+          isYouTube
+            ? loadYouTubeEngine(item)
+            : loadCompositeEngine(item, { accessToken }),
         volume: options.volumeLevelRef.current * getTrackGain(),
         initialPositionSeconds:
           loadOptions?.initialPositionSeconds ??
           playableItem.range.startMs / 1000,
         shouldPlay: loadOptions?.shouldPlay ?? true,
-        applyShaping: () => applyAmbientShaping(),
+        applyShaping: () => applyAmbientShaping(playableItem.transform),
       });
     }
 
@@ -262,7 +287,7 @@ export const createSavedTrackPlaybackRuntimeCore = (
   const tryAdvanceInPlace = (playableItem: PlayableItem) => {
     if (
       !isPageHidden() ||
-      isCompositeSource(playableItem.source) ||
+      !hasDriveFile(playableItem.source) ||
       getActiveCompositeEngine()
     ) {
       return false;
@@ -273,10 +298,13 @@ export const createSavedTrackPlaybackRuntimeCore = (
         accessToken: options.authState.accessToken ?? null,
         playableItem,
       });
+    // Its intro plays first when its file is ready (track-lead-in 7.3).
+    const leadIn = readyBackgroundLeadIn(requestedItem);
 
     if (
       track.storedOnly ||
       !trySwapSavedTrackPlayerWebSourceInPlace({
+        play: leadIn === null,
         sourceVersion: track.sourceVersion,
         url: track.url,
       })
@@ -285,6 +313,10 @@ export const createSavedTrackPlaybackRuntimeCore = (
     }
 
     options.setActivePlayableItem(requestedItem);
+
+    if (leadIn) {
+      void startBackgroundLeadIn(leadIn);
+    }
 
     // Audio is already playing; volume, shaping and a loop's start follow.
     void runAsLoad(async () => {
@@ -296,7 +328,8 @@ export const createSavedTrackPlaybackRuntimeCore = (
       );
       await applyAmbientShaping(requestedItem.transform);
 
-      if (startSeconds > 0) {
+      // The lead-in returns to the start point itself.
+      if (startSeconds > 0 && !leadIn) {
         await trackPlayer.seekTo(startSeconds);
       }
     }).catch((error: unknown) => {
@@ -311,6 +344,7 @@ export const createSavedTrackPlaybackRuntimeCore = (
     positionSeconds: number,
   ) => {
     cancelActiveLeadIn();
+    disarmStartFromBeginning();
     await ensureSavedTrackPlayerReady();
     await getSavedTrackPlayer().seekTo(positionSeconds);
 
@@ -341,7 +375,12 @@ export const createSavedTrackPlaybackRuntimeCore = (
       return false;
     }
 
-    return canPlayStoredCopies || Boolean(options.authState.accessToken);
+    // A YouTube track plays from YouTube, with or without a Drive session.
+    return (
+      isYouTubeSource(playableItem.source) ||
+      canPlayStoredCopies ||
+      Boolean(options.authState.accessToken)
+    );
   };
 
   /**
@@ -382,6 +421,10 @@ export const createSavedTrackPlaybackRuntimeCore = (
     }
   };
 
+  const restartFromBeginning = createRestartFromBeginning(
+    seekActivePlayableItemTo,
+  );
+
   const resumePlayableItem = async (playableItem: PlayableItem) => {
     if (skipLeadInIfActive()) {
       return;
@@ -393,14 +436,11 @@ export const createSavedTrackPlaybackRuntimeCore = (
     try {
       await ensureSavedTrackPlayerReady();
 
-      if (
-        options.playbackState === trackPlayerState.Ended ||
-        options.activePlaylistSessionRef.current?.hasCompleted
-      ) {
-        await seekActivePlayableItemTo(
-          playableItem,
-          playableItem.range.startMs / 1000,
-        );
+      // Play after the end, or after `Back to start` while paused, is a start
+      // from the beginning, with the intro (track-lead-in 7.1).
+      if (isResumeAStart(options, playableItem)) {
+        await restartFromBeginning(playableItem, 'start');
+        return;
       }
 
       await getSavedTrackPlayer().play();

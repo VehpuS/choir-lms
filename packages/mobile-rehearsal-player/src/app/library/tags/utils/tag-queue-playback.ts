@@ -4,6 +4,8 @@ import {
   createLoopPlayableItem,
   createTrackPlayableItem,
   isSourcePlayable,
+  withCompositeOwnerSources,
+  type CompositeTrack,
   type DriveAudioSource,
   type NamedLoop,
   type PlayableItem,
@@ -17,7 +19,7 @@ import {
 } from '@org/audio-library-runtime';
 import { flatMap, keyBy } from 'es-toolkit/compat';
 
-import { dedupePlayableItems } from '../../playlists/utils/playlist-playback-queue-state';
+import { dedupePlayableItems } from '../../playlists/utils/transient-queue-session';
 
 export const resolveTagQueuePlayableItems = (
   matches: RehearsalLibraryTagMatch[],
@@ -26,10 +28,15 @@ export const resolveTagQueuePlayableItems = (
     folders: RehearsalLibraryFolderNode[];
     loops: NamedLoop[];
     sources: DriveAudioSource[];
+    /** Defaults to the composite store's current list. */
+    composites?: readonly CompositeTrack[];
   },
 ): PlayableItem[] => {
-  const sourcesById: Partial<Record<string, DriveAudioSource>> = keyBy(
-    options.sources,
+  const composites = options.composites ?? getCompositesSnapshot();
+  // A loop's owner is a track or a composite, so loops look up both
+  // (composite-loops-and-markers 6.5).
+  const ownersById: Partial<Record<string, DriveAudioSource>> = keyBy(
+    withCompositeOwnerSources(options.sources, composites),
     (source) => source.id,
   );
 
@@ -41,7 +48,7 @@ export const resolveTagQueuePlayableItems = (
     }
 
     if (match.kind === 'loop') {
-      const source = sourcesById[match.item.sourceId];
+      const source = ownersById[match.item.sourceId];
 
       return source && isSourcePlayable(source)
         ? [createLoopPlayableItem(match.item, source)]
@@ -54,7 +61,7 @@ export const resolveTagQueuePlayableItems = (
         options.loops,
         options.sources,
         getRecordingsSnapshot(),
-        getCompositesSnapshot(),
+        composites,
       );
     }
 
@@ -64,7 +71,7 @@ export const resolveTagQueuePlayableItems = (
       options.fileLinks,
       options.loops,
       options.sources,
-      getCompositesSnapshot(),
+      composites,
     );
   });
 

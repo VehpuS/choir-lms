@@ -31,7 +31,9 @@ import {
 } from '../../search/utils/saved-library-search-view-model';
 import { LIBRARY_RECENT_SEARCH_HISTORY_KEY } from '../../search/utils/search-history-storage';
 import { resolveSearchInputValue } from '../../search/utils/search-input-value';
+import { useTrackRevealRequest } from '../../saved-rehearsal-library/track-reveal-store';
 import type { LibraryFilesSearchStateSnapshot } from './library-files-search-state';
+import { shouldClearSearchForTrackReveal } from './reveal-clears-search';
 import { resolveAvailableTagFilters } from './saved-rehearsal-library-tag-filters';
 import { useLibraryFilesSearchState } from './use-library-files-search-state';
 
@@ -101,6 +103,34 @@ export const useSavedRehearsalLibrarySearch = ({
       );
     });
   }, [selectedView]);
+
+  const { setFilesSearchScope } = filesSearchState;
+  const clearLibrarySearch = useCallback(() => {
+    debouncedLibrarySearch.cancel();
+    setEntityFilter('all');
+    setFilesSearchScope('current-folder');
+    setSelectedTagFilters([]);
+    setTagFilterMatchMode('all');
+    setLibrarySearchQuery('');
+    setActiveLibrarySearchQuery(null);
+  }, [debouncedLibrarySearch, setFilesSearchScope]);
+
+  // `Show original track` must find its row, so a search or tag filter that
+  // could hide it is cleared when the reveal is asked for (composite-tracks
+  // follow-up F.3). Only a new request triggers it.
+  const revealRequestId = useTrackRevealRequest()?.requestId;
+  const searchNarrowsList = shouldClearSearchForTrackReveal({
+    activeSearchQuery: activeLibrarySearchQuery,
+    searchInputValue: librarySearchQuery,
+    selectedTagFilterCount: selectedTagFilters.length,
+  });
+
+  useEffect(() => {
+    if (revealRequestId !== undefined && searchNarrowsList) {
+      clearLibrarySearch();
+    }
+    // Only a new reveal request clears; later typing must not be undone.
+  }, [revealRequestId]);
 
   const runSubmittedLibrarySearchQuery = useCallback(
     (
@@ -196,15 +226,7 @@ export const useSavedRehearsalLibrarySearch = ({
   return {
     activeLibrarySearchQuery,
     availableTagFilters,
-    clearLibrarySearch() {
-      debouncedLibrarySearch.cancel();
-      setEntityFilter('all');
-      filesSearchState.setFilesSearchScope('current-folder');
-      setSelectedTagFilters([]);
-      setTagFilterMatchMode('all');
-      setLibrarySearchQuery('');
-      setActiveLibrarySearchQuery(null);
-    },
+    clearLibrarySearch,
     commitLibrarySearchQuery() {
       commitLibrarySearchQuery(librarySearchQuery);
     },

@@ -5,6 +5,7 @@ import {
   requestSavedItemAction,
   subscribeToSavedItemRequests,
 } from '../../components/saved-item-menu/saved-item-requests';
+import { useComposites } from '../../composite/store/composite-store-instance';
 import { LOCAL_REHEARSAL_LIBRARY_OWNER_ID } from '../../storage/local-library-storage';
 import { requestLoopBuilder } from '../../loops/utils/loop-builder-request';
 import type { DriveLibrarySource } from '../../drive/utils/drive-library-view-model';
@@ -33,7 +34,8 @@ type MarkersHostProps = {
     canMutateLoops: boolean;
     saveLoop: (loop: NamedLoop) => Promise<boolean>;
     markers: ReturnType<typeof useSourceMarkers>;
-    savedLibrarySources: readonly DriveLibrarySource[];
+    /** Tracks plus each composite's synthetic source: every marker owner. */
+    ownerSources: readonly DriveLibrarySource[];
     savedLoops: readonly NamedLoop[];
   };
   playback: Pick<
@@ -48,7 +50,8 @@ type MarkersHostProps = {
  * and edits the markers of the track that owns the audio (design Decision 2).
  */
 export const MarkersHost = ({ library, playback }: MarkersHostProps) => {
-  const { markers, savedLibrarySources, savedLoops } = library;
+  const { markers, ownerSources, savedLoops } = library;
+  const composites = useComposites();
   const [context, setContext] = useState<MarkersContext | null>(null);
   const [isCreatingLoops, setIsCreatingLoops] = useState(false);
   const [menuRowKey, setMenuRowKey] = useState<string | undefined>();
@@ -62,10 +65,10 @@ export const MarkersHost = ({ library, playback }: MarkersHostProps) => {
 
       setMenuRowKey(request.markerKey);
       setContext(
-        resolveMarkersContext(request, savedLibrarySources, savedLoops),
+        resolveMarkersContext(request, ownerSources, savedLoops, composites),
       );
     });
-  }, [savedLibrarySources, savedLoops]);
+  }, [composites, ownerSources, savedLoops]);
 
   const resolution = context ? markers.markersFor(context.item) : null;
 
@@ -101,7 +104,7 @@ export const MarkersHost = ({ library, playback }: MarkersHostProps) => {
       (loop) =>
         resolveMarkerOwner(
           { id: loop.id, sourceId: loop.sourceId },
-          savedLibrarySources,
+          ownerSources,
         )?.id === owner.id,
     )
     .map(({ endMs, name, startMs }) => ({ endMs, name, startMs }));

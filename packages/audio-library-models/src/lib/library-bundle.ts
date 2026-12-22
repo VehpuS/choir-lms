@@ -1,6 +1,7 @@
 import type { CompositeTrack } from './composite-track.ts';
 import type { DriveSourceLocation } from './drive-source-location.ts';
 import type { ItemIntro } from './item-intro.ts';
+import type { OriginalRecordingLink } from './original-recording-link.ts';
 import type { PlaybackShaping } from './playback-shaping.ts';
 import type {
   RecordingMarker,
@@ -69,6 +70,9 @@ export type LibraryBundleSource = {
   lyrics?: SourceLyrics;
   sheetMusic?: SheetMusicSource[];
   markers?: TrackMarker[];
+  originalLinks?: OriginalRecordingLink[];
+  /** The video a YouTube track plays; such a track has an empty `driveFileId`. */
+  youtubeVideoId?: string;
   intro?: ItemIntro;
   sourceLocation?: DriveSourceLocation;
   adjustment?: LibraryBundleAdjustment;
@@ -99,8 +103,11 @@ export type LibraryBundleFileLink = {
 export type LibraryBundleLoop = {
   id: string;
   name: string;
+  /** Bundle-local source id, or bundle-local composite id when `ownerKind` is `composite`. */
   sourceId: string;
   sourceName: string;
+  /** Present when a composite owns the loop (composite-loops-and-markers 6.1). */
+  ownerKind?: 'composite';
   tags?: string[];
   tagAddedAt?: Record<string, string>;
   startMs: number;

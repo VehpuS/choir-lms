@@ -1,6 +1,8 @@
+import { describeOpenMicrophone } from '../../pitch/pcm-source';
 import { webAudioSession } from '../../../components/audio-session/web-audio-session';
 import { logDebug } from '../../../components/debug-log/debug-log-instance';
 import {
+  registerDebugLogClock,
   registerDebugLogHeader,
   registerDebugLogSampler,
 } from '../../../components/debug-log/debug-log-header';
@@ -108,6 +110,7 @@ export const readAudioState = () => {
     sessionType: navigator?.audioSession?.type ?? null,
     sessionState: navigator?.audioSession?.state ?? null,
     isCapturing: webAudioSession.isCapturing(),
+    microphone: describeOpenMicrophone(),
     player: getActiveEngineKind() ?? 'media-element',
     rule: getListeningRuleState(),
     fallback: getListeningFallbackStore().get()?.reason ?? null,
@@ -125,9 +128,45 @@ export const readAudioState = () => {
 };
 
 /** Registers the audio sample and header with the debug log; returns the undo. */
+/**
+ * The engine context's clock against the wall clock. Read every few seconds,
+ * the context's time should advance as fast as the wall clock's: a context
+ * that falls behind has dropped audio (an underrun, or the system stalled it).
+ */
+export const readEngineClock = () => {
+  const context = peekCompositeAudioContext() as {
+    state: string;
+    currentTime: number;
+    getOutputTimestamp?: () => {
+      contextTime?: number;
+      performanceTime?: number;
+    };
+  } | null;
+
+  if (!context || context.state !== 'running') {
+    return null;
+  }
+
+  const stamp = context.getOutputTimestamp?.();
+
+  return {
+    contextMs: Math.round(context.currentTime * 1000),
+    outputContextMs:
+      stamp?.contextTime === undefined
+        ? null
+        : Math.round(stamp.contextTime * 1000),
+    outputPerformanceMs:
+      stamp?.performanceTime === undefined
+        ? null
+        : Math.round(stamp.performanceTime),
+    wallMs: Math.round(globalThis.performance?.now?.() ?? Date.now()),
+  };
+};
+
 export const registerAudioDebugLog = (): (() => void) => {
   const removers = [
     registerDebugLogSampler('audio', readAudioState),
+    registerDebugLogClock('engine', readEngineClock),
     registerDebugLogHeader('audio', async () => ({
       ...readAudioState(),
       devices:

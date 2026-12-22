@@ -9,6 +9,7 @@ import type { DriveLibrarySource } from '../../drive/utils/drive-library-view-mo
 import {
   matchesEntityFilter,
   matchesSelectedTags,
+  resolveSourceEntityType,
   type LibrarySearchEntityFilter,
   type TagFilterMatchMode,
 } from '../../search/utils/saved-library-search-view-model';
@@ -36,14 +37,14 @@ export const folderContainsMatchingEntity = (options: {
     }
 
     if (fileLink.entityKind === 'track') {
-      if (!matchesEntityFilter(options.entityFilter, 'tracks')) {
-        return false;
-      }
-
       const source = options.savedSourcesById.get(fileLink.entityId);
 
       return (
         !!source &&
+        matchesEntityFilter(
+          options.entityFilter,
+          resolveSourceEntityType(source),
+        ) &&
         matchesSelectedTags({
           matchMode: options.matchMode,
           selectedTags: options.selectedTags,

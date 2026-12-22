@@ -129,7 +129,7 @@ describe('saved rehearsal library detail view-model', () => {
     });
   });
 
-  it('lists a Composites view after Playlists that renders its own list', () => {
+  it('lists a Composites view after Playlists that renders its own list and hosts the loop editor', () => {
     const values = SAVED_REHEARSAL_LIBRARY_VIEW_OPTIONS.map(
       (option) => option.value,
     );
@@ -143,7 +143,7 @@ describe('saved rehearsal library detail view-model', () => {
       resolveSavedRehearsalLibraryVisibleSections('composites'),
       {
         showLoopBrowseList: false,
-        showLoopSection: false,
+        showLoopSection: true,
         showPlaylistCards: false,
         showPlaylistSection: false,
         showSourceGroup: false,

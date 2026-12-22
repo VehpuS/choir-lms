@@ -26,10 +26,32 @@ Areas register a header provider (`registerDebugLogHeader('audio', () => ({...})
 
 ### Decision 7: Privacy
 
-The log holds no audio, no track, file, playlist or folder names, no Drive ids and no typed text. Ids are the app's own opaque library ids. Input and output device names are included on purpose (a Bluetooth earbud's name is the fact being looked for) and the Settings page says so next to the buttons. Nothing is sent anywhere: the person downloads or copies the log and chooses where it goes.
+The log holds no audio, no track, file, playlist or folder names, no Drive ids and no typed text. Ids are the app's own opaque library ids. Input and output device names are included on purpose (a Bluetooth earbud's name is the fact being looked for) and the Settings page says so next to the buttons. Nothing is sent anywhere: the person downloads, shares or copies the log and chooses where it goes. Email addresses are scrubbed from every string, like addresses and long identifiers, since a sign-in error can quote the account.
 
 ## Risks
 
 - **Volume:** a long recording fills the buffer and drops the oldest events. Fine for a session; the header says how many were dropped.
 - **Storage writes while recording:** debounced to once a second, and a failed write (a full device) is ignored and noted once.
 - **Leaving it on:** the Settings page shows that recording is on, and so does the mark bar.
+
+### Decision 8: The log must not be able to slow the app (added 2026-12-14)
+
+The first log from a phone showed the log itself freezing the app: the sampler's timer chain doubled every second (see `clear-playback-while-listening` design Findings 7). Two guards, so a mistake in a writer can never cost the app:
+
+- **One interval per recording.** The watchers use an interval scope (`repeat` and `stopRepeating`), started once; nothing schedules the next tick from inside a tick.
+- **A rate limit in the core.** More than 300 events in one second are counted and dropped, and one `rate-limited` event per second says how many. A runaway writer then costs a counter, not the main thread.
+
+### Decision 9: Drive and library events (added 2026-12-18, F1)
+
+Four areas write outside audio, each through a small helper beside its feature so the call sites stay one line and the helper is specced alone:
+
+- **`drive-auth`** (`auth/google-drive/utils/drive-auth-debug-log.ts`): a `state` event whenever the session changes (status, whether there is a session, write access, its expiry or its error), not on every render, with the minutes left; and the steps `sign-in-started`, `sign-in-finished`, `sign-in-dismissed`, `sign-in-failed`, `signed-out` and `session-expired` (a Drive call refused the session). The latest state is the header's `drive`, so a log started after signing in still says how the session stood. Never the token, the scope's text or the account.
+- **`drive`** (`library/drive/utils/drive-list-debug-log.ts`): each folder or search load, `list-started` with browse or search, the root and the depth, then `list-finished`, `list-failed` (with whether Drive refused the session) or `list-cancelled` (replaced by a newer load), with its milliseconds. Never a folder's name or id, or the search text, which the person typed.
+- **`drive-import`** (`library/saved-rehearsal-library/drive-import-debug-log.ts`): adding Drive files to the library, the plan's counts at the start, then the outcome counts and up to ten failures, each by a hash of its item id with the item's name cut out of its message.
+- **`offline-save`** (`library/offline/save-queue/save-queue-debug-log.ts`): the one save session followed from outside, `save-started` (and whether it was resumed after a relaunch), `files-added` when a keep joins a running save, `file-failed` with the reason by a hash of the Drive id, and a `status` event on every status or pause-reason change with the files and bytes so far. Byte progress alone is not written: it arrives several times a second, and the next status says how much moved.
+
+### Decision 10: Taking the log off a phone running the native app (added 2026-12-18, F2)
+
+A native app has no downloads folder to save into, so `Download log` becomes `Share log`, React Native's `Share` with the log as text and the file name as the title, which opens the system share sheet (Mail, Messages, Files, Drive). `Copy log` uses `expo-clipboard`, already a dependency, loaded on demand. No new dependency: writing a file to share would need `expo-file-system` and `expo-sharing`.
+
+Android hands shared or copied text to the other app in one message with a size limit (about 1 MB, and the text counts twice as UTF-16), and a full log can be larger. So on native both carry at most 250,000 characters: `fitDebugLogDump` keeps the newest events that fit, and the file's `trimmed` and the status line (`Log shared, without the oldest 120 events so it fits`) say how many were left out. The web keeps the whole log.

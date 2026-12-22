@@ -39,6 +39,65 @@ describe('parseLibraryBundle', () => {
     assert.deepEqual(result.bundle, createLibraryBundleFixture());
   });
 
+  it('keeps a YouTube track, which has no Drive file', () => {
+    const result = expectOk(
+      parse(
+        damaged((bundle) => {
+          bundle.sources.push({
+            id: 'yt',
+            driveFileId: '',
+            name: 'Original',
+            mimeType: 'video/x-youtube',
+            youtubeVideoId: 'dQw4w9WgXcQ',
+            createdAt: '2026-12-18T00:00:00.000Z',
+          });
+        }),
+      ),
+    );
+    const track = result.bundle.sources.find((source) => source.id === 'yt');
+
+    assert.equal(result.droppedTotal, 0);
+    assert.equal(track?.driveFileId, '');
+    assert.equal(track?.youtubeVideoId, 'dQw4w9WgXcQ');
+  });
+
+  it('drops a track with neither a Drive file nor a valid YouTube video', () => {
+    const entry = (id: string, extra: Record<string, string>) => ({
+      id,
+      driveFileId: '',
+      name: id,
+      createdAt: '2026-12-18T00:00:00.000Z',
+      ...extra,
+    });
+    const result = expectOk(
+      parse(
+        damaged((bundle) => {
+          bundle.sources.push(
+            entry('no-file', { mimeType: 'audio/mpeg' }),
+            entry('bad-id', {
+              mimeType: 'video/x-youtube',
+              youtubeVideoId: 'not a video',
+            }),
+            entry('not-youtube', {
+              mimeType: 'audio/mpeg',
+              youtubeVideoId: 'dQw4w9WgXcQ',
+            }),
+            entry('youtube-with-file', {
+              driveFileId: 'drive-1',
+              mimeType: 'video/x-youtube',
+              youtubeVideoId: 'not a video',
+            }),
+          );
+        }),
+      ),
+    );
+
+    assert.deepEqual(
+      result.bundle.sources.map((source) => source.id),
+      createLibraryBundleFixture().sources.map((source) => source.id),
+    );
+  });
+
   it('ignores fields it does not know', () => {
     const result = expectOk(
       parse(
@@ -204,6 +263,45 @@ describe('parseLibraryBundle', () => {
     assert.equal(result.bundle.sources.length, 3);
     assert.equal(result.dropped.sources, 3);
     assert.equal(result.dropped.loops, 1);
+  });
+
+  it('keeps a track whose original-recording links are malformed, dropping the bad links', () => {
+    const result = expectOk(
+      parse(
+        damaged((bundle) => {
+          bundle.sources[0].originalLinks = [
+            {
+              id: 'original:1',
+              url: 'https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC',
+              label: 'Studio recording',
+              addedAt: '2026-01-01T00:00:00.000Z',
+            },
+            { id: 'original:2', url: 'javascript:alert(1)' },
+            'junk',
+          ];
+          bundle.sources[1].originalLinks = 'not a list';
+        }),
+      ),
+    );
+
+    assert.equal(result.dropped.sources, 0);
+    assert.deepEqual(
+      result.bundle.sources[0].originalLinks?.map(({ service, embed }) => ({
+        service,
+        embed,
+      })),
+      [
+        {
+          service: 'spotify',
+          embed: {
+            kind: 'spotify',
+            entity: 'track',
+            id: '4uLU6hMCjMI75M1A2tKUQC',
+          },
+        },
+      ],
+    );
+    assert.equal('originalLinks' in result.bundle.sources[1], false);
   });
 
   it('falls back to an unknown author and the whole-library scope', () => {

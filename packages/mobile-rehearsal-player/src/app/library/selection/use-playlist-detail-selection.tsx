@@ -101,6 +101,7 @@ export const usePlaylistDetailSelection = ({
     ownerId: LOCAL_REHEARSAL_LIBRARY_OWNER_ID,
     queueItemsNext: services.queueItemsNext,
     queueItemsUpNext: services.queueItemsUpNext,
+    playItems: services.playItems,
     updatePlaylist: services.updatePlaylist,
   });
   const offline = useBulkOfflineActions({
@@ -140,6 +141,7 @@ export const usePlaylistDetailSelection = ({
       'add-to-playlist': playback.run.addToPlaylist,
       'add-to-queue': playback.run.addToQueue,
       ...createBulkOfflineHandlers(offline.run),
+      play: playback.run.play,
       'play-next': playback.run.playNext,
       'remove-from-playlist': removeFromPlaylist,
       'save-as-playlist': playback.run.saveAsPlaylist,
@@ -149,9 +151,9 @@ export const usePlaylistDetailSelection = ({
   const actions = useMemo<BulkAction[]>(
     () =>
       assembleBulkActions({
-        canQueue: playback.canQueue,
         handlers,
         resolved: resolveBulkActions({
+          canQueue: playback.canQueue,
           effectivePlayableCount: playback.effectivePlayableCount,
           items: bulkItems,
           surface: 'playlist-detail',

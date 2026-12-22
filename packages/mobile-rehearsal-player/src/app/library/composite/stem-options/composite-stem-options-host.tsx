@@ -1,5 +1,9 @@
-import type { DriveAudioSource } from '@org/audio-library-models';
+import {
+  resolveLyricsOwner,
+  type DriveAudioSource,
+} from '@org/audio-library-models';
 
+import { requestSavedItemAction } from '../../components/saved-item-menu/saved-item-requests';
 import { requestTrackReveal } from '../../saved-rehearsal-library/track-reveal-store';
 import {
   getCompositeStore,
@@ -23,12 +27,17 @@ export const CompositeStemOptionsHost = ({
   const composite = composites.find((item) => item.id === request?.compositeId);
   const stem = composite?.stems.find((item) => item.id === request?.stemId);
   const track = sources.find((source) => source.id === stem?.trackId);
+  // An adjusted track's sheet music is its parent's, as the manager shows it.
+  const sheetMusic = track
+    ? resolveLyricsOwner(track, sources)?.sheetMusic
+    : undefined;
   const model =
     composite && request
       ? resolveStemOptionsModel({
           composite,
           stemId: request.stemId,
           track,
+          sheetMusic,
         })
       : null;
 
@@ -69,6 +78,20 @@ export const CompositeStemOptionsHost = ({
             }
           : undefined
       }
+      onOpenSheetMusic={(row) => {
+        // The viewer or the list opens over the playback sheet, which stays.
+        closeStemOptions();
+        requestSavedItemAction(
+          row.kind === 'one'
+            ? {
+                action: 'sheet-music-view',
+                id: model.trackId,
+                kind: 'track',
+                sheetMusicId: row.sheetMusicId,
+              }
+            : { action: 'sheet-music', id: model.trackId, kind: 'track' },
+        );
+      }}
       onToggleMine={(mine) => void store.setStemMine(compositeId, stemId, mine)}
     />
   );

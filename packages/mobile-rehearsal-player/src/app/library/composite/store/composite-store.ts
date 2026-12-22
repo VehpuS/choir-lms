@@ -1,4 +1,5 @@
 import {
+  addCompositeRecordingStem,
   setCompositeLyricsStem,
   addCompositeSheetMusic,
   changeCompositeSheetMusic,
@@ -18,11 +19,18 @@ import {
   type CompositeDraft,
   type CompositeMix,
   type CompositeTrack,
+  type RecordingStemSource,
   type RemoveCompositeStemResult,
   type SavedDriveFile,
   type SheetMusicAddition,
   type SheetMusicChange,
 } from '@org/audio-library-models';
+
+import { createCompositeEdit } from './composite-store-edit';
+import {
+  createCompositeMarkerMethods,
+  type CompositeMarkerMethods,
+} from './composite-marker-store';
 
 /** Where composites are kept: the runtime's `composites` collection in production. */
 export type CompositeStorage = {
@@ -30,6 +38,11 @@ export type CompositeStorage = {
   update: (
     change: (composites: CompositeTrack[]) => CompositeTrack[],
   ) => Promise<CompositeTrack[]>;
+  /**
+   * Deletes one composite with what hangs off it (its loops) and returns the
+   * composites left; without it, `remove` only filters the collection.
+   */
+  remove?: (compositeId: string) => Promise<CompositeTrack[]>;
 };
 
 export type CompositeStoreOptions = {
@@ -48,9 +61,18 @@ export type CompositeStoreOptions = {
     composite: CompositeTrack,
     placement: { folderId?: string },
   ) => Promise<void>;
+  /**
+   * Awaited after an edit that can change the composite's length (removing,
+   * moving or relinking a stem), with the composite before and after, and
+   * before the change is published. A failure is ignored.
+   */
+  onStemsChanged?: (
+    before: CompositeTrack,
+    after: CompositeTrack,
+  ) => Promise<void>;
 };
 
-export type CompositeStore = {
+export type CompositeStore = CompositeMarkerMethods & {
   /** The composites as of the last change, readable synchronously. */
   getSnapshot: () => readonly CompositeTrack[];
   subscribe: (listener: () => void) => () => void;
@@ -61,7 +83,7 @@ export type CompositeStore = {
     options?: { folderId?: string; partPreferences?: readonly string[] },
   ) => Promise<CompositeTrack | null>;
   rename: (compositeId: string, name: string) => Promise<void>;
-  /** Deletes the composite and its presets; the stems' tracks stay in the library. */
+  /** Deletes the composite, its presets and its loops; the stems' tracks stay in the library. */
   remove: (compositeId: string) => Promise<void>;
   renameStem: (
     compositeId: string,
@@ -83,6 +105,15 @@ export type CompositeStore = {
     stemId: string,
     trackId: string,
   ) => Promise<void>;
+  /**
+   * Adds a recording as the composite's last stem, lined up with the track it
+   * was sung over and marked as the user's part. Resolves with the new stem's
+   * id, or null when the recording does not fit (nothing is written).
+   */
+  addRecordingStem: (
+    compositeId: string,
+    recording: RecordingStemSource,
+  ) => Promise<string | null>;
   /** Saves the mix as a named preset (same name replaces); optionally as the default. */
   saveMixPreset: (
     compositeId: string,
@@ -135,20 +166,17 @@ export const createCompositeStore = (
     listeners.forEach((listener) => listener());
   };
 
-  const edit = async (
-    compositeId: string,
-    change: (composite: CompositeTrack) => CompositeTrack,
-  ) => {
-    publish(
-      await options.storage.update((composites) =>
-        composites.map((composite) =>
-          composite.id === compositeId ? change(composite) : composite,
-        ),
-      ),
-    );
-  };
+  const edit = createCompositeEdit({
+    update: options.storage.update,
+    publish,
+    onStemsChanged: options.onStemsChanged,
+  });
 
   return {
+    ...createCompositeMarkerMethods({
+      update: options.storage.update,
+      publish,
+    }),
     getSnapshot: () => snapshot,
     subscribe: (listener) => {
       listeners.add(listener);
@@ -196,9 +224,11 @@ export const createCompositeStore = (
       edit(compositeId, (composite) => renameComposite(composite, name)),
     remove: async (compositeId) => {
       publish(
-        await options.storage.update((composites) =>
-          composites.filter((composite) => composite.id !== compositeId),
-        ),
+        options.storage.remove
+          ? await options.storage.remove(compositeId)
+          : await options.storage.update((composites) =>
+              composites.filter((composite) => composite.id !== compositeId),
+            ),
       );
       options.onDeleted?.(compositeId);
     },
@@ -207,17 +237,38 @@ export const createCompositeStore = (
         renameCompositeStem(composite, stemId, name),
       ),
     setStemOffset: (compositeId, stemId, offsetMs) =>
-      edit(compositeId, (composite) =>
-        setCompositeStemOffset(composite, stemId, offsetMs),
+      edit(
+        compositeId,
+        (composite) => setCompositeStemOffset(composite, stemId, offsetMs),
+        true,
       ),
     setStemMine: (compositeId, stemId, mine) =>
       edit(compositeId, (composite) =>
         setCompositeStemMine(composite, stemId, mine),
       ),
     relinkStem: (compositeId, stemId, trackId) =>
-      edit(compositeId, (composite) =>
-        relinkCompositeStem(composite, stemId, trackId),
+      edit(
+        compositeId,
+        (composite) => relinkCompositeStem(composite, stemId, trackId),
+        true,
       ),
+    addRecordingStem: async (compositeId, recording) => {
+      let addedStemId: string | null = null;
+
+      await edit(compositeId, (composite) => {
+        const next = addCompositeRecordingStem(composite, recording);
+
+        if (!next) {
+          return composite;
+        }
+
+        addedStemId = next.stems[next.stems.length - 1]?.id ?? null;
+
+        return next;
+      });
+
+      return addedStemId;
+    },
     saveMixPreset: (compositeId, preset) =>
       edit(compositeId, (composite) =>
         saveCompositeMixPreset(composite, preset),
@@ -255,13 +306,17 @@ export const createCompositeStore = (
     removeStem: async (compositeId, stemId) => {
       let outcome: RemoveCompositeStemResult['outcome'] = 'unchanged';
 
-      await edit(compositeId, (composite) => {
-        const result = removeCompositeStem(composite, stemId);
+      await edit(
+        compositeId,
+        (composite) => {
+          const result = removeCompositeStem(composite, stemId);
 
-        outcome = result.outcome;
+          outcome = result.outcome;
 
-        return result.outcome === 'removed' ? result.composite : composite;
-      });
+          return result.outcome === 'removed' ? result.composite : composite;
+        },
+        true,
+      );
 
       return outcome;
     },

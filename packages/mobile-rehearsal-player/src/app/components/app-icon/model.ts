@@ -45,6 +45,7 @@ export type PhosphorGlyph =
   | 'MagnifyingGlassPlus'
   | 'Microphone'
   | 'Minus'
+  | 'MonitorPlay'
   | 'MinusCircle'
   | 'MusicNote'
   | 'MusicNotes'
@@ -158,6 +159,9 @@ export const APP_ICON_GLYPHS = {
   'history-filled': filled('ClockCounterClockwise'),
   'music-note': filled('MusicNote'),
   'music-note-outline': regular('MusicNote'),
+  // A YouTube video in the library: a screen with play, not YouTube's logo,
+  // whose use YouTube's brand rules restrict (youtube-track-type design 1).
+  'video-outline': regular('MonitorPlay'),
   'music-note-multiple': filled('MusicNotes'),
   'music-note-multiple-outline': regular('MusicNotes'),
   'playlist-music-outline': regular('Playlist'),
