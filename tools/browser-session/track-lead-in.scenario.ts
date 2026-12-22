@@ -117,7 +117,7 @@ const countCard = (page: Page) =>
 // the intro plays, but its label always says where the queue is.
 const queuePosition = (page: Page, item: number) =>
   page
-    .getByLabel(new RegExp(`^Now playing: .*· Sunday Set · ${item} of 2`))
+    .getByLabel(new RegExp(`^Now playing: .*Sunday Set · ${item} of 2`))
     .filter({ visible: true })
     .first();
 
