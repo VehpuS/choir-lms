@@ -191,7 +191,7 @@
     "@react-native-community/slider": "5.0.1",
     "@soundtouchjs/audio-worklet": "^2.1.1",
     "@testing-library/react-native": "*",
-    "es-toolkit": "^1.46.1",
+    "es-toolkit": "^1.54.0",
     "expo": "*",
     "expo-asset": "~12.0.13",
     "expo-auth-session": "~7.0.11",

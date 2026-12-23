@@ -33,7 +33,7 @@
   },
   "dependencies": {
     "@org/audio-library-models": "^0.0.1",
-    "es-toolkit": "^1.46.1",
+    "es-toolkit": "^1.54.0",
     "pitchy": "^4.1.0"
   }
 }
