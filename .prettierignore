@@ -9,3 +9,20 @@
 /.agents/skills/modern-web-guidance
 # Vendored beat tracker build, kept byte-identical to the installed package
 /packages/mobile-rehearsal-player/assets/audio/realtime-bpm-analyzer.jslib
+# Shared skills from VehpuS/skills, pinned in skills-lock.json (installed by the skills CLI; overwritten on update)
+/.agents/skills/acceptance-tests
+/.agents/skills/apple-hig
+/.agents/skills/browser-tests
+/.agents/skills/check-changes
+/.agents/skills/code-move-checkpointed
+/.agents/skills/design-audit
+/.agents/skills/design-context
+/.agents/skills/fix-bug
+/.agents/skills/implementation-checkpoint
+/.agents/skills/laws-of-ux
+/.agents/skills/merge-permission
+/.agents/skills/music-app-ui
+/.agents/skills/openspec-incremental-implementation
+/.agents/skills/park-follow-up
+/.agents/skills/ui-consistency
+/.agents/skills/ui-mocks

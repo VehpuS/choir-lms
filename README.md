@@ -236,7 +236,7 @@ The currently implemented automated tests run through Nx `test` targets and exec
 - For targeted mobile test runs, use:
   - `npm exec -- nx run mobile-rehearsal-player:test-file -- --file=src/path/to/file.spec.ts`
   - `npm exec -- nx run mobile-rehearsal-player:test-pattern -- --pattern='src/**/*.spec.ts'`
-- Browser tests drive the web export in Chromium against a mock library (no Google sign-in): `npm exec -- nx run mobile-rehearsal-player:browser-test`. Scenarios and the mock library tooling are described in [tools/browser-session/README.md](tools/browser-session/README.md); CI runs it in the `browser` job alongside the unit-level checks. Slow device and audio-quality scenarios are an opt-in lane (`browser-test-matrix`, the `Browser matrix` workflow or the `browser-matrix` PR label; `browser-matrix-webkit` and `browser-matrix-firefox` run the default lane in those browsers). Agents add or extend a scenario with every user-visible web change (`browser-test-coverage` skill).
+- Browser tests drive the web export in Chromium against a mock library (no Google sign-in): `npm exec -- nx run mobile-rehearsal-player:browser-test`. Scenarios and the mock library tooling are described in [tools/browser-session/README.md](tools/browser-session/README.md); CI runs it in the `browser` job alongside the unit-level checks. Slow device and audio-quality scenarios are an opt-in lane (`browser-test-matrix`, the `Browser matrix` workflow or the `browser-matrix` PR label; `browser-matrix-webkit` and `browser-matrix-firefox` run the default lane in those browsers). Agents add or extend a scenario with every user-visible web change (`browser-tests` skill).
 
 ### Google OAuth for mobile manual testing
 
@@ -306,19 +306,22 @@ openspec status --change "add-mobile-rehearsal-player"
 
 - repo-level policy lives in `AGENTS.md`
 - OpenSpec change artifacts auto-load additional guidance from `.github/instructions/openspec-deliberate-execution.instructions.md`
-- `openspec-checkpointed-implementation` runs the one-subtask execution loop
-- `implementation-checkpoint` handles the validated pause for feedback, manual verification, and commit decisions
+- `openspec-incremental-implementation` runs the execution loop: batches of related subtasks, one validated commit each
+- `implementation-checkpoint` handles an opt-in pause for feedback, manual verification, and commit decisions
 
 ### Workspace agent skills
 
 The repo carries workspace-local GitHub Copilot skills under `.github/skills/`
 with mirrored agent copies under `.agents/skills/` for repeated mobile design
-and implementation work:
+and implementation work. Generic skills shared with other projects (workflow,
+design, browser tests) come from [VehpuS/skills](https://github.com/VehpuS/skills),
+pinned in `skills-lock.json`; they read this app's facts from `CLAUDE.md` and
+`docs/design-context.md`:
 
 - `mobile-folder-structure` for Expo-inspired naming and folder-organization work in `packages/mobile-rehearsal-player`, especially when reducing flat directories or grouping files by feature ownership
 - `expo-liquid-glass` for guarded glass or translucent UI work in the mobile shell, mini-player, playback sheet, and modal surfaces
-- `design-audit` for phased UI and UX audits of the mobile rehearsal player before broader visual refactors
-- `apple-hig-ios` and `music-ui-iconography` for iOS pattern decisions and playback icon semantics
+- `design-audit` (shared) for phased UI and UX audits before broader visual refactors
+- `apple-hig` and `music-app-ui` (shared) for iOS pattern decisions and playback icon semantics
 
 ## Status
 
