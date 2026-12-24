@@ -73,7 +73,7 @@ A failing scenario SHALL write a screenshot, a trace and the console errors it s
 
 ### Requirement: Agents are told to use and extend the suite
 
-Repository agent guidance SHALL tell future sessions to add or extend a browser scenario with new user-visible behavior, to reproduce reported web bugs as a failing scenario first, and to use the suite for behavior validation, through a `browser-test-coverage` skill referenced from `AGENTS.md`, `CLAUDE.md` and the testing policy.
+Repository agent guidance SHALL tell future sessions to add or extend a browser scenario with new user-visible behavior, to reproduce reported web bugs as a failing scenario first, and to use the suite for behavior validation, through a `browser-tests` skill referenced from `AGENTS.md`, `CLAUDE.md` and the testing policy.
 
 #### Scenario: A bug report arrives
 

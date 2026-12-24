@@ -1,173 +1,71 @@
 ---
 name: design-audit
-description: >
-  UI and UX design audit for the mobile rehearsal player in this repo. Use when
-  tasks mention auditing the design, improving visual hierarchy, simplifying the
-  interface, polishing Recents, Add, Library, the mini-player, playback sheet,
-  or playlist and loop flows, or when the app should feel more native and
-  intentional without changing core behavior.
+description: Audit an app's UI and UX with an approval-gated plan, then implement the approved phases. Use when asked to audit or review the design, improve visual hierarchy, simplify an interface, fix phone portrait, phone landscape or desktop layout, polish empty, loading and error states, or make the app feel more intentional and accessible without changing what it does.
+metadata:
+  version: "1.0.0"
+  source: https://github.com/VehpuS/skills
 ---
 
-# Design Audit for Choir LMS Mobile
+# Design audit
 
-Be exacting about hierarchy, spacing, typography, color, motion, and surface
-discipline. Preserve the product behavior unless the user explicitly approves a
-behavior change.
+Be exacting about hierarchy, spacing, typography, color, motion and surface discipline. Preserve product behavior unless the user approves a behavior change.
 
-The primary audit surface is `packages/mobile-rehearsal-player`.
+Adapted from the `design-audit` skills of choir-lms, singing-synthesis and the singer jam app. The app-specific parts of those (surfaces, files, frames, code to leave alone) now come from the project's design context.
 
-## Startup: Smart Project Discovery
+## Startup: read the context
 
-Before forming an opinion, discover and internalize the current design context.
-Search in three tiers and stop when you have enough.
+1. Read the project's design context file (see `design-context`; usually `docs/design-context.md`). If it is missing, create it first with that skill, and ask the user about what only they can say: who the users are and the feel the app should have.
+2. Read what it points to: the token and theme files, the app shell, the surfaces' files, the active OpenSpec change that owns the UI work, and the existing mocks.
+3. Walk the running app (or the browser tests' screenshots) through the context's **States to check**, at every frame in its **Platforms and frames** table: phone portrait 390 × 844, phone landscape 844 × 390 and desktop 1440 × 900 unless the context says otherwise. Also check the software keyboard over inputs, safe areas on a notched phone in landscape, and 200% text zoom.
+4. Summarize what you found, and what context is still missing, before recommending anything.
 
-### Tier 1: Exact File Search
+## Audit protocol
 
-Read these first when they exist and are relevant:
+### Step 1: Full audit
 
-- `README.md`
-- `AGENTS.md`
-- `packages/mobile-rehearsal-player/src/app/utils/theme.ts`
-- `packages/mobile-rehearsal-player/src/app/routing/shell/mobile-shell-styles.ts`
-- `packages/mobile-rehearsal-player/src/app/routing/shell/mobile-shell/index.tsx`
-- `packages/mobile-rehearsal-player/src/app/screens/recents/index.tsx`
-- `packages/mobile-rehearsal-player/src/app/screens/add/index.tsx`
-- `packages/mobile-rehearsal-player/src/app/screens/library/index.tsx`
-- `packages/mobile-rehearsal-player/src/app/screens/recents/screen-copy.ts`
-- `packages/mobile-rehearsal-player/src/app/screens/add/screen-copy.ts`
-- `packages/mobile-rehearsal-player/src/app/screens/library/screen-copy.ts`
-- `packages/mobile-rehearsal-player/src/app/components/summary-card.tsx`
-- `packages/mobile-rehearsal-player/src/app/routing/playback/playback-surface-content.tsx`
-- `packages/mobile-rehearsal-player/src/app/library/loops/components/loop-range-selector-surface/index.tsx`
-- `packages/mobile-rehearsal-player/src/app/library/playlists/components/saved-track-playlist-menu-surface.tsx`
-- `openspec/changes/streamline-mobile-rehearsal-ux/design.md`
+Review each surface in the context's **Surfaces** table against the 15 dimensions in [`references/audit-dimensions.md`](references/audit-dimensions.md). Start with the shell and the empty state, then follow the main task's path.
 
-### Tier 2: Pattern Fallback
+### Step 2: Jobs filter
 
-If Tier 1 is incomplete, search for these patterns:
+For every finding, decide whether to remove, simplify or elevate the element, with [`references/jobs-filter.md`](references/jobs-filter.md).
 
-- `packages/mobile-rehearsal-player/src/app/**/*theme*`
-- `packages/mobile-rehearsal-player/src/app/**/*styles*`
-- `packages/mobile-rehearsal-player/src/app/screens/**/index.tsx`
-- `packages/mobile-rehearsal-player/src/app/**/*surface*`
-- `packages/mobile-rehearsal-player/src/app/**/*card*`
-- `packages/mobile-rehearsal-player/src/app/**/*panel*`
-- `CLAUDE.md`
-- the existing skills `apple-hig-ios`, `music-ui-iconography`, and `laws-of-ux`
-
-### Tier 3: Live App Walkthrough
-
-If the app is running, inspect at least these states:
-
-- Recents with no active mini-player
-- Recents with an active mini-player
-- Add empty and populated
-- Library with saved tracks and loops
-- Now Playing sheet
-- Queue sheet
-- Loop builder
-- Playlist action menu and playlist detail
-
-Capture first-impression issues, navigation clarity, density, rhythm, and
-whether the app feels like one system.
-
-After discovery, summarize what you found and what context is still missing
-before presenting recommendations.
-
-## Audit Protocol
-
-### Step 1: Full Audit
-
-Review each screen or surface against the 15 audit dimensions.
-
-Recommended audit units for this repo:
-
-- shared shell
-- Recents
-- Add
-- Library
-- Now Playing
-- Queue
-- Loop builder
-- Playlist menu and playlist detail
-
-Load `references/audit-dimensions.md` for the scoring criteria.
-
-### Step 2: Apply the Jobs Filter
-
-For every finding, decide whether the element should be removed, simplified, or
-elevated.
-
-Load `references/jobs-filter.md` for the checklist.
-
-### Step 3: Compile a Phased Plan
+### Step 3: Phased plan, with mocks
 
 Organize findings into:
 
-- Phase 1: critical hierarchy, usability, consistency, or responsiveness issues
-- Phase 2: refinement of spacing, typography, color, alignment, and iconography
-- Phase 3: polish in motion, empty states, loading states, and modal presentation
-- design-system updates: shared tokens, shell rules, component variants, or deprecated patterns
-- implementation notes: exact file, exact component, exact property, and old value to new value when practical
+- **Phase 1:** critical hierarchy, usability, consistency, accessibility or responsiveness problems
+- **Phase 2:** refinement of spacing, typography, color, alignment and iconography
+- **Phase 3:** polish in motion, empty, loading and error states, and dialogs
+- **Design-system updates:** tokens, shell rules, component variants, patterns to retire
+- **Implementation notes:** the exact file, component and property, with old and new values where practical
 
-Load `references/design-rules.md` while writing the plan.
+For every proposed change that alters layout or hierarchy, draw an HTML mock of the current screen and the proposal with the `ui-mocks` skill, at the frames it affects, and link the mocks from the plan. Follow [`references/design-rules.md`](references/design-rules.md) while writing the plan. Anything larger than one slice becomes an OpenSpec change (`openspec-propose`), with the mocks linked from its `design.md`.
 
-### Step 4: Wait for Approval
+### Step 4: Wait for approval
 
-Do not implement broad visual changes without presenting the phased plan first.
-If the user asked for implementation immediately, still present a compact audit
-summary and keep the first implementation pass to the approved phase or the
-explicitly requested screen.
+Design choices are the owner's, so present the phased plan and mocks and wait before broad visual changes. If the user asked for implementation straight away, still show a compact summary and keep the first pass to the approved phase or the surface they named.
 
-## Scope Discipline
+Once a phase is approved, build it without further pauses, in incremental commits (see `openspec-incremental-implementation`), to match its mocks.
 
-Keep the work visual unless the user clearly asks for behavior changes.
+## Scope discipline
 
-Touch:
+Keep the work visual unless the user asks for behavior changes.
 
-- layout, spacing, typography, color, and component styling
-- motion and presentation polish
-- accessibility improvements tied to the UI surface
-- copy changes that clarify the interface without changing the product flow
+- **Touch:** layout, spacing, typography, color, component styling, motion, accessibility fixes tied to the surface, and copy that clarifies without changing the flow.
+- **Do not touch** the code in the context's **Out of scope for design work** list.
 
-Do not touch by default:
+[`references/scope-discipline.md`](references/scope-discipline.md) has the decision tree for gray areas.
 
-- playback queue logic
-- Google Drive auth flow
-- saved library data behavior
-- playlist persistence logic
-- runtime integrations
-- domain models or package APIs
+## After each approved phase
 
-Load `references/scope-discipline.md` for examples and the decision tree.
+Follow [`references/post-implementation.md`](references/post-implementation.md): validate with `check-changes` and the browser tests, compare before and after with screenshots at the frames the phase touched, record new rules in the design context or the owning spec, and name the phases still waiting for approval.
 
-## After Implementation
+## Companion skills
 
-After each approved phase:
+Consult the ones the design context lists, and these when they apply:
 
-1. Run focused validation for the touched surface.
-2. Summarize the before and after effect in screen-level terms.
-3. Record durable design lessons in `memories/repo/mobile-playback.md` when the change reveals a reusable rule or pitfall.
-4. Update `README.md` only if the change alters repo structure, workflow expectations, or the documented product direction.
-5. Flag remaining unapproved phases instead of rolling straight into them.
-
-Load `references/post-implementation.md` for the full closeout protocol.
-
-## Reference Loading Strategy
-
-Load references on demand:
-
-| Step                      | Load                                |
-| ------------------------- | ----------------------------------- |
-| Starting audit            | `references/audit-dimensions.md`    |
-| Filtering findings        | `references/jobs-filter.md`         |
-| Writing the plan          | `references/design-rules.md`        |
-| Handling gray areas       | `references/scope-discipline.md`    |
-| Closing an approved phase | `references/post-implementation.md` |
-
-When the audit includes iOS pattern choices, playback icons, or cognitive
-friction reduction, also consult the existing skills:
-
-- `apple-hig-ios`
-- `music-ui-iconography`
-- `laws-of-ux`
+- `ui-consistency` for parity across screens
+- `laws-of-ux` for cognitive load, choice overload and flow friction
+- `apple-hig` for iPhone and iPad conventions, native or web
+- `music-app-ui` for players, transports, mixers, libraries and music icons
+- `modern-web-guidance` (web frontend kit) for current HTML and CSS techniques

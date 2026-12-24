@@ -154,4 +154,17 @@ placeholder Google web client id, so Reconnect is enabled without real credentia
 Without a `drive` account every saved track is unavailable, which is enough for library, playlist
 and menu flows. Playback, recordings and pitch run on generated audio (`buildToneMedia`), the
 stem fixture and the fake microphone. To cover another flow, add a `*.scenario.ts` (see the
-`browser-test-coverage` skill) that builds a library and drives `session.page`.
+`browser-tests` skill and Writing a scenario below) that builds a library and drives `session.page`.
+
+## Writing a scenario
+
+The shared `browser-tests` skill reads these conventions from here.
+
+- One file per area and behavior, named `<area>-<behavior>.scenario.ts`. Copy the shape of the nearest scenario: `runScenario({ drive, library, mediaProbe, microphone, steps })`.
+- Seed with the builders above, never inline objects. Serve audio with `buildToneMedia({ seconds })` (Drive `media` or `webFiles`), and scores and PDFs through `webFiles`.
+- Locate by label, role or visible text, and add an `accessibilityLabel` to the app only when no stable accessible name exists. No test ids.
+- Assert what the user sees and what the app saved (`session.readStored`, `readRecordedAudio`, `session.drive.store`). Call `pass('...')` per behavior and `shot('n-name')` at key states.
+- Wait for conditions (`waitUntil`, `waitFor`, `waitForTrack`), not fixed sleeps. Poll for content drawn lazily, such as scores.
+- A scenario that takes more than a few seconds, or needs a quiet CPU, is named `*.matrix.scenario.ts` and runs in the opt-in matrix lane.
+- Every PR runs Chromium only; WebKit runs on demand. A scenario that needs a Chromium-only feature (fake microphone, CPU throttling) declares it, so it is skipped elsewhere instead of failing.
+- Run a new scenario several times before committing. For browser-only failures in live debugging, use the `mobile-web-runtime-debugging` skill.

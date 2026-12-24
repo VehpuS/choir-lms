@@ -17,7 +17,7 @@ on web or only becomes diagnosable through a live browser session.
 
 Once a browser-only failure is understood, capture it as a scenario in
 `tools/browser-session/` (mock library, mock Drive, generated audio, so no sign-in)
-with the `browser-test-coverage` skill, instead of leaving it as a manual script.
+with the `browser-tests` skill, instead of leaving it as a manual script.
 That suite is also the quickest repro when the failure does not need real Google
 authentication.
 
