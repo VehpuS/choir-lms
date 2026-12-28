@@ -101,8 +101,8 @@ As for Score Singer: the folder `skills/choir-lms/`, and a copy served at its ow
 WebMCP lets a page offer typed tools to the browser's agent. The state of it on 2026-12-28:
 
 - Chrome runs an origin trial on `document.modelContext`, and nearly every release from 147 to 160 changed the API ([Chrome's list](https://developer.chrome.com/docs/ai/webmcp/updates)).
-- One tracker reports the draft moved registration to `window.toolManager` on December 14 and removed `document.modelContext` on December 23, with no browser shipping that yet ([webmcpchangelog.com](https://webmcpchangelog.com/navigator-vs-document-modelcontext/)). This was not checked against the specification itself.
-- Another reports that ChatGPT Desktop and Opera call page tools today and that WebKit opposes the proposal ([webmcpinspector.com](https://webmcpinspector.com/webmcp-browser-support/)). An iPhone, where this app is mostly used, would not have them.
+- One tracker reports the draft moved registration to `window.toolManager` on December 14 and removed `document.modelContext` on December 23, without having checked whether any browser ships that ([webmcpchangelog.com](https://webmcpchangelog.com/navigator-vs-document-modelcontext/)). This was not checked against the specification itself.
+- Another reports that ChatGPT Desktop and Opera call page tools today and that WebKit opposes the proposal ([webmcpinspector.com](https://webmcpinspector.com/webmcp-browser-support/)). An iPhone, one of the main places this app is used, would not have them.
 
 Recommendation: approve Stages 1 and 2 now and look again at Stage 3 when they are done. The tools are designed below so the decision is about something concrete.
 
