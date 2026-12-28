@@ -15,6 +15,8 @@ The two remaining instruction files are scoped to one directory subtree, so they
 
 `.github/skills/*/SKILL.md` already uses the same `name`/`description` frontmatter as Claude Code Agent Skills, so `.claude/skills/` holds one symlink per skill back to `.github/skills/<name>` — no content is duplicated, and every skill referenced below (and in AGENTS.md) is directly invokable. New skills only need to be added under `.github/skills/` plus a matching symlink in `.claude/skills/`.
 
+Generic skills shared across projects come from [VehpuS/skills](https://github.com/VehpuS/skills) and third-party skills from their own repos. The `skills` CLI installs both into `.agents/skills/` (read by Codex, Cursor, OpenCode and Gemini) with a symlink in `.claude/skills/`, and pins each one by commit in `skills-lock.json`. Don't edit them here: change them in their source repo, then run `npx skills@1.12.2 update <skill>`. Restore them with `npx skills@1.12.2 install --frozen-lockfile` (VehpuS/skills is private, so this needs `gh auth login`).
+
 This workspace uses npm workspaces with the committed root `package-lock.json`.
 When repo-specific guidance conflicts with generic Nx examples, prefer
 `npm exec -- nx ...` for workspace tasks and `npm ci` for install validation.
@@ -58,7 +60,7 @@ npm exec -- nx run mobile-rehearsal-player:browser-test            # default lan
 npm exec -- nx run mobile-rehearsal-player:browser-test-matrix     # slow lane: device profiles, CPU, sample rates
 ```
 
-Add or extend a scenario for any user-visible web change, and reproduce browser bugs as a failing scenario first; use the `browser-test-coverage` skill and read `tools/browser-session/README.md`.
+Add or extend a scenario for any user-visible web change, and reproduce browser bugs as a failing scenario first; use the `browser-tests` skill and read `tools/browser-session/README.md`.
 
 Mobile-specific:
 

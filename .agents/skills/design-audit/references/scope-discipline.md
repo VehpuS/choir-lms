@@ -1,32 +1,25 @@
-# Scope Discipline
+# Scope discipline
 
-Keep design work visually focused unless the user expands the scope.
+Keep design work visual unless the user widens the scope.
 
 ## Touch
 
-- card, sheet, and shell styling
-- spacing, typography, and alignment
+- shell, card and dialog styling
+- spacing, typography and alignment
 - icon and label treatments
-- modal presentation polish
-- accessible labels, hints, and contrast fixes
+- accessible names, hints and contrast fixes
 - low-risk copy tightening for clarity
 
-## Do Not Touch
+## Do not touch
 
-- feature-owned library state in `library/saved-rehearsal-library/` or `library/**/hooks/` unless the visual design truly requires new UI state
-- playback runtime in `use-saved-track-playback`
-- domain logic in `@org/audio-library-models` or `@org/audio-library-runtime`
-- Drive discovery or auth behavior
-- playlist persistence or loop-saving behavior
+The paths in the design context's **Out of scope for design work** list. Typical entries: parsing and file formats, domain logic and its pinned tests, the data layer, audio or rendering engines, the build and deploy pipeline.
 
-## Decision Tree
+## Decision tree
 
-- If the improvement is purely visual, proceed.
-- If it needs one new view prop or local UI state, proceed and note it.
-- If it changes navigation, persistence, playback semantics, or package boundaries, stop and confirm scope.
+- Purely visual: proceed.
+- Needs one new view prop or local UI state: proceed and note it.
+- Changes data inputs, domain behavior, file formats, saved data or what a control does: stop and confirm scope.
 
-## Ask Before Proceeding
+## Asking
 
-Use this when the design implies a product decision:
-
-"I noticed the current UI would need a behavior change to support this design cleanly. Before I design for that, do you want the scope to include [specific behavior change]?"
+When a design implies a product decision, ask before designing for it: "This design would need [specific behavior change]. Should the scope include it?"

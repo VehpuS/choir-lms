@@ -72,7 +72,7 @@ Apply these before code:
 3. Use shared glass clusters for related controls. Do not scatter isolated translucent pills everywhere.
 4. Keep body copy and dense list content on solid surfaces unless a specific design reason justifies translucency.
 5. Push bold color into the content or background image, not into the glass chrome.
-6. Preserve recognizable transport semantics and tab semantics already documented in `apple-hig-ios` and `music-ui-iconography`.
+6. Preserve recognizable transport semantics and tab semantics already documented in `apple-hig` and `music-app-ui`.
 7. Avoid full-screen glass sheets for the rehearsal content itself. A glass frame around an opaque content card is usually the better pattern here.
 
 ## 5) Implementation Patterns
@@ -171,5 +171,5 @@ Load only what is needed:
 
 Also consult the existing workspace skills when relevant:
 
-- `apple-hig-ios`
-- `music-ui-iconography`
+- `apple-hig`
+- `music-app-ui`
