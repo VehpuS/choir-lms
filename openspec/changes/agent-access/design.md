@@ -23,7 +23,7 @@ So the agent's work here is mostly preparing and organising for a person, not ru
 | How the app finds a library file                                         | By the app's own Drive property, or by a name starting `choir-lms-share-`, `choir-lms-backup-` or `choir-lms-pre-restore-` with type `application/json` (`drive-library-bundle-listing.ts`). Task 10.00 of `library-bundle-share-backup` says the name search is unproven against the real Drive |
 | `registerRootComponent` in Expo 54.0.34                                  | Renders into `#root` without hydrating unless Expo Router asks, which this app does not use, so markup inside `#root` is replaced                                                                                                                                                                |
 
-Not checked: the signed-in app, a real import from Drive, and whether the Google sign-in is open to everyone (Decision 4).
+Not checked: the signed-in app and a real import from Drive.
 
 ## Decisions
 
@@ -48,11 +48,24 @@ One `h1`, two short paragraphs, what the app does, what it needs, how to start, 
 - `<noscript>` keeps one line for people whose browser has JavaScript off.
 - The structured data is an inline `application/ld+json` block. Browsers do not run it, so the content policy should allow it; the browser scenario that fails on any policy violation proves it.
 
-### Decision 4: Say plainly who can sign in (Moshe's answer needed)
+### Decision 4: Say plainly who can sign in (decided 2026-12-29)
 
-The README says accounts must be test users "while the app is in Testing". In that state Google lets in at most 100 listed accounts and ends each authorization after seven days ([Google's rules](https://support.google.com/cloud/answer/15549945)). A public page that says "connect your Google Drive" would send strangers and their agents to a refusal.
+Moshe: "while the app is currently invite-only (test mode in Google Cloud), I do intend to release it openly once ready."
 
-The text has one line for this, and task 0.2 asks for the current state before it is written. If the app is still in testing, the page says that Drive is open to invited accounts and that YouTube tracks work without one. The honest `privacy.md` from Stage 1 is also something Google asks for if Moshe ever has the app verified.
+- **Now:** every public page says that connecting Google Drive is invite-only for the moment, and that YouTube tracks, loops and playlists work without an account. In test mode Google lets in at most 100 listed accounts and ends each authorization after seven days ([Google's rules](https://support.google.com/cloud/answer/15549945)), so without this line strangers and their agents would meet a refusal with no reason.
+- **At the open release:** the wording changes in one place, `content.ts`, and the files are regenerated. A fact there, `driveAccess: 'invite-only' | 'open'`, decides every sentence that depends on it, and a spec covers both.
+
+### What the open release changes for this plan
+
+Checked on 2026-12-29. The release itself is outside this change; open question 2 suggests planning it in its own.
+
+| What Google asks                                                                                                                                                                                                                                                     | What it means here                                                                                                                                                                                                                                                                                                                                                  |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A homepage anyone can read without signing in, saying what the app does and why it asks for data, with a link to a privacy policy ([requirements](https://support.google.com/cloud/answer/13807376))                                                                 | Stage 1 makes both. Another reason to build it first                                                                                                                                                                                                                                                                                                                |
+| The homepage on a domain the developer owns and has verified (same page)                                                                                                                                                                                             | It is unclear that `vehpus.github.io` is accepted: one developer reports a verified GitHub Pages address being refused, with no answer from Google ([thread](https://discuss.google.dev/t/google-oauth-domain-not-found-for-verified-github-pages-domain/404025)). An own domain would avoid the doubt, and would move every address in this plan (open question 3) |
+| A review of the app's access to all of Drive. `drive.readonly`, which the app uses, is in Google's strictest group; `drive.file`, for files the user picks one by one, is not ([scopes](https://developers.google.com/workspace/drive/api/guides/api-specific-auth)) | With `drive.file` alone the app could no longer find a library file that an agent put in Drive. Stage 2 must not depend on that search only (open question 1)                                                                                                                                                                                                       |
+| A yearly security assessment, when the app stores or sends such data through servers ([scopes](https://developers.google.com/workspace/drive/api/guides/api-specific-auth), [how often](https://support.google.com/cloud/answer/13463817))                           | The app has no server, so it may not apply. Google's pages do not say so outright                                                                                                                                                                                                                                                                                   |
+| That an app asks the user to confirm the use of a tool, skill "or other agentic behavior", and that an app with the strictest access protects against prompt injection ([policy](https://developers.google.com/drive/api/policy))                                    | Stage 3's tools hand names of Drive files to an agent. They need the user's consent in the app, not only in the browser (open question 6)                                                                                                                                                                                                                           |
 
 ### Decision 5: Use the host's root files; do not copy them
 
@@ -60,7 +73,8 @@ robots.txt and `/.well-known/` count only at the host's root. `VehpuS/VehpuS.git
 
 - **Order matters:** the root build fails when a listed site serves only some of its pieces, and its check requires a skill. So this site is added to `sites.json` once the Stage 2 skill is live. Until then Stage 1's pages work under `/choir-lms/` alone.
 - **The host's words must change first:** its pricing page, homepage and structured data say nothing needs an account. The pull request there says "free; Choir LMS needs a Google account to play audio from Drive".
-- **Crawlers (Moshe's choice):** the plan assumes the same rule he approved for Score Singer, all crawlers allowed, AI training included. Blocking training crawlers is a few lines in this site's block.
+- **When to list it** is open question 4.
+- **Crawlers** (open question 5): the plan assumes the same rule he approved for Score Singer, all crawlers allowed, AI training included. Blocking training crawlers is a few lines in this site's block.
 
 ### Decision 6: The library file is the agent's main way in
 
@@ -96,7 +110,7 @@ As for Score Singer: the folder `skills/choir-lms/`, and a copy served at its ow
 
 `npx skills add VehpuS/choir-lms` would also offer this repository's development skills (skills.sh already lists `nx-import` from here), so the documented command names the skill: `--skill choir-lms`. Tags, release archives and store plugins wait until someone needs them.
 
-### Decision 9: Tools in the page come last (Moshe's choice)
+### Decision 9: Tools in the page are planned, and built last
 
 WebMCP lets a page offer typed tools to the browser's agent. The state of it on 2026-12-28:
 
@@ -104,7 +118,9 @@ WebMCP lets a page offer typed tools to the browser's agent. The state of it on 
 - One tracker reports the draft moved registration to `window.toolManager` on December 14 and removed `document.modelContext` on December 23, without having checked whether any browser ships that ([webmcpchangelog.com](https://webmcpchangelog.com/navigator-vs-document-modelcontext/)). This was not checked against the specification itself.
 - Another reports that ChatGPT Desktop and Opera call page tools today and that WebKit opposes the proposal ([webmcpinspector.com](https://webmcpinspector.com/webmcp-browser-support/)). An iPhone, one of the main places this app is used, would not have them.
 
-Recommendation: approve Stages 1 and 2 now and look again at Stage 3 when they are done. The tools are designed below so the decision is about something concrete.
+Moshe wants all three stages planned (2026-12-29), so Stage 3 is part of this change. It is still built last: Stage 1 and 2 do not depend on it, and its first task rechecks the API, by when the reported move should have reached a browser or been dropped.
+
+Without Chrome's origin trial token, only visitors who switch on a test setting have the tools in Chrome. Getting a token needs Moshe's Google account and covers every site on `vehpus.github.io`. Default: decide once the tools work locally.
 
 ### Decision 10: The tools
 
@@ -136,6 +152,20 @@ They register through `use-webmcp-tool`, which the repository's `modern-web-guid
 - **The discovery check** walks the trail from the host's root as an agent would. Score Singer's script already takes `--site`, and the host's own build runs it for every listed site. This repository runs the same script at a pinned commit after each deploy and daily, rather than keeping a copy. That is why the file names and `<main class="agent-docs">` match Score Singer's.
 - It reports and does not block a deploy: a fault in another repository should not stop a fix to the app. The specs block instead.
 
+## Open questions
+
+For Moshe, raised 2026-12-29. Each has a suggested answer; the answer and its date replace the question, and the specs and tasks follow it. Nothing is built before these are settled.
+
+1. **Can a library file be imported straight from the device, as part of Stage 2?** Today import reads only from Drive, and needs a Drive session. _Suggested: yes._ Any assistant could then hand a singer a file, with no access to their Drive. A file of YouTube tracks would work with no account at all, so people who are not invited yet could use it. And it keeps working whichever Drive access the open release ends up with.
+2. **Does the open release get its own OpenSpec change, which decides between reading all of Drive and only the files the user picks?** _Suggested: yes, planned separately and soon,_ because that choice changes how people browse Drive in the app, and it can take the longest.
+3. **Will the app stay on `vehpus.github.io/choir-lms`, or get its own domain by the open release?** _Suggested: stay for now,_ with the address kept in one place so a move is one line and a regeneration. On its own domain the app would serve its own robots.txt and catalogs, and the shared host would only link to it.
+4. **When should the host's agent files list the app: now, or at the open release?** _Suggested: at the open release._ The pages and the skill are public from Stages 1 and 2 and can be shared by link with invited singers. Listing the app earlier mostly brings agents to a sign-in their user cannot pass.
+5. **Which crawlers may read the pages?** _Suggested: all of them, AI training included,_ as on Score Singer. The pages describe the app and hold nothing of its users.
+6. **How does a user allow an agent to use the page's tools?** _Suggested: the app asks on first use, separately for looking at the library and for changing it,_ remembers the answer on the device, and has a switch in Settings. Alternatives: on for everyone, which hands over names from a private library without a word; or off until switched on in Settings, which few people would find. The tools only add. Changing or deleting what exists stays out until the first set has been used.
+7. **Should the repository get an MIT `LICENSE` file?** `package.json` already says MIT, but without the text nobody can be sure they may reuse the skill. _Suggested: yes, in Stage 1._
+
+Settled without asking, unless Moshe objects: version 1 of the library file is treated as a public format from Stage 2 on, so a breaking change needs a new version and an upgrade step, as the parser already supports; the skill is called `choir-lms`; and Score Singer's file names are reused so one check covers both sites.
+
 ## What tests cannot show
 
 - A real agent finding the page and answering "what is Choir LMS?" from it.
@@ -148,4 +178,4 @@ They register through `use-webmcp-tool`, which the repository's `modern-web-guid
 - **The text goes stale** as features land. The staleness spec catches a generated file, not a missing feature; `AGENTS.md` asks for `content.ts` to change with a user-visible feature.
 - **`llms.txt` may go unread.** It costs one template.
 - **An agent writes a poor library file.** The preview, the new folder and the counts limit the harm to a folder the user deletes.
-- **More strangers arrive** at an app whose sign-in may be limited (Decision 4).
+- **More strangers arrive** at an app whose Drive sign-in is invite-only (Decision 4, open question 4).

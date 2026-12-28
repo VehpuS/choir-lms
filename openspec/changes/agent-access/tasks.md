@@ -2,12 +2,13 @@
 
 Each stage is one or more pull requests. A stage starts when Moshe has approved it.
 
-## 0. Decisions before building
+## 0. Settle the plan before building
 
-- [ ] 0.1 Moshe approves Stages 1 and 2, and says whether Stage 3 is wanted now, later or not at all (design, Decision 9)
-- [ ] 0.2 Moshe says whether Google sign-in is open to everyone or to invited accounts (Decision 4); the public text is written from the answer
-- [ ] 0.3 Moshe confirms the crawler rule: all allowed, as for Score Singer, or no AI training crawlers (Decision 5)
-- [ ] 0.4 Record the answers, in his words, in `docs/agent-experience.md`
+- [x] 0.1 All three stages are planned (Moshe, 2026-12-29)
+- [x] 0.2 Google sign-in is invite-only now and will open once the app is ready (Moshe, 2026-12-29); written into Decision 4
+- [ ] 0.3 Moshe answers the open questions in `design.md`
+- [ ] 0.4 Put the answers into the design, specs and tasks, and his words into `docs/agent-experience.md`
+- [ ] 0.5 Moshe approves the plan and says which stages to build
 
 ## 1. Stage 1: find and read
 
@@ -32,7 +33,7 @@ Each stage is one or more pull requests. A stage starts when Moshe has approved 
 - [ ] 2.7 Pull request to `VehpuS/VehpuS.github.io`: add the site to `sites.json` and correct the "no account" text there; merge after this site's pieces are live
 - [ ] 2.8 The discovery check after each deploy and daily, at a pinned commit of Score Singer's script (Decision 11)
 
-## 3. Stage 3: tools in the page (only if approved in 0.1)
+## 3. Stage 3: tools in the page
 
 - [ ] 3.1 Recheck WebMCP: which API browsers ship, who calls page tools, whether `use-webmcp-tool` follows it and how it reports errors. Update Decisions 9 and 10 and ask Moshe about the dependency
 - [ ] 3.2 A stub for specs and scenarios; `find_items` and `get_playback`; nothing registers or logs where the browser has no WebMCP
@@ -46,16 +47,16 @@ Each stage is one or more pull requests. A stage starts when Moshe has approved 
 - [ ] 4.1 Ask an assistant that has not seen the app what Choir LMS does, giving it only the address
 - [ ] 4.2 Reload the app on a phone with a slow connection: the short page reads well and gives way without a jump
 - [ ] 4.3 Ask an agent with your Drive connected to prepare a real concert folder, and import it
-- [ ] 4.4 If Stage 3 is built: ask a browser agent for a loop and a playlist, and watch the app follow
+- [ ] 4.4 After Stage 3: ask a browser agent for a loop and a playlist, and watch the app follow
 
 ## 5. Follow-ups
 
 Ideas found while planning. None is needed for the stages above.
 
 - [ ] 5.1 Move `skills-lock.json` to the next VehpuS/skills version once its PR 7 merges. Two Copilot findings on PR 180 are fixed only there: `check-scenarios.mjs` counts tests in comments and misses `skip` and `todo` options, and `openspec-incremental-implementation` commits before the checkpoint asks. Its `web-runtime-debugging` and `ci-workflow-maintenance` can then replace this repository's copies
-- [ ] 5.2 Import a library file straight from the device, for agents and people without Drive access to each other
+- [ ] 5.2 Import a library file straight from the device, for agents and people without Drive access to each other (open question 1 suggests moving this into Stage 2)
 - [ ] 5.3 A link that opens `Import shared library`, so an agent can hand over one address
 - [ ] 5.4 A small demo library with audio that needs no sign-in, so a visitor or an agent can try the app
 - [ ] 5.5 A JSON Schema for the library file, if a validator is ever a dependency
-- [ ] 5.6 A `LICENSE` file. `package.json` says MIT, but the repository has no licence text, so others cannot be sure they may reuse the skill (Moshe's choice)
+- [ ] 5.6 A `LICENSE` file. `package.json` says MIT, but the repository has no licence text, so others cannot be sure they may reuse the skill (open question 7)
 - [ ] 5.7 A WebMCP origin trial token, agent store listings, and a hosted readiness score (each needs an account or a third party; Moshe's choice)

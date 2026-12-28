@@ -15,10 +15,11 @@ How AI agents find, read, use and work on this project, and what was decided. Ke
 One line each: the decision, the user's words, the date.
 
 - Start: "start exploring and planning an Openspec to address agent experience in the app using the new skill" (Moshe, 2026-12-28).
-- Scope: waiting on Moshe. Suggested: static files, a documented library file and a skill now; tools in the page later.
+- Scope: "I want to plan for all three support phases" (Moshe, 2026-12-29): pages agents can read, a library file and a skill, and tools in the page. Not approved for building yet.
 - Crawler policy: waiting on Moshe. Suggested: all crawlers allowed, as for Score Singer.
-- Root files: waiting on Moshe. Suggested: the existing `VehpuS/VehpuS.github.io` repository.
-- Who can sign in with Google, to be stated on the public pages: waiting on Moshe.
+- Root files: waiting on Moshe. Suggested: the existing `VehpuS/VehpuS.github.io` repository, from the open release on.
+- Who can sign in with Google: "while the app is currently invite-only (test mode in Google Cloud), I do intend to release it openly once ready" (Moshe, 2026-12-29). The public pages say invite-only until then.
+- Settle first: "Let’s discuss any open questions and document them in the plan before committing to it" (Moshe, 2026-12-29). The questions are in the plan's [design](../openspec/changes/agent-access/design.md#open-questions).
 - Dependencies, accounts and tokens: none needed for the first two stages.
 - Publishing (releases, store submissions, registry entries): nothing planned beyond the skill.
 
@@ -41,7 +42,7 @@ Checked on: 2026-12-28. Maturity is from the skill's `references/layers.md`, wit
 | Use me         | Library file written by an agent              | this app's own format         | yes                             | works in the code, undocumented, not proven on the real Drive | `Import shared library` previews it and only adds                                            |
 | Use me         | Product skill                                 | established                   | yes                             | planned                                                       |                                                                                              |
 | Use me         | Driving the screen                            | n/a                           | yes                             | works                                                         | Controls are named (`Play <track>`, `<track> options`); loops and markers take many steps    |
-| Use me         | WebMCP tools                                  | early, API changing           | yes, not on iPhone              | waiting on Moshe                                              | Chrome origin trial; the draft is reported to have moved to `window.toolManager` in December |
+| Use me         | WebMCP tools                                  | early, API changing           | yes, not on iPhone              | planned, last                                                 | Chrome origin trial; the draft is reported to have moved to `window.toolManager` in December |
 | Use me         | Local MCP server or CLI                       | established                   | no: the library is in a browser | left out                                                      | It could only write the library file                                                         |
 | Use me         | Remote MCP server, OpenAPI, NLWeb, A2A        | established or early          | no: no server                   | left out                                                      |                                                                                              |
 | Trust me       | Bot authentication, OAuth for agents          | early or speculative          | no: no accounts of its own      | left out                                                      | The user signs in to Google themselves                                                       |

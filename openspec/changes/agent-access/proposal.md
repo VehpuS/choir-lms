@@ -1,6 +1,6 @@
 ## Status
 
-**Plan for review (2026-12-28). Nothing here is built.** It is in three stages, each merged on its own, so the first two can go ahead whatever is decided about the third.
+**Plan under discussion (2026-12-29). Nothing here is built.** Moshe wants all three stages planned, and wants the open questions settled and written down before the plan is committed to. They are listed with suggested answers in [design.md](design.md#open-questions). Each stage is merged on its own.
 
 ## Why
 
