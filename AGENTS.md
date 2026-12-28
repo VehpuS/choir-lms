@@ -19,6 +19,7 @@ This repository is an Nx monorepo for a broader choir learning platform. See the
 - For browser-only bugs or web playback failures in the mobile rehearsal player, invoke the `mobile-web-runtime-debugging` skill in `.github/skills/mobile-web-runtime-debugging/SKILL.md`.
 - For user-visible web behavior in the mobile rehearsal player (new features, changed flows, or a browser bug report), add or extend an automated browser scenario in the same change, and reproduce a browser bug as a failing scenario before fixing it. Invoke the `browser-tests` skill and read `tools/browser-session/README.md`.
 - For web-facing HTML/CSS/DOM/browser-API work in the mobile rehearsal player (new features, bug fixes, or retroactive reviews of the web export), invoke the `modern-web-guidance` skill (installed under `.agents/skills/modern-web-guidance`, symlinked into `.claude/skills/`) before writing ad-hoc solutions. Refresh it with `npx modern-web-guidance@latest install`.
+- To assess or improve how AI agents find, read, use and work on this app and its GitHub Pages site (llms.txt, structured data, a published skill, WebMCP tools), invoke the `agent-experience` skill; it keeps its choices in `agent-experience.md`.
 - For debugging flows that require app authentication, checkpoint with the user and ask them to authenticate in the app before proceeding.
 - When adding or materially expanding code in a language or framework without comparable repo coding style guidance, first draft a suggested policy in `.github/instructions/` and confirm it with the user before proceeding with broader implementation in that language or framework.
 - Before suggesting or creating a commit, clear VS Code Problems in every touched file. If Vscode is out of sync with repo configuration, help the user address this. Alternatively, if a touched file is outside the current lint or typecheck surface, extend project validation so `nx lint` or a lint dependency fails until that file is clean.
@@ -29,6 +30,7 @@ This repository is an Nx monorepo for a broader choir learning platform. See the
 - Use `openspec-incremental-implementation` for the execution loop: batches of related subtasks, each validated and committed, without pausing between them.
 - Checkpoints are opt-in: use `implementation-checkpoint` for a pause, feedback, manual verification and commit handoff only when the user asks for checkpoints. It may be suggested when a batch needs a person to verify it.
 - Ask before merging a pull request unless the user granted merge permission for this work (`merge-permission` skill).
+- When Copilot has reviewed a pull request, work through its comments with the `copilot-review` skill: fix what belongs to the change, record the rest as a follow-up, reply on each thread.
 
 ## Workspace Tooling
 

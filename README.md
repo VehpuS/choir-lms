@@ -322,6 +322,8 @@ pinned in `skills-lock.json`; they read this app's facts from `CLAUDE.md` and
 - `expo-liquid-glass` for guarded glass or translucent UI work in the mobile shell, mini-player, playback sheet, and modal surfaces
 - `design-audit` (shared) for phased UI and UX audits before broader visual refactors
 - `apple-hig` and `music-app-ui` (shared) for iOS pattern decisions and playback icon semantics
+- `copilot-review` (shared) for working through Copilot's pull request reviews
+- `agent-experience` (shared) for how agents find, read and use the app and its site
 
 ## Status
 

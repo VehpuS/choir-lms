@@ -11,10 +11,12 @@
 /packages/mobile-rehearsal-player/assets/audio/realtime-bpm-analyzer.jslib
 # Shared skills from VehpuS/skills, pinned in skills-lock.json (installed by the skills CLI; overwritten on update)
 /.agents/skills/acceptance-tests
+/.agents/skills/agent-experience
 /.agents/skills/apple-hig
 /.agents/skills/browser-tests
 /.agents/skills/check-changes
 /.agents/skills/code-move-checkpointed
+/.agents/skills/copilot-review
 /.agents/skills/design-audit
 /.agents/skills/design-context
 /.agents/skills/fix-bug
