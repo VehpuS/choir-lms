@@ -1,0 +1,30 @@
+{
+  "specVersion": "1.0",
+  "entries": [
+    {
+      "identifier": "urn:air:vehpus.github.io:choir-lms:app",
+      "displayName": "Choir LMS",
+      "type": "text/html",
+      "url": "https://vehpus.github.io/choir-lms/",
+      "description": "Rehearse with your choir's audio from Google Drive: loops, playlists, speed and pitch, sheet music and lyrics. Connecting Google Drive is invite-only for now.",
+      "tags": ["music", "choir", "rehearsal", "web-app"],
+      "representativeQueries": [
+        "practise my choir part from a Google Drive recording",
+        "loop and slow down a section of a rehearsal track",
+        "make a playlist of choir practice tracks"
+      ]
+    },
+    {
+      "identifier": "urn:air:vehpus.github.io:choir-lms:docs",
+      "displayName": "Choir LMS for agents",
+      "type": "text/markdown",
+      "url": "https://vehpus.github.io/choir-lms/agents.md",
+      "description": "How an AI agent can help someone use Choir LMS, and what to avoid. Connecting Google Drive is invite-only for now.",
+      "tags": ["docs", "agents"],
+      "representativeQueries": [
+        "how can an agent use Choir LMS",
+        "what does Choir LMS need to play audio"
+      ]
+    }
+  ]
+}

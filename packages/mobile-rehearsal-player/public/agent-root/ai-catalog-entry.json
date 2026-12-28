@@ -1,0 +1,12 @@
+{
+  "identifier": "urn:air:vehpus.github.io:choir-lms:catalog",
+  "displayName": "Choir LMS catalog",
+  "type": "application/ai-catalog+json",
+  "url": "https://vehpus.github.io/choir-lms/ai-catalog.json",
+  "description": "Rehearse with your choir's audio from Google Drive: loops, playlists, speed and pitch, sheet music and lyrics. Connecting Google Drive is invite-only for now.",
+  "representativeQueries": [
+    "practise my choir part from a Google Drive recording",
+    "loop and slow down a section of a rehearsal track",
+    "make a playlist of choir practice tracks"
+  ]
+}
