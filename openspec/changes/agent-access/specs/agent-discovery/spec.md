@@ -21,12 +21,37 @@ The system SHALL serve, inside the app's mount point, a visible description of t
 
 ### Requirement: What the app needs is stated honestly
 
-Every agent-facing page SHALL say that audio from Google Drive needs the user's own Google sign-in, who can sign in at present, and what works without it. No page SHALL say that the app needs no account.
+While Google sign-in is limited to invited accounts, every agent-facing file that describes the app SHALL say that connecting Google Drive is invite-only for now. The pages SHALL also say that Drive audio needs the user's own Google sign-in, and what works without it. No page SHALL say that the app needs no account.
 
 #### Scenario: An agent asks what is needed
 
 - **WHEN** an agent reads `agents.md`
 - **THEN** it learns that the user must sign in to Google themselves for Drive audio, and that YouTube tracks, loops and playlists work without it
+
+#### Scenario: An agent that reads only the catalog
+
+- **GIVEN** sign-in is limited to invited accounts
+- **WHEN** an agent reads only the app's entry in the host's catalog
+- **THEN** it learns that connecting Google Drive is invite-only for now
+
+#### Scenario: The app opens to everyone
+
+- **WHEN** the one setting that says who can sign in is changed to open, and the files are regenerated
+- **THEN** no file says invite-only
+
+### Requirement: AI training crawlers are asked to stay out
+
+The site's robots rules SHALL disallow its path for the crawlers named in the design as collecting text for AI training, SHALL leave it open to search engines, AI search and agents fetching a page for a user, and SHALL NOT change the rules of any other site on the host.
+
+#### Scenario: A training crawler
+
+- **WHEN** the host's robots.txt is read for `GPTBot`
+- **THEN** `/choir-lms/` is disallowed and the other sites' paths are allowed
+
+#### Scenario: An assistant answering a user
+
+- **WHEN** the host's robots.txt is read for `Claude-User` or `OAI-SearchBot`
+- **THEN** every agent-facing file of the site is allowed
 
 ### Requirement: Markdown pages, an index and a sitemap
 
@@ -62,7 +87,7 @@ The site SHALL publish a robots block limited to its own path and a catalog entr
 #### Scenario: From the host's root
 
 - **WHEN** the discovery check starts at `https://vehpus.github.io` for this site
-- **THEN** it reaches the site's catalog, pages, sitemap and skill without a broken step
+- **THEN** it reaches the site's catalog, pages and sitemap, and its skill once there is one, without a broken step
 
 #### Scenario: A break is reported
 

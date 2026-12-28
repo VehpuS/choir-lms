@@ -25,6 +25,27 @@ The system SHALL list, in `Import shared library`, a file in the user's Drive th
 - **THEN** the preview counts two tracks, one loop and one playlist
 - **AND** nothing is added until the user confirms, and then it is added in a new folder
 
+### Requirement: Importing a file from the device
+
+On the web, `Import shared library` SHALL also offer a file from the device, with or without a Google Drive session. It SHALL preview and add that file exactly as one from Drive, and SHALL NOT offer to replace the library with it.
+
+#### Scenario: Not signed in
+
+- **GIVEN** a user with no Google Drive session and a file on the device with three YouTube tracks and a playlist
+- **WHEN** the user imports it from the device
+- **THEN** the tracks and the playlist are added in a new folder and can be played, and no sign-in is asked for
+
+#### Scenario: Drive tracks before connecting
+
+- **GIVEN** a file on the device with a Google Drive track, and no Drive session
+- **WHEN** the user opens the file
+- **THEN** the preview says that access to the Drive file could not be checked, and the user can still add it
+
+#### Scenario: Some other file
+
+- **WHEN** the user picks a file that is not a Choir LMS library file
+- **THEN** the app says so and nothing changes
+
 ### Requirement: Dropped details are reported
 
 When a file is read, the system SHALL count the details it could not read inside an entry it kept (markers, lyrics, sheet music, original-recording links and intros), and the import preview SHALL show that some were left out.

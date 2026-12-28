@@ -9,6 +9,27 @@ The system SHALL register its tools when the browser provides WebMCP, and SHALL 
 - **WHEN** the app starts in a browser that has no WebMCP
 - **THEN** no tool is registered and nothing is logged
 
+### Requirement: The user allows agent tools
+
+Before a tool first acts, the system SHALL ask the user in the app, separately for seeing the library and controlling playback, and for adding loops, markers and playlists. It SHALL remember each answer on the device, and SHALL let the user change it in Settings. Until a permission is given, tools that need it SHALL return nothing from the library and change nothing.
+
+#### Scenario: The first look
+
+- **GIVEN** the user has not been asked before
+- **WHEN** an agent calls `find_items`
+- **THEN** the app asks whether agents may see the library and control playback, and the agent gets the list only if the user allows it
+
+#### Scenario: Looking allowed, adding refused
+
+- **GIVEN** the user allowed looking and refused adding
+- **WHEN** an agent calls `create_loop`
+- **THEN** no loop is made, the answer says that the user has not allowed changes, and `find_items` still works
+
+#### Scenario: Switched off in Settings
+
+- **WHEN** the user turns a permission off in Settings
+- **THEN** the next call that needs it is refused
+
 ### Requirement: Finding items
 
 `find_items` SHALL list tracks, loops, playlists and composites by name, tag or folder, at most 50 at a time, saying how many more there are. Results SHALL be marked as untrusted content and SHALL NOT include access tokens, Drive ids, email addresses or lyrics.

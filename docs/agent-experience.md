@@ -16,10 +16,15 @@ One line each: the decision, the user's words, the date.
 
 - Start: "start exploring and planning an Openspec to address agent experience in the app using the new skill" (Moshe, 2026-12-28).
 - Scope: "I want to plan for all three support phases" (Moshe, 2026-12-29): pages agents can read, a library file and a skill, and tools in the page. Not approved for building yet.
-- Crawler policy: waiting on Moshe. Suggested: all crawlers allowed, as for Score Singer.
-- Root files: waiting on Moshe. Suggested: the existing `VehpuS/VehpuS.github.io` repository, from the open release on.
 - Who can sign in with Google: "while the app is currently invite-only (test mode in Google Cloud), I do intend to release it openly once ready" (Moshe, 2026-12-29). The public pages say invite-only until then.
-- Settle first: "Let’s discuss any open questions and document them in the plan before committing to it" (Moshe, 2026-12-29). The questions are in the plan's [design](../openspec/changes/agent-access/design.md#open-questions).
+- Settle first: "Let’s discuss any open questions and document them in the plan before committing to it" (Moshe, 2026-12-29). All are answered; see the plan's [design](../openspec/changes/agent-access/design.md#settled-questions).
+- Crawler policy: "No AI training. I don’t see the point. Especially if I have to rehost at some point." (Moshe, 2026-12-29). Search engines, AI search and assistants fetching for a user stay allowed.
+- Root files: the existing `VehpuS/VehpuS.github.io` repository. "List now (make sure the docs indicates limited access at this stage)" (Moshe, 2026-12-29).
+- Address: stays on `vehpus.github.io/choir-lms` for now; the open release may need an own domain (Moshe agreed, 2026-12-29).
+- Library files can also be imported from the device (Moshe agreed, 2026-12-29).
+- Tools in the page: the app asks on first use, once for looking and once for changing, with a switch in Settings (Moshe agreed, 2026-12-29).
+- Licence: add an MIT `LICENSE` file (Moshe agreed, 2026-12-29).
+- The open release gets its own OpenSpec change (Moshe agreed, 2026-12-29).
 - Dependencies, accounts and tokens: none needed for the first two stages.
 - Publishing (releases, store submissions, registry entries): nothing planned beyond the skill.
 

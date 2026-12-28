@@ -1,6 +1,6 @@
 ## Status
 
-**Plan under discussion (2026-12-29). Nothing here is built.** Moshe wants all three stages planned, and wants the open questions settled and written down before the plan is committed to. They are listed with suggested answers in [design.md](design.md#open-questions). Each stage is merged on its own.
+**Plan settled, waiting for the go-ahead (2026-12-29). Nothing here is built.** Moshe wants all three stages planned, and answered the open questions; they are in [design.md](design.md#settled-questions). Each stage is merged on its own.
 
 ## Why
 
@@ -19,18 +19,22 @@ Moshe asked (2026-12-28) to "start exploring and planning an Openspec to address
 - `public/index.html` carries a short, real page inside `#root` (what the app does, what it needs, how to start, privacy, links), which React replaces when the app starts, and a schema.org `WebApplication` block.
 - `llms.txt`, `about.md`, `use.md`, `agents.md`, `privacy.md` and `sitemap.xml` are served under `/choir-lms/`, with this site's agent catalog.
 - All of that text comes from one source file; a test fails when a generated file is stale.
-- The site publishes its pieces for the host's root files, and `VehpuS/VehpuS.github.io` lists it. That repository's own text changes too, because it says nothing on the host needs an account, and this app needs a Google account for Drive.
+- The site publishes its pieces for the host's root files, and `VehpuS/VehpuS.github.io` lists it now, as limited access: connecting Google Drive is invite-only until the open release. That repository's own text changes too, because it says nothing on the host needs an account.
+- Search engines and assistants may read the pages. Crawlers that collect text for AI training are asked not to.
+- The repository gets the MIT `LICENSE` file its `package.json` already names.
 - The wrong turns for coding agents are fixed.
 
 ### Stage 2: agents can prepare a library
 
 - The shared-library file format is documented for agents (`library-file.md`, with a small example), and tests keep the page true to the parser.
+- `Import shared library` can also read a file from the device, with or without a Drive session, so any assistant can hand one over.
 - The import preview counts markers, lyrics, sheet music links and other details it could not read. Today they vanish without a word.
 - An Agent Skill, `choir-lms`, tells an agent how to prepare such a file, how to use the app in the user's own browser, and what to leave to the user.
 
 ### Stage 3: tools in the page (WebMCP)
 
 - In a browser that offers WebMCP, the page offers eight tools that do what the controls do: look through the library, see and control playback, play or queue items, make a loop, add markers, and make or extend a playlist.
+- The app asks the user before an agent can use them, separately for looking and for adding, with a switch in Settings.
 - Nothing that deletes, replaces, shares, uploads, records or signs in is offered.
 - Elsewhere nothing changes.
 
@@ -39,6 +43,7 @@ Moshe asked (2026-12-28) to "start exploring and planning an Openspec to address
 - Anything that needs a server: a remote MCP server, an API, agent sign-in or payments. The app is a static site and stays one.
 - A local MCP server or command-line tool. The library lives in the browser, so such a program could only write the same file Stage 2 documents, which an agent can do without it.
 - A WebMCP origin trial token, agent store listings and a hosted readiness score. Each needs an account or a third-party service, so each is Moshe's choice (Follow-ups).
+- The open release itself, which gets its own change.
 - Native iOS and Android.
 
 ## Capabilities
@@ -58,5 +63,5 @@ None. `library-bundle-share-backup` is still an active change, so what Stage 2 a
 - **App:** `public/index.html` and new files in `public/`; Stage 2 touches the bundle parser (`packages/audio-library-models`) and the import preview; Stage 3 adds a web-only host beside the others in `app-router.tsx`. A person sees the short page only while the app loads.
 - **Build:** a generator under `tools/agent-docs/`. The files it writes are committed, so the export and the deploy workflow do not change.
 - **Workflows:** a discovery check after each deploy and daily.
-- **Other repositories:** one pull request to `VehpuS/VehpuS.github.io` in Stage 1.
+- **Other repositories:** in Stage 1, one pull request to `VehpuS/VehpuS.github.io`, and one to `VehpuS/singing-synthesis` for the check both sites share.
 - **Dependencies:** none in Stages 1 and 2. Stage 3 adds `use-webmcp-tool` (Apache-2.0), with Moshe's yes.
