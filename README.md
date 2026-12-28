@@ -34,7 +34,7 @@ For the MVP, the player is expected to support:
 - a landscape layout for a phone held on its side: a side rail, a Now Playing pane, two-column playback and practice tools that leave the content its height (see [Landscape layout](#landscape-layout))
 - native mobile transport integration where practical, including background playback and lock-screen controls
 
-The MVP explicitly does not include offline playback, document collaboration, score annotation, or broader rehearsal management workflows.
+It does not include document collaboration, score annotation, or broader rehearsal management workflows.
 
 ## Landscape layout
 
@@ -185,6 +185,7 @@ The web export is a progressive web app as well as the Pages deployment:
 - **Storage:** keeping a file offline asks the browser for persistent storage once; the Offline files screen says when it refused.
 - **Keeping many files offline:** every keep runs in one app-wide save (`src/app/library/offline/save-queue/offline-save-session.ts`). A bulk or folder keep shows its progress (files and bytes, time left and rate, the files downloading now, failures so far) and can be stopped; kept files stay kept, and keeping again skips them. `Hide` leaves the save running behind a strip at the foot of the screen that reopens it, and says how it ended. Later keeps join the running save (each file once); waiting files read `Waiting to download`, and `Remove from offline` takes one out. Three files download at a time and a passing failure is tried again. The save pauses while the browser is offline or the Drive session has ended, and goes on by itself; a full device stops it. While it runs on screen it holds the screen awake (`Keep screen on while saving`, remembered on the device). `Pause` holds it and `Resume` goes on. On the web the save is written down as it goes (`localStorage`), so a reload or reopening picks it up where it was, without downloading kept files again, and a paused save stays paused; the offline files view shows it as `Unfinished save`, and `Clear all` stops and forgets it. A big file (8 MB or more) is stored in parts as it downloads (`src/app/library/offline/partials/`), so an interrupted one continues from its last part with a ranged request rather than from the start; the offline files view counts those parts as `Part-way downloads` until the save ends. An interrupted save cannot leave it stuck: waits on the device storage have time limits (`src/app/library/storage/indexed-db-kit.ts`), a file with no progress for 90 s is tried again, and each launch checks the offline files and removes what a cut-off save left half written, keeping such a kept track again. A `Keep offline` notice on the Library card offers `Try again` and `Dismiss`. A phone still pauses it when the screen locks or the app is left: iOS has no background downloads for web apps, and Android's Background Fetch needs a service worker the app does not have. Plan and platform table in `openspec/changes/background-offline-saves/`.
 - **Screen and lock screen:** the screen stays on while a track plays or a score or lyrics are open, and the browser's lock screen, notification and media keys show and drive playback (`components/wake-lock/`, `components/media-session/`; see the playback doc).
+- **What readers without JavaScript get:** `public/index.html` describes the app inside its mount point until the app starts and replaces it, and links `llms.txt`, markdown pages (`about.md`, `use.md`, `agents.md`, `privacy.md`), a sitemap and a catalog for AI agents. All of it is generated from `src/config/agent-docs/content.ts` by `npm exec -- nx run mobile-rehearsal-player:agent-docs`; edit that file, not the generated ones. Every page says who can connect Google Drive, which one setting there decides (`DRIVE_ACCESS`). `public/agent-root/` holds this site's part of the robots.txt and catalog at the host's root, which [VehpuS.github.io](https://github.com/VehpuS/VehpuS.github.io) joins. The decisions are in [docs/agent-experience.md](docs/agent-experience.md).
 - **Security policy:** a Content-Security-Policy meta tag (GitHub Pages sends no headers), added to the exported page at build time (`tools/web-csp/inject-csp.ts`; the dev server needs `eval` and has none), limits script to the app's own origin plus `blob:` for the audio worklets. It cannot restrict outgoing requests, since people add audio and score links from anywhere. The Drive access token stays in `localStorage` for about an hour; the policy is the protection against a script reading it.
 
 These came out of an audit against modern-web-guidance; the findings and decisions are in `openspec/changes/web-platform-modernization/`.
@@ -199,7 +200,7 @@ The expected shape is:
 - shared domain and integration packages for media, storage, auth, and choir-specific workflows
 - OpenSpec-driven change proposals to keep product scope and implementation aligned as the platform expands
 
-The first change proposal for this direction is `add-mobile-rehearsal-player` under `openspec/changes/`.
+The first change proposal for this direction was `add-mobile-rehearsal-player`, now under `openspec/changes/archive/`.
 
 ## Repository Notes
 
@@ -214,8 +215,8 @@ The first change proposal for this direction is `add-mobile-rehearsal-player` un
 
 ## Development
 
-This workspace uses npm workspaces with the committed root `package-lock.json`.
-Prefer `npm exec -- <tool>` for local CLIs, especially `npm exec -- nx ...` for
+This workspace uses npm workspaces with the committed root `package-lock.json`,
+and Node 22, as CI does. Prefer `npm exec -- <tool>` for local CLIs, especially `npm exec -- nx ...` for
 workspace tasks.
 
 Useful Nx commands:
@@ -248,7 +249,7 @@ For the default app identifiers in this repo:
 - `EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID` should be an Android OAuth client for package `com.choirlms.mobile`
 - `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` is only needed when running the app on web
 
-The app asks Google for two Drive scopes: `https://www.googleapis.com/auth/drive.readonly` (browsing and playing files) and `https://www.googleapis.com/auth/drive.file` (saving a sheet music file to the user's Drive, the `Save to Drive` flow). The OAuth consent screen in the Google Cloud project must list both, and every account that signs in while the app is in Testing must be a test user. The console steps are in [design.md](openspec/changes/save-blocked-sheet-music-links-to-drive/design.md#google-cloud-console-setup-project-owner); no new client ID or `.env` value is needed.
+The app asks Google for two Drive scopes: `https://www.googleapis.com/auth/drive.readonly` (browsing and playing files) and `https://www.googleapis.com/auth/drive.file` (saving a sheet music file to the user's Drive, the `Save to Drive` flow). The OAuth consent screen in the Google Cloud project must list both, and every account that signs in while the app is in Testing must be a test user. The console steps are in [design.md](openspec/changes/archive/2026-10-26-save-blocked-sheet-music-links-to-drive/design.md#google-cloud-console-setup-project-owner); no new client ID or `.env` value is needed.
 
 To get the Android debug SHA-1 for local `expo run:android` builds:
 
@@ -299,7 +300,7 @@ OpenSpec workflow:
 
 ```sh
 openspec list --json
-openspec status --change "add-mobile-rehearsal-player"
+openspec status --change "<change-name>"
 ```
 
 ### Agentic OpenSpec workflow:
@@ -327,4 +328,8 @@ pinned in `skills-lock.json`; they read this app's facts from `CLAUDE.md` and
 
 ## Status
 
-The repository is still in early setup. The product direction and first implementation slice are defined in OpenSpec, and the next step is implementation of the mobile rehearsal player foundations.
+The mobile rehearsal player is built and in use as a web app at https://vehpus.github.io/choir-lms/, deployed after every merge to `main`. Connecting Google Drive is limited to invited Google accounts for now (the OAuth consent screen is in testing); an open release is intended once the app is ready. The native iOS and Android builds are not published, and what they still lack is tracked in `openspec/changes/native-playback-follow-ups/`. Work in progress is under `openspec/changes/`.
+
+## License
+
+[MIT](LICENSE). Third-party notices are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

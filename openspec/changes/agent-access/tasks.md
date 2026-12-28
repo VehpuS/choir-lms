@@ -8,19 +8,19 @@ Each stage is one or more pull requests. A stage starts when Moshe has approved 
 - [x] 0.2 Google sign-in is invite-only now and will open once the app is ready (Moshe, 2026-12-29); written into Decision 4
 - [x] 0.3 Moshe answered the open questions (2026-12-29); see "Settled questions" in `design.md`
 - [x] 0.4 The answers are in the design, specs and tasks, and his words in `docs/agent-experience.md`
-- [ ] 0.5 Moshe approves the plan and says which stages to build
+- [x] 0.5 Moshe approves the plan and says which stages to build: "Merge and build stage 1" (2026-12-29)
 
 ## 1. Stage 1: find and read
 
-- [ ] 1.1 Fix what misleads coding agents: `CLAUDE.md`'s "one-subtask-at-a-time … with review checkpoints"; the README's moved link to `save-blocked-sheet-music-links-to-drive/design.md`, its `add-mobile-rehearsal-player` example, "does not include offline playback" and the `Status` section; say in `AGENTS.md` which Node version CI uses and how to install the `openspec` command
-- [ ] 1.2 An MIT `LICENSE` file, matching `package.json`; ask Moshe which name the copyright line carries
-- [ ] 1.3 `tools/agent-docs/content.ts` with the app's facts, the site's address as one constant and `driveAccess: 'invite-only'`; specs tie the facts to the code they repeat (Decisions 2 and 4)
-- [ ] 1.4 `tools/agent-docs/generate.ts` writes `llms.txt`, `about.md`, `use.md`, `agents.md`, `privacy.md` and `sitemap.xml` into `public/`; an Nx target runs it; a spec fails when a file is stale, a link does not resolve, or a file that names the app leaves out the limited access
+- [x] 1.1 Fix what misleads coding agents: `CLAUDE.md`'s "one-subtask-at-a-time … with review checkpoints"; the README's moved link to `save-blocked-sheet-music-links-to-drive/design.md`, its `add-mobile-rehearsal-player` example, "does not include offline playback" and the `Status` section; say in `AGENTS.md` which Node version CI uses and how to install the `openspec` command
+- [x] 1.2 An MIT `LICENSE` file, matching `package.json`. The copyright line carries the name on his commits; he confirms it in the pull request
+- [x] 1.3 `src/config/agent-docs/content.ts` with the app's facts, the site's address as one constant and `DRIVE_ACCESS = 'invite-only'`; specs tie the facts to the code they repeat (Decisions 2 and 4)
+- [x] 1.4 `tools/agent-docs/generate.ts` writes `llms.txt`, `about.md`, `use.md`, `agents.md`, `privacy.md` and `sitemap.xml` into `public/`; an Nx target runs it; a spec fails when a file is stale, a link does not resolve, or a file that names the app leaves out the limited access
 - [ ] 1.5 Moshe reads `privacy.md` before it is published, since it speaks for him: what stays on the device, what goes to Google Drive, LRCLIB, YouTube and Spotify and when, the hour-long Drive token, GitHub's logs
 - [ ] 1.6 Browser scenario first, failing: with JavaScript off, the page says what the app does, at 390 × 844, 844 × 390 and 1440 × 900, with no sideways scroll
-- [ ] 1.7 The generated block in `public/index.html`: the page in `#root`, its styles from the theme, `WebApplication` structured data, links to the sitemap, catalog, `llms.txt` and markdown pages; extend `web-entry-html.spec.ts` and `web-document-metadata`; check the block is gone once the app runs and no policy violation is reported
-- [ ] 1.8 `ai-catalog.json` and `agent-root/`: the catalog entry with the limited access, and the robots block that closes `/choir-lms/` to training crawlers (Decision 5a); check each crawler on its owner's page and the catalog's fields against the current ARD release when writing them
-- [ ] 1.9 `AGENTS.md`, `CLAUDE.md` and the README: the source file, the command, which files are generated, and that a user-visible feature updates `content.ts`
+- [ ] 1.7 The generated block in `public/index.html`: the page in `#root`, its styles from the theme, `WebApplication` structured data, links to the sitemap, catalog, `llms.txt` and markdown pages; extend `web-entry-html.spec.ts`; check the block is gone once the app runs and no policy violation is reported
+- [x] 1.8 `ai-catalog.json` and `agent-root/`: the catalog entry with the limited access, and the robots block that closes `/choir-lms/` to training crawlers (Decision 5a); check each crawler on its owner's page and the catalog's fields against the current ARD release when writing them
+- [x] 1.9 `AGENTS.md`, `CLAUDE.md` and the README: the source file, the command, which files are generated, and that a user-visible feature updates `content.ts`
 - [ ] 1.10 After deploy: fetch each file from the live site and check its status and content type
 - [ ] 1.11 Pull request to `VehpuS/singing-synthesis`: `check-discovery.mjs` takes the crawlers a site closes, and accepts a site with no skill yet; its fixtures cover both
 - [ ] 1.12 Pull request to `VehpuS/VehpuS.github.io`, after 1.10 and 1.11: add the site to `sites.json`, say "invite-only for now" and correct the "no account" text, and pin the new check
