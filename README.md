@@ -280,7 +280,7 @@ For deterministic local and CI validation, `npm exec -- nx run mobile-rehearsal-
 
 ### GitHub Pages deployment
 
-The repository includes [.github/workflows/deploy-mobile-web-pages.yml](.github/workflows/deploy-mobile-web-pages.yml) to export and deploy the mobile web app to GitHub Pages automatically after the `CI` workflow succeeds for `main`, and it can also be run manually with a `ref` input through `workflow_dispatch`.
+The repository includes [.github/workflows/deploy-mobile-web-pages.yml](.github/workflows/deploy-mobile-web-pages.yml) to export and deploy the mobile web app to GitHub Pages automatically after the `CI` workflow succeeds for `main`, and it can also be run manually with a `ref` input through `workflow_dispatch`. After each deploy, and daily, [.github/workflows/check-agent-discovery.yml](.github/workflows/check-agent-discovery.yml) walks the live files an AI agent would follow, from the host's root to this site's pages, and fails when one is missing or wrong.
 
 Before the workflow can publish, enable GitHub Pages for the repository and set the build source to GitHub Actions in the repository settings.
 
