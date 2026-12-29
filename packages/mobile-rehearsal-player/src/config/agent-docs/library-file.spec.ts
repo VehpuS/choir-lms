@@ -5,7 +5,7 @@ import { describe, it } from 'node:test';
 
 import { parseLibraryBundle } from '@org/audio-library-models';
 import { listLibraryBundles } from '@org/google-drive';
-import { cloneDeep, get, unset } from 'es-toolkit/compat';
+import { cloneDeep, get, set, unset } from 'es-toolkit/compat';
 
 import { LIBRARY_FILE_ENTRIES, type LibraryFileEntry } from './library-file';
 import { LIBRARY_FILE_EXAMPLE } from './library-file-example';
@@ -32,6 +32,47 @@ const parseWithout = (path: LibraryFileEntry['path'], field: string) => {
     : { isRefused: false, lost: result.droppedTotal + result.droppedDetails };
 };
 
+/** What the parser makes of a file that it has to read with nothing dropped. */
+const parseOk = (file: object) => {
+  const result = parseLibraryBundle(JSON.stringify(file));
+
+  assert.ok(result.status === 'ok');
+  assert.equal(result.droppedTotal + result.droppedDetails, 0);
+
+  return result.bundle;
+};
+
+/** The paths of the values in `written` that `read` doesn't have, such as `loops.0.name`. */
+const findLostValues = (
+  written: unknown,
+  read: unknown,
+  path = '',
+): string[] => {
+  if (typeof written !== 'object' || written === null) {
+    return written === read ? [] : [path];
+  }
+
+  return Object.entries(written).flatMap(([key, value]) =>
+    findLostValues(
+      value,
+      (read as Record<string, unknown> | undefined)?.[key],
+      path ? `${path}.${key}` : key,
+    ),
+  );
+};
+
+/** The values a field's description gives in backquotes. */
+const quotedIn = (path: LibraryFileEntry['path'], field: string) => {
+  const entry = LIBRARY_FILE_ENTRIES.find(
+    (candidate) => candidate.path.join() === path.join(),
+  );
+
+  return Array.from(
+    (entry?.required[field] ?? '').matchAll(/`([^`]+)`/g),
+    ([, value]) => value,
+  );
+};
+
 describe('library file page', () => {
   it('has an example the app reads with nothing dropped', () => {
     const example = EXAMPLE_PATTERN.exec(PAGE)?.[1] ?? '';
@@ -43,6 +84,48 @@ describe('library file page', () => {
       assert.equal(result.droppedTotal, 0);
       assert.equal(result.droppedDetails, 0);
       assert.deepEqual(JSON.parse(example), LIBRARY_FILE_EXAMPLE);
+    }
+  });
+
+  // A field the app doesn't know is ignored, not dropped, so a renamed one
+  // shows only here: every value in the example has to arrive.
+  it('has an example of which the app keeps every value', () => {
+    assert.deepEqual(
+      findLostValues(LIBRARY_FILE_EXAMPLE, parseOk(LIBRARY_FILE_EXAMPLE)),
+      [],
+    );
+  });
+
+  it('gives only choices the app takes, beyond those in the example', () => {
+    const score = ['sources', 0, 'sheetMusic', 0];
+    const formats = quotedIn(score, 'format');
+    const choices: [(number | string)[], unknown][] = [
+      ...formats.map((format): [(number | string)[], unknown] => [
+        [...score, 'format'],
+        format,
+      ]),
+      [
+        [...score, 'location'],
+        { kind: 'drive', fileId: 'DRIVE_FILE_ID', name: 'Score.pdf' },
+      ],
+      [['sources', 0, 'intro', 'leadIn'], { kind: 'silent', seconds: 2 }],
+      [
+        ['sources', 0, 'intro', 'leadIn'],
+        { kind: 'count', unit: 'beats', length: 3 },
+      ],
+      [['loops', 0, 'intro'], { leadIn: { kind: 'silent', seconds: 2 } }],
+    ];
+
+    assert.ok(formats.length > 1);
+
+    for (const [path, value] of choices) {
+      const changed = set(
+        cloneDeep(LIBRARY_FILE_EXAMPLE) as object,
+        path,
+        value,
+      );
+
+      assert.deepEqual(findLostValues(changed, parseOk(changed)), []);
     }
   });
 
