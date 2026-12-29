@@ -191,6 +191,7 @@ describe('import preview and run', () => {
       bundle,
       bundleName: 'b.json',
       droppedTotal: 0,
+      droppedDetails: 0,
     });
 
     assert.equal('plan' in preview, true);
@@ -221,6 +222,7 @@ describe('import preview and run', () => {
       bundle,
       bundleName: 'b.json',
       droppedTotal: 0,
+      droppedDetails: 0,
     });
 
     assert.equal('plan' in preview && preview.needsAccessDriveFileIds.size, 0);
@@ -235,6 +237,7 @@ describe('import preview and run', () => {
       bundle: ownBundle(),
       bundleName: 'b.json',
       droppedTotal: 0,
+      droppedDetails: 0,
     });
 
     assert.equal('plan' in preview, true);

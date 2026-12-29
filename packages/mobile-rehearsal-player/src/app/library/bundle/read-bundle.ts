@@ -19,6 +19,8 @@ export type ReadBundleResult =
       bundleName: string;
       dropped: LibraryBundleDropCounts;
       droppedTotal: number;
+      /** Details left out inside entries that were kept. */
+      droppedDetails: number;
       /** The user's own backup, as opposed to someone else's bundle. */
       isOwn: boolean;
     }
@@ -72,6 +74,7 @@ export const readBundle = async (
         bundleName: listing.name,
         dropped: parsed.dropped,
         droppedTotal: parsed.droppedTotal,
+        droppedDetails: parsed.droppedDetails,
         isOwn: listing.origin === 'mine',
       };
 };

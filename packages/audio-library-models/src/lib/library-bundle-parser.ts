@@ -14,6 +14,11 @@ import {
   type LibraryBundleSource,
 } from './library-bundle.ts';
 import {
+  countDroppedCompositeDetails,
+  countDroppedLoopDetails,
+  countDroppedSourceDetails,
+} from './library-bundle-dropped-details.ts';
+import {
   isRawRecord,
   parseBundleFileLink,
   parseBundleFolder,
@@ -137,6 +142,37 @@ const resolveComposite = (
 const countDropped = (raw: number, kept: number) => Math.max(0, raw - kept);
 
 /**
+ * Parses a list and remembers which raw entry each result came from, so the
+ * details dropped inside the entries that end up kept can be counted.
+ */
+const parseWithRaw = <Entry extends object>(
+  rawEntries: readonly unknown[],
+  parse: (value: unknown) => Entry | null,
+) => {
+  const rawByEntry = new Map<Entry, Record<string, unknown>>();
+
+  for (const raw of rawEntries) {
+    const entry = parse(raw);
+
+    if (entry !== null && isRawRecord(raw)) {
+      rawByEntry.set(entry, raw);
+    }
+  }
+
+  return {
+    entries: [...rawByEntry.keys()],
+    countDetails: (
+      kept: readonly Entry[],
+      count: (raw: Record<string, unknown>, entry: Entry) => number,
+    ) =>
+      kept.reduce(
+        (total, entry) => total + count(rawByEntry.get(entry) ?? {}, entry),
+        0,
+      ),
+  };
+};
+
+/**
  * Reads a bundle from text. Parsing happens once, here, at the boundary
  * (library-bundle spec): unknown fields are ignored, entities that are
  * malformed or whose references do not resolve inside the bundle are dropped
@@ -209,11 +245,9 @@ const resolveBundle = (
   const rawComposites = asArray(record.composites);
   const rawRecordings = asArray(record.recordings);
 
+  const parsedSources = parseWithRaw(rawSources, parseBundleSource);
   const sources = keepResolvableSources(
-    uniqBy(
-      rawSources.flatMap((entry) => parseBundleSource(entry) ?? []),
-      (source) => source.id,
-    ),
+    uniqBy(parsedSources.entries, (source) => source.id),
   );
   const sourceIds = new Set(sources.map((source) => source.id));
 
@@ -225,10 +259,8 @@ const resolveBundle = (
   );
   const folderIds = new Set(folders.map((folder) => folder.id));
 
-  const parsedLoops = uniqBy(
-    rawLoops.flatMap((entry) => parseBundleLoop(entry) ?? []),
-    (loop) => loop.id,
-  );
+  const loopsWithRaw = parseWithRaw(rawLoops, parseBundleLoop);
+  const parsedLoops = uniqBy(loopsWithRaw.entries, (loop) => loop.id);
   // A composite's loop names the composite, so it is kept once composites are known.
   const trackLoops = parsedLoops.filter(
     (loop) => loop.ownerKind !== 'composite' && sourceIds.has(loop.sourceId),
@@ -252,10 +284,11 @@ const resolveBundle = (
 
   const recordingIds = new Set(recordings.map((recording) => recording.id));
 
+  const parsedComposites = parseWithRaw(rawComposites, (entry) =>
+    resolveComposite(entry, sourceIds, recordingIds),
+  );
   const composites = uniqBy(
-    rawComposites.flatMap(
-      (entry) => resolveComposite(entry, sourceIds, recordingIds) ?? [],
-    ),
+    parsedComposites.entries,
     (composite) => composite.id,
   );
   const compositeIds = new Set(composites.map((composite) => composite.id));
@@ -350,5 +383,9 @@ const resolveBundle = (
     bundle,
     dropped,
     droppedTotal: Object.values(dropped).reduce((sum, count) => sum + count, 0),
+    droppedDetails:
+      parsedSources.countDetails(sources, countDroppedSourceDetails) +
+      loopsWithRaw.countDetails(loops, countDroppedLoopDetails) +
+      parsedComposites.countDetails(composites, countDroppedCompositeDetails),
   };
 };

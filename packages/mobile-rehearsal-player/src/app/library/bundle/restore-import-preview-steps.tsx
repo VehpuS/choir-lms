@@ -82,9 +82,12 @@ export const RestoreImportPreviewSteps = ({
 
   switch (state.step) {
     case 'preview': {
-      const { tiles, droppedLine } = buildImportPreviewTiles(
+      const { tiles, droppedLines } = buildImportPreviewTiles(
         state.preview.plan,
-        state.preview.droppedTotal,
+        {
+          entries: state.preview.droppedTotal,
+          details: state.preview.droppedDetails,
+        },
       );
 
       return (
@@ -119,7 +122,9 @@ export const RestoreImportPreviewSteps = ({
               after importing.
             </SheetText>
           ) : null}
-          {droppedLine ? <SheetText>{droppedLine}</SheetText> : null}
+          {droppedLines.map((line) => (
+            <SheetText key={line}>{line}</SheetText>
+          ))}
           <RecordingChoice
             flow={flow}
             read={state.read}

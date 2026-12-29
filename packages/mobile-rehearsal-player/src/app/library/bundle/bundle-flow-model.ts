@@ -180,9 +180,9 @@ export type CountTile = { label: string; value: number; tone?: 'ok' | 'warn' };
 
 /** What an import preview adds, reuses and warns about. */
 export const buildImportPreviewTiles = (
-  plan: LibraryBundleImportPlan,
-  droppedTotal: number,
-): { tiles: CountTile[]; droppedLine: string | null } => {
+  plan: Pick<LibraryBundleImportPlan, 'summary'>,
+  dropped: { entries: number; details: number },
+): { tiles: CountTile[]; droppedLines: string[] } => {
   const { summary } = plan;
   const tiles: CountTile[] = [
     { label: 'new tracks', value: summary.newTracks, tone: 'ok' },
@@ -203,10 +203,18 @@ export const buildImportPreviewTiles = (
 
   return {
     tiles,
-    droppedLine:
-      droppedTotal > 0
-        ? `${pluralize(droppedTotal, 'damaged item')} ${droppedTotal === 1 ? 'was' : 'were'} skipped.`
-        : null,
+    droppedLines: [
+      ...(dropped.entries > 0
+        ? [
+            `${pluralize(dropped.entries, 'damaged item')} ${dropped.entries === 1 ? 'was' : 'were'} skipped.`,
+          ]
+        : []),
+      ...(dropped.details > 0
+        ? [
+            `${pluralize(dropped.details, 'detail')} couldn’t be read and ${dropped.details === 1 ? 'is' : 'are'} left out.`,
+          ]
+        : []),
+    ],
   };
 };
 

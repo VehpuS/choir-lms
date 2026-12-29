@@ -22,6 +22,7 @@ export type ImportPreview = {
   bundle: LibraryBundle;
   bundleName: string;
   droppedTotal: number;
+  droppedDetails: number;
   /** Stable for this import and its retries, so a retry does not duplicate. */
   importId: string;
   /** Fixed at preview time: a retry recognises its own earlier writes by it. */
@@ -80,6 +81,7 @@ export const buildImportPreview = async (
     bundle: LibraryBundle;
     bundleName: string;
     droppedTotal: number;
+    droppedDetails: number;
     signal?: AbortSignal;
   },
 ): Promise<ImportPreview | BundleCancelled> => {
@@ -117,6 +119,7 @@ export const buildImportPreview = async (
   return {
     ...base,
     droppedTotal: options.droppedTotal,
+    droppedDetails: options.droppedDetails,
     accessUnchecked: [...probe.access.values()].some(
       (access) => access === 'unknown',
     ),

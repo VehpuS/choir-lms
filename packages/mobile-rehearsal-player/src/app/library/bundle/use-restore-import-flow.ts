@@ -81,6 +81,7 @@ export const useRestoreImportFlow = ({
           bundle: read.bundle,
           bundleName: read.bundleName,
           droppedTotal: read.droppedTotal,
+          droppedDetails: read.droppedDetails,
           signal,
         }),
       );
