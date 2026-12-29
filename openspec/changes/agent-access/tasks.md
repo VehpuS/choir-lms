@@ -56,7 +56,7 @@ Each stage is one or more pull requests. A stage starts when Moshe has approved 
 
 Ideas found while planning. None is needed for the stages above.
 
-- [ ] 5.1 Move `skills-lock.json` to the next VehpuS/skills version once its PR 7 merges. Two Copilot findings on PR 180 are fixed only there: `check-scenarios.mjs` counts tests in comments and misses `skip` and `todo` options, and `openspec-incremental-implementation` commits before the checkpoint asks. Its `web-runtime-debugging` and `ci-workflow-maintenance` can then replace this repository's copies
+- [x] 5.1 Move `skills-lock.json` to the next VehpuS/skills version once its PR 7 merges. Two Copilot findings on PR 180 are fixed only there: `check-scenarios.mjs` counts tests in comments and misses `skip` and `todo` options, and `openspec-incremental-implementation` commits before the checkpoint asks. Its `web-runtime-debugging` and `ci-workflow-maintenance` can then replace this repository's copies
 - [ ] 5.2 The general "no AI training" preference in robots.txt, once the IETF draft settles (Decision 5a)
 - [ ] 5.3 A link that opens `Import shared library`, so an agent can hand over one address
 - [ ] 5.4 A small demo library with audio that needs no sign-in, so a visitor or an agent can try the app

@@ -240,7 +240,13 @@ How to tell a slow connection from a playback bug in the browser:
 - To trace a start, wrap `HTMLMediaElement.play` / `pause` / `load`, `URL.createObjectURL` / `revokeObjectURL`, `Storage.prototype.setItem` and `console.error`, and log a timeline relative to the click. A plain start makes one `play()` call; the web TrackPlayer's `add` ends in `goToIndex` → `play`, so a start while the player was already running also shows the app's explicit `play()` as a second, no-op call.
 - Expect a few `net::ERR_FILE_NOT_FOUND` blob requests next to `206` ones around a track change (the previous source's last range request); the Drive `400` errors seen while browsing are metadata calls that ask for `durationMillis`, not playback.
 - Recording in the preview pane: the pane blocks the microphone, so inject a fake one before the page asks (an `AudioContext` oscillator into `createMediaStreamDestination`, returned from a patched `navigator.mediaDevices.getUserMedia`). The pane also reports the page hidden about every two seconds, which stops a take as in the background (`hidden`, shown as `too short` under a second), and throttles timers to one second; override `document.visibilityState` and stop `visibilitychange` in capture to test a take, and expect starts and stops to be up to a second late there.
-- The `mobile-web-runtime-debugging` skill has the full recipe and the scripted-pointer notes.
+- Playback on web can start through `TrackPlayer.add(...)` as well as `load`, so check which one the repro calls before patching. `window.rntp.load(...)` and `window.rntp.getMediaElement()` reach the Shaka-backed player.
+- Failure signatures:
+  - `HEAD https://www.googleapis.com/drive/v3/files/...alt=media...` with `403`: the browser reached the raw Drive URL without the auth headers.
+  - `GET https://www.googleapis.com/drive/v3/files/...` blocked by ORB or media policy: the browser is streaming the raw Drive URL instead of the authenticated blob path.
+  - `HEAD blob:...` with `ERR_METHOD_NOT_SUPPORTED`: Shaka or the web TrackPlayer is probing a blob URL through the normal load path.
+  - No media request after the click: the patch is not installed, `setupPlayer` has not run, or the controller never reached the web runtime. Rule out a slow download first (see "Slow Connections (Web)").
+- The `web-runtime-debugging` skill has the general loop and the scripted-pointer notes.
 
 ## When To Update This Doc
 
