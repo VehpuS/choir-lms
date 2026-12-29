@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'"
+    />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>Privacy: Choir LMS</title>
+    <meta
+      name="description"
+      content="What Choir LMS keeps on your device, and what goes to which service."
+    />
+    <meta name="theme-color" content="#161826" />
+    <meta name="color-scheme" content="dark" />
+    <link
+      rel="canonical"
+      href="https://vehpus.github.io/choir-lms/privacy.html"
+    />
+    <link
+      rel="alternate"
+      type="text/markdown"
+      href="https://vehpus.github.io/choir-lms/privacy.md"
+    />
+    <link rel="icon" href="icons/icon-192.png" />
+    <!-- Generated from src/config/agent-docs; edit content.ts there, not here. -->
+    <style>
+      html {
+        background: #161826;
+        color-scheme: dark;
+      }
+      body {
+        margin: 0;
+      }
+
+      main {
+        box-sizing: border-box;
+        color: #cfd3e5;
+        font:
+          1rem/1.5 system-ui,
+          sans-serif;
+        overflow-wrap: anywhere;
+        padding: max(1.5rem, env(safe-area-inset-top))
+          max(1.25rem, env(safe-area-inset-right), calc((100% - 40rem) / 2))
+          max(1.5rem, env(safe-area-inset-bottom))
+          max(1.25rem, env(safe-area-inset-left), calc((100% - 40rem) / 2));
+      }
+      main :is(h1, h2, b) {
+        color: #e9e9ed;
+        font-weight: 500;
+      }
+      main h1 {
+        font-size: 1.75rem;
+        line-height: 1.2;
+        margin: 0;
+      }
+      main h2 {
+        font-size: 1.125rem;
+        margin: 1.5rem 0 0.5rem;
+      }
+      main :is(ul, ol) {
+        margin: 0;
+        padding-left: 1.5rem;
+      }
+      main a {
+        color: #b5abfc;
+      }
+
+      main li + li {
+        margin-top: 0.5rem;
+      }
+      nav a {
+        align-items: center;
+        display: inline-flex;
+        min-height: 44px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Privacy</h1>
+      <p>
+        Your library, lyrics and recordings are kept in your browser. The app
+        has no server, no analytics and no cookies of its own; it talks to
+        Google Drive, YouTube, Spotify or a lyrics service only when you use
+        them.
+      </p>
+      <p>Connecting Google Drive is invite-only for now.</p>
+      <h2>What stays on your device</h2>
+      <ul>
+        <li>
+          Your library: tracks, loops, markers, playlists, tags, lyrics and
+          settings, in the browser's own storage.
+        </li>
+        <li>
+          Audio you keep offline, and your recordings. The microphone is used
+          only while you detect pitch or record, and the sound is processed on
+          the device.
+        </li>
+        <li>
+          The key Google gives the app when you sign in. It works for about an
+          hour. <b>Forget session</b> in the account menu deletes it.
+        </li>
+        <li>
+          A debug log, if you turn it on. It holds no audio and no track names,
+          and leaves the device only when you copy or download it.
+        </li>
+        <li>Clearing the site's data in your browser deletes all of this.</li>
+      </ul>
+      <h2>Google Drive</h2>
+      <ul>
+        <li>
+          The app asks Google for two permissions: to read the files in your
+          Drive, and to create files and manage the ones it created.
+        </li>
+        <li>
+          The first covers all of your Drive, because browsing folders and files
+          shared with you needs it. The app uses it to list and search the
+          folders you browse, to load the audio, scores and library files you
+          choose, and to check that the files in your library can still be
+          opened.
+        </li>
+        <li>
+          Requests go straight from your browser to Google. Nothing passes
+          through a server of this app.
+        </li>
+        <li>
+          It writes to your Drive only for things you start or turn on: backups,
+          shares, exported recordings and mixes, sheet music you save, and
+          tracks you add from the device.
+        </li>
+        <li>
+          A backup or a share file holds the names, loops, markers, playlists,
+          lyrics and links in it, and your Google name and email address, so
+          that whoever imports it knows who it is from. Recordings are added
+          only if you choose them. You decide in Drive who can open the file.
+        </li>
+        <li>
+          You can take the permissions back at any time at
+          <a href="https://myaccount.google.com/permissions"
+            >https://myaccount.google.com/permissions</a
+          >.
+        </li>
+      </ul>
+      <h2>Other services, only when you use them</h2>
+      <ul>
+        <li>
+          LRCLIB (lrclib.net): <b>Look up</b> in the lyrics editor sends the
+          title, the artist and the track length you see there.
+        </li>
+        <li>
+          YouTube: adding a video sends its link to YouTube to read the title.
+          Playing it loads YouTube's own player, from youtube.com and
+          youtube-nocookie.com, under YouTube's terms and privacy policy.
+        </li>
+        <li>
+          Spotify: <b>Listen</b> on a Spotify link to an original recording
+          loads Spotify's own player.
+        </li>
+        <li>
+          Links to scores and audio that you add yourself are loaded from the
+          address you gave.
+        </li>
+        <li>
+          A search for lyrics or scores opens the search site you picked in a
+          new tab, with the title and the artist.
+        </li>
+      </ul>
+      <h2>The site itself</h2>
+      <ul>
+        <li>
+          GitHub Pages serves the app and keeps its own server logs, such as
+          visitors' IP addresses, under GitHub's privacy statement.
+        </li>
+        <li>
+          Questions: open an issue at
+          <a href="https://github.com/VehpuS/choir-lms/issues"
+            >https://github.com/VehpuS/choir-lms/issues</a
+          >. Issues are public.
+        </li>
+      </ul>
+      <nav>
+        <a href="https://vehpus.github.io/choir-lms/">Open Choir LMS</a>
+      </nav>
+    </main>
+  </body>
+</html>

@@ -29,7 +29,7 @@ For cross-platform playback changes in the mobile app, review
 Install (always use npm, never a global Nx CLI):
 
 ```sh
-npm ci
+npm ci                                    # Node 22, as in CI
 ```
 
 Common Nx tasks (mirrors CI in `.github/workflows/ci.yml`):
@@ -75,7 +75,13 @@ npm exec -- nx run mobile-rehearsal-player:run-android
 
 `mobile-rehearsal-player` reads Google Drive OAuth client IDs from `packages/mobile-rehearsal-player/.env` (`EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`, `EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID`, `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` for web) — see [README.md](README.md#google-oauth-for-mobile-manual-testing) for keystore/SHA-1 setup needed for local Android auth testing.
 
-OpenSpec status:
+Files that describe the app to AI agents and to readers without JavaScript (`public/*.md`, `privacy.html`, `llms.txt`, `sitemap.xml`, `ai-catalog.json`, `agent-root/`, and the marked parts of `public/index.html`) are generated from `packages/mobile-rehearsal-player/src/config/agent-docs/content.ts`. Edit that file and run:
+
+```sh
+npm exec -- nx run mobile-rehearsal-player:agent-docs
+```
+
+OpenSpec status (the command comes from `npm install -g @fission-ai/openspec`; it is not a dependency of this repository):
 
 ```sh
 openspec list --json
@@ -108,7 +114,7 @@ Shared packages are kept framework-agnostic; app-facing/framework-specific code 
 
 **Cross-platform playback** is the most architecturally involved part of the app: native iOS/Android uses `react-native-track-player` directly, while web patches media loading (authenticated Google Drive fetches replayed as blob URLs) and background/lock-screen transport is bridged through a module-level command handler. `shaka-player` is a required (but not directly imported) dependency of the web runtime path. Full module map and a flow diagram are in [docs/mobile-cross-platform-audio-playback.md](docs/mobile-cross-platform-audio-playback.md) — read it before touching anything under `src/app/library/playback/`, `src/app/library/composite/` or `src/app/library/intro/lead-in/` (the composite engine, its player wrapper, the prepared-stem store and the lead-in join are described there too).
 
-**OpenSpec-driven change process**: product/implementation changes are proposed and tracked under `openspec/changes/` (proposal, design, specs, tasks) before implementation; completed changes move to `openspec/changes/archive/`. AGENTS.md and `.github/instructions/openspec-deliberate-execution.instructions.md` define a deliberate, one-subtask-at-a-time execution loop with review checkpoints — follow it by default unless the user opts out for the session.
+**OpenSpec-driven change process**: product/implementation changes are proposed and tracked under `openspec/changes/` (proposal, design, specs, tasks) before implementation; completed changes move to `openspec/changes/archive/`. AGENTS.md and `.github/instructions/openspec-deliberate-execution.instructions.md` define the execution loop: batches of related subtasks, each validated and committed, with a checkpoint for the user only when they ask for one.
 
 **GitHub Pages deployment**: `.github/workflows/deploy-mobile-web-pages.yml` exports and deploys the mobile web build after `CI` succeeds on `main` (or via manual `workflow_dispatch`), using Expo's `EXPO_BASE_URL` from the configured Pages base path.
 

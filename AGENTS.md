@@ -8,6 +8,7 @@ This repository is an Nx monorepo for a broader choir learning platform. See the
 - If a request materially changes scope or behavior, update or create the corresponding OpenSpec artifacts before implementation.
 - When creating apps or libraries, keep package boundaries reusable so future choir LMS apps can share domain, auth, media, and storage logic.
 - Keep the [README](README.md) updated with any changes to the development focus, repository structure, or workflow expectations.
+- When a change adds, removes or renames something a user sees, or starts sending data to a new service, update `packages/mobile-rehearsal-player/src/config/agent-docs/content.ts` in the same change and run `npm exec -- nx run mobile-rehearsal-player:agent-docs`. Never edit the generated files in `public/` by hand. The privacy page (`privacy.md`, `privacy.html`) speaks for the owner, so point out a change to it for him to read.
 - For cross-platform playback changes in the mobile app, review `docs/mobile-cross-platform-audio-playback.md` first.
 - For workspace manifests, lockfiles, Nx target wiring, and CI-facing target behavior, follow `.github/instructions/workspace-install-and-target-policy.instructions.md`.
 - For TypeScript and TSX work, follow the repo coding style guidance in `.github/instructions/typescript-coding-style-policy.instructions.md`.
@@ -34,6 +35,7 @@ This repository is an Nx monorepo for a broader choir learning platform. See the
 
 ## Workspace Tooling
 
+- Use Node 22, as CI does. The `openspec` command is not a dependency: `npm install -g @fission-ai/openspec`.
 - This workspace uses npm workspaces with the committed root `package-lock.json`.
 - When repo-specific guidance conflicts with generic Nx examples, prefer `npm exec -- nx ...` for workspace tasks and `npm ci` for install validation.
 

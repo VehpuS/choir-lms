@@ -341,6 +341,9 @@ export const openMockLibrarySession = async (options: {
   }
 
   await page.goto(url);
+  // The page describes the app until the app has rendered and replaced it
+  // (`agent-page.scenario.ts`); steps start on the app, not on that text.
+  await page.locator('main.agent-docs').waitFor({ state: 'detached' });
 
   return {
     assertNoCspViolations: () => {

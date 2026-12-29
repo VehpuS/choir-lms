@@ -12,5 +12,5 @@
     "emitDeclarationOnly": false,
     "incremental": false
   },
-  "include": ["./*.ts"]
+  "include": ["./*.ts", "../agent-docs/*.ts"]
 }

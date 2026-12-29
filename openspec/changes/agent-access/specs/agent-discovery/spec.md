@@ -9,6 +9,11 @@ The system SHALL serve, inside the app's mount point, a visible description of t
 - **WHEN** the page is fetched and its scripts are not run
 - **THEN** the HTML has one top-level heading with the app's name, and text saying it plays choir practice tracks from Google Drive and YouTube with loops and playlists
 
+#### Scenario: Waiting for the app to load
+
+- **WHEN** the app takes longer than a moment to start
+- **THEN** the screen shows the app's icon, its name, one line about it and that it is loading, and the rest of the description is below on scrolling
+
 #### Scenario: A phone held sideways with JavaScript off
 
 - **WHEN** the page is shown at 844 × 390 with JavaScript off
@@ -64,12 +69,17 @@ The system SHALL serve `llms.txt`, `about.md`, `use.md`, `agents.md`, `privacy.m
 
 ### Requirement: The privacy page names every place data goes
 
-`privacy.md` SHALL say what stays on the device, and SHALL name each outside service the app contacts, what is sent and what starts it.
+`privacy.md` SHALL say what stays on the device, and SHALL name each outside service the app contacts, what is sent and what starts it. The system SHALL also serve the same words as `privacy.html`, a formatted page that runs no script, and SHALL link people to that one.
 
 #### Scenario: Looking up lyrics
 
 - **WHEN** a person reads `privacy.md`
 - **THEN** it says that `Look up` sends the title, artist and track length to LRCLIB, and only when the user asks for it
+
+#### Scenario: A person opens the privacy link
+
+- **WHEN** a person follows the `Privacy` link on the app's page
+- **THEN** the browser shows a formatted page in the app's colours, not plain text or a download
 
 ### Requirement: One source, no stale copies
 

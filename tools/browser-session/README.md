@@ -46,6 +46,7 @@ session that has the pre-installed browser.
   `media-session` and `persistent-storage`. Code passed to `page.evaluate` must not
   contain named inner functions (the test runner's transform adds a `__name`
   helper the page does not have); use inline code or a string.
+- `agent-page.scenario.ts` — the page as a reader without JavaScript gets it (phone upright, phone on its side, desktop): what the app does, who can connect Drive, every line reachable by scrolling down and no sideways scroll; then the running app has replaced it. `openMockLibrarySession` waits for that before the steps start.
 - `shell-navigation.scenario.ts` — tabs, Library chip and Files folder kept, reload, phone and desktop layout.
 - `library-files-organize.scenario.ts` / `library-files-bulk.scenario.ts` — Files search, create folder, move, delete with confirmation; selection bar, bulk Add to playlist, and the remembered "Include playlists?" choice.
 - `library-files-sticky-selection.scenario.ts` — the Files view's header row (select control) and selection bar pin under the Library header in a long folder: selecting mid scroll, `Select all` and `Cancel` from the pinned bar, one of each control on screen, the header back in its place at the top; phone and desktop widths.

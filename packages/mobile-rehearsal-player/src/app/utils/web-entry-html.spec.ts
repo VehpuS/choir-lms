@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
 
+import { SITE_URL } from '../../config/agent-docs/content';
 import { appTheme } from './theme';
 
 // The web entry page cannot import the theme, so it repeats the background
@@ -10,7 +11,6 @@ import { appTheme } from './theme';
 // landscape layout relies on (issue #46).
 const publicDirectory = join(__dirname, '..', '..', '..', 'public');
 const html = readFileSync(join(publicDirectory, 'index.html'), 'utf8');
-const PAGES_SITE = 'https://vehpus.github.io/choir-lms/';
 
 const readMetaProperty = (property: string) =>
   new RegExp(`<meta\\s+property="${property}"\\s+content="([^"]+)"`).exec(
@@ -56,12 +56,12 @@ describe('web entry html', () => {
   it('gives link previews an absolute image on the Pages site that exists', () => {
     const image = readMetaProperty('og:image') ?? '';
 
-    assert.ok(image.startsWith(PAGES_SITE), `og:image is ${image}`);
+    assert.ok(image.startsWith(SITE_URL), `og:image is ${image}`);
     assert.ok(
-      existsSync(join(publicDirectory, image.slice(PAGES_SITE.length))),
+      existsSync(join(publicDirectory, image.slice(SITE_URL.length))),
       `${image} is not in public/`,
     );
-    assert.equal(readMetaProperty('og:url'), PAGES_SITE);
+    assert.equal(readMetaProperty('og:url'), SITE_URL);
     assert.ok(readMetaProperty('og:title'));
     assert.ok(readMetaProperty('og:description'));
     assert.match(

@@ -1,0 +1,21 @@
+# Choir LMS
+
+> Rehearse with your choir's audio from Google Drive: loops, playlists, speed and pitch, sheet music and lyrics. Connecting Google Drive is invite-only for now.
+
+Choir LMS is a rehearsal player for choir singers. It turns the practice tracks a choir already shares on Google Drive, and videos on YouTube, into a personal library: loop the hard bars, slow them down, line tracks up in playlists, and read the score or the lyrics while you sing.
+
+It is a free web app for phones and computers. Your library is kept in your browser, and the audio stays where it is: on your choir's Drive or on YouTube.
+
+Connecting Google Drive is invite-only for now: Google signs in only the accounts the owner has invited. Without an invite you can still use YouTube videos as tracks, with loops, markers and playlists, and no account.
+
+## Pages
+
+- [About Choir LMS](https://vehpus.github.io/choir-lms/about.md): What the app does, what it needs and what it can't do.
+- [Using Choir LMS](https://vehpus.github.io/choir-lms/use.md): How to add tracks, loop, make playlists and practise.
+- [Choir LMS for agents](https://vehpus.github.io/choir-lms/agents.md): How an AI agent can help someone use the app, and what to avoid.
+- [Privacy](https://vehpus.github.io/choir-lms/privacy.md): What stays on the device, and what goes to which service.
+
+## App
+
+- [Choir LMS](https://vehpus.github.io/choir-lms/): the app itself. It needs JavaScript; the pages above describe it in plain text.
+- [Source code](https://github.com/VehpuS/choir-lms) on GitHub, under the [MIT License](https://github.com/VehpuS/choir-lms/blob/main/LICENSE).

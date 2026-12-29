@@ -90,11 +90,321 @@
         flex: 1;
       }
     </style>
+    <!-- agent-docs:head:start Generated from src/config/agent-docs; edit content.ts there, not here. -->
+    <link
+      rel="sitemap"
+      type="application/xml"
+      href="https://vehpus.github.io/choir-lms/sitemap.xml"
+    />
+    <link
+      rel="ai-catalog"
+      type="application/json"
+      href="https://vehpus.github.io/choir-lms/ai-catalog.json"
+    />
+    <link
+      rel="describedby"
+      type="text/plain"
+      href="https://vehpus.github.io/choir-lms/llms.txt"
+    />
+    <link
+      rel="help"
+      type="text/markdown"
+      href="https://vehpus.github.io/choir-lms/use.md"
+    />
+    <link
+      rel="privacy-policy"
+      type="text/html"
+      href="https://vehpus.github.io/choir-lms/privacy.html"
+    />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Choir LMS",
+        "description": "Rehearse with your choir's audio from Google Drive: loops, playlists, speed and pitch, sheet music and lyrics. Connecting Google Drive is invite-only for now.",
+        "url": "https://vehpus.github.io/choir-lms/",
+        "image": "https://vehpus.github.io/choir-lms/icons/og-image.png",
+        "applicationCategory": "MultimediaApplication",
+        "operatingSystem": "Any",
+        "browserRequirements": "A recent browser with JavaScript and Web Audio.",
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "featureList": [
+          "Plays audio files (MP3, M4A, WAV, FLAC, OGG) from Google Drive, and YouTube videos in YouTube's own player.",
+          "Saves named loops between two points of a track, and named markers to jump to.",
+          "Plays tracks and loops in playlists and a queue, with repeat and shuffle.",
+          "Changes speed without changing pitch, and pitch without changing speed (Drive audio).",
+          "Shows lyrics and sheet music (PDF, MusicXML, MIDI) while a track plays.",
+          "Combines one track per voice into a mix where each voice can be muted or made louder.",
+          "Has a piano, pitch detection and recording over a track, for practising.",
+          "Keeps Drive audio offline on the device, and backs up or shares a library as a file on Drive."
+        ],
+        "inLanguage": "en",
+        "license": "https://github.com/VehpuS/choir-lms/blob/main/LICENSE",
+        "isBasedOn": {
+          "@type": "SoftwareSourceCode",
+          "codeRepository": "https://github.com/VehpuS/choir-lms",
+          "license": "https://github.com/VehpuS/choir-lms/blob/main/LICENSE"
+        },
+        "softwareHelp": {
+          "@type": "CreativeWork",
+          "url": "https://vehpus.github.io/choir-lms/use.md"
+        }
+      }
+    </script>
+    <style>
+      #root > .agent-docs {
+        box-sizing: border-box;
+        color: #cfd3e5;
+        font:
+          1rem/1.5 system-ui,
+          sans-serif;
+        overflow-wrap: anywhere;
+        padding: max(1.5rem, env(safe-area-inset-top))
+          max(1.25rem, env(safe-area-inset-right), calc((100% - 40rem) / 2))
+          max(1.5rem, env(safe-area-inset-bottom))
+          max(1.25rem, env(safe-area-inset-left), calc((100% - 40rem) / 2));
+      }
+      #root > .agent-docs :is(h1, h2, b) {
+        color: #e9e9ed;
+        font-weight: 500;
+      }
+      #root > .agent-docs h1 {
+        font-size: 1.75rem;
+        line-height: 1.2;
+        margin: 0;
+      }
+      #root > .agent-docs h2 {
+        font-size: 1.125rem;
+        margin: 1.5rem 0 0.5rem;
+      }
+      #root > .agent-docs :is(ul, ol) {
+        margin: 0;
+        padding-left: 1.5rem;
+      }
+      #root > .agent-docs a {
+        color: #b5abfc;
+      }
+
+      #root > .agent-docs {
+        animation: agent-docs-show 200ms ease-out 400ms backwards;
+        flex: 1;
+        height: 100%;
+        min-width: 0;
+        overflow-y: auto;
+      }
+      @keyframes agent-docs-show {
+        from {
+          opacity: 0;
+        }
+      }
+      .agent-docs-start {
+        align-items: center;
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+        justify-content: center;
+        min-height: calc(100% - 1.5rem);
+        padding-bottom: 3rem;
+        text-align: center;
+      }
+      .agent-docs-start img {
+        border-radius: 16px;
+      }
+      .agent-docs-start p {
+        margin: 0;
+        max-width: 22rem;
+        text-wrap: balance;
+      }
+      .agent-docs-start .agent-docs-status {
+        color: #9397ab;
+      }
+      #root > .agent-docs .agent-docs-links {
+        list-style: none;
+        padding: 0;
+      }
+      .agent-docs-links a {
+        align-items: center;
+        display: inline-flex;
+        min-height: 44px;
+      }
+    </style>
+    <noscript
+      ><style>
+        .agent-docs-loading {
+          display: none;
+        }
+        .agent-docs-start {
+          min-height: 70%;
+          padding-bottom: 0;
+        }
+      </style></noscript
+    >
+    <!-- agent-docs:head:end -->
   </head>
 
   <body>
-    <noscript> You need to enable JavaScript to run this app. </noscript>
-    <!-- The root element for your Expo app. -->
-    <div id="root"></div>
+    <!-- The root element for your Expo app. What is inside describes the app until it starts and replaces it. -->
+    <div id="root">
+      <!-- agent-docs:body:start Generated from src/config/agent-docs; edit content.ts there, not here. -->
+      <main class="agent-docs">
+        <header class="agent-docs-start">
+          <img src="icons/apple-touch-icon.png" alt="" width="72" height="72" />
+          <h1>Choir LMS</h1>
+          <p>
+            Rehearse with your choir's audio from Google Drive: loops,
+            playlists, speed and pitch, sheet music and lyrics.
+          </p>
+          <p class="agent-docs-status agent-docs-loading">Loading the app…</p>
+          <noscript
+            ><p class="agent-docs-status">
+              The app needs JavaScript, which is turned off in this browser.
+            </p></noscript
+          >
+        </header>
+        <h2>About the app</h2>
+        <p>
+          Choir LMS is a rehearsal player for choir singers. It turns the
+          practice tracks a choir already shares on Google Drive, and videos on
+          YouTube, into a personal library: loop the hard bars, slow them down,
+          line tracks up in playlists, and read the score or the lyrics while
+          you sing.
+        </p>
+        <p>
+          It is a free web app for phones and computers. Your library is kept in
+          your browser, and the audio stays where it is: on your choir's Drive
+          or on YouTube.
+        </p>
+        <h2>Who can use it</h2>
+        <p>
+          Connecting Google Drive is invite-only for now: Google signs in only
+          the accounts the owner has invited. Without an invite you can still
+          use YouTube videos as tracks, with loops, markers and playlists, and
+          no account.
+        </p>
+        <h2>What it does</h2>
+        <ul>
+          <li>
+            Plays audio files (MP3, M4A, WAV, FLAC, OGG) from Google Drive, and
+            YouTube videos in YouTube's own player.
+          </li>
+          <li>
+            Saves named loops between two points of a track, and named markers
+            to jump to.
+          </li>
+          <li>
+            Plays tracks and loops in playlists and a queue, with repeat and
+            shuffle.
+          </li>
+          <li>
+            Changes speed without changing pitch, and pitch without changing
+            speed (Drive audio).
+          </li>
+          <li>
+            Shows lyrics and sheet music (PDF, MusicXML, MIDI) while a track
+            plays.
+          </li>
+          <li>
+            Combines one track per voice into a mix where each voice can be
+            muted or made louder.
+          </li>
+          <li>
+            Has a piano, pitch detection and recording over a track, for
+            practising.
+          </li>
+          <li>
+            Keeps Drive audio offline on the device, and backs up or shares a
+            library as a file on Drive.
+          </li>
+        </ul>
+        <h2>How to start</h2>
+        <ol>
+          <li>
+            For a YouTube video, open <b>Library</b>, then <b>Files</b>, press
+            the add button and choose <b>Add from YouTube</b>. Paste the link of
+            one video.
+          </li>
+          <li>
+            For audio on Google Drive, open <b>Add</b> and press
+            <b>Connect Google Drive</b>. Sign in with Google, find a track and
+            save it to the library.
+          </li>
+          <li>
+            Press a track to play it. Speed, pitch, repeat and shuffle are on
+            the playback screen.
+          </li>
+          <li>
+            Choose <b>Make loop</b> in the menu of a track to save the part you
+            want to repeat.
+          </li>
+          <li>
+            Choose <b>Create playlist</b> in the add menu of <b>Files</b>, then
+            <b>Add to playlist</b> in the menu of a track or a loop.
+          </li>
+          <li>
+            <b>Lyrics</b>, <b>Sheet music</b> and <b>Markers</b> are in the menu
+            of every track.
+          </li>
+          <li>
+            The piano, pitch detection and recording are under
+            <b>Practice tools</b>.
+          </li>
+          <li>
+            To move a library to another device or share it, use
+            <b>Back up library</b> and <b>Import shared library</b> in the
+            account menu. Both need Google Drive.
+          </li>
+        </ol>
+        <h2>Privacy</h2>
+        <p>
+          Your library, lyrics and recordings are kept in your browser. The app
+          has no server, no analytics and no cookies of its own; it talks to
+          Google Drive, YouTube, Spotify or a lyrics service only when you use
+          them.
+        </p>
+        <h2>What it needs</h2>
+        <p>A recent browser with JavaScript and Web Audio.</p>
+        <h2>Read more</h2>
+        <ul class="agent-docs-links">
+          <li>
+            <a href="https://vehpus.github.io/choir-lms/about.md"
+              >About Choir LMS</a
+            >
+          </li>
+          <li>
+            <a href="https://vehpus.github.io/choir-lms/use.md"
+              >Using Choir LMS</a
+            >
+          </li>
+          <li>
+            <a href="https://vehpus.github.io/choir-lms/agents.md"
+              >Choir LMS for agents</a
+            >
+          </li>
+          <li>
+            <a href="https://vehpus.github.io/choir-lms/privacy.html"
+              >Privacy</a
+            >
+          </li>
+          <li>
+            <a href="https://vehpus.github.io/choir-lms/llms.txt"
+              >Summary for AI agents (llms.txt)</a
+            >
+          </li>
+          <li>
+            <a href="https://github.com/VehpuS/choir-lms"
+              >Source code on GitHub</a
+            >
+          </li>
+          <li>
+            <a href="https://github.com/VehpuS/choir-lms/blob/main/LICENSE"
+              >MIT License</a
+            >
+          </li>
+        </ul>
+      </main>
+      <!-- agent-docs:body:end -->
+    </div>
   </body>
 </html>

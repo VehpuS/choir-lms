@@ -6,5 +6,5 @@
     "types": ["node"]
   },
   "include": ["app.config.ts", "src/config/**/*.ts"],
-  "exclude": ["out-tsc", "dist"]
+  "exclude": ["out-tsc", "dist", "src/config/agent-docs"]
 }

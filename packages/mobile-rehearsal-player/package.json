@@ -63,6 +63,8 @@
           "{workspaceRoot}/tsconfig.base.json",
           "{workspaceRoot}/tools/browser-session/**/*.ts",
           "{workspaceRoot}/tools/browser-session/tsconfig.json",
+          "{workspaceRoot}/tools/agent-docs/**/*.ts",
+          "{projectRoot}/src/config/agent-docs/**/*.ts",
           "{projectRoot}/src/test-support/**/*",
           "{workspaceRoot}/package-lock.json"
         ],
@@ -109,6 +111,14 @@
         "options": {
           "cwd": "packages/mobile-rehearsal-player",
           "command": "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID=browser-test-client.apps.googleusercontent.com expo export --clear --output-dir dist-browser-test && tsx ../../tools/web-csp/inject-csp.ts dist-browser-test"
+        }
+      },
+      "agent-docs": {
+        "executor": "nx:run-commands",
+        "cache": false,
+        "options": {
+          "cwd": ".",
+          "command": "tsx tools/agent-docs/generate.ts"
         }
       },
       "eas-build": {
