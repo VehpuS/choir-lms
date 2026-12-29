@@ -7,8 +7,8 @@ import {
   buildPhaseLines,
   buildRecordingPicker,
   pluralize,
-  type CountTile,
 } from './bundle-flow-model';
+import type { CountTile } from './import-preview-model';
 import {
   ChoiceRow,
   CountTiles,
