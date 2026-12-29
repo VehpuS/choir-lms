@@ -3,10 +3,9 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
 
-import { parseLibraryBundle } from '@org/audio-library-models';
-
 import { sha256 } from './agent-files';
 import { SKILL, SKILL_INSTALL_COMMAND } from './content';
+import { LIBRARY_FILE_EXAMPLE } from './library-file-example';
 import { skillPath } from './render-markdown';
 import { skillDescription } from './render-skill';
 
@@ -82,14 +81,10 @@ describe('the Agent Skill', () => {
     assert.ok(SKILL_INSTALL_COMMAND.endsWith(`--skill ${SKILL.name}`));
   });
 
-  it('holds a library file the app reads with nothing dropped', () => {
+  it('holds the example that library-file.spec.ts checks against the app', () => {
     const example = /```json\n([\s\S]*?)\n```/.exec(skill)?.[1] ?? '';
-    const result = parseLibraryBundle(example);
 
-    assert.equal(
-      result.status === 'ok' && result.droppedTotal + result.droppedDetails,
-      0,
-    );
+    assert.deepEqual(JSON.parse(example), LIBRARY_FILE_EXAMPLE);
   });
 
   it('leaves the sign-in and what can’t be undone to the person', () => {
