@@ -1,6 +1,7 @@
-import { StyleSheet, View } from 'react-native';
+import { Linking, StyleSheet, View } from 'react-native';
 
 import type { DriveAuthorizationStatusCopy } from '../../utils/authorization';
+import { PRIVACY_PAGE_URL } from '../../../../../config/site';
 import { isOfflineStorageSupported } from '../../../../library/offline/offline-actions';
 import { offlineFilesNavigationStore } from '../../../../screens/offline-files/offline-files-navigation-store';
 import { settingsNavigationStore } from '../../../../screens/settings/settings-navigation-store';
@@ -60,6 +61,10 @@ export const DriveSessionMenu = ({
                 }
               : undefined
           }
+          onOpenPrivacy={() => {
+            onToggleVisibility();
+            void Linking.openURL(PRIVACY_PAGE_URL);
+          }}
           onOpenSettings={() => {
             // The menu is open, so toggling closes it before Settings shows.
             onToggleVisibility();

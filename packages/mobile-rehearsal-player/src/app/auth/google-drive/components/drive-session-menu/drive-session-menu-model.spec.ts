@@ -7,14 +7,17 @@ import {
 } from './drive-session-menu-model';
 
 describe('getAccountMenuMaxHeight', () => {
-  it('leaves the compact layout without a limit', () => {
-    assert.equal(getAccountMenuMaxHeight('compact', 844), undefined);
+  it('keeps the compact card above the dock on a short phone', () => {
+    assert.equal(
+      getAccountMenuMaxHeight('compact', 553),
+      553 - ACCOUNT_MENU_RESERVED_HEIGHT.compact,
+    );
   });
 
   it('limits the wide-short card to the window below the header', () => {
     assert.equal(
       getAccountMenuMaxHeight('wide-short', 390),
-      390 - ACCOUNT_MENU_RESERVED_HEIGHT,
+      390 - ACCOUNT_MENU_RESERVED_HEIGHT['wide-short'],
     );
   });
 

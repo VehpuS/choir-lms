@@ -1,5 +1,7 @@
 import { flatMap } from 'es-toolkit/compat';
 
+export { SITE_URL } from '../site';
+
 /**
  * What every agent-facing file says about the app, once (openspec/changes/agent-access,
  * Decision 2). The page's no-JavaScript description, the structured data, `llms.txt`, the
@@ -8,8 +10,6 @@ import { flatMap } from 'es-toolkit/compat';
  * checks the facts that live elsewhere in the code against it.
  */
 
-/** The deployed site, ending in a slash. The one place a move to another address changes. */
-export const SITE_URL = 'https://vehpus.github.io/choir-lms/';
 /** The site's name on its host, as the host's root files list it. */
 export const SITE_NAME = 'choir-lms';
 export const SOURCE_URL = 'https://github.com/VehpuS/choir-lms';
@@ -124,7 +124,7 @@ export const PRIVACY_SECTIONS: readonly PrivacySection[] = [
     title: 'Other services, only when you use them',
     items: [
       'LRCLIB (lrclib.net): `Look up` in the lyrics editor sends the title, the artist and the track length you see there.',
-      "YouTube: adding a video sends its link to YouTube to read the title. Playing it loads YouTube's own player, from youtube.com and youtube-nocookie.com, under YouTube's terms and privacy policy.",
+      "YouTube: adding a video sends its link to YouTube to read the title. Playing it loads YouTube's own player, from youtube.com and youtube-nocookie.com, under YouTube's terms (https://www.youtube.com/t/terms) and Google's privacy policy (https://policies.google.com/privacy).",
       "Spotify: `Listen` on a Spotify link to an original recording loads Spotify's own player.",
       'Links to scores and audio that you add yourself are loaded from the address you gave.',
       'A search for lyrics or scores opens the search site you picked in a new tab, with the title and the artist.',

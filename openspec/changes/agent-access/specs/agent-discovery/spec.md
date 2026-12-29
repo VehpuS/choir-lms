@@ -81,6 +81,11 @@ The system SHALL serve `llms.txt`, `about.md`, `use.md`, `agents.md`, `privacy.m
 - **WHEN** a person follows the `Privacy` link on the app's page
 - **THEN** the browser shows a formatted page in the app's colours, not plain text or a download
 
+#### Scenario: Finding it inside the app
+
+- **WHEN** a person opens the account menu, on any screen size
+- **THEN** `Privacy` is the last row, reachable by scrolling the menu if needed, and opens the privacy page
+
 ### Requirement: One source, no stale copies
 
 The agent-facing files SHALL be generated from one source and committed, and the tests SHALL fail when a committed file differs from what the source generates.

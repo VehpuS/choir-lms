@@ -23,6 +23,7 @@ type DriveSessionMenuPanelProps = {
   onOpenBundleFlow?: (kind: 'backup' | 'restore' | 'import') => void;
   /** Absent where nothing is stored offline (native, for now). */
   onOpenOfflineFiles?: () => void;
+  onOpenPrivacy: () => void;
   onOpenSettings: () => void;
   onStartAuthorization: () => void;
   statusCopy: DriveAuthorizationStatusCopy;
@@ -69,6 +70,7 @@ export const DriveSessionMenuPanel = ({
   onClearAuthorization,
   onOpenBundleFlow,
   onOpenOfflineFiles,
+  onOpenPrivacy,
   onOpenSettings,
   onStartAuthorization,
   statusCopy,
@@ -148,6 +150,12 @@ export const DriveSessionMenuPanel = ({
           <OutlinedActionButton
             label="Settings"
             onPress={onOpenSettings}
+            variant="neutral"
+          />
+          <OutlinedActionButton
+            accessibilityHint="Opens in a new tab"
+            label="Privacy"
+            onPress={onOpenPrivacy}
             variant="neutral"
           />
         </View>

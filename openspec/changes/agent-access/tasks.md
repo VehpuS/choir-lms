@@ -26,6 +26,7 @@ Each stage is one or more pull requests. A stage starts when Moshe has approved 
 - [x] 1.12 Pull request to `VehpuS/VehpuS.github.io`, after 1.10 and 1.11: add the site to `sites.json`, say "invite-only for now" and correct the "no account" text, and pin the new check. The live page needed one more fix to the check, for link tags split over several lines (singing-synthesis PR 162)
 - [x] 1.13 The discovery check after each deploy and daily, at the same pinned commit (Decision 11)
 - [x] 1.14 Moshe's changes after seeing mocks of the pull request ("Make both"): the calm first screen while the app loads, and `privacy.html` as a formatted page; the browser scenario covers both at the three sizes (Decision 3)
+- [x] 1.15 `Privacy` in the account menu, under `Settings` (Moshe, 2026-12-29: "Do both"), with the menu scrolling above the dock on short phones; Google's data policy asks for the policy to be prominent in the app itself. The page links YouTube's terms and Google's privacy policy, which YouTube's developer rules ask for
 
 ## 2. Stage 2: prepare a library
 
