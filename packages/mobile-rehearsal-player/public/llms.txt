@@ -16,6 +16,10 @@ Connecting Google Drive is invite-only for now: Google signs in only the account
 - [Library file format](https://vehpus.github.io/choir-lms/library-file.md): How to write a file of tracks, loops, mixes and playlists that a person can import, with an example.
 - [Privacy](https://vehpus.github.io/choir-lms/privacy.md): What stays on the device, and what goes to which service.
 
+## Skill
+
+- [choir-lms](https://vehpus.github.io/choir-lms/skills/choir-lms/1.0.0/SKILL.md): instructions an assistant can install with `npx skills add VehpuS/choir-lms --skill choir-lms`, for writing library files and using the app.
+
 ## App
 
 - [Choir LMS](https://vehpus.github.io/choir-lms/): the app itself. It needs JavaScript; the pages above describe it in plain text.

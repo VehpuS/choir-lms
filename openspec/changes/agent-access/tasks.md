@@ -35,8 +35,8 @@ Each stage is one or more pull requests. A stage starts when Moshe has approved 
 - [x] 2.3 `library-file.md` and its example, generated with the other pages; a spec parses the example with nothing dropped and proves each field listed as required
 - [x] 2.4 Browser scenario: a file written from the page's example alone, with no app property, is listed, previewed and imported from the mock Drive
 - [x] 2.5 `From this device` on the `Import shared library` sheet, also with no Drive session: the file is read on the device, previewed and added like one from Drive, never offered as a replacement. Web first; the native build leaves the choice out. Mock the sheet's two states for Moshe before building. Specs, and a browser scenario with a file of YouTube tracks while signed out
-- [ ] 2.6 The skill `skills/choir-lms/SKILL.md` (Decisions 6 to 8), generated, saying invite-only in its description, with its versioned copy, its index entry and the version spec; the host picks the entry up on its next build
-- [ ] 2.7 Try the skill: give an agent the skill and a made-up repertoire list, and check the file it writes parses with nothing dropped
+- [x] 2.6 The skill `skills/choir-lms/SKILL.md` (Decisions 6 to 8), generated, saying invite-only in its description, with its versioned copy, its index entry and the version spec; the host picks the entry up on its next build
+- [x] 2.7 Try the skill: give an agent the skill and a made-up repertoire list, and check the file it writes parses with nothing dropped. Tried twice on 2026-12-29 with a made-up set of three songs: both files parsed with nothing dropped, and what the first trial had to guess (what a YouTube track takes, ids in links, adding something later) is now in the text
 
 ## 3. Stage 3: tools in the page
 
@@ -65,3 +65,5 @@ Ideas found while planning. None is needed for the stages above.
 - [ ] 5.5 A JSON Schema for the library file, if a validator is ever a dependency
 - [ ] 5.6 A WebMCP origin trial token, agent store listings, and a hosted readiness score (each needs an account or a third party; Moshe's choice)
 - [ ] 5.7 An OpenSpec change for the open release: which Drive access to ask for, Google's review, and whether an own domain is needed (Moshe said yes to planning it separately; not part of this change)
+- [ ] 5.8 Say how to ask for an invite, or that it isn't possible: both trials of the skill (2.7) ended there. Moshe's choice
+- [ ] 5.9 Count the voices a mix loses in an import. The parser drops one whose track is missing without counting it when two others are left

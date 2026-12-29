@@ -13,6 +13,7 @@ import {
   SOURCE_URL,
   TRAINING_CRAWLERS,
 } from './content';
+import { skillPath } from './render-markdown';
 
 // The generated files are committed (openspec/changes/agent-access, Decision 2),
 // so these read what is served, and compare it with what the source generates.
@@ -26,6 +27,8 @@ const INVITE_PATTERN = /invite/i;
 const TRAILING_DOT_PATTERN = /\.$/;
 /** Files that name the app to a reader; the others hold only addresses and rules. */
 const FILES_NAMING_THE_APP = [
+  skillPath(),
+  'agent-root/agent-skills-entry.json',
   'about.md',
   'agent-root/ai-catalog-entry.json',
   'agents.md',

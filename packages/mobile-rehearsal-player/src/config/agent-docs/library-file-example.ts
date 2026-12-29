@@ -8,7 +8,6 @@ const CREATED_AT = '2027-01-10T09:00:00.000Z';
 /** One of each kind of entry. Ids of Drive files and videos are placeholders. */
 export const LIBRARY_FILE_EXAMPLE = {
   formatVersion: CURRENT_LIBRARY_BUNDLE_FORMAT_VERSION,
-  createdAt: CREATED_AT,
   author: { name: 'Spring concert helper' },
   scope: { kind: 'folder', name: 'Spring concert' },
   sources: [
@@ -56,21 +55,18 @@ export const LIBRARY_FILE_EXAMPLE = {
         leadIn: { kind: 'count', unit: 'bars', length: 1 },
         tempo: { bpm: 84, beatsPerBar: 3, beatUnit: 4 },
       },
-      createdAt: CREATED_AT,
     },
     {
       id: 'track-alto',
       name: 'Dona nobis pacem, alto',
       driveFileId: 'DRIVE_FILE_ID_OF_THE_ALTO_TRACK',
       mimeType: 'audio/mpeg',
-      createdAt: CREATED_AT,
     },
     {
       id: 'track-video',
       name: 'Dona nobis pacem, whole choir',
       mimeType: YOUTUBE_MIME_TYPE,
       youtubeVideoId: 'VIDEO_ID_01',
-      createdAt: CREATED_AT,
     },
   ],
   folders: [
@@ -78,7 +74,7 @@ export const LIBRARY_FILE_EXAMPLE = {
       id: 'folder-dona',
       name: 'Dona nobis pacem',
       parentFolderId: null,
-      createdAt: CREATED_AT,
+      tags: ['Spring concert'],
     },
   ],
   loops: [
@@ -93,6 +89,7 @@ export const LIBRARY_FILE_EXAMPLE = {
         pitchSemitones: 0,
         tempoSource: 'multiplier',
       },
+      tags: ['Hard bars'],
       createdAt: CREATED_AT,
     },
   ],
@@ -116,6 +113,7 @@ export const LIBRARY_FILE_EXAMPLE = {
     {
       id: 'playlist-week-1',
       name: 'Week 1',
+      tags: ['Spring concert'],
       items: [
         {
           id: 'item-1',

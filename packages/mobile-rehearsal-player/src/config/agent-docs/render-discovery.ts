@@ -7,12 +7,19 @@ import {
   SHORT_DESCRIPTION,
   SITE_NAME,
   SITE_URL,
+  SKILL,
   TRAINING_CRAWLERS,
   type DriveAccess,
 } from './content';
-import { pageUrl } from './render-markdown';
+import { pageUrl, skillPath } from './render-markdown';
 
 const { host, pathname } = new URL(SITE_URL);
+
+const APP_QUERIES = [
+  'practise my choir part from a Google Drive recording',
+  'loop and slow down a section of a rehearsal track',
+  'make a playlist of choir practice tracks',
+];
 
 const identifier = (kind: string) => `urn:air:${host}:${SITE_NAME}:${kind}`;
 
@@ -43,17 +50,27 @@ export const buildCatalog = (access?: DriveAccess) => ({
   specVersion: '1.0',
   entries: [
     {
+      identifier: identifier('skill'),
+      displayName: `${APP_NAME} skill`,
+      type: 'application/agent-skills+md',
+      url: pageUrl(skillPath()),
+      version: SKILL.version,
+      description: `How to prepare a choir's practice tracks as a file for ${APP_NAME}, and use the app with someone. ${driveAccessText(access).short}`,
+      tags: ['music', 'choir', 'rehearsal', 'playlists'],
+      representativeQueries: [
+        'make a practice playlist from these choir tracks',
+        'turn my rehearsal notes into loops and markers',
+        'sort our concert repertoire into folders by song and voice',
+      ],
+    },
+    {
       identifier: identifier('app'),
       displayName: APP_NAME,
       type: 'text/html',
       url: SITE_URL,
       description: describe(access),
       tags: ['music', 'choir', 'rehearsal', 'web-app'],
-      representativeQueries: [
-        'practise my choir part from a Google Drive recording',
-        'loop and slow down a section of a rehearsal track',
-        'make a playlist of choir practice tracks',
-      ],
+      representativeQueries: APP_QUERIES,
     },
     {
       identifier: identifier('docs'),
@@ -77,7 +94,7 @@ export const buildRootCatalogEntry = (access?: DriveAccess) => ({
   type: 'application/ai-catalog+json',
   url: pageUrl('ai-catalog.json'),
   description: describe(access),
-  representativeQueries: buildCatalog(access).entries[0].representativeQueries,
+  representativeQueries: APP_QUERIES,
 });
 
 /**

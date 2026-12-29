@@ -1,4 +1,4 @@
-import { mapValues } from 'es-toolkit/compat';
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { format, resolveConfig } from 'prettier';
@@ -19,9 +19,15 @@ import {
   renderLlmsTxt,
   renderPrivacyMd,
   renderUseMd,
+  skillPath,
 } from './render-markdown';
+import { buildSkillsEntry, renderSkillMd } from './render-skill';
 
 const FORMATTED_FILE_PATTERN = /\.(html|json|md)$/;
+const SKILLS_ENTRY_FILE = 'agent-root/agent-skills-entry.json';
+
+export const sha256 = (text: string) =>
+  createHash('sha256').update(text).digest('hex');
 
 /**
  * Every generated file, by its path in `public/`, formatted as the repository's
@@ -47,24 +53,33 @@ export const buildAgentFiles = async (
     'privacy.html': renderPrivacyHtml(access),
     'privacy.md': renderPrivacyMd(access),
     'sitemap.xml': renderSitemapXml(),
+    [skillPath()]: renderSkillMd(access),
     'use.md': renderUseMd(access),
   };
-  const files = await Promise.all(
-    Object.entries(
-      mapValues(rendered, async (content, file) => {
-        if (!FORMATTED_FILE_PATTERN.test(file)) {
-          return content;
-        }
+  const formatted = async (file: string, content: string) => {
+    if (!FORMATTED_FILE_PATTERN.test(file)) {
+      return content;
+    }
 
-        const filepath = join(publicDirectory, file);
+    const filepath = join(publicDirectory, file);
 
-        return format(content, {
-          ...(await resolveConfig(filepath)),
-          filepath,
-        });
-      }),
-    ).map(async ([file, content]) => [file, await content] as const),
+    return format(content, { ...(await resolveConfig(filepath)), filepath });
+  };
+  const files = Object.fromEntries(
+    await Promise.all(
+      Object.entries(rendered).map(
+        async ([file, content]) =>
+          [file, await formatted(file, content)] as const,
+      ),
+    ),
+  );
+  // The digest is of the file as it is served, so it comes last.
+  const skillsEntry = JSON.stringify(
+    buildSkillsEntry(sha256(files[skillPath()]), access),
   );
 
-  return Object.fromEntries(files);
+  return {
+    ...files,
+    [SKILLS_ENTRY_FILE]: await formatted(SKILLS_ENTRY_FILE, skillsEntry),
+  };
 };
