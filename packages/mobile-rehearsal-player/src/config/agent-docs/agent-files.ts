@@ -15,6 +15,7 @@ import { renderPrivacyHtml } from './render-privacy-html';
 import {
   renderAboutMd,
   renderAgentsMd,
+  renderLibraryFileMd,
   renderLlmsTxt,
   renderPrivacyMd,
   renderUseMd,
@@ -41,6 +42,7 @@ export const buildAgentFiles = async (
     'agents.md': renderAgentsMd(access),
     'ai-catalog.json': JSON.stringify(buildCatalog(access)),
     'index.html': updateIndexHtml(indexHtml, access),
+    'library-file.md': renderLibraryFileMd(access),
     'llms.txt': renderLlmsTxt(access),
     'privacy.html': renderPrivacyHtml(access),
     'privacy.md': renderPrivacyMd(access),

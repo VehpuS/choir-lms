@@ -1,0 +1,446 @@
+# Library file format
+
+A library file holds tracks, loops, mixes, playlists and folders for Choir LMS (https://vehpus.github.io/choir-lms/). An agent can write one for a person, who then imports it. Connecting Google Drive is invite-only for now: Google signs in only the accounts the owner has invited. Without an invite you can still use YouTube videos as tracks, with loops, markers and playlists, and no account.
+
+## Name and type
+
+- Name: `choir-lms-share-<name>.json`, such as `choir-lms-share-Spring concert.json`. The app finds the file by the start of its name.
+- Type: `application/json`, in UTF-8.
+
+## Hand it over
+
+1. Save the file in the person's own Google Drive, in any folder, or give it to them to save there.
+2. In the app, with Google Drive connected, open the account menu and choose `Import shared library`. The file is listed under the name you gave it.
+3. Choose it. The preview counts what will be added, what the person already has, and what could not be read. Nothing is added yet.
+4. If something could not be read, stop, correct the file and start again.
+5. The person presses `Choose where to add it` and picks a folder. Everything goes into a new folder there.
+
+## Rules
+
+- Times are whole milliseconds from the start of the recording. Dates are in ISO 8601, such as `2027-01-10T09:00:00.000Z`.
+- An `id` is any text. The app gives every item an id of its own when it is imported.
+- An entry without a required field, or that points to an `id` that is not in the file, is skipped. The app ignores fields it does not know.
+- Importing only adds. A track the person already has, by its Drive file or its video, is used again and not added twice. Loops, mixes and playlists are added again each time, so import a corrected file only if the first one was not added.
+- Do not invent a Drive file id, a video id, a time or a tempo. Take them from the person, their Drive or a page they gave you, and leave out what you do not know.
+- Take lyrics and scores only from the person, or from a source they name and may use.
+- Leave out email addresses, and anything about other people that the library does not need.
+- Backups the app wrote can also hold recordings and adjusted copies of tracks. Do not write those yourself.
+
+## Example
+
+Replace the ids of the Drive files and the videos with real ones, and leave out what you don't need.
+
+```json
+{
+  "formatVersion": 1,
+  "createdAt": "2027-01-10T09:00:00.000Z",
+  "author": {
+    "name": "Spring concert helper"
+  },
+  "scope": {
+    "kind": "folder",
+    "name": "Spring concert"
+  },
+  "sources": [
+    {
+      "id": "track-soprano",
+      "name": "Dona nobis pacem, soprano",
+      "driveFileId": "DRIVE_FILE_ID_OF_THE_SOPRANO_TRACK",
+      "mimeType": "audio/mpeg",
+      "durationMs": 150000,
+      "tags": ["Spring concert", "Soprano"],
+      "lyrics": {
+        "text": "Dona nobis pacem.",
+        "origin": "typed",
+        "updatedAt": "2027-01-10T09:00:00.000Z"
+      },
+      "markers": [
+        {
+          "id": "marker-second-voice",
+          "name": "Second voice enters",
+          "positionMs": 32000,
+          "createdAt": "2027-01-10T09:00:00.000Z"
+        }
+      ],
+      "sheetMusic": [
+        {
+          "id": "score-dona",
+          "label": "Full score",
+          "format": "pdf",
+          "location": {
+            "kind": "url",
+            "url": "https://example.com/dona-nobis-pacem.pdf"
+          },
+          "addedAt": "2027-01-10T09:00:00.000Z"
+        }
+      ],
+      "originalLinks": [
+        {
+          "id": "link-dona",
+          "label": "A performance",
+          "url": "https://www.youtube.com/watch?v=VIDEO_ID_02",
+          "addedAt": "2027-01-10T09:00:00.000Z"
+        }
+      ],
+      "intro": {
+        "leadIn": {
+          "kind": "count",
+          "unit": "bars",
+          "length": 1
+        },
+        "tempo": {
+          "bpm": 84,
+          "beatsPerBar": 3,
+          "beatUnit": 4
+        }
+      },
+      "createdAt": "2027-01-10T09:00:00.000Z"
+    },
+    {
+      "id": "track-alto",
+      "name": "Dona nobis pacem, alto",
+      "driveFileId": "DRIVE_FILE_ID_OF_THE_ALTO_TRACK",
+      "mimeType": "audio/mpeg",
+      "createdAt": "2027-01-10T09:00:00.000Z"
+    },
+    {
+      "id": "track-video",
+      "name": "Dona nobis pacem, whole choir",
+      "mimeType": "video/x-youtube",
+      "youtubeVideoId": "VIDEO_ID_01",
+      "createdAt": "2027-01-10T09:00:00.000Z"
+    }
+  ],
+  "folders": [
+    {
+      "id": "folder-dona",
+      "name": "Dona nobis pacem",
+      "parentFolderId": null,
+      "createdAt": "2027-01-10T09:00:00.000Z"
+    }
+  ],
+  "loops": [
+    {
+      "id": "loop-entry",
+      "name": "Second voice",
+      "sourceId": "track-soprano",
+      "startMs": 30000,
+      "endMs": 48000,
+      "transform": {
+        "speedMultiplier": 0.8,
+        "pitchSemitones": 0,
+        "tempoSource": "multiplier"
+      },
+      "createdAt": "2027-01-10T09:00:00.000Z"
+    }
+  ],
+  "composites": [
+    {
+      "id": "mix-dona",
+      "name": "Dona nobis pacem, both voices",
+      "stems": [
+        {
+          "id": "stem-soprano",
+          "trackId": "track-soprano",
+          "name": "Soprano",
+          "mine": true
+        },
+        {
+          "id": "stem-alto",
+          "trackId": "track-alto",
+          "name": "Alto",
+          "mine": false
+        }
+      ],
+      "createdAt": "2027-01-10T09:00:00.000Z"
+    }
+  ],
+  "playlists": [
+    {
+      "id": "playlist-week-1",
+      "name": "Week 1",
+      "items": [
+        {
+          "id": "item-1",
+          "kind": "track",
+          "sourceId": "track-video",
+          "title": "Dona nobis pacem, whole choir",
+          "sortIndex": 0
+        },
+        {
+          "id": "item-2",
+          "kind": "loop",
+          "sourceId": "track-soprano",
+          "loopId": "loop-entry",
+          "title": "Second voice",
+          "sortIndex": 1
+        },
+        {
+          "id": "item-3",
+          "kind": "composite",
+          "sourceId": "mix-dona",
+          "title": "Dona nobis pacem, both voices",
+          "sortIndex": 2
+        }
+      ],
+      "createdAt": "2027-01-10T09:00:00.000Z"
+    }
+  ],
+  "fileLinks": [
+    {
+      "id": "place-1",
+      "entityKind": "track",
+      "entityId": "track-soprano",
+      "parentFolderId": "folder-dona"
+    },
+    {
+      "id": "place-2",
+      "entityKind": "track",
+      "entityId": "track-alto",
+      "parentFolderId": "folder-dona"
+    },
+    {
+      "id": "place-3",
+      "entityKind": "track",
+      "entityId": "track-video",
+      "parentFolderId": "folder-dona"
+    },
+    {
+      "id": "place-4",
+      "entityKind": "loop",
+      "entityId": "loop-entry",
+      "parentFolderId": "folder-dona"
+    },
+    {
+      "id": "place-5",
+      "entityKind": "composite",
+      "entityId": "mix-dona",
+      "parentFolderId": "folder-dona"
+    },
+    {
+      "id": "place-6",
+      "entityKind": "playlist",
+      "entityId": "playlist-week-1",
+      "parentFolderId": null
+    }
+  ]
+}
+```
+
+## Fields
+
+### The file
+
+One JSON object.
+
+Required:
+
+- `formatVersion`: Always `1`.
+- `sources`: The list of tracks. It can be empty.
+
+Optional:
+
+- `author`: An object with `name`: who prepared the file. The preview shows it. Leave email addresses out.
+- `scope`: An object with `kind` set to `folder` and `name`: what the file is for. The new folder in the library is named after it.
+- `createdAt`: When it was made.
+- `folders`: The list of folders.
+- `fileLinks`: The list that says which folder each item is in.
+- `loops`: The list of loops.
+- `composites`: The list of mixes.
+- `playlists`: The list of playlists.
+
+### A Google Drive track
+
+In `sources`. The audio stays in Drive; the file only points to it.
+
+Required:
+
+- `id`: Your own name for it, used once in this list.
+- `name`: The name the person sees.
+- `driveFileId`: The id of the audio file, from its address in Drive. The person's own Google account must be able to open the file.
+
+Optional:
+
+- `mimeType`: The type Drive gives the file, such as `audio/mpeg`.
+- `durationMs`: The length.
+- `tags`: A list of short words to filter by.
+- `lyrics`: See below.
+- `markers`: A list, at most 200. See below.
+- `sheetMusic`: A list of links to scores, at most 10. See below.
+- `originalLinks`: A list of links to an original recording, at most 5. See below.
+- `intro`: What plays before the track starts. See below.
+- `createdAt`: When it was made.
+
+### A YouTube track
+
+In `sources`. It plays without a Google account. It can also have the optional fields of a Drive track.
+
+Required:
+
+- `id`: Your own name for it, used once in this list.
+- `name`: The name the person sees.
+- `mimeType`: Always `video/x-youtube`.
+- `youtubeVideoId`: The 11 characters of the video's id, not its whole address.
+
+Optional:
+
+- `createdAt`: When it was made.
+
+### Lyrics
+
+In `lyrics` of a track.
+
+Required:
+
+- `text`: The words, with a line break after each line. At most 20000 characters; the rest is cut.
+- `origin`: Always `typed`.
+- `updatedAt`: When they were written down.
+
+### A marker
+
+In `markers` of a track or a mix: a place to jump to.
+
+Required:
+
+- `id`: Your own name for it, used once in this list.
+- `positionMs`: Where it is in the recording.
+- `createdAt`: When it was made.
+
+Optional:
+
+- `name`: What is there. At most 60 characters.
+
+### A score
+
+In `sheetMusic` of a track or a mix.
+
+Required:
+
+- `id`: Your own name for it, used once in this list.
+- `label`: The name the person sees.
+- `format`: One of `pdf`, `musicxml`, `midi`, `musescore` or `link`. The last two open outside the app.
+- `location`: Either `kind` set to `url` with the `url`, or `kind` set to `drive` with the `fileId` and `name` of a file in Drive.
+- `addedAt`: When it was added.
+
+### A link to an original recording
+
+In `originalLinks` of a track.
+
+Required:
+
+- `id`: Your own name for it, used once in this list.
+- `url`: The address of a page on YouTube, Spotify or any other site.
+- `addedAt`: When it was added.
+
+Optional:
+
+- `label`: The name the person sees.
+
+### An intro
+
+In `intro` of a track or a loop. Leave it out unless asked for.
+
+Optional:
+
+- `leadIn`: Either `kind` set to `silent` with `seconds`, or `kind` set to `count` with `unit` (`bars` or `beats`) and `length`.
+- `tempo`: What a count needs: `bpm`, `beatsPerBar` and `beatUnit`. Do not guess it.
+
+### A folder
+
+In `folders`.
+
+Required:
+
+- `id`: Your own name for it, used once in this list.
+- `name`: The name the person sees.
+- `parentFolderId`: The `id` of the folder it is in, or `null` at the top. It has to be there.
+
+Optional:
+
+- `createdAt`: When it was made.
+
+### A loop
+
+In `loops`: a part of a track to repeat.
+
+Required:
+
+- `id`: Your own name for it, used once in this list.
+- `name`: The name the person sees.
+- `sourceId`: The `id` of its track.
+- `startMs`: Where it starts in the recording.
+- `endMs`: Where it ends, after the start.
+
+Optional:
+
+- `transform`: How it plays: `speedMultiplier` (1 is normal), `pitchSemitones` (0 is normal) and `tempoSource` set to `multiplier`.
+- `createdAt`: When it was made.
+
+### A mix
+
+In `composites`: Drive tracks of the same song, one for each voice, that play together. YouTube tracks cannot be in a mix.
+
+Required:
+
+- `id`: Your own name for it, used once in this list.
+- `name`: The name the person sees.
+- `stems`: The list of voices, at least two.
+
+Optional:
+
+- `createdAt`: When it was made.
+
+### A voice in a mix
+
+In `stems` of a mix.
+
+Required:
+
+- `id`: Your own name for it, used once in this list.
+- `trackId`: The `id` of its track.
+
+Optional:
+
+- `name`: The name of the voice.
+- `mine`: `true` for the voice the person sings.
+
+### A playlist
+
+In `playlists`.
+
+Required:
+
+- `id`: Your own name for it, used once in this list.
+- `name`: The name the person sees.
+
+Optional:
+
+- `items`: What it plays, in order.
+- `createdAt`: When it was made.
+
+### An item in a playlist
+
+In `items` of a playlist.
+
+Required:
+
+- `id`: Your own name for it, used once in this list.
+- `kind`: `track`, `loop` or `composite` (a mix).
+- `sourceId`: The `id` of the track or the mix. For a loop, the `id` of the track it belongs to.
+- `loopId`: Only for a loop: its `id`.
+
+Optional:
+
+- `title`: The name the playlist shows. Give the same name as the item.
+- `sortIndex`: Its place: 0, 1, 2 and so on.
+
+### A place in a folder
+
+In `fileLinks`: puts one track, loop, mix or playlist in a folder. Give every item one, or it lands at the top of the library, outside the new folder.
+
+Required:
+
+- `id`: Your own name for it, used once in this list.
+- `entityKind`: `track`, `loop`, `composite` or `playlist`.
+- `entityId`: The `id` of the item.
+- `parentFolderId`: The `id` of the folder, or `null` for the top of the file. It has to be there.

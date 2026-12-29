@@ -17,6 +17,7 @@ import {
   countDroppedCompositeDetails,
   countDroppedLoopDetails,
   countDroppedSourceDetails,
+  parseWithRaw,
 } from './library-bundle-dropped-details.ts';
 import {
   isRawRecord,
@@ -140,37 +141,6 @@ const resolveComposite = (
 };
 
 const countDropped = (raw: number, kept: number) => Math.max(0, raw - kept);
-
-/**
- * Parses a list and remembers which raw entry each result came from, so the
- * details dropped inside the entries that end up kept can be counted.
- */
-const parseWithRaw = <Entry extends object>(
-  rawEntries: readonly unknown[],
-  parse: (value: unknown) => Entry | null,
-) => {
-  const rawByEntry = new Map<Entry, Record<string, unknown>>();
-
-  for (const raw of rawEntries) {
-    const entry = parse(raw);
-
-    if (entry !== null && isRawRecord(raw)) {
-      rawByEntry.set(entry, raw);
-    }
-  }
-
-  return {
-    entries: [...rawByEntry.keys()],
-    countDetails: (
-      kept: readonly Entry[],
-      count: (raw: Record<string, unknown>, entry: Entry) => number,
-    ) =>
-      kept.reduce(
-        (total, entry) => total + count(rawByEntry.get(entry) ?? {}, entry),
-        0,
-      ),
-  };
-};
 
 /**
  * Reads a bundle from text. Parsing happens once, here, at the boundary

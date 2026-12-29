@@ -31,9 +31,9 @@ Each stage is one or more pull requests. A stage starts when Moshe has approved 
 ## 2. Stage 2: prepare a library
 
 - [ ] 2.1 With Moshe signed in: put a hand-written `choir-lms-share-…json` in his Drive and open `Import shared library`. This also settles task 10.00 of `library-bundle-share-backup`; if the file is not listed, do that fix first
-- [ ] 2.2 The bundle parser counts details dropped inside a kept entry (markers, lyrics, sheet music, links, intros), and the import preview shows them; specs first, then extend `restore-import.scenario.ts`
-- [ ] 2.3 `library-file.md` and its example, generated with the other pages; a spec parses the example with nothing dropped and proves each field listed as required
-- [ ] 2.4 Browser scenario: a file written from the page's example alone, with no app property, is listed, previewed and imported from the mock Drive
+- [x] 2.2 The bundle parser counts details dropped inside a kept entry (markers, lyrics, sheet music, links, intros), and the import preview shows them; specs first, then a browser scenario (`library-file-import.scenario.ts`, with 2.4)
+- [x] 2.3 `library-file.md` and its example, generated with the other pages; a spec parses the example with nothing dropped and proves each field listed as required
+- [x] 2.4 Browser scenario: a file written from the page's example alone, with no app property, is listed, previewed and imported from the mock Drive
 - [ ] 2.5 `From this device` on the `Import shared library` sheet, also with no Drive session: the file is read on the device, previewed and added like one from Drive, never offered as a replacement. Web first; the native build leaves the choice out. Mock the sheet's two states for Moshe before building. Specs, and a browser scenario with a file of YouTube tracks while signed out
 - [ ] 2.6 The skill `skills/choir-lms/SKILL.md` (Decisions 6 to 8), generated, saying invite-only in its description, with its versioned copy, its index entry and the version spec; the host picks the entry up on its next build
 - [ ] 2.7 Try the skill: give an agent the skill and a made-up repertoire list, and check the file it writes parses with nothing dropped

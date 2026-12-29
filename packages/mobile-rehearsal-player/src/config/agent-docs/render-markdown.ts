@@ -19,6 +19,13 @@ import {
   type DriveAccess,
   type PageFile,
 } from './content';
+import {
+  LIBRARY_FILE_ENTRIES,
+  LIBRARY_FILE_RULES,
+  LIBRARY_FILE_STEPS,
+  type LibraryFileEntry,
+} from './library-file';
+import { LIBRARY_FILE_EXAMPLE } from './library-file-example';
 
 const bullets = (items: readonly string[]) =>
   map(items, (item) => `- ${item}`).join('\n');
@@ -135,4 +142,60 @@ This page is about ${APP_NAME}, the web app at ${SITE_URL}. ${driveAccessText(ac
 ${PRIVACY_SUMMARY}
 
 ${map(PRIVACY_SECTIONS, (section) => `## ${section.title}\n\n${bullets(section.items)}`).join('\n\n')}
+`;
+
+const fieldList = (heading: string, fields: LibraryFileEntry['required']) => {
+  const names = Object.keys(fields);
+
+  return names.length > 0
+    ? `${heading}\n\n${bullets(map(names, (name) => `\`${name}\`: ${fields[name]}`))}`
+    : '';
+};
+
+const describeEntry = ({
+  intro,
+  optional,
+  required,
+  title: entryTitle,
+}: LibraryFileEntry) =>
+  [
+    `### ${entryTitle}`,
+    intro,
+    fieldList('Required:', required),
+    fieldList('Optional:', optional),
+  ]
+    .filter(Boolean)
+    .join('\n\n');
+
+/** `library-file.md`: the file an agent writes for `Import shared library`. */
+export const renderLibraryFileMd = (
+  access?: DriveAccess,
+) => `# ${title('library-file.md')}
+
+A library file holds tracks, loops, mixes, playlists and folders for ${APP_NAME} (${SITE_URL}). An agent can write one for a person, who then imports it. ${driveAccessText(access).long}
+
+## Name and type
+
+- Name: \`choir-lms-share-<name>.json\`, such as \`choir-lms-share-Spring concert.json\`. The app finds the file by the start of its name.
+- Type: \`application/json\`, in UTF-8.
+
+## Hand it over
+
+${numbered(LIBRARY_FILE_STEPS)}
+
+## Rules
+
+${bullets(LIBRARY_FILE_RULES)}
+
+## Example
+
+Replace the ids of the Drive files and the videos with real ones, and leave out what you don't need.
+
+\`\`\`json
+${JSON.stringify(LIBRARY_FILE_EXAMPLE, null, 2)}
+\`\`\`
+
+## Fields
+
+${map(LIBRARY_FILE_ENTRIES, describeEntry).join('\n\n')}
 `;

@@ -1,4 +1,5 @@
 import type { ItemIntro } from './item-intro.ts';
+import { isRawRecord } from './library-bundle-entities.ts';
 import type {
   LibraryBundleComposite,
   LibraryBundleLoop,
@@ -12,6 +13,37 @@ import type {
  */
 
 type RawRecord = Record<string, unknown>;
+
+/**
+ * Parses a list and remembers which raw entry each result came from, so the
+ * details dropped inside the entries that end up kept can be counted.
+ */
+export const parseWithRaw = <Entry extends object>(
+  rawEntries: readonly unknown[],
+  parse: (value: unknown) => Entry | null,
+) => {
+  const rawByEntry = new Map<Entry, RawRecord>();
+
+  for (const raw of rawEntries) {
+    const entry = parse(raw);
+
+    if (entry !== null && isRawRecord(raw)) {
+      rawByEntry.set(entry, raw);
+    }
+  }
+
+  return {
+    entries: [...rawByEntry.keys()],
+    countDetails: (
+      kept: readonly Entry[],
+      count: (raw: RawRecord, entry: Entry) => number,
+    ) =>
+      kept.reduce(
+        (total, entry) => total + count(rawByEntry.get(entry) ?? {}, entry),
+        0,
+      ),
+  };
+};
 
 const isMissing = (value: unknown) => value === undefined || value === null;
 

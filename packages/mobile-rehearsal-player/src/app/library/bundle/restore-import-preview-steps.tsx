@@ -4,13 +4,13 @@ import { OutlinedActionButton } from '../../components/outlined-action-button';
 import { BottomSheetSurface } from '../components/bottom-sheet-surface';
 import { FeedbackCard } from '../components/feedback-card';
 import {
-  buildImportPreviewTiles,
   describeRecordingRestoreChoice,
   describeReplaceConfirmation,
   pluralize,
 } from './bundle-flow-model';
 import { BundleDestinationPickerSheet } from './bundle-destination-picker-sheet';
 import { ChoiceRow, CountTiles, SheetText } from './bundle-sheet-parts';
+import { buildImportPreviewTiles } from './import-preview-model';
 import { countBundleContents } from './read-bundle';
 import type { useRestoreImportFlow } from './use-restore-import-flow';
 
