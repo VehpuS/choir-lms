@@ -245,7 +245,7 @@ export const LIBRARY_FILE_ENTRIES: readonly LibraryFileEntry[] = [
 
 /** How to hand the file over. Words in backquotes are the app's own labels. */
 export const LIBRARY_FILE_STEPS: readonly string[] = [
-  'Give the person the file, to save on the device where they use the app or in their own Google Drive, in any folder. If you can write to their Drive, you can save it there yourself.',
+  'Give the person the file, to save on the device where they use the app or in their own Google Drive, in any folder. If they agree, you can save it in their Drive yourself.',
   'In the app, open the account menu, press `Back up and import` and choose `Import shared library`.',
   'Choose `From this device` and pick the file. It needs no account. A file in Drive is listed below it by its name, once Google Drive is connected.',
   'The preview counts what will be added, what the person already has, and what could not be read. Nothing is added yet.',

@@ -53,9 +53,12 @@ describe('a file from this device', () => {
   });
 
   it('goes no further once cancelled', async () => {
-    const cancelled = AbortSignal.abort();
+    const controller = new AbortController();
+    const cancelled = controller.signal;
     const { deps } = createFakeDependencies();
     const text = JSON.stringify(ownBundle());
+
+    controller.abort();
 
     assert.deepEqual(await readDeviceBundle(fileOf(text), cancelled), {
       status: 'cancelled',
