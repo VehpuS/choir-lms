@@ -1,7 +1,9 @@
+import type { Ref } from 'react';
 import {
   Pressable,
   StyleSheet,
   type StyleProp,
+  type View,
   type ViewStyle,
 } from 'react-native';
 
@@ -20,6 +22,7 @@ export type SurfaceIconButtonProps = {
   expanded?: boolean;
   icon: AppIconName;
   onPress: () => void;
+  ref?: Ref<View>;
   selected?: boolean;
   size?: number;
   style?: StyleProp<ViewStyle>;
@@ -32,6 +35,7 @@ export const SurfaceIconButton = ({
   expanded,
   icon,
   onPress,
+  ref,
   selected = false,
   size = 22,
   style,
@@ -55,6 +59,7 @@ export const SurfaceIconButton = ({
       {...interactionGuardProps}
       disabled={disabled}
       onPress={onPress}
+      ref={ref}
       style={({ pressed }) => [
         isPrimary ? styles.primaryButton : styles.secondaryButton,
         buttonInteractionGuardStyle,

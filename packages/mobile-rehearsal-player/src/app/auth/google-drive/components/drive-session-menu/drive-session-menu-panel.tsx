@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   ScrollView,
   StyleSheet,
@@ -12,6 +13,11 @@ import { getDriveSessionTriggerCopy } from '../../utils/authorization';
 import { OutlinedActionButton } from '../../../../components/outlined-action-button';
 import { appTheme } from '../../../../utils/theme';
 import { useLayoutClass } from '../../../../routing/shell/layout-class';
+import {
+  BundleGroupButton,
+  DriveSessionMenuBundleGroup,
+  type AccountMenuBundleFlowKind,
+} from './drive-session-menu-bundle-group';
 import { getAccountMenuMaxHeight } from './drive-session-menu-model';
 
 type DriveSessionMenuPanelProps = {
@@ -20,7 +26,7 @@ type DriveSessionMenuPanelProps = {
   isBusy: boolean;
   onClearAuthorization: () => void;
   /** Opens a library bundle flow: back up, restore, or import a shared library. */
-  onOpenBundleFlow?: (kind: 'backup' | 'restore' | 'import') => void;
+  onOpenBundleFlow?: (kind: AccountMenuBundleFlowKind) => void;
   /** Absent where nothing is stored offline (native, for now). */
   onOpenOfflineFiles?: () => void;
   onOpenPrivacy: () => void;
@@ -28,6 +34,12 @@ type DriveSessionMenuPanelProps = {
   onStartAuthorization: () => void;
   statusCopy: DriveAuthorizationStatusCopy;
 };
+
+/**
+ * What the card shows. `back-from-bundle-group` is the top level again, with
+ * focus returned to the button that opened the group.
+ */
+type MenuLevel = 'top' | 'bundle-group' | 'back-from-bundle-group';
 
 const getStatusBadgeStyle = (tone: DriveAuthorizationStatusCopy['tone']) => {
   if (tone === 'ready') {
@@ -81,6 +93,27 @@ export const DriveSessionMenuPanel = ({
     useWindowDimensions().height,
   );
 
+  // The menu unmounts when it closes, so it always opens at its top level.
+  const [level, setLevel] = useState<MenuLevel>('top');
+
+  if (level === 'bundle-group' && onOpenBundleFlow) {
+    return (
+      <View style={styles.panel}>
+        <ScrollView
+          contentContainerStyle={styles.panelContent}
+          style={{ maxHeight }}
+        >
+          <DriveSessionMenuBundleGroup
+            onBack={() => {
+              setLevel('back-from-bundle-group');
+            }}
+            onOpenBundleFlow={onOpenBundleFlow}
+          />
+        </ScrollView>
+      </View>
+    );
+  }
+
   return (
     <View style={styles.panel}>
       <ScrollView
@@ -122,23 +155,12 @@ export const DriveSessionMenuPanel = ({
             />
           ) : null}
           {onOpenBundleFlow ? (
-            <>
-              <OutlinedActionButton
-                label="Back up library"
-                onPress={() => onOpenBundleFlow('backup')}
-                variant="neutral"
-              />
-              <OutlinedActionButton
-                label="Restore from backup"
-                onPress={() => onOpenBundleFlow('restore')}
-                variant="neutral"
-              />
-              <OutlinedActionButton
-                label="Import shared library"
-                onPress={() => onOpenBundleFlow('import')}
-                variant="neutral"
-              />
-            </>
+            <BundleGroupButton
+              hasReturnedFocus={level === 'back-from-bundle-group'}
+              onPress={() => {
+                setLevel('bundle-group');
+              }}
+            />
           ) : null}
           {onOpenOfflineFiles ? (
             <OutlinedActionButton
