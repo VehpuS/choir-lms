@@ -30,7 +30,7 @@ Each stage is one or more pull requests. A stage starts when Moshe has approved 
 
 ## 2. Stage 2: prepare a library
 
-- [ ] 2.1 With Moshe signed in: put a hand-written `choir-lms-share-…json` in his Drive and open `Import shared library`. This also settles task 10.00 of `library-bundle-share-backup`; if the file is not listed, do that fix first
+- [x] 2.1 With Moshe signed in: put a hand-written `choir-lms-share-…json` in his Drive and open `Import shared library`. This also settles task 10.00 of `library-bundle-share-backup`; if the file is not listed, do that fix first (done 2026-12-29: Moshe imported a file from his Drive that another app put there)
 - [x] 2.2 The bundle parser counts details dropped inside a kept entry (markers, lyrics, sheet music, links, intros), and the import preview shows them; specs first, then a browser scenario (`library-file-import.scenario.ts`, with 2.4)
 - [x] 2.3 `library-file.md` and its example, generated with the other pages; a spec parses the example with nothing dropped and proves each field listed as required
 - [x] 2.4 Browser scenario: a file written from the page's example alone, with no app property, is listed, previewed and imported from the mock Drive
