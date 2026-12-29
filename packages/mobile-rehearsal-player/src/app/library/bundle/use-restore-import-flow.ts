@@ -6,9 +6,15 @@ import {
   sumRecordingUploadBytes,
 } from './bundle-flow-model';
 import { buildImportPreview, runImport } from './import-bundle';
-import { listBundleChoices, readBundle } from './read-bundle';
+import { listBundleChoices, readBundle, readDeviceBundle } from './read-bundle';
 import { replaceLibraryFromBundle } from './replace-library';
-import type { BundleServiceDependencies } from './bundle-service-types';
+import {
+  hasDrive,
+  type BundleImportDependencies,
+} from './bundle-service-types';
+import { CAN_IMPORT_FROM_DEVICE } from './device-library-file';
+import { toListedState } from './restore-import-list-model';
+import { chooseDeviceFile } from '../sheet-music/save-to-drive/choose-device-file';
 import { useAbortableTask } from './use-abortable-task';
 import type {
   FlowMode,
@@ -18,8 +24,11 @@ import type {
 
 export type { FlowMode, RestoreImportState } from './restore-import-state';
 
+const LIBRARY_FILE_ACCEPT = '.json,application/json';
+
 type Options = {
-  deps: BundleServiceDependencies | null;
+  /** `drive` is null without a session; only an import from the device works then. */
+  deps: BundleImportDependencies;
   hasWriteAccess: boolean;
   requestWriteAccess: () => void;
 };
@@ -27,7 +36,8 @@ type Options = {
 /**
  * The Restore from backup and Import shared library flows. They share the
  * list, the read and the additive import; restore adds the Add or Replace
- * choice, and Replace is the only step that needs the write permission.
+ * choice, and Replace is the only step that needs the write permission. Import
+ * also takes a file from the device, with or without a Drive session.
  */
 export const useRestoreImportFlow = ({
   deps,
@@ -39,12 +49,13 @@ export const useRestoreImportFlow = ({
 
   const open = useCallback(
     async (mode: FlowMode) => {
-      if (!deps) {
-        setState({
-          step: 'failed',
-          message: 'Connect Google Drive first.',
-          librarySafe: true,
-        });
+      const options = {
+        mode,
+        canUseDevice: mode === 'import' && CAN_IMPORT_FROM_DEVICE,
+      };
+
+      if (!hasDrive(deps)) {
+        setState(toListedState({ status: 'no-session' }, options));
 
         return;
       }
@@ -55,25 +66,15 @@ export const useRestoreImportFlow = ({
         listBundleChoices(deps, signal),
       );
 
-      if (listed.status === 'cancelled') {
-        return;
+      if (listed.status !== 'cancelled') {
+        setState(toListedState(listed, options));
       }
-
-      setState(
-        listed.status === 'failed'
-          ? { step: 'failed', message: listed.message, librarySafe: true }
-          : { step: 'list', mode, bundles: listed.bundles },
-      );
     },
     [deps, task],
   );
 
   const toPreview = useCallback(
     async (mode: FlowMode, read: ReadOk) => {
-      if (!deps) {
-        return;
-      }
-
       setState({ step: 'reading', mode });
 
       const preview = await task.run((signal) =>
@@ -103,7 +104,7 @@ export const useRestoreImportFlow = ({
 
   const pick = useCallback(
     async (mode: FlowMode, listing: DriveBundleListing) => {
-      if (!deps) {
+      if (!hasDrive(deps)) {
         return;
       }
 
@@ -130,6 +131,39 @@ export const useRestoreImportFlow = ({
     [deps, task, toPreview],
   );
 
+  /** Called from a tap: the browser opens its file chooser only then. */
+  const pickFromDevice = useCallback(async () => {
+    const choice = await chooseDeviceFile(LIBRARY_FILE_ACCEPT);
+
+    if (choice.status !== 'chosen') {
+      return;
+    }
+
+    setState({ step: 'reading', mode: 'import' });
+
+    const read = await task.run((signal) =>
+      readDeviceBundle(choice.file, signal),
+    );
+
+    if (read.status === 'cancelled') {
+      return;
+    }
+
+    if (read.status === 'ok') {
+      await toPreview('import', read);
+    } else {
+      setState(
+        read.status === 'refused'
+          ? { step: 'refused', message: read.message }
+          : {
+              step: 'failed',
+              message: 'The file could not be read.',
+              librarySafe: true,
+            },
+      );
+    }
+  }, [task, toPreview]);
+
   const toggleRestoreRecordings = useCallback(() => {
     setState((current) =>
       current.step === 'preview' ||
@@ -149,7 +183,7 @@ export const useRestoreImportFlow = ({
   /** The safety backup saves every recording; the size is what would upload. */
   const toConfirmReplace = useCallback(
     async (read: ReadOk, restoreRecordings = false) => {
-      const recordings = deps ? await deps.library.recordings() : [];
+      const recordings = await deps.library.recordings();
 
       setState({
         step: 'confirm-replace',
@@ -174,7 +208,7 @@ export const useRestoreImportFlow = ({
   }, [state, toConfirmReplace, toPreview]);
 
   const chooseDestination = useCallback(async () => {
-    if (state.step !== 'preview' || !deps) {
+    if (state.step !== 'preview') {
       return;
     }
 
@@ -191,7 +225,7 @@ export const useRestoreImportFlow = ({
 
   const startImport = useCallback(
     async (destinationId: string) => {
-      if (state.step !== 'destination' || !deps) {
+      if (state.step !== 'destination') {
         return;
       }
 
@@ -246,7 +280,7 @@ export const useRestoreImportFlow = ({
 
   const startReplace = useCallback(
     async (read: ReadOk, restoreRecordings: boolean) => {
-      if (!deps) {
+      if (!hasDrive(deps)) {
         return;
       }
 
@@ -313,12 +347,15 @@ export const useRestoreImportFlow = ({
     state,
     open,
     pick,
+    pickFromDevice,
+    isDriveConnected: hasDrive(deps),
     choose,
     continueChoice,
     chooseDestination,
     closeDestination,
     toggleRestoreRecordings,
-    recordingsSupported: deps?.library.recordingsSupported() ?? false,
+    // Their audio is in Drive, so without a session they can't be brought back.
+    recordingsSupported: hasDrive(deps) && deps.library.recordingsSupported(),
     startImport,
     confirmReplace,
     close,

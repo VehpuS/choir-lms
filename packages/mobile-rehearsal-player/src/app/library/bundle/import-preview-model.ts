@@ -44,3 +44,17 @@ export const buildImportPreviewTiles = (
     ],
   };
 };
+
+/** The line about Drive files whose access the app could not check; null when it checked them all. */
+export const describeUncheckedFiles = (
+  count: number,
+  isDriveConnected: boolean,
+): string | null => {
+  if (count === 0) {
+    return null;
+  }
+
+  return isDriveConnected
+    ? 'Some files couldn’t be checked right now; you can check again after importing.'
+    : `${pluralize(count, 'Google Drive file')} ${count === 1 ? 'hasn’t' : 'haven’t'} been checked. Connect Google Drive to check and play ${count === 1 ? 'it' : 'them'}.`;
+};

@@ -45,31 +45,34 @@ export const LibraryBundleHost = ({
 
   latestRefresh.current = onLibraryChanged;
 
+  const library = useMemo(
+    () =>
+      createBundleLibraryAccess({
+        // Composites live in their own store, which keeps a copy.
+        onLibraryChanged: async () => {
+          const composites = getCompositeStore();
+
+          await Promise.all([latestRefresh.current(), composites.refresh()]);
+          // A replace can remove composites; their prepared stems are a
+          // cache of them and go too (only after a read that worked).
+          await pruneOrphanPreparedStems(
+            getPreparedStemStore(),
+            composites.getSnapshot().map(({ id }) => id),
+          ).catch(() => undefined);
+        },
+      }),
+    [],
+  );
   const deps = useMemo<BundleServiceDependencies | null>(
     () =>
       accessToken
-        ? {
-            drive: createBundleDriveApi(accessToken),
-            library: createBundleLibraryAccess({
-              // Composites live in their own store, which keeps a copy.
-              onLibraryChanged: async () => {
-                const composites = getCompositeStore();
-
-                await Promise.all([
-                  latestRefresh.current(),
-                  composites.refresh(),
-                ]);
-                // A replace can remove composites; their prepared stems are a
-                // cache of them and go too (only after a read that worked).
-                await pruneOrphanPreparedStems(
-                  getPreparedStemStore(),
-                  composites.getSnapshot().map(({ id }) => id),
-                ).catch(() => undefined);
-              },
-            }),
-          }
+        ? { drive: createBundleDriveApi(accessToken), library }
         : null,
-    [accessToken],
+    [accessToken, library],
+  );
+  const importDeps = useMemo(
+    () => deps ?? { drive: null, library },
+    [deps, library],
   );
   const writeOptions = {
     deps,
@@ -80,7 +83,10 @@ export const LibraryBundleHost = ({
   };
   const backup = useBackupFlow(writeOptions);
   const share = useShareFlow(writeOptions);
-  const restoreImport = useRestoreImportFlow(writeOptions);
+  const restoreImport = useRestoreImportFlow({
+    ...writeOptions,
+    deps: importDeps,
+  });
   const guide = useAccessGuideFlow({ deps });
   const latest = useRef({ backup, share, restoreImport, guide });
 

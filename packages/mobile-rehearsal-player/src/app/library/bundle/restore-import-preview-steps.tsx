@@ -10,7 +10,10 @@ import {
 } from './bundle-flow-model';
 import { BundleDestinationPickerSheet } from './bundle-destination-picker-sheet';
 import { ChoiceRow, CountTiles, SheetText } from './bundle-sheet-parts';
-import { buildImportPreviewTiles } from './import-preview-model';
+import {
+  buildImportPreviewTiles,
+  describeUncheckedFiles,
+} from './import-preview-model';
 import { countBundleContents } from './read-bundle';
 import type { useRestoreImportFlow } from './use-restore-import-flow';
 
@@ -89,6 +92,10 @@ export const RestoreImportPreviewSteps = ({
           details: state.preview.droppedDetails,
         },
       );
+      const uncheckedLine = describeUncheckedFiles(
+        state.preview.uncheckedFileCount,
+        flow.isDriveConnected,
+      );
 
       return (
         <BottomSheetSurface
@@ -116,12 +123,7 @@ export const RestoreImportPreviewSteps = ({
               tone="warning"
             />
           ) : null}
-          {state.preview.accessUnchecked ? (
-            <SheetText>
-              Some files couldn’t be checked right now; you can check again
-              after importing.
-            </SheetText>
-          ) : null}
+          {uncheckedLine ? <SheetText>{uncheckedLine}</SheetText> : null}
           {droppedLines.map((line) => (
             <SheetText key={line}>{line}</SheetText>
           ))}

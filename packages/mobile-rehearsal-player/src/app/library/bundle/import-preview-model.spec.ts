@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { buildImportPreviewTiles } from './import-preview-model';
+import {
+  buildImportPreviewTiles,
+  describeUncheckedFiles,
+} from './import-preview-model';
 
 describe('import preview lines', () => {
   const linesFor = (entries: number, details: number) =>
@@ -33,5 +36,24 @@ describe('import preview lines', () => {
     assert.deepEqual(linesFor(0, 3), [
       '3 details couldn’t be read and are left out.',
     ]);
+  });
+});
+
+describe('files whose access was not checked', () => {
+  it('says to connect Drive when there is no session', () => {
+    assert.equal(
+      describeUncheckedFiles(1, false),
+      '1 Google Drive file hasn’t been checked. Connect Google Drive to check and play it.',
+    );
+    assert.equal(
+      describeUncheckedFiles(2, false),
+      '2 Google Drive files haven’t been checked. Connect Google Drive to check and play them.',
+    );
+  });
+
+  it('offers a later check when Drive could not answer, and is silent otherwise', () => {
+    assert.match(describeUncheckedFiles(3, true) ?? '', /check again after/);
+    assert.equal(describeUncheckedFiles(0, true), null);
+    assert.equal(describeUncheckedFiles(0, false), null);
   });
 });

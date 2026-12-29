@@ -26,7 +26,7 @@ Connecting Google Drive is invite-only for now: Google signs in only the account
 6. Choose `Create playlist` in the add menu of `Files`, then `Add to playlist` in the menu of a track or a loop.
 7. `Lyrics`, `Sheet music` and `Markers` are in the menu of every track.
 8. The piano, pitch detection and recording are under `Practice tools`.
-9. To move a library to another device or share it, open `Back up and import` in the account menu and use `Back up library` and `Import shared library`. Both need Google Drive.
+9. To move a library to another device or share it, open `Back up and import` in the account menu and use `Back up library` and `Import shared library`. Both use Google Drive; `From this device` in the import takes a library file you saved, with no account.
 
 ## What it can't do
 

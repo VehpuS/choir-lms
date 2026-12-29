@@ -5,6 +5,7 @@ import { BottomSheetSurface } from '../components/bottom-sheet-surface';
 import { FeedbackCard } from '../components/feedback-card';
 import { buildImportRows, buildRestoreRows } from './bundle-flow-model';
 import { ChoiceRow, ListRow, SheetText } from './bundle-sheet-parts';
+import { CAN_IMPORT_FROM_DEVICE } from './device-library-file';
 import type { useRestoreImportFlow } from './use-restore-import-flow';
 
 type Flow = ReturnType<typeof useRestoreImportFlow>;
@@ -70,13 +71,31 @@ export const RestoreImportListSteps = ({
                 />
               ))
             )
-          ) : importRows.shared.length + importRows.mine.length === 0 ? (
-            <FeedbackCard
-              message="Ask whoever shared a library to share the file with you in Drive."
-              title="Nothing to import yet"
-            />
           ) : (
             <>
+              {CAN_IMPORT_FROM_DEVICE ? (
+                <ListRow
+                  icon="file-outline"
+                  meta="Choose a library file (.json) you saved"
+                  onPress={() => void flow.pickFromDevice()}
+                  title="From this device"
+                />
+              ) : null}
+              {state.driveNote ? (
+                <FeedbackCard
+                  message={state.driveNote.message}
+                  title={state.driveNote.title}
+                />
+              ) : importRows.shared.length + importRows.mine.length === 0 ? (
+                <FeedbackCard
+                  message="Ask whoever shared a library to share the file with you in Drive."
+                  title={
+                    CAN_IMPORT_FROM_DEVICE
+                      ? 'Nothing in Google Drive yet'
+                      : 'Nothing to import yet'
+                  }
+                />
+              ) : null}
               {importRows.shared.length > 0 ? (
                 <SheetText>Shared with me</SheetText>
               ) : null}

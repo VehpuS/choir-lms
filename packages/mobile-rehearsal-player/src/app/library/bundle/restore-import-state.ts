@@ -9,10 +9,19 @@ import type { BundlePhase } from './bundle-service-types';
 export type FlowMode = 'restore' | 'import';
 export type ReadOk = Extract<ReadBundleResult, { status: 'ok' }>;
 
+/** Why no file from Drive is listed, when that isn't "there are none". */
+export type DriveNote = { title: string; message: string };
+
 export type RestoreImportState =
   | { step: 'closed' }
   | { step: 'loading'; mode: FlowMode }
-  | { step: 'list'; mode: FlowMode; bundles: DriveBundleListing[] }
+  | {
+      step: 'list';
+      mode: FlowMode;
+      bundles: DriveBundleListing[];
+      /** Import only. */
+      driveNote: DriveNote | null;
+    }
   /** Restore only: the user picks Add or Replace; neither is preselected. */
   | { step: 'choose'; read: ReadOk; choice: 'add' | 'replace' | null }
   | { step: 'reading'; mode: FlowMode }

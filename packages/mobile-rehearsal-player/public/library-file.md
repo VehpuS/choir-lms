@@ -9,11 +9,12 @@ A library file holds tracks, loops, mixes, playlists and folders for Choir LMS (
 
 ## Hand it over
 
-1. Save the file in the person's own Google Drive, in any folder, or give it to them to save there.
-2. In the app, with Google Drive connected, open the account menu, press `Back up and import` and choose `Import shared library`. The file is listed under the name you gave it.
-3. Choose it. The preview counts what will be added, what the person already has, and what could not be read. Nothing is added yet.
-4. If something could not be read, stop, correct the file and start again.
-5. The person presses `Choose where to add it` and picks a folder. Everything goes into a new folder there.
+1. Give the person the file, to save on the device where they use the app or in their own Google Drive, in any folder. If you can write to their Drive, you can save it there yourself.
+2. In the app, open the account menu, press `Back up and import` and choose `Import shared library`.
+3. Choose `From this device` and pick the file. It needs no account. A file in Drive is listed below it by its name, once Google Drive is connected.
+4. The preview counts what will be added, what the person already has, and what could not be read. Nothing is added yet.
+5. If something could not be read, stop, correct the file and start again.
+6. The person presses `Choose where to add it` and picks a folder. Everything goes into a new folder there.
 
 ## Rules
 
