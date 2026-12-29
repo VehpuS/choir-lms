@@ -62,5 +62,4 @@ jobs:
           # The crawlers this site is closed to, from its own generated rules.
           closed_to=$(sed -n 's/^User-agent: //p' packages/mobile-rehearsal-player/public/agent-root/robots.txt | grep -vFx '*' | paste -sd, -)
 
-          # Drop --no-skill once the site publishes an Agent Skill.
-          node "$RUNNER_TEMP/discovery-check/check-discovery.mjs" --site "$SITE" --closed-to "$closed_to" --no-skill
+          node "$RUNNER_TEMP/discovery-check/check-discovery.mjs" --site "$SITE" --closed-to "$closed_to"

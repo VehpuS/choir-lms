@@ -6,6 +6,7 @@ import {
   BROWSER_REQUIREMENTS,
   driveAccessText,
   FEATURES,
+  LIBRARY_FILE_GUIDANCE,
   LICENSE,
   LIMITS,
   LONG_DESCRIPTION,
@@ -14,6 +15,8 @@ import {
   PRIVACY_SUMMARY,
   SHORT_DESCRIPTION,
   SITE_URL,
+  SKILL,
+  SKILL_INSTALL_COMMAND,
   SOURCE_URL,
   STEPS,
   type DriveAccess,
@@ -27,10 +30,10 @@ import {
 } from './library-file';
 import { LIBRARY_FILE_EXAMPLE } from './library-file-example';
 
-const bullets = (items: readonly string[]) =>
+export const bullets = (items: readonly string[]) =>
   map(items, (item) => `- ${item}`).join('\n');
 
-const numbered = (items: readonly string[]) =>
+export const numbered = (items: readonly string[]) =>
   map(items, (item, index) => `${index + 1}. ${item}`).join('\n');
 
 /** The steps start with opening the app, which the page itself doesn't need to say. */
@@ -48,6 +51,10 @@ const pageLinks = map(
 
 const sourceLine = `[Source code](${SOURCE_URL}) on GitHub, under the [${LICENSE.name}](${LICENSE.url}).`;
 
+/** Where a version of the skill is served; a released one stays there as it is. */
+export const skillPath = (version: string = SKILL.version) =>
+  `skills/${SKILL.name}/${version}/SKILL.md`;
+
 /** `llms.txt` (llmstxt.org): the summary line says who can sign in, since many agents read only that. */
 export const renderLlmsTxt = (access?: DriveAccess) => `# ${APP_NAME}
 
@@ -60,6 +67,10 @@ ${driveAccessText(access).long}
 ## Pages
 
 ${pageLinks}
+
+## Skill
+
+- [${SKILL.name}](${pageUrl(skillPath())}): instructions an assistant can install with \`${SKILL_INSTALL_COMMAND}\`, for writing library files and using the app.
 
 ## App
 
@@ -117,7 +128,7 @@ ${driveAccessText(access).long}
 
 ## Helping someone use it
 
-${bullets(AGENT_GUIDANCE)}
+${bullets([...AGENT_GUIDANCE, LIBRARY_FILE_GUIDANCE])}
 
 ## The steps
 
@@ -126,6 +137,10 @@ ${steps}
 ## What it can't do
 
 ${bullets(LIMITS)}
+
+## Skill
+
+An assistant that reads Agent Skills can install one for this app: \`${SKILL_INSTALL_COMMAND}\`. It is the same text as [this file](${pageUrl(skillPath())}).
 
 ## Read more
 
@@ -152,7 +167,8 @@ const fieldList = (heading: string, fields: LibraryFileEntry['required']) => {
     : '';
 };
 
-const describeEntry = ({
+/** One kind of entry: what it is, then its fields. */
+export const describeEntry = ({
   intro,
   optional,
   required,

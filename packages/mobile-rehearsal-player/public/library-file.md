@@ -19,9 +19,11 @@ A library file holds tracks, loops, mixes, playlists and folders for Choir LMS (
 ## Rules
 
 - Times are whole milliseconds from the start of the recording. Dates are in ISO 8601, such as `2027-01-10T09:00:00.000Z`.
-- An `id` is any text. The app gives every item an id of its own when it is imported.
+- An `id` is any text, used once in its list. The app gives every item an id of its own when it is imported.
 - An entry without a required field, or that points to an `id` that is not in the file, is skipped. The app ignores fields it does not know.
 - Importing only adds. A track the person already has, by its Drive file or its video, is used again and not added twice. Loops, mixes and playlists are added again each time, so import a corrected file only if the first one was not added.
+- To add something later, write a new file with only the new items, and list the tracks they use in `sources` again.
+- Drive tracks are added even before Google Drive is connected. They play once the person connects it, with nothing more to add.
 - Do not invent a Drive file id, a video id, a time or a tempo. Take them from the person, their Drive or a page they gave you, and leave out what you do not know.
 - Take lyrics and scores only from the person, or from a source they name and may use.
 - Leave out email addresses, and anything about other people that the library does not need.
@@ -34,7 +36,6 @@ Replace the ids of the Drive files and the videos with real ones, and leave out 
 ```json
 {
   "formatVersion": 1,
-  "createdAt": "2027-01-10T09:00:00.000Z",
   "author": {
     "name": "Spring concert helper"
   },
@@ -94,22 +95,19 @@ Replace the ids of the Drive files and the videos with real ones, and leave out 
           "beatsPerBar": 3,
           "beatUnit": 4
         }
-      },
-      "createdAt": "2027-01-10T09:00:00.000Z"
+      }
     },
     {
       "id": "track-alto",
       "name": "Dona nobis pacem, alto",
       "driveFileId": "DRIVE_FILE_ID_OF_THE_ALTO_TRACK",
-      "mimeType": "audio/mpeg",
-      "createdAt": "2027-01-10T09:00:00.000Z"
+      "mimeType": "audio/mpeg"
     },
     {
       "id": "track-video",
       "name": "Dona nobis pacem, whole choir",
       "mimeType": "video/x-youtube",
-      "youtubeVideoId": "VIDEO_ID_01",
-      "createdAt": "2027-01-10T09:00:00.000Z"
+      "youtubeVideoId": "VIDEO_ID_01"
     }
   ],
   "folders": [
@@ -117,7 +115,7 @@ Replace the ids of the Drive files and the videos with real ones, and leave out 
       "id": "folder-dona",
       "name": "Dona nobis pacem",
       "parentFolderId": null,
-      "createdAt": "2027-01-10T09:00:00.000Z"
+      "tags": ["Spring concert"]
     }
   ],
   "loops": [
@@ -132,6 +130,7 @@ Replace the ids of the Drive files and the videos with real ones, and leave out 
         "pitchSemitones": 0,
         "tempoSource": "multiplier"
       },
+      "tags": ["Hard bars"],
       "createdAt": "2027-01-10T09:00:00.000Z"
     }
   ],
@@ -160,6 +159,7 @@ Replace the ids of the Drive files and the videos with real ones, and leave out 
     {
       "id": "playlist-week-1",
       "name": "Week 1",
+      "tags": ["Spring concert"],
       "items": [
         {
           "id": "item-1",
@@ -243,7 +243,6 @@ Optional:
 
 - `author`: An object with `name`: who prepared the file. The preview shows it. Leave email addresses out.
 - `scope`: An object with `kind` set to `folder` and `name`: what the file is for. The new folder in the library is named after it.
-- `createdAt`: When it was made.
 - `folders`: The list of folders.
 - `fileLinks`: The list that says which folder each item is in.
 - `loops`: The list of loops.
@@ -258,34 +257,29 @@ Required:
 
 - `id`: Your own name for it, used once in this list.
 - `name`: The name the person sees.
-- `driveFileId`: The id of the audio file, from its address in Drive. The person's own Google account must be able to open the file.
+- `driveFileId`: The id of the audio file: in its address in Drive, the part after `/d/` or `id=`, up to the next `/`, `?` or `&`. The person's own Google account must be able to open the file.
 
 Optional:
 
-- `mimeType`: The type Drive gives the file, such as `audio/mpeg`.
+- `mimeType`: The type Drive gives the file, such as `audio/mpeg`. Leave it out if you do not know it.
 - `durationMs`: The length.
-- `tags`: A list of short words to filter by.
+- `tags`: A list of short words the person can filter by. Tracks, loops, playlists and folders can have them; mixes cannot.
 - `lyrics`: See below.
 - `markers`: A list, at most 200. See below.
 - `sheetMusic`: A list of links to scores, at most 10. See below.
 - `originalLinks`: A list of links to an original recording, at most 5. See below.
 - `intro`: What plays before the track starts. See below.
-- `createdAt`: When it was made.
 
 ### A YouTube track
 
-In `sources`. It plays without a Google account. It can also have the optional fields of a Drive track.
+In `sources`. It plays without a Google account. It can also have `tags`, `lyrics`, `markers`, `sheetMusic` and `originalLinks`, as a Drive track does.
 
 Required:
 
 - `id`: Your own name for it, used once in this list.
 - `name`: The name the person sees.
 - `mimeType`: Always `video/x-youtube`.
-- `youtubeVideoId`: The 11 characters of the video's id, not its whole address.
-
-Optional:
-
-- `createdAt`: When it was made.
+- `youtubeVideoId`: The video's id: the 11 characters after `v=` or `youtu.be/` in its address. A start time in the address is not kept.
 
 ### Lyrics
 
@@ -354,11 +348,11 @@ Required:
 
 - `id`: Your own name for it, used once in this list.
 - `name`: The name the person sees.
-- `parentFolderId`: The `id` of the folder it is in, or `null` at the top. It has to be there.
+- `parentFolderId`: The `id` of the folder it is in, or `null` for one directly in the new folder. Write the field even when it is `null`.
 
 Optional:
 
-- `createdAt`: When it was made.
+- `tags`: A list of short words the person can filter by. Tracks, loops, playlists and folders can have them; mixes cannot.
 
 ### A loop
 
@@ -374,12 +368,13 @@ Required:
 
 Optional:
 
-- `transform`: How it plays: `speedMultiplier` (1 is normal), `pitchSemitones` (0 is normal) and `tempoSource` set to `multiplier`.
+- `transform`: How it plays: `speedMultiplier` (1 is normal, from 0.25 to 2), `pitchSemitones` (0 is normal; Drive tracks only) and `tempoSource`, always `multiplier`.
+- `tags`: A list of short words the person can filter by. Tracks, loops, playlists and folders can have them; mixes cannot.
 - `createdAt`: When it was made.
 
 ### A mix
 
-In `composites`: Drive tracks of the same song, one for each voice, that play together. YouTube tracks cannot be in a mix.
+In `composites`: Drive tracks of the same song, one for each voice, that start together. The person can mute each voice or make it louder. YouTube tracks cannot be in a mix. A mix can also have `markers` and `sheetMusic` of its own; it does not show those of its tracks, so repeat a marker there if the person will practise with the mix.
 
 Required:
 
@@ -403,7 +398,7 @@ Required:
 Optional:
 
 - `name`: The name of the voice.
-- `mine`: `true` for the voice the person sings.
+- `mine`: `true` for the voice the person sings, on one voice at most.
 
 ### A playlist
 
@@ -417,6 +412,7 @@ Required:
 Optional:
 
 - `items`: What it plays, in order.
+- `tags`: A list of short words the person can filter by. Tracks, loops, playlists and folders can have them; mixes cannot.
 - `createdAt`: When it was made.
 
 ### An item in a playlist
@@ -428,7 +424,7 @@ Required:
 - `id`: Your own name for it, used once in this list.
 - `kind`: `track`, `loop` or `composite` (a mix).
 - `sourceId`: The `id` of the track or the mix. For a loop, the `id` of the track it belongs to.
-- `loopId`: Only for a loop: its `id`.
+- `loopId`: For a loop only, where it is required: its `id`. Leave it out for the others.
 
 Optional:
 
@@ -444,4 +440,4 @@ Required:
 - `id`: Your own name for it, used once in this list.
 - `entityKind`: `track`, `loop`, `composite` or `playlist`.
 - `entityId`: The `id` of the item.
-- `parentFolderId`: The `id` of the folder, or `null` for the top of the file. It has to be there.
+- `parentFolderId`: The `id` of the folder, or `null` for the new folder itself. Write the field even when it is `null`.

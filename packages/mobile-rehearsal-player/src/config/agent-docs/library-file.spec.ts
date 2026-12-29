@@ -171,6 +171,38 @@ describe('library file page', () => {
     }
   });
 
+  it('says of an entry only what it can take as well', () => {
+    const [drive] = LIBRARY_FILE_EXAMPLE.sources;
+
+    for (const { alsoTakes = [], intro, path, title } of LIBRARY_FILE_ENTRIES) {
+      const changed = cloneDeep(LIBRARY_FILE_EXAMPLE) as object;
+      const entry = get(changed, [...path]) as Record<string, unknown>;
+
+      for (const field of alsoTakes) {
+        entry[field] = drive[field as keyof typeof drive];
+        assert.ok(intro.includes(`\`${field}\``), `${title} omits "${field}"`);
+      }
+
+      const result = parseLibraryBundle(JSON.stringify(changed));
+
+      assert.equal(
+        result.status === 'ok' && result.droppedTotal + result.droppedDetails,
+        0,
+        title,
+      );
+
+      if (result.status === 'ok' && alsoTakes.length > 0) {
+        const kept = Object.keys(get(result.bundle, [...path]) as object);
+
+        assert.deepEqual(
+          alsoTakes.filter((field) => !kept.includes(field)),
+          [],
+          title,
+        );
+      }
+    }
+  });
+
   it('gives a name by which the app finds the file in Drive', async () => {
     const name = FILE_NAME_PATTERN.exec(PAGE)?.[1];
     const listed = await listLibraryBundles({

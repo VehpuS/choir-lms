@@ -2,6 +2,20 @@
   "specVersion": "1.0",
   "entries": [
     {
+      "identifier": "urn:air:vehpus.github.io:choir-lms:skill",
+      "displayName": "Choir LMS skill",
+      "type": "application/agent-skills+md",
+      "url": "https://vehpus.github.io/choir-lms/skills/choir-lms/1.0.0/SKILL.md",
+      "version": "1.0.0",
+      "description": "How to prepare a choir's practice tracks as a file for Choir LMS, and use the app with someone. Connecting Google Drive is invite-only for now.",
+      "tags": ["music", "choir", "rehearsal", "playlists"],
+      "representativeQueries": [
+        "make a practice playlist from these choir tracks",
+        "turn my rehearsal notes into loops and markers",
+        "sort our concert repertoire into folders by song and voice"
+      ]
+    },
+    {
       "identifier": "urn:air:vehpus.github.io:choir-lms:app",
       "displayName": "Choir LMS",
       "type": "text/html",
