@@ -19,9 +19,13 @@ const identifier = (kind: string) => `urn:air:${host}:${SITE_NAME}:${kind}`;
 const describe = (access?: DriveAccess) =>
   `${SHORT_DESCRIPTION} ${driveAccessText(access).short}`;
 
-/** `sitemap.xml`: the app and its markdown pages. */
+/** `sitemap.xml`: the app, its privacy page and its markdown pages. */
 export const renderSitemapXml = () => {
-  const urls = [SITE_URL, ...map(PAGES, ({ file }) => pageUrl(file))];
+  const urls = [
+    SITE_URL,
+    pageUrl('privacy.html'),
+    ...map(PAGES, ({ file }) => pageUrl(file)),
+  ];
 
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">

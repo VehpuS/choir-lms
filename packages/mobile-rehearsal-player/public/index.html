@@ -113,8 +113,8 @@
     />
     <link
       rel="privacy-policy"
-      type="text/markdown"
-      href="https://vehpus.github.io/choir-lms/privacy.md"
+      type="text/html"
+      href="https://vehpus.github.io/choir-lms/privacy.html"
     />
     <script type="application/ld+json">
       {
@@ -154,26 +154,16 @@
     </script>
     <style>
       #root > .agent-docs {
-        animation: agent-docs-show 200ms ease-out 400ms backwards;
         box-sizing: border-box;
         color: #cfd3e5;
-        flex: 1;
         font:
           1rem/1.5 system-ui,
           sans-serif;
-        height: 100%;
-        min-width: 0;
         overflow-wrap: anywhere;
-        overflow-y: auto;
         padding: max(1.5rem, env(safe-area-inset-top))
           max(1.25rem, env(safe-area-inset-right), calc((100% - 40rem) / 2))
           max(1.5rem, env(safe-area-inset-bottom))
           max(1.25rem, env(safe-area-inset-left), calc((100% - 40rem) / 2));
-      }
-      @keyframes agent-docs-show {
-        from {
-          opacity: 0;
-        }
       }
       #root > .agent-docs :is(h1, h2, b) {
         color: #e9e9ed;
@@ -192,24 +182,62 @@
         margin: 0;
         padding-left: 1.5rem;
       }
+      #root > .agent-docs a {
+        color: #b5abfc;
+      }
+
+      #root > .agent-docs {
+        animation: agent-docs-show 200ms ease-out 400ms backwards;
+        flex: 1;
+        height: 100%;
+        min-width: 0;
+        overflow-y: auto;
+      }
+      @keyframes agent-docs-show {
+        from {
+          opacity: 0;
+        }
+      }
+      .agent-docs-start {
+        align-items: center;
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+        justify-content: center;
+        min-height: calc(100% - 1.5rem);
+        padding-bottom: 3rem;
+        text-align: center;
+      }
+      .agent-docs-start img {
+        border-radius: 16px;
+      }
+      .agent-docs-start p {
+        margin: 0;
+        max-width: 22rem;
+        text-wrap: balance;
+      }
+      .agent-docs-start .agent-docs-status {
+        color: #9397ab;
+      }
       #root > .agent-docs .agent-docs-links {
         list-style: none;
         padding: 0;
       }
-      #root > .agent-docs a {
+      .agent-docs-links a {
         align-items: center;
-        color: #b5abfc;
         display: inline-flex;
         min-height: 44px;
-      }
-      #root > .agent-docs .agent-docs-status {
-        color: #9397ab;
       }
     </style>
     <noscript
       ><style>
         .agent-docs-loading {
           display: none;
+        }
+        .agent-docs-start {
+          min-height: 70%;
+          padding-bottom: 0;
         }
       </style></noscript
     >
@@ -221,13 +249,21 @@
     <div id="root">
       <!-- agent-docs:body:start Generated from src/config/agent-docs; edit content.ts there, not here. -->
       <main class="agent-docs">
-        <h1>Choir LMS</h1>
-        <p class="agent-docs-status agent-docs-loading">Loading the app…</p>
-        <noscript
-          ><p class="agent-docs-status">
-            The app needs JavaScript, which is turned off in this browser.
-          </p></noscript
-        >
+        <header class="agent-docs-start">
+          <img src="icons/apple-touch-icon.png" alt="" width="72" height="72" />
+          <h1>Choir LMS</h1>
+          <p>
+            Rehearse with your choir's audio from Google Drive: loops,
+            playlists, speed and pitch, sheet music and lyrics.
+          </p>
+          <p class="agent-docs-status agent-docs-loading">Loading the app…</p>
+          <noscript
+            ><p class="agent-docs-status">
+              The app needs JavaScript, which is turned off in this browser.
+            </p></noscript
+          >
+        </header>
+        <h2>About the app</h2>
         <p>
           Choir LMS is a rehearsal player for choir singers. It turns the
           practice tracks a choir already shares on Google Drive, and videos on
@@ -347,7 +383,9 @@
             >
           </li>
           <li>
-            <a href="https://vehpus.github.io/choir-lms/privacy.md">Privacy</a>
+            <a href="https://vehpus.github.io/choir-lms/privacy.html"
+              >Privacy</a
+            >
           </li>
           <li>
             <a href="https://vehpus.github.io/choir-lms/llms.txt"

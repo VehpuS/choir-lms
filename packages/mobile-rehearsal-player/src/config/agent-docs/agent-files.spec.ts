@@ -7,6 +7,7 @@ import { buildAgentFiles } from './agent-files';
 import {
   APP_NAME,
   PAGES,
+  PRIVACY_SECTIONS,
   SHORT_DESCRIPTION,
   SITE_URL,
   SOURCE_URL,
@@ -31,6 +32,7 @@ const FILES_NAMING_THE_APP = [
   'ai-catalog.json',
   'index.html',
   'llms.txt',
+  'privacy.html',
   'privacy.md',
   'use.md',
 ];
@@ -140,9 +142,14 @@ describe('agent files', () => {
   it('list every page in llms.txt, the sitemap and the page itself', () => {
     for (const { file } of PAGES) {
       for (const list of ['llms.txt', 'sitemap.xml', 'index.html']) {
+        const listed =
+          list === 'index.html' && file === 'privacy.md'
+            ? 'privacy.html'
+            : file;
+
         assert.ok(
-          readPublic(list).includes(`${SITE_URL}${file}`),
-          `${list} does not list ${file}`,
+          readPublic(list).includes(`${SITE_URL}${listed}`),
+          `${list} does not list ${listed}`,
         );
       }
     }
@@ -157,12 +164,37 @@ describe('agent files', () => {
     const parsed = JSON.parse(data ?? '') as Record<string, unknown>;
 
     assert.equal(html.match(/<h1>/g)?.length, 1);
-    assert.match(html, /<main class="agent-docs">\s*<h1>Choir LMS<\/h1>/);
+    assert.match(
+      html,
+      /<header class="agent-docs-start">[\s\S]*<h1>Choir LMS<\/h1>[\s\S]*<\/header>\s*<h2>About the app<\/h2>/,
+    );
     assert.match(html, /<div id="root">[\s\S]*<\/main>[\s\S]*<\/div>/);
     assert.equal(parsed['@type'], 'WebApplication');
     assert.equal(parsed.name, APP_NAME);
     assert.equal(parsed.url, SITE_URL);
     assert.ok(html.includes(`href="${SOURCE_URL}"`));
+  });
+
+  it('give people a privacy page with every word of the markdown one', () => {
+    const html = readPublic('privacy.html');
+    const plain = (text: string) =>
+      text
+        .replace(/<style>[\s\S]*?<\/style>|<title>[\s\S]*?<\/title>/g, '')
+        .replace(/<[^>]+>/g, '')
+        .replace(/[`\s]+/g, '');
+
+    for (const { items, title } of PRIVACY_SECTIONS) {
+      for (const text of [title, ...items]) {
+        assert.ok(plain(html).includes(plain(text)), `missing: ${text}`);
+      }
+    }
+
+    assert.equal(html.match(/<h1>/g)?.length, 1);
+    assert.doesNotMatch(html, /<script/);
+    assert.match(
+      readPublic('index.html'),
+      /href="[^"]*privacy\.html"\s*>Privacy</,
+    );
   });
 
   it('keep the hand-written description and link previews in step', () => {

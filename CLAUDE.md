@@ -75,7 +75,7 @@ npm exec -- nx run mobile-rehearsal-player:run-android
 
 `mobile-rehearsal-player` reads Google Drive OAuth client IDs from `packages/mobile-rehearsal-player/.env` (`EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`, `EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID`, `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` for web) — see [README.md](README.md#google-oauth-for-mobile-manual-testing) for keystore/SHA-1 setup needed for local Android auth testing.
 
-Files that describe the app to AI agents and to readers without JavaScript (`public/*.md`, `llms.txt`, `sitemap.xml`, `ai-catalog.json`, `agent-root/`, and the marked parts of `public/index.html`) are generated from `packages/mobile-rehearsal-player/src/config/agent-docs/content.ts`. Edit that file and run:
+Files that describe the app to AI agents and to readers without JavaScript (`public/*.md`, `privacy.html`, `llms.txt`, `sitemap.xml`, `ai-catalog.json`, `agent-root/`, and the marked parts of `public/index.html`) are generated from `packages/mobile-rehearsal-player/src/config/agent-docs/content.ts`. Edit that file and run:
 
 ```sh
 npm exec -- nx run mobile-rehearsal-player:agent-docs

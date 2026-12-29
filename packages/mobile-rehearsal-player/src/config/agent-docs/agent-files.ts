@@ -11,6 +11,7 @@ import {
   renderSitemapXml,
 } from './render-discovery';
 import { updateIndexHtml } from './render-html';
+import { renderPrivacyHtml } from './render-privacy-html';
 import {
   renderAboutMd,
   renderAgentsMd,
@@ -41,6 +42,7 @@ export const buildAgentFiles = async (
     'ai-catalog.json': JSON.stringify(buildCatalog(access)),
     'index.html': updateIndexHtml(indexHtml, access),
     'llms.txt': renderLlmsTxt(access),
+    'privacy.html': renderPrivacyHtml(access),
     'privacy.md': renderPrivacyMd(access),
     'sitemap.xml': renderSitemapXml(),
     'use.md': renderUseMd(access),

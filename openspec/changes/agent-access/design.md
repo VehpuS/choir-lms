@@ -44,6 +44,10 @@ Everything here is a file in the export or JavaScript in the page. A remote MCP 
 
 One `h1`, two short paragraphs, what the app does, what it needs, how to start, privacy, and links, in `<main class="agent-docs">`. People see it on a slow first load, so it must read as a calm loading page: the app's background and text colours, system font, one 40 rem column, safe-area padding, 44 px links. The page body does not scroll in this app, so the block scrolls by itself, which matters most on a phone held sideways. It fades in after 0.4 seconds, so a quick start shows the dark background and then the app, with no flash of text.
 
+The main script is about 0.9 MB compressed, so many starts on a phone last longer than that. The page therefore opens on a calm first screen (Moshe, 2026-12-29: "Make both", choosing this and the privacy page below): the icon, the name, one line and the status, centred, with the description below on scrolling. With JavaScript off the first screen is shorter, so the next heading shows that there is more.
+
+`privacy.html` holds the same words as `privacy.md` as a page in the app's look, because browsers show a markdown file as plain text or offer to download it, and people and Google's review of an open release both need to read it. It runs no script. The page inside `#root` links people to it; `llms.txt` keeps linking the markdown.
+
 - Alternatives: `<noscript>` alone, which many fetchers drop; hidden text, which reads as cloaking and gives screen readers a different page; rendering the whole app at build time, which its audio and storage code cannot do.
 - `<noscript>` keeps one line for people whose browser has JavaScript off.
 - The structured data is an inline `application/ld+json` block. Browsers do not run it, so the content policy should allow it; the browser scenario that fails on any policy violation proves it.
