@@ -12,10 +12,10 @@ import {
   buildMockSource,
   type MockLibrary,
 } from '../../packages/mobile-rehearsal-player/src/test-support/mock-library/mock-library-fixtures';
-import { waitForTrack, waitUntil } from './page-helpers';
+import { openBackUpAndImport, waitForTrack, waitUntil } from './page-helpers';
 import { runScenario } from './scenario-runner';
 
-// Backup: from the Drive session menu, back up the library. The bundle lands
+// Backup: from `Back up and import` in the account menu, back up the library. The bundle lands
 // in "Choir LMS / Backups" in Drive and is read back with the app's own bundle
 // parser, so it stays in step with the code. Older backups beyond the last
 // five are removed. Without the write permission the app asks first.
@@ -87,10 +87,7 @@ const runWithWriteAccess = () =>
           .sort();
 
       await waitForTrack(page, 'Alto Part');
-      await page
-        .getByLabel('Open Drive session menu')
-        .filter({ visible: true })
-        .click();
+      await openBackUpAndImport(page);
       await page.getByText('Back up library', { exact: true }).click();
       await page
         .getByText('Saved to Drive in “Choir LMS / Backups”.')
@@ -192,10 +189,7 @@ const runWithoutWriteAccess = () =>
         );
 
       await waitForTrack(page, 'Alto Part');
-      await page
-        .getByLabel('Open Drive session menu')
-        .filter({ visible: true })
-        .click();
+      await openBackUpAndImport(page);
       await page.getByText('Back up library', { exact: true }).click();
       await page
         .getByText('Allow saving to Drive')
@@ -218,10 +212,7 @@ const runWithoutWriteAccess = () =>
       );
 
       // "Allow" goes to the sign-in page for the extra permission.
-      await page
-        .getByLabel('Open Drive session menu')
-        .filter({ visible: true })
-        .click();
+      await openBackUpAndImport(page);
       await page.getByText('Back up library', { exact: true }).click();
       await page
         .getByText('Allow saving to Drive')

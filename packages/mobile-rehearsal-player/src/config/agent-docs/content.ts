@@ -76,7 +76,7 @@ export const STEPS: readonly string[] = [
   'Choose `Create playlist` in the add menu of `Files`, then `Add to playlist` in the menu of a track or a loop.',
   '`Lyrics`, `Sheet music` and `Markers` are in the menu of every track.',
   'The piano, pitch detection and recording are under `Practice tools`.',
-  'To move a library to another device or share it, use `Back up library` and `Import shared library` in the account menu. Both need Google Drive.',
+  'To move a library to another device or share it, open `Back up and import` in the account menu and use `Back up library` and `Import shared library`. Both need Google Drive.',
 ];
 
 /** What the app can't do, so an agent doesn't promise it. */

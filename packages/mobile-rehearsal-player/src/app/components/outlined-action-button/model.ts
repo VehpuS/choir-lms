@@ -34,6 +34,7 @@ const OUTLINED_ACTION_BUTTON_PALETTES: Record<
 
 export const OUTLINED_ACTION_BUTTON_MIN_HEIGHT = appTheme.space.touchTarget;
 export const OUTLINED_ACTION_BUTTON_ICON_SIZE = 16;
+export const OUTLINED_ACTION_BUTTON_TRAILING_ICON_SIZE = 18;
 
 export const resolveOutlinedActionButtonPalette = (
   variant: OutlinedActionButtonVariant,

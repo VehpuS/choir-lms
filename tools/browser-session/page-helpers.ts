@@ -22,6 +22,18 @@ export const openTrackMenu = async (page: Page, trackName: string) => {
   await page.getByLabel(`${trackName} options`).first().click();
 };
 
+/**
+ * Opens the account menu, then its `Back up and import` level, which holds
+ * `Back up library`, `Restore from backup` and `Import shared library`.
+ */
+export const openBackUpAndImport = async (page: Page) => {
+  await page
+    .getByLabel('Open Drive session menu')
+    .filter({ visible: true })
+    .click();
+  await page.getByRole('button', { name: 'Back up and import' }).click();
+};
+
 /** Picks an item in an open menu or sheet by its visible text. */
 export const chooseMenuItem = async (page: Page, label: string) => {
   await page.getByText(label, { exact: true }).last().click();

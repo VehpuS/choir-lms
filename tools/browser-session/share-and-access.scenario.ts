@@ -6,7 +6,7 @@ import {
   buildMockTrackCopy,
 } from '../../packages/mobile-rehearsal-player/src/test-support/mock-library/mock-library-fixtures';
 import { buildMockBundleFile } from './mock-bundles';
-import { waitForTrack, waitUntil } from './page-helpers';
+import { openBackUpAndImport, waitForTrack, waitUntil } from './page-helpers';
 import { runScenario } from './scenario-runner';
 
 // Sharing and the access guide. Share a folder: a bundle of its tracks is
@@ -112,10 +112,7 @@ const runImportShared = () => {
     library: { playlists: [], sources: [tenor] },
     steps: async ({ page, pass, session, shot }) => {
       await waitForTrack(page, 'Tenor Part');
-      await page
-        .getByLabel('Open Drive session menu')
-        .filter({ visible: true })
-        .click();
+      await openBackUpAndImport(page);
       await page.getByText('Import shared library', { exact: true }).click();
       await page
         .getByText('Dana · 1 Nov 2026, 10:00')

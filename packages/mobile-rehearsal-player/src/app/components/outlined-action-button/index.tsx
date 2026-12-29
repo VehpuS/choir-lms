@@ -1,9 +1,11 @@
+import type { Ref } from 'react';
 import {
   ActivityIndicator,
   Pressable,
   StyleSheet,
   Text,
   type StyleProp,
+  View,
   type ViewStyle,
 } from 'react-native';
 
@@ -17,6 +19,7 @@ import { INTERACTION_STATE_OPACITY } from '../../library/components/interaction-
 import {
   OUTLINED_ACTION_BUTTON_ICON_SIZE,
   OUTLINED_ACTION_BUTTON_MIN_HEIGHT,
+  OUTLINED_ACTION_BUTTON_TRAILING_ICON_SIZE,
   getOutlinedActionButtonVisualState,
   resolveOutlinedActionButtonPalette,
   type OutlinedActionButtonVariant,
@@ -34,10 +37,13 @@ type OutlinedActionButtonProps = {
   isBusy?: boolean;
   label: string;
   onPress: () => void;
+  ref?: Ref<View>;
   /** Marks the action as the current choice in a set (e.g. the running mode). */
   selected?: boolean;
   style?: StyleProp<ViewStyle>;
   testID?: string;
+  /** At the trailing edge, e.g. a chevron on an action that opens a further level. */
+  trailingIcon?: AppIconName;
   variant?: OutlinedActionButtonVariant;
 };
 
@@ -50,9 +56,11 @@ export const OutlinedActionButton = ({
   isBusy = false,
   label,
   onPress,
+  ref,
   selected,
   style,
   testID,
+  trailingIcon,
   variant = 'neutral',
 }: OutlinedActionButtonProps) => {
   const palette = resolveOutlinedActionButtonPalette(variant);
@@ -68,6 +76,7 @@ export const OutlinedActionButton = ({
       {...interactionGuardProps}
       disabled={isDisabled}
       onPress={onPress}
+      ref={ref}
       style={({ pressed }) => {
         const visualState = getOutlinedActionButtonVisualState({
           disabled: isDisabled,
@@ -98,6 +107,15 @@ export const OutlinedActionButton = ({
       <Text numberOfLines={1} style={[styles.label, { color: palette.label }]}>
         {label}
       </Text>
+      {trailingIcon ? (
+        <View pointerEvents="none" style={styles.trailingIcon}>
+          <AppIcon
+            color={appTheme.colors.icon}
+            name={trailingIcon}
+            size={OUTLINED_ACTION_BUTTON_TRAILING_ICON_SIZE}
+          />
+        </View>
+      ) : null}
     </Pressable>
   );
 };
@@ -126,5 +144,13 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: INTERACTION_STATE_OPACITY.pressed,
+  },
+  // Out of the row's flow, so the label stays centred like its siblings'.
+  trailingIcon: {
+    position: 'absolute',
+    top: 0,
+    right: appTheme.space.lg,
+    bottom: 0,
+    justifyContent: 'center',
   },
 });

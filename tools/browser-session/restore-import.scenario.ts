@@ -9,7 +9,7 @@ import {
   type MockLibrary,
 } from '../../packages/mobile-rehearsal-player/src/test-support/mock-library/mock-library-fixtures';
 import { buildMockBundleFile } from './mock-bundles';
-import { waitForTrack, waitUntil } from './page-helpers';
+import { openBackUpAndImport, waitForTrack, waitUntil } from './page-helpers';
 import { runScenario } from './scenario-runner';
 
 // Restore: a backup in Drive (a bundle generated with the runtime's builder)
@@ -76,10 +76,7 @@ type Named = { name: string };
 type Tree = { folders: (Named & { parentFolderId: string | null })[] };
 
 const startRestore = async (page: import('playwright').Page) => {
-  await page
-    .getByLabel('Open Drive session menu')
-    .filter({ visible: true })
-    .click();
+  await openBackUpAndImport(page);
   await page.getByText('Restore from backup', { exact: true }).click();
   await page.getByText(BACKUP_LABEL).waitFor({ timeout: WAIT_MS });
 };
@@ -242,10 +239,7 @@ const runReplace = () =>
 
       // Undo: restoring that safety backup brings Tenor back.
       await page.getByText('Done', { exact: true }).click();
-      await page
-        .getByLabel('Open Drive session menu')
-        .filter({ visible: true })
-        .click();
+      await openBackUpAndImport(page);
       await page.getByText('Restore from backup', { exact: true }).click();
       await page
         .getByText(/Before restore|Restore point|pre-restore/i)
