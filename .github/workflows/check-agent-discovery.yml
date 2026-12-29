@@ -1,0 +1,66 @@
+name: Check the agent discovery trail
+
+# Walks the trail an AI agent follows on the live site, from the host's root
+# files (built in VehpuS/VehpuS.github.io) to this site's pages, after each
+# deploy and daily. It reports and never blocks a deploy: a fault in another
+# repository should not stop a fix to the app (openspec/changes/agent-access,
+# Decision 11).
+
+on:
+  workflow_run:
+    workflows:
+      - Deploy Mobile Web to GitHub Pages
+    types:
+      - completed
+  schedule:
+    - cron: '23 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-agent-discovery
+  cancel-in-progress: true
+
+env:
+  # The check lives in VehpuS/singing-synthesis, which the host's own build pins
+  # too (discovery-check.json there). Read the new version before moving this.
+  CHECK_COMMIT: b61c8eefb25b4ca14b56777e6d6e8797ba60ec2e
+  CHECK_PATH: musicxml-singer-with-oddvoices/scripts/agent-docs/check-discovery.mjs
+  ROBOTS_PARSER_VERSION: 3.1.2
+  SITE: https://vehpus.github.io/choir-lms/
+
+jobs:
+  check:
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Fetch the check at its pinned commit
+        run: |
+          mkdir "$RUNNER_TEMP/discovery-check"
+          cd "$RUNNER_TEMP/discovery-check"
+          curl --fail --silent --show-error --output check-discovery.mjs \
+            "https://raw.githubusercontent.com/VehpuS/singing-synthesis/$CHECK_COMMIT/$CHECK_PATH"
+          echo '{"private": true}' > package.json
+          npm install --ignore-scripts --no-audit --no-fund "robots-parser@$ROBOTS_PARSER_VERSION"
+
+      - name: Check the live trail
+        run: |
+          # GitHub Pages can take a minute to serve a new deployment everywhere.
+          if [[ "$GITHUB_EVENT_NAME" == "workflow_run" ]]; then
+            sleep 60
+          fi
+
+          # The crawlers this site is closed to, from its own generated rules.
+          closed_to=$(sed -n 's/^User-agent: //p' packages/mobile-rehearsal-player/public/agent-root/robots.txt | grep -vFx '*' | paste -sd, -)
+
+          # Drop --no-skill once the site publishes an Agent Skill.
+          node "$RUNNER_TEMP/discovery-check/check-discovery.mjs" --site "$SITE" --closed-to "$closed_to" --no-skill

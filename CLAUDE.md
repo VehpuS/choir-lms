@@ -116,7 +116,7 @@ Shared packages are kept framework-agnostic; app-facing/framework-specific code 
 
 **OpenSpec-driven change process**: product/implementation changes are proposed and tracked under `openspec/changes/` (proposal, design, specs, tasks) before implementation; completed changes move to `openspec/changes/archive/`. AGENTS.md and `.github/instructions/openspec-deliberate-execution.instructions.md` define the execution loop: batches of related subtasks, each validated and committed, with a checkpoint for the user only when they ask for one.
 
-**GitHub Pages deployment**: `.github/workflows/deploy-mobile-web-pages.yml` exports and deploys the mobile web build after `CI` succeeds on `main` (or via manual `workflow_dispatch`), using Expo's `EXPO_BASE_URL` from the configured Pages base path.
+**GitHub Pages deployment**: `.github/workflows/deploy-mobile-web-pages.yml` exports and deploys the mobile web build after `CI` succeeds on `main` (or via manual `workflow_dispatch`), using Expo's `EXPO_BASE_URL` from the configured Pages base path. `.github/workflows/check-agent-discovery.yml` then checks the live agent-facing files, and again daily.
 
 <!-- nx configuration start-->
 <!-- Leave the start & end comments to automatically receive updates. -->

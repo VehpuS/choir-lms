@@ -16,15 +16,15 @@ Each stage is one or more pull requests. A stage starts when Moshe has approved 
 - [x] 1.2 An MIT `LICENSE` file, matching `package.json`. The copyright line carries the name on his commits; he confirms it in the pull request
 - [x] 1.3 `src/config/agent-docs/content.ts` with the app's facts, the site's address as one constant and `DRIVE_ACCESS = 'invite-only'`; specs tie the facts to the code they repeat (Decisions 2 and 4)
 - [x] 1.4 `tools/agent-docs/generate.ts` writes `llms.txt`, `about.md`, `use.md`, `agents.md`, `privacy.md` and `sitemap.xml` into `public/`; an Nx target runs it; a spec fails when a file is stale, a link does not resolve, or a file that names the app leaves out the limited access
-- [ ] 1.5 Moshe reads the privacy page (`privacy.html`, the same words as `privacy.md`) before it is published, since it speaks for him: what stays on the device, what goes to Google Drive, LRCLIB, YouTube and Spotify and when, the hour-long Drive token, GitHub's logs
-- [ ] 1.6 Browser scenario first, failing: with JavaScript off, the page says what the app does, at 390 × 844, 844 × 390 and 1440 × 900, with no sideways scroll
-- [ ] 1.7 The generated block in `public/index.html`: the page in `#root`, its styles from the theme, `WebApplication` structured data, links to the sitemap, catalog, `llms.txt` and markdown pages; extend `web-entry-html.spec.ts`; check the block is gone once the app runs and no policy violation is reported
+- [x] 1.5 Moshe reads the privacy page (`privacy.html`, the same words as `privacy.md`) before it is published, since it speaks for him: what stays on the device, what goes to Google Drive, LRCLIB, YouTube and Spotify and when, the hour-long Drive token, GitHub's logs. Shown to him on 2026-12-29, before "Merge all three"
+- [x] 1.6 Browser scenario first, failing: with JavaScript off, the page says what the app does, at 390 × 844, 844 × 390 and 1440 × 900, with no sideways scroll
+- [x] 1.7 The generated block in `public/index.html`: the page in `#root`, its styles from the theme, `WebApplication` structured data, links to the sitemap, catalog, `llms.txt` and markdown pages; extend `web-entry-html.spec.ts`; check the block is gone once the app runs and no policy violation is reported
 - [x] 1.8 `ai-catalog.json` and `agent-root/`: the catalog entry with the limited access, and the robots block that closes `/choir-lms/` to training crawlers (Decision 5a); check each crawler on its owner's page and the catalog's fields against the current ARD release when writing them
 - [x] 1.9 `AGENTS.md`, `CLAUDE.md` and the README: the source file, the command, which files are generated, and that a user-visible feature updates `content.ts`
-- [ ] 1.10 After deploy: fetch each file from the live site and check its status and content type
-- [ ] 1.11 Pull request to `VehpuS/singing-synthesis`: `check-discovery.mjs` takes the crawlers a site closes, and accepts a site with no skill yet; its fixtures cover both
-- [ ] 1.12 Pull request to `VehpuS/VehpuS.github.io`, after 1.10 and 1.11: add the site to `sites.json`, say "invite-only for now" and correct the "no account" text, and pin the new check
-- [ ] 1.13 The discovery check after each deploy and daily, at the same pinned commit (Decision 11)
+- [x] 1.10 After deploy: fetch each file from the live site and check its status and content type
+- [x] 1.11 Pull request to `VehpuS/singing-synthesis`: `check-discovery.mjs` takes the crawlers a site closes, and accepts a site with no skill yet; its fixtures cover both
+- [x] 1.12 Pull request to `VehpuS/VehpuS.github.io`, after 1.10 and 1.11: add the site to `sites.json`, say "invite-only for now" and correct the "no account" text, and pin the new check. The live page needed one more fix to the check, for link tags split over several lines (singing-synthesis PR 162)
+- [x] 1.13 The discovery check after each deploy and daily, at the same pinned commit (Decision 11)
 - [x] 1.14 Moshe's changes after seeing mocks of the pull request ("Make both"): the calm first screen while the app loads, and `privacy.html` as a formatted page; the browser scenario covers both at the three sizes (Decision 3)
 
 ## 2. Stage 2: prepare a library

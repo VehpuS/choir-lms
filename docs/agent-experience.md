@@ -55,7 +55,7 @@ Checked on: 2026-12-28. Maturity is from the skill's `references/layers.md`, wit
 | Show me        | Host-drawn UI                                 | early                         | no: needs an MCP server         | left out                                                      |                                                                                              |
 | Without a site | Registry, listing, CLI, library and extension | n/a                           | not applicable                  |                                                               | The project has a site and nothing to install                                                |
 | Fix it         | Hosted readiness scorer                       | speculative                   | report only                     | not run                                                       | Sends the address to a third party, so only with Moshe's yes                                 |
-| Fix it         | Own tests and discovery check                 | n/a                           | yes                             | planned                                                       | Reuses the check in `VehpuS/singing-synthesis`                                               |
+| Fix it         | Own tests and discovery check                 | n/a                           | yes                             | done                                                          | Reuses the check in `VehpuS/singing-synthesis`, after each deploy and daily                  |
 
 ## The repository, for coding agents
 
