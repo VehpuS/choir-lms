@@ -5,6 +5,7 @@ import {
 } from '@org/audio-library-models';
 import type { DriveBundleListing } from '@org/google-drive';
 
+import type { DeviceFile } from '../sheet-music/save-to-drive/device-file-chooser-types';
 import {
   describeBundleFailure,
   type BundleCancelled,
@@ -12,17 +13,22 @@ import {
   type BundleServiceDependencies,
 } from './bundle-service-types';
 
-export type ReadBundleResult =
+type ParsedBundleResult =
   | {
       status: 'ok';
       bundle: LibraryBundle;
       bundleName: string;
       dropped: LibraryBundleDropCounts;
       droppedTotal: number;
+      /** Details left out inside entries that were kept. */
+      droppedDetails: number;
       /** The user's own backup, as opposed to someone else's bundle. */
       isOwn: boolean;
     }
-  | { status: 'refused'; message: string }
+  | { status: 'refused'; message: string };
+
+export type ReadBundleResult =
+  | ParsedBundleResult
   | BundleFailure
   | BundleCancelled;
 
@@ -62,17 +68,47 @@ export const readBundle = async (
     return describeBundleFailure(read.reason);
   }
 
-  const parsed = parseLibraryBundle(read.text);
+  return parseBundleText(read.text, {
+    bundleName: listing.name,
+    isOwn: listing.origin === 'mine',
+  });
+};
+
+/**
+ * Reads and parses a file the user chose on this device. It is never the
+ * user's own backup to the app, so it is only ever added, never a replacement
+ * (openspec/changes/agent-access, Decision 7).
+ */
+export const readDeviceBundle = async (
+  file: Pick<DeviceFile, 'name' | 'read'>,
+  signal?: AbortSignal,
+): Promise<ParsedBundleResult | BundleCancelled | { status: 'unreadable' }> => {
+  try {
+    const text = new TextDecoder().decode(await file.read());
+
+    return signal?.aborted
+      ? { status: 'cancelled' }
+      : parseBundleText(text, { bundleName: file.name, isOwn: false });
+  } catch {
+    return { status: 'unreadable' };
+  }
+};
+
+const parseBundleText = (
+  text: string,
+  file: { bundleName: string; isOwn: boolean },
+): ParsedBundleResult => {
+  const parsed = parseLibraryBundle(text);
 
   return parsed.status === 'refused'
     ? { status: 'refused', message: parsed.message }
     : {
         status: 'ok',
         bundle: parsed.bundle,
-        bundleName: listing.name,
         dropped: parsed.dropped,
         droppedTotal: parsed.droppedTotal,
-        isOwn: listing.origin === 'mine',
+        droppedDetails: parsed.droppedDetails,
+        ...file,
       };
 };
 

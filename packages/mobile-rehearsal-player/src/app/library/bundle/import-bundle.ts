@@ -8,10 +8,11 @@ import {
   type LibraryBundleImportResult,
 } from '@org/audio-library-runtime';
 
-import type {
-  BundleCancelled,
-  BundleProgress,
-  BundleServiceDependencies,
+import {
+  hasDrive,
+  type BundleCancelled,
+  type BundleImportDependencies,
+  type BundleProgress,
 } from './bundle-service-types';
 import {
   restoreBundleRecordings,
@@ -22,21 +23,22 @@ export type ImportPreview = {
   bundle: LibraryBundle;
   bundleName: string;
   droppedTotal: number;
+  droppedDetails: number;
   /** Stable for this import and its retries, so a retry does not duplicate. */
   importId: string;
   /** Fixed at preview time: a retry recognises its own earlier writes by it. */
   importedAt: string;
   /** Drive files the user could not open at preview time. */
   needsAccessDriveFileIds: ReadonlySet<string>;
-  /** True when the probe could not run (offline, sign-in expired). */
-  accessUnchecked: boolean;
+  /** Drive files whose access is not known: no Drive session, offline, or a failed check. */
+  uncheckedFileCount: number;
   plan: LibraryBundleImportPlan;
 };
 
 const DEFAULT_DESTINATION = REHEARSAL_LIBRARY_ROOT_FOLDER_ID;
 
 const planFor = async (
-  deps: BundleServiceDependencies,
+  deps: BundleImportDependencies,
   preview: Pick<
     ImportPreview,
     | 'bundle'
@@ -75,11 +77,12 @@ const planFor = async (
  * probe that cannot decide is never treated as `needs-access`.
  */
 export const buildImportPreview = async (
-  deps: BundleServiceDependencies,
+  deps: BundleImportDependencies,
   options: {
     bundle: LibraryBundle;
     bundleName: string;
     droppedTotal: number;
+    droppedDetails: number;
     signal?: AbortSignal;
   },
 ): Promise<ImportPreview | BundleCancelled> => {
@@ -94,17 +97,17 @@ export const buildImportPreview = async (
         .filter((id) => id !== '' && !known.has(id)),
     ),
   ];
-  const probe = await deps.drive.probe(toProbe, options.signal);
+  const probe = hasDrive(deps)
+    ? await deps.drive.probe(toProbe, options.signal)
+    : null;
 
-  if (probe.aborted) {
+  if (probe?.aborted || options.signal?.aborted) {
     return { status: 'cancelled' };
   }
 
-  const needsAccessDriveFileIds = new Set(
-    [...probe.access].flatMap(([id, access]) =>
-      access === 'needs-access' ? [id] : [],
-    ),
-  );
+  const idsWithAccess = (wanted: 'needs-access' | 'unknown') =>
+    toProbe.filter((id) => (probe?.access.get(id) ?? 'unknown') === wanted);
+  const needsAccessDriveFileIds = new Set(idsWithAccess('needs-access'));
   const importId = deps.createId?.() ?? now;
   const base = {
     bundle: options.bundle,
@@ -117,9 +120,8 @@ export const buildImportPreview = async (
   return {
     ...base,
     droppedTotal: options.droppedTotal,
-    accessUnchecked: [...probe.access.values()].some(
-      (access) => access === 'unknown',
-    ),
+    droppedDetails: options.droppedDetails,
+    uncheckedFileCount: idsWithAccess('unknown').length,
     plan: await planFor(deps, base, DEFAULT_DESTINATION),
   };
 };
@@ -135,7 +137,7 @@ export type ImportRunResult =
 
 /** Applies the import at the chosen destination, then reloads what the screens hold. */
 export const runImport = async (
-  deps: BundleServiceDependencies,
+  deps: BundleImportDependencies,
   options: {
     preview: ImportPreview;
     destinationFolderId: string;
@@ -170,7 +172,7 @@ export const runImport = async (
 
   // Only a finished import has the tracks and loops the recordings attach to.
   const recordings =
-    options.restoreRecordings && result.status === 'completed'
+    options.restoreRecordings && result.status === 'completed' && hasDrive(deps)
       ? await restoreBundleRecordings(deps, {
           bundle: options.preview.bundle,
           idMaps: plan.idMaps,

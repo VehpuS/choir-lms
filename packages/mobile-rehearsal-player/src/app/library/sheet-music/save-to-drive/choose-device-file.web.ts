@@ -27,10 +27,11 @@ const toDeviceFile = (file: BrowserFile): DeviceFile => ({
 /** Resolves once the user picks a file or dismisses the chooser. */
 export const chooseFileWithInput = (
   input: FileInput,
+  accept: string = DEVICE_FILE_ACCEPT,
 ): Promise<DeviceFileChoice> => {
   return new Promise((resolve) => {
     input.type = 'file';
-    input.accept = DEVICE_FILE_ACCEPT;
+    input.accept = accept;
     input.addEventListener('change', () => {
       const file = input.files?.[0];
 
@@ -50,7 +51,9 @@ export const chooseFileWithInput = (
  * Opens the browser's file chooser. It must be called from a tap, or the
  * browser blocks it.
  */
-export const chooseDeviceFile = (): Promise<DeviceFileChoice> => {
+export const chooseDeviceFile = (
+  accept?: string,
+): Promise<DeviceFileChoice> => {
   const browserDocument = (
     globalThis as {
       document?: { createElement(tag: 'input'): FileInput };
@@ -58,6 +61,6 @@ export const chooseDeviceFile = (): Promise<DeviceFileChoice> => {
   ).document;
 
   return browserDocument
-    ? chooseFileWithInput(browserDocument.createElement('input'))
+    ? chooseFileWithInput(browserDocument.createElement('input'), accept)
     : Promise.resolve({ status: 'unsupported' });
 };

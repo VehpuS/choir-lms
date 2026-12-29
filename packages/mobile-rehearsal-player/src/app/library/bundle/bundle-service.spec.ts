@@ -191,6 +191,7 @@ describe('import preview and run', () => {
       bundle,
       bundleName: 'b.json',
       droppedTotal: 0,
+      droppedDetails: 0,
     });
 
     assert.equal('plan' in preview, true);
@@ -221,10 +222,11 @@ describe('import preview and run', () => {
       bundle,
       bundleName: 'b.json',
       droppedTotal: 0,
+      droppedDetails: 0,
     });
 
     assert.equal('plan' in preview && preview.needsAccessDriveFileIds.size, 0);
-    assert.equal('plan' in preview && preview.accessUnchecked, true);
+    assert.equal('plan' in preview && preview.uncheckedFileCount, 1);
   });
 
   it('adds into the chosen destination and refreshes the library', async () => {
@@ -235,6 +237,7 @@ describe('import preview and run', () => {
       bundle: ownBundle(),
       bundleName: 'b.json',
       droppedTotal: 0,
+      droppedDetails: 0,
     });
 
     assert.equal('plan' in preview, true);

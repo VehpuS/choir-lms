@@ -96,6 +96,16 @@ export type BundleServiceDependencies = {
   createId?: () => string;
 };
 
+/** What an import needs: a file from the device is read and added without Drive. */
+export type BundleImportDependencies = Omit<
+  BundleServiceDependencies,
+  'drive'
+> & { drive: BundleDriveApi | null };
+
+export const hasDrive = (
+  deps: BundleImportDependencies,
+): deps is BundleServiceDependencies => deps.drive !== null;
+
 export type BundleFailure = {
   status: 'failed';
   reason: DriveUploadFailureReason;

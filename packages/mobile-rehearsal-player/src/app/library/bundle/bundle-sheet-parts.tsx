@@ -2,7 +2,8 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AppIcon, type AppIconName } from '../../components/app-icon';
 import { appTheme } from '../../utils/theme';
-import type { CountTile, PhaseLine } from './bundle-flow-model';
+import type { PhaseLine } from './bundle-flow-model';
+import type { CountTile } from './import-preview-model';
 
 /** Small presentational pieces the bundle sheets share; they hold no state or wording of their own. */
 

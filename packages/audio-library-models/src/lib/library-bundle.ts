@@ -227,5 +227,11 @@ export type LibraryBundleParseResult =
       dropped: LibraryBundleDropCounts;
       /** Total of `dropped`, for the preview line. */
       droppedTotal: number;
+      /**
+       * Markers, lyrics, sheet music, original-recording links and intro parts
+       * that could not be read inside an entry that was kept. Not in
+       * `droppedTotal`, which counts whole entries.
+       */
+      droppedDetails: number;
     }
   | ({ status: 'refused' } & LibraryBundleRefusal);

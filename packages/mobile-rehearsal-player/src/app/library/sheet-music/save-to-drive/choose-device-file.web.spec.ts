@@ -35,6 +35,16 @@ describe('chooseFileWithInput', () => {
     assert.equal(input.accept, '.pdf,.xml,.musicxml,.mxl,.mid,.midi');
   });
 
+  it('offers the types the caller asks for instead', async () => {
+    const { input, listeners } = createFakeInput();
+    const pending = chooseFileWithInput(input, '.json');
+
+    listeners.cancel?.();
+    await pending;
+
+    assert.equal(input.accept, '.json');
+  });
+
   it('resolves with the picked file and reads its bytes on request', async () => {
     const { input, listeners } = createFakeInput([
       {

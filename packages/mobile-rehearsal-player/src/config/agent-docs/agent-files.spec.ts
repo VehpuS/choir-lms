@@ -31,6 +31,7 @@ const FILES_NAMING_THE_APP = [
   'agents.md',
   'ai-catalog.json',
   'index.html',
+  'library-file.md',
   'llms.txt',
   'privacy.html',
   'privacy.md',

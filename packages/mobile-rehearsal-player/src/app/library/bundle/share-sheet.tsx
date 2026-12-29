@@ -9,8 +9,8 @@ import {
   describeShareLeftOut,
   pluralize,
   SHARE_OUTSIDE_COPY,
-  type CountTile,
 } from './bundle-flow-model';
+import type { CountTile } from './import-preview-model';
 import {
   ChoiceRow,
   CountTiles,

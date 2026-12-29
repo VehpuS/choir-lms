@@ -4,13 +4,16 @@ import { OutlinedActionButton } from '../../components/outlined-action-button';
 import { BottomSheetSurface } from '../components/bottom-sheet-surface';
 import { FeedbackCard } from '../components/feedback-card';
 import {
-  buildImportPreviewTiles,
   describeRecordingRestoreChoice,
   describeReplaceConfirmation,
   pluralize,
 } from './bundle-flow-model';
 import { BundleDestinationPickerSheet } from './bundle-destination-picker-sheet';
 import { ChoiceRow, CountTiles, SheetText } from './bundle-sheet-parts';
+import {
+  buildImportPreviewTiles,
+  describeUncheckedFiles,
+} from './import-preview-model';
 import { countBundleContents } from './read-bundle';
 import type { useRestoreImportFlow } from './use-restore-import-flow';
 
@@ -82,9 +85,16 @@ export const RestoreImportPreviewSteps = ({
 
   switch (state.step) {
     case 'preview': {
-      const { tiles, droppedLine } = buildImportPreviewTiles(
+      const { tiles, droppedLines } = buildImportPreviewTiles(
         state.preview.plan,
-        state.preview.droppedTotal,
+        {
+          entries: state.preview.droppedTotal,
+          details: state.preview.droppedDetails,
+        },
+      );
+      const uncheckedLine = describeUncheckedFiles(
+        state.preview.uncheckedFileCount,
+        flow.isDriveConnected,
       );
 
       return (
@@ -113,13 +123,10 @@ export const RestoreImportPreviewSteps = ({
               tone="warning"
             />
           ) : null}
-          {state.preview.accessUnchecked ? (
-            <SheetText>
-              Some files couldn’t be checked right now; you can check again
-              after importing.
-            </SheetText>
-          ) : null}
-          {droppedLine ? <SheetText>{droppedLine}</SheetText> : null}
+          {uncheckedLine ? <SheetText>{uncheckedLine}</SheetText> : null}
+          {droppedLines.map((line) => (
+            <SheetText key={line}>{line}</SheetText>
+          ))}
           <RecordingChoice
             flow={flow}
             read={state.read}
