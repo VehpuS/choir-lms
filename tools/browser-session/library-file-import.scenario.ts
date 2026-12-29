@@ -2,7 +2,7 @@ import { cloneDeep } from 'es-toolkit/compat';
 
 import { LIBRARY_FILE_EXAMPLE } from '../../packages/mobile-rehearsal-player/src/config/agent-docs/library-file-example';
 import { buildMockSource } from '../../packages/mobile-rehearsal-player/src/test-support/mock-library/mock-library-fixtures';
-import { waitForTrack, waitUntil } from './page-helpers';
+import { openBackUpAndImport, waitForTrack, waitUntil } from './page-helpers';
 import { runScenario } from './scenario-runner';
 
 // A library file an agent wrote (openspec/changes/agent-access, stage 2): it is
@@ -59,10 +59,7 @@ void runScenario({
       (await stored(collection)).map(({ name }) => name).sort();
 
     await waitForTrack(page, 'Tenor Part');
-    await page
-      .getByLabel('Open Drive session menu')
-      .filter({ visible: true })
-      .click();
+    await openBackUpAndImport(page);
     await page.getByText('Import shared library', { exact: true }).click();
     await page
       .getByText(FILE_LABEL, { exact: true })
