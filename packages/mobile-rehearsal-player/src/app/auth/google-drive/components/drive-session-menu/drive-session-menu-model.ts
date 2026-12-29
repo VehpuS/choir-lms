@@ -7,7 +7,7 @@ import type { LayoutClass } from '../../../../routing/shell/layout-class';
  * bar, and the mini-player while a track is open.
  */
 export const ACCOUNT_MENU_RESERVED_HEIGHT: Record<LayoutClass, number> = {
-  compact: 192,
+  compact: 200,
   'wide-short': 80,
 };
 
