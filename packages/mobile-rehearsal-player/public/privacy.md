@@ -24,7 +24,7 @@ Your library, lyrics and recordings are kept in your browser. The app has no ser
 ## Other services, only when you use them
 
 - LRCLIB (lrclib.net): `Look up` in the lyrics editor sends the title, the artist and the track length you see there.
-- YouTube: adding a video sends its link to YouTube to read the title. Playing it loads YouTube's own player, from youtube.com and youtube-nocookie.com, under YouTube's terms and privacy policy.
+- YouTube: adding a video sends its link to YouTube to read the title. Playing it loads YouTube's own player, from youtube.com and youtube-nocookie.com, under YouTube's terms (https://www.youtube.com/t/terms) and Google's privacy policy (https://policies.google.com/privacy).
 - Spotify: `Listen` on a Spotify link to an original recording loads Spotify's own player.
 - Links to scores and audio that you add yourself are loaded from the address you gave.
 - A search for lyrics or scores opens the search site you picked in a new tab, with the title and the artist.

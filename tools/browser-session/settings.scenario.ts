@@ -1,15 +1,19 @@
 import type { Page } from 'playwright';
 
+import { PRIVACY_PAGE_URL } from '../../packages/mobile-rehearsal-player/src/config/site';
 import { buildMockSource } from '../../packages/mobile-rehearsal-player/src/test-support/mock-library/mock-library-fixtures';
 import { waitForTrack } from './page-helpers';
 import { runScenario } from './scenario-runner';
 
 // Settings: the category list, the Bulk selections and Renaming preferences
 // (show, change, reset), and that both are still there after a reload. Each
-// change is checked on screen and in what the app saved.
+// change is checked on screen and in what the app saved. Then the account menu's
+// Privacy row, on a phone too short for the whole menu.
 const BULK_CHOICES_KEY = 'choirlms.selection.bulk-choices';
 const RENAME_CHOICE_KEY = 'choirlms.library.track-rename-copies-choice';
 const WAIT_MS = 5000;
+/** An iPhone SE's Safari with its bars showing. */
+const SHORT_PHONE = { height: 553, width: 375 };
 
 type StoredBulkChoices = {
   playlistsInFolders?: string;
@@ -26,6 +30,12 @@ const openSettings = async (page: Page) => {
 
 void runScenario({
   library: { playlists: [], sources: [alto] },
+  webFiles: {
+    [PRIVACY_PAGE_URL]: {
+      body: Buffer.from('<!doctype html><title>Privacy</title>'),
+      contentType: 'text/html',
+    },
+  },
   steps: async ({ page, pass, session, shot }) => {
     const storedBulk = () =>
       session.readStored<StoredBulkChoices>(BULK_CHOICES_KEY);
@@ -134,5 +144,30 @@ void runScenario({
     pass(
       'Ask each time for both and Renaming > Ask each time clear what was saved',
     );
+
+    // The account menu scrolls above the tab bar, down to its last row.
+    await page.reload();
+    await page.setViewportSize(SHORT_PHONE);
+    await page.getByLabel('Open Drive session menu').first().click();
+    const privacy = page.getByRole('button', { name: 'Privacy' });
+
+    await privacy.scrollIntoViewIfNeeded({ timeout: WAIT_MS });
+    const row = await privacy.boundingBox();
+    const tabs = await page
+      .getByLabel('Practice tools', { exact: true })
+      .boundingBox();
+
+    if (!row || !tabs || row.y + row.height > tabs.y) {
+      throw new Error(
+        `the Privacy row is under the tab bar: ${JSON.stringify({ row, tabs })}`,
+      );
+    }
+    await shot('6-account-menu-privacy');
+    const popup = page.waitForEvent('popup', { timeout: WAIT_MS });
+
+    await privacy.click();
+    await (await popup).waitForURL(PRIVACY_PAGE_URL, { timeout: WAIT_MS });
+    await privacy.waitFor({ state: 'detached', timeout: WAIT_MS });
+    pass('Privacy in the account menu opens the privacy page in a new tab');
   },
 });
