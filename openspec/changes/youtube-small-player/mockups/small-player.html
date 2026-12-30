@@ -1,0 +1,1316 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Small YouTube player</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style>
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      body {
+        margin: 0;
+        background: #0d0f1a;
+        color: #e9e9ed;
+        color-scheme: dark;
+        font:
+          16px/1.55 'Hanken Grotesk',
+          system-ui,
+          sans-serif;
+        overflow-x: clip;
+      }
+      .in {
+        max-width: 1240px;
+        margin: 0 auto;
+        padding: 0 16px;
+      }
+      header {
+        padding: 26px 0 18px;
+      }
+      h1 {
+        font-size: clamp(30px, 5vw, 46px);
+        line-height: 1.05;
+        font-weight: 650;
+        margin: 0 0 10px;
+        text-wrap: balance;
+      }
+      h2 {
+        font-size: 24px;
+        line-height: 1.2;
+        font-weight: 650;
+        margin: 0 0 12px;
+      }
+      p {
+        margin: 0 0 12px;
+        max-width: 68ch;
+      }
+      .soft {
+        color: #b2b6ca;
+      }
+      .stage {
+        background: #2b2741;
+        padding: 18px 0 26px;
+      }
+      .bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px 18px;
+        margin-bottom: 12px;
+      }
+      .seg {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        background: #161826;
+        border-radius: 12px;
+        padding: 4px;
+      }
+      .seg button {
+        font: inherit;
+        font-weight: 500;
+        color: #e9e9ed;
+        background: none;
+        border: 0;
+        border-radius: 9px;
+        min-height: 44px;
+        padding: 0 14px;
+        cursor: pointer;
+      }
+      .seg button[aria-pressed='true'] {
+        background: #b5abfc;
+        color: #161826;
+      }
+      button:focus-visible {
+        outline: 3px solid #b5abfc;
+        outline-offset: 2px;
+      }
+      #cap {
+        min-height: 3.2em;
+        color: #e9e9ed;
+      }
+      #wrap {
+        margin: 0 auto;
+        overflow: hidden;
+        border-radius: 26px;
+        box-shadow:
+          0 0 0 1px #423a6a,
+          0 24px 60px #0008;
+      }
+      section {
+        padding-block: 34px 10px;
+      }
+      .two {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+        gap: 8px 48px;
+      }
+      ul {
+        margin: 0 0 16px;
+        padding-left: 20px;
+        max-width: 68ch;
+      }
+      li {
+        margin: 0 0 8px;
+      }
+      footer {
+        padding: 4px 0 44px;
+      }
+      /* the app */
+      #dev {
+        position: relative;
+        overflow: hidden;
+        transform-origin: 0 0;
+        background: #161826;
+        color: #e9e9ed;
+        font:
+          14px/1.4 -apple-system,
+          BlinkMacSystemFont,
+          Inter,
+          'Segoe UI',
+          Roboto,
+          Helvetica,
+          Arial,
+          sans-serif;
+        user-select: none;
+      }
+      #dev button {
+        font: inherit;
+        color: inherit;
+        background: none;
+        border: 0;
+        padding: 0;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex: none;
+      }
+      #dev svg {
+        flex: none;
+        fill: currentColor;
+        display: block;
+      }
+      .col {
+        display: flex;
+        flex-direction: column;
+      }
+      .r {
+        display: flex;
+        align-items: center;
+      }
+      .f {
+        flex: 1;
+      }
+      .shell {
+        position: absolute;
+        inset: 0;
+        display: flex;
+      }
+      .content {
+        flex: 1;
+        position: relative;
+        overflow: hidden;
+        padding: 0 20px;
+      }
+      .ttl {
+        font-size: 28px;
+        font-weight: 500;
+        letter-spacing: -0.56px;
+        line-height: 31px;
+      }
+      #dev .circ {
+        width: 44px;
+        height: 44px;
+        border: 1px solid #e9e9ed29;
+        border-radius: 99px;
+        color: #b2b6ca;
+      }
+      .chips {
+        display: flex;
+        gap: 8px;
+        overflow: hidden;
+        margin: 12px -20px 10px 0;
+      }
+      .chip {
+        border: 1px solid #e9e9ed24;
+        border-radius: 99px;
+        padding: 0 14px;
+        line-height: 42px;
+        font-size: 13px;
+        color: #cfd3e5;
+        flex: none;
+      }
+      .chip.on {
+        border-color: #9184d9;
+        color: #b5abfc;
+      }
+      .kick {
+        font-size: 11px;
+        letter-spacing: 0.9px;
+        color: #9397ab;
+        text-transform: uppercase;
+      }
+      .row {
+        gap: 12px;
+        min-height: 64px;
+        border-bottom: 1px solid #e9e9ed12;
+      }
+      .row b {
+        display: block;
+        font-weight: 500;
+        font-size: 15.5px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .row small {
+        color: #9397ab;
+        font-size: 12.5px;
+      }
+      .row.on b,
+      .row.on > svg {
+        color: #b5abfc;
+      }
+      .row > svg {
+        color: #9397ab;
+      }
+      #dev .row button {
+        width: 44px;
+        height: 44px;
+        color: #9397ab;
+      }
+      #dev .fab {
+        position: absolute;
+        right: 18px;
+        bottom: 10px;
+        width: 58px;
+        height: 58px;
+        border-radius: 99px;
+        border: 1px solid #9184d9;
+        background: #2b2741;
+        box-shadow: 0 0 18px #9184d947;
+      }
+      .dock {
+        background: #1b1e2c;
+        border-top: 1px solid #e9e9ed1a;
+      }
+      .mini {
+        position: relative;
+        gap: 12px;
+        padding: 10px 16px 11px;
+        cursor: pointer;
+      }
+      .mini i {
+        position: absolute;
+        left: 0;
+        bottom: 0;
+        height: 2px;
+        background: #9184d9;
+      }
+      #dev .play {
+        width: 46px;
+        height: 46px;
+        border: 1.5px solid #9184d9;
+        border-radius: 99px;
+        color: #b5abfc;
+        box-shadow: 0 0 14px #9184d947;
+      }
+      #dev .tab {
+        flex: 1;
+        min-height: 50px;
+        gap: 5px;
+        color: #9397ab;
+        font-size: 10px;
+        font-weight: 500;
+      }
+      #dev .tab.on {
+        color: #b5abfc;
+      }
+      .rail {
+        width: 84px;
+        background: #1b1e2c;
+        border-right: 1px solid #e9e9ed1a;
+        padding: 8px 0;
+        gap: 4px;
+      }
+      #dev .rail .tab {
+        flex: none;
+        min-height: 56px;
+      }
+      .pane {
+        width: 280px;
+        background: #1b1e2c;
+        border-left: 1px solid #e9e9ed1a;
+        padding: 8px 12px;
+        gap: 9px;
+        justify-content: center;
+      }
+      .scrim {
+        position: absolute;
+        inset: 0;
+        background: #101220b8;
+      }
+      .sheet {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: #161826;
+        border: 1px solid #3f424d;
+        border-bottom: 0;
+        border-radius: 22px 22px 0 0;
+        padding: 8px 22px 0;
+        box-shadow: 0 -18px 44px #0009;
+        display: flex;
+        flex-direction: column;
+      }
+      .sheet.sidebar {
+        left: auto;
+        top: 0;
+        width: 380px;
+        border-radius: 22px 0 0 22px;
+        padding-top: 14px;
+      }
+      .grab {
+        width: 52px;
+        height: 4px;
+        border-radius: 9px;
+        background: #3f424d;
+        margin: 0 auto 8px;
+        flex: none;
+      }
+      .body {
+        overflow: hidden;
+        flex: 0 1 auto;
+      }
+      .slot {
+        background: #101220;
+        border-radius: 12px;
+        margin: 10px 0 6px;
+      }
+      .lnk {
+        color: #b5abfc;
+        font-size: 14px;
+        font-weight: 600;
+        text-align: center;
+        margin-bottom: 12px;
+      }
+      .line {
+        height: 4px;
+        border-radius: 9px;
+        background: #3f424d;
+        position: relative;
+      }
+      .line i {
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        border-radius: 9px;
+        background: #9184d9;
+      }
+      .time {
+        justify-content: space-between;
+        font:
+          12px ui-monospace,
+          Menlo,
+          monospace;
+        color: #9397ab;
+        margin: 6px 0 10px;
+      }
+      .tr {
+        justify-content: center;
+        gap: 22px;
+        color: #e9e9ed;
+        margin-bottom: 14px;
+      }
+      #dev .big {
+        width: 76px;
+        height: 76px;
+        border: 1.5px solid #9184d9;
+        border-radius: 99px;
+        color: #b5abfc;
+        box-shadow: 0 0 18px #9184d94d;
+      }
+      .tiles {
+        gap: 8px;
+        margin-bottom: 10px;
+      }
+      .tile {
+        flex: 1;
+        height: 52px;
+        border: 1px solid #9184d9;
+        border-radius: 8px;
+        display: grid;
+        place-content: center;
+        text-align: center;
+        color: #b5abfc;
+        font:
+          17px ui-monospace,
+          Menlo,
+          monospace;
+      }
+      .tile.s {
+        flex: none;
+        width: 52px;
+        border-color: #e9e9ed29;
+        color: #b2b6ca;
+      }
+      .grp {
+        background: #232532;
+        border-radius: 12px;
+        overflow: hidden;
+        margin-bottom: 6px;
+        flex: none;
+      }
+      #dev .grp button {
+        width: 100%;
+        justify-content: flex-start;
+        gap: 14px;
+        min-height: 50px;
+        padding: 0 15px;
+        font-size: 16px;
+        border-top: 1px solid #e9e9ed12;
+      }
+      #dev .grp button:first-child {
+        border-top: 0;
+      }
+      .grp svg {
+        color: #9397ab;
+      }
+      #dev .grp .cancel {
+        justify-content: center;
+        font-weight: 500;
+      }
+      .scroll2 {
+        overflow: hidden;
+        flex: 0 1 auto;
+      }
+      .score {
+        position: absolute;
+        inset: 0;
+        background: #161826;
+      }
+      .paper {
+        flex: 1;
+        background: #fff;
+        overflow: hidden;
+        display: flex;
+        justify-content: center;
+        gap: 20px;
+      }
+      .pop {
+        position: absolute;
+        width: 268px;
+        background: #232532;
+        border: 1px solid #3f424d;
+        border-radius: 14px;
+        padding: 6px 3px;
+        box-shadow: 0 8px 24px #0008;
+      }
+      .pop .r {
+        gap: 12px;
+        min-height: 48px;
+        padding: 0 12px;
+        font-size: 15px;
+      }
+      .pop svg {
+        color: #9397ab;
+      }
+      .sw {
+        width: 36px;
+        height: 20px;
+        border-radius: 9px;
+        background: #3f424d;
+        padding: 2px;
+      }
+      .sw:before {
+        content: '';
+        display: block;
+        width: 16px;
+        height: 16px;
+        border-radius: 9px;
+        background: #b2b6ca;
+      }
+      .wide > .rail {
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+      }
+      .wide > .content {
+        position: absolute;
+        left: 84px;
+        right: 280px;
+        top: 0;
+        bottom: 0;
+      }
+      .wide > .pane {
+        position: absolute;
+        right: 0;
+        top: 0;
+        bottom: 0;
+      }
+      #dev .rail .tab {
+        width: 83px;
+      }
+      /* the one video */
+      #vid {
+        position: absolute;
+        overflow: hidden;
+        border-radius: 12px;
+        background: #000;
+        z-index: 5;
+        transition:
+          left 0.28s,
+          top 0.28s,
+          width 0.28s,
+          height 0.28s,
+          opacity 0.2s;
+      }
+      #vid svg {
+        width: 100%;
+        height: 100%;
+        fill: initial;
+      }
+      #strip {
+        position: absolute;
+        width: 44px;
+        z-index: 5;
+        background: #232532;
+        border: 1px solid #3f424d;
+        border-radius: 12px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        transition:
+          left 0.28s,
+          top 0.28s,
+          opacity 0.2s;
+        box-shadow: 0 8px 24px #0008;
+      }
+      #strip button {
+        width: 42px;
+        height: 44px;
+        color: #cfd3e5;
+      }
+      #grip {
+        cursor: grab;
+        touch-action: none;
+        flex: 1 !important;
+      }
+      .drag#vid,
+      .drag#strip {
+        transition: none;
+      }
+      .off {
+        opacity: 0;
+        pointer-events: none;
+        visibility: hidden;
+      }
+      .bow {
+        animation: b 1.6s ease-in-out infinite alternate;
+      }
+      @keyframes b {
+        to {
+          transform: translateY(-3px);
+        }
+      }
+      .paused .bow {
+        animation-play-state: paused;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #vid,
+        #strip {
+          transition: none;
+        }
+        .bow {
+          animation: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="in">
+      <header>
+        <h1>The video stays when you minimize</h1>
+        <p>
+          Minimize the player during a YouTube track and the video shrinks into
+          a corner and keeps playing. Today it disappears and pauses.
+        </p>
+        <p class="soft">
+          This is the mock the change was built to. The buttons in the app below
+          work, and the small video drags by the dots beside it. The library and
+          the video are made up.
+        </p>
+      </header>
+    </div>
+    <div class="stage">
+      <div class="in">
+        <div class="bar">
+          <div
+            class="seg"
+            id="views"
+            role="group"
+            aria-label="What is open"
+          ></div>
+          <div class="seg" id="devs" role="group" aria-label="Screen"></div>
+        </div>
+        <p id="cap" role="status"></p>
+        <div id="wrap">
+          <div id="dev">
+            <div id="app"></div>
+            <div id="vid" aria-label="Stand-in for YouTube's player"></div>
+            <div id="strip">
+              <button
+                id="open"
+                type="button"
+                aria-label="Open the full player"
+              ></button
+              ><button
+                id="grip"
+                type="button"
+                aria-label="Move the video"
+              ></button
+              ><button
+                id="shut"
+                type="button"
+                aria-label="Close the video"
+              ></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="in">
+      <section class="two">
+        <div>
+          <h2>How it behaves</h2>
+          <ul>
+            <li>
+              <b>Minimize:</b> the video moves to the bottom left, above the
+              mini-player. The right side holds the + button, the row menus and
+              Practice tools, so the left covers less.
+            </li>
+            <li>
+              <b>Menus and sheets:</b> the video moves above them, and a tall
+              sheet ends below the video and scrolls. Up next and Speed &amp;
+              pitch pause the video today, and here it keeps playing.
+            </li>
+            <li>
+              <b>Sheet music and full-screen lyrics:</b> the video stays in the
+              corner, and you can drag it off the bars you're reading.
+            </li>
+            <li>
+              <b>Phone on its side:</b> the video sits at the top of the side
+              pane, so it covers nothing.
+            </li>
+            <li>
+              <b>Close:</b> pauses and puts the video away. Play in the
+              mini-player brings it back small.
+            </li>
+          </ul>
+        </div>
+        <div>
+          <h2>The rest of the time</h2>
+          <ul>
+            <li>
+              <b>Next in the queue:</b> another YouTube video plays in the same
+              small player. For any other track the small player goes away.
+            </li>
+            <li>
+              <b>Opening a video from the library:</b> still opens the full
+              player, as today.
+            </li>
+            <li>
+              <b>Minimized while paused:</b> no small video, since nothing is
+              playing.
+            </li>
+            <li>
+              <b>Very little room:</b> with the keyboard up on a small phone,
+              the video waits, paused, and carries on after.
+            </li>
+            <li><b>Other tracks:</b> nothing changes.</li>
+          </ul>
+        </div>
+        <div>
+          <h2>What YouTube's rules limit</h2>
+          <ul>
+            <li>
+              <b>Size:</b> its player can't be smaller than 200 by 200 pixels.
+              That is the size here on a phone, with its buttons about a seventh
+              of the screen.
+            </li>
+            <li>
+              <b>Nothing on top:</b> no buttons, menus or sheets may cover the
+              video, so its three buttons sit beside it. Today menus and sheet
+              music can cover a playing video, and this fixes that.
+            </li>
+            <li>
+              <b>Only while you can see it:</b> it pauses when the phone locks,
+              or when you switch to another app or browser tab.
+            </li>
+            <li>
+              <b>Not spelled out:</b> the rules don't mention small floating
+              players. This one stays visible, whole and unchanged, which is
+              what they ask for.
+            </li>
+          </ul>
+        </div>
+        <div>
+          <h2>Why not the phone's own picture-in-picture</h2>
+          <p>
+            YouTube gives apps no way to start it from their player. Moving the
+            player into a separate window would also reload the video, and on an
+            iPhone it could need a new tap to play.
+          </p>
+          <h2>What gets built</h2>
+          <ul>
+            <li>
+              <b>The same player, moved:</b> the video never reloads when it
+              shrinks or grows.
+            </li>
+            <li>
+              <b>Tests:</b> minimize, close, menus, next track, both phone
+              directions and desktop.
+            </li>
+            <li>
+              <b>Help text:</b> the README and the player's notes say what the
+              small video does.
+            </li>
+          </ul>
+        </div>
+      </section>
+    </div>
+    <script>
+      {
+        const I = {
+          'sliders-horizontal': [
+            'M40,88H73a32,32,0,0,0,62,0h81a8,8,0,0,0,0-16H135a32,32,0,0,0-62,0H40a8,8,0,0,0,0,16Zm64-24A16,16,0,1,1,88,80,16,16,0,0,1,104,64ZM216,168H199a32,32,0,0,0-62,0H40a8,8,0,0,0,0,16h97a32,32,0,0,0,62,0h17a8,8,0,0,0,0-16Zm-48,24a16,16,0,1,1,16-16A16,16,0,0,1,168,192Z',
+          ],
+          'magnifying-glass': [
+            'M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z',
+          ],
+          'user-circle': [
+            'M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24ZM74.08,197.5a64,64,0,0,1,107.84,0,87.83,87.83,0,0,1-107.84,0ZM96,120a32,32,0,1,1,32,32A32,32,0,0,1,96,120Zm97.76,66.41a79.66,79.66,0,0,0-36.06-28.75,48,48,0,1,0-59.4,0,79.66,79.66,0,0,0-36.06,28.75,88,88,0,1,1,131.52,0Z',
+          ],
+          'caret-left': [
+            'M165.66,202.34a8,8,0,0,1-11.32,11.32l-80-80a8,8,0,0,1,0-11.32l80-80a8,8,0,0,1,11.32,11.32L91.31,128Z',
+          ],
+          'caret-down': [
+            'M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z',
+          ],
+          'list-checks': [
+            'M224,128a8,8,0,0,1-8,8H128a8,8,0,0,1,0-16h88A8,8,0,0,1,224,128ZM128,72h88a8,8,0,0,0,0-16H128a8,8,0,0,0,0,16Zm88,112H128a8,8,0,0,0,0,16h88a8,8,0,0,0,0-16ZM82.34,42.34,56,68.69,45.66,58.34A8,8,0,0,0,34.34,69.66l16,16a8,8,0,0,0,11.32,0l32-32A8,8,0,0,0,82.34,42.34Zm0,64L56,132.69,45.66,122.34a8,8,0,0,0-11.32,11.32l16,16a8,8,0,0,0,11.32,0l32-32a8,8,0,0,0-11.32-11.32Zm0,64L56,196.69,45.66,186.34a8,8,0,0,0-11.32,11.32l16,16a8,8,0,0,0,11.32,0l32-32a8,8,0,0,0-11.32-11.32Z',
+          ],
+          'music-note': [
+            'M210.3,56.34l-80-24A8,8,0,0,0,120,40V148.26A48,48,0,1,0,136,184V98.75l69.7,20.91A8,8,0,0,0,216,112V64A8,8,0,0,0,210.3,56.34ZM88,216a32,32,0,1,1,32-32A32,32,0,0,1,88,216ZM200,101.25l-64-19.2V50.75L200,70Z',
+          ],
+          'monitor-play': [
+            'M208,40H48A24,24,0,0,0,24,64V176a24,24,0,0,0,24,24H208a24,24,0,0,0,24-24V64A24,24,0,0,0,208,40Zm8,136a8,8,0,0,1-8,8H48a8,8,0,0,1-8-8V64a8,8,0,0,1,8-8H208a8,8,0,0,1,8,8Zm-48,48a8,8,0,0,1-8,8H96a8,8,0,0,1,0-16h64A8,8,0,0,1,168,224Zm-3.56-110.66-48-32A8,8,0,0,0,104,88v64a8,8,0,0,0,12.44,6.66l48-32a8,8,0,0,0,0-13.32ZM120,137.05V103l25.58,17Z',
+          ],
+          folder: [
+            'M216,72H131.31L104,44.69A15.86,15.86,0,0,0,92.69,40H40A16,16,0,0,0,24,56V200.62A15.4,15.4,0,0,0,39.38,216H216.89A15.13,15.13,0,0,0,232,200.89V88A16,16,0,0,0,216,72ZM40,56H92.69l16,16H40ZM216,200H40V88H216Z',
+          ],
+          'dots-three-vertical': [
+            'M140,128a12,12,0,1,1-12-12A12,12,0,0,1,140,128ZM128,72a12,12,0,1,0-12-12A12,12,0,0,0,128,72Zm0,112a12,12,0,1,0,12,12A12,12,0,0,0,128,184Z',
+          ],
+          plus: [
+            'M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z',
+          ],
+          'folder-plus': [
+            'M216,72H131.31L104,44.69A15.86,15.86,0,0,0,92.69,40H40A16,16,0,0,0,24,56V200.62A15.4,15.4,0,0,0,39.38,216H216.89A15.13,15.13,0,0,0,232,200.89V88A16,16,0,0,0,216,72ZM92.69,56l16,16H40V56ZM216,200H40V88H216Zm-88-88a8,8,0,0,1,8,8v16h16a8,8,0,0,1,0,16H136v16a8,8,0,0,1-16,0V152H104a8,8,0,0,1,0-16h16V120A8,8,0,0,1,128,112Z',
+          ],
+          'clock-counter-clockwise': [
+            'M136,80v43.47l36.12,21.67a8,8,0,0,1-8.24,13.72l-40-24A8,8,0,0,1,120,128V80a8,8,0,0,1,16,0Zm-8-48A95.44,95.44,0,0,0,60.08,60.15C52.81,67.51,46.35,74.59,40,82V64a8,8,0,0,0-16,0v40a8,8,0,0,0,8,8H72a8,8,0,0,0,0-16H49c7.15-8.42,14.27-16.35,22.39-24.57a80,80,0,1,1,1.66,114.75,8,8,0,1,0-11,11.64A96,96,0,1,0,128,32Z',
+          ],
+          toolbox: [
+            'M224,64H176V56a24,24,0,0,0-24-24H104A24,24,0,0,0,80,56v8H32A16,16,0,0,0,16,80V192a16,16,0,0,0,16,16H224a16,16,0,0,0,16-16V80A16,16,0,0,0,224,64ZM96,56a8,8,0,0,1,8-8h48a8,8,0,0,1,8,8v8H96ZM224,80v32H192v-8a8,8,0,0,0-16,0v8H80v-8a8,8,0,0,0-16,0v8H32V80Zm0,112H32V128H64v8a8,8,0,0,0,16,0v-8h96v8a8,8,0,0,0,16,0v-8h32v64Z',
+          ],
+          queue: [
+            'M32,64a8,8,0,0,1,8-8H216a8,8,0,0,1,0,16H40A8,8,0,0,1,32,64Zm104,56H40a8,8,0,0,0,0,16h96a8,8,0,0,0,0-16Zm0,64H40a8,8,0,0,0,0,16h96a8,8,0,0,0,0-16Zm112-24a8,8,0,0,1-3.76,6.78l-64,40A8,8,0,0,1,168,200V120a8,8,0,0,1,12.24-6.78l64,40A8,8,0,0,1,248,160Zm-23.09,0L184,134.43v51.14Z',
+          ],
+          x: [
+            'M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z',
+          ],
+          'arrows-out': [
+            'M216,48V96a8,8,0,0,1-16,0V67.31l-42.34,42.35a8,8,0,0,1-11.32-11.32L188.69,56H160a8,8,0,0,1,0-16h48A8,8,0,0,1,216,48ZM98.34,146.34,56,188.69V160a8,8,0,0,0-16,0v48a8,8,0,0,0,8,8H96a8,8,0,0,0,0-16H67.31l42.35-42.34a8,8,0,0,0-11.32-11.32ZM208,152a8,8,0,0,0-8,8v28.69l-42.34-42.35a8,8,0,0,0-11.32,11.32L188.69,200H160a8,8,0,0,0,0,16h48a8,8,0,0,0,8-8V160A8,8,0,0,0,208,152ZM67.31,56H96a8,8,0,0,0,0-16H48a8,8,0,0,0-8,8V96a8,8,0,0,0,16,0V67.31l42.34,42.35a8,8,0,0,0,11.32-11.32Z',
+          ],
+          'dots-six-vertical': [
+            'M104,60A12,12,0,1,1,92,48,12,12,0,0,1,104,60Zm60,12a12,12,0,1,0-12-12A12,12,0,0,0,164,72ZM92,116a12,12,0,1,0,12,12A12,12,0,0,0,92,116Zm72,0a12,12,0,1,0,12,12A12,12,0,0,0,164,116ZM92,184a12,12,0,1,0,12,12A12,12,0,0,0,92,184Zm72,0a12,12,0,1,0,12,12A12,12,0,0,0,164,184Z',
+          ],
+          repeat: [
+            'M24,128A72.08,72.08,0,0,1,96,56H204.69L194.34,45.66a8,8,0,0,1,11.32-11.32l24,24a8,8,0,0,1,0,11.32l-24,24a8,8,0,0,1-11.32-11.32L204.69,72H96a56.06,56.06,0,0,0-56,56,8,8,0,0,1-16,0Zm200-8a8,8,0,0,0-8,8,56.06,56.06,0,0,1-56,56H51.31l10.35-10.34a8,8,0,0,0-11.32-11.32l-24,24a8,8,0,0,0,0,11.32l24,24a8,8,0,0,0,11.32-11.32L51.31,200H160a72.08,72.08,0,0,0,72-72A8,8,0,0,0,224,120Z',
+          ],
+          shuffle: [
+            'M237.66,178.34a8,8,0,0,1,0,11.32l-24,24a8,8,0,0,1-11.32-11.32L212.69,192H200.94a72.12,72.12,0,0,1-58.59-30.15l-41.72-58.4A56.1,56.1,0,0,0,55.06,80H32a8,8,0,0,1,0-16H55.06a72.12,72.12,0,0,1,58.59,30.15l41.72,58.4A56.1,56.1,0,0,0,200.94,176h11.75l-10.35-10.34a8,8,0,0,1,11.32-11.32ZM143,107a8,8,0,0,0,11.16-1.86l1.2-1.67A56.1,56.1,0,0,1,200.94,80h11.75L202.34,90.34a8,8,0,0,0,11.32,11.32l24-24a8,8,0,0,0,0-11.32l-24-24a8,8,0,0,0-11.32,11.32L212.69,64H200.94a72.12,72.12,0,0,0-58.59,30.15l-1.2,1.67A8,8,0,0,0,143,107Zm-30,42a8,8,0,0,0-11.16,1.86l-1.2,1.67A56.1,56.1,0,0,1,55.06,176H32a8,8,0,0,0,0,16H55.06a72.12,72.12,0,0,0,58.59-30.15l1.2-1.67A8,8,0,0,0,113,149Z',
+          ],
+          'speaker-high': [
+            'M155.51,24.81a8,8,0,0,0-8.42.88L77.25,80H32A16,16,0,0,0,16,96v64a16,16,0,0,0,16,16H77.25l69.84,54.31A8,8,0,0,0,160,224V32A8,8,0,0,0,155.51,24.81ZM32,96H72v64H32ZM144,207.64,88,164.09V91.91l56-43.55Zm54-106.08a40,40,0,0,1,0,52.88,8,8,0,0,1-12-10.58,24,24,0,0,0,0-31.72,8,8,0,0,1,12-10.58ZM248,128a79.9,79.9,0,0,1-20.37,53.34,8,8,0,0,1-11.92-10.67,64,64,0,0,0,0-85.33,8,8,0,1,1,11.92-10.67A79.83,79.83,0,0,1,248,128Z',
+          ],
+          'arrow-square-out': [
+            'M224,104a8,8,0,0,1-16,0V59.32l-66.33,66.34a8,8,0,0,1-11.32-11.32L196.68,48H152a8,8,0,0,1,0-16h64a8,8,0,0,1,8,8Zm-40,24a8,8,0,0,0-8,8v72H48V80h72a8,8,0,0,0,0-16H48A16,16,0,0,0,32,80V208a16,16,0,0,0,16,16H176a16,16,0,0,0,16-16V136A8,8,0,0,0,184,128Z',
+          ],
+          'list-plus': [
+            'M32,64a8,8,0,0,1,8-8H216a8,8,0,0,1,0,16H40A8,8,0,0,1,32,64Zm8,72H216a8,8,0,0,0,0-16H40a8,8,0,0,0,0,16Zm104,48H40a8,8,0,0,0,0,16H144a8,8,0,0,0,0-16Zm88,0H216V168a8,8,0,0,0-16,0v16H184a8,8,0,0,0,0,16h16v16a8,8,0,0,0,16,0V200h16a8,8,0,0,0,0-16Z',
+          ],
+          playlist: [
+            'M32,64a8,8,0,0,1,8-8H216a8,8,0,0,1,0,16H40A8,8,0,0,1,32,64Zm8,72H160a8,8,0,0,0,0-16H40a8,8,0,0,0,0,16Zm72,48H40a8,8,0,0,0,0,16h72a8,8,0,0,0,0-16Zm135.66-57.7a8,8,0,0,1-10,5.36L208,122.75V192a32.05,32.05,0,1,1-16-27.69V112a8,8,0,0,1,10.3-7.66l40,12A8,8,0,0,1,247.66,126.3ZM192,192a16,16,0,1,0-16,16A16,16,0,0,0,192,192Z',
+          ],
+          flag: [
+            'M42.76,50A8,8,0,0,0,40,56V224a8,8,0,0,0,16,0V179.77c26.79-21.16,49.87-9.75,76.45,3.41,16.4,8.11,34.06,16.85,53,16.85,13.93,0,28.54-4.75,43.82-18a8,8,0,0,0,2.76-6V56A8,8,0,0,0,218.76,50c-28,24.23-51.72,12.49-79.21-1.12C111.07,34.76,78.78,18.79,42.76,50ZM216,172.25c-26.79,21.16-49.87,9.74-76.45-3.41-25-12.35-52.81-26.13-83.55-8.4V59.79c26.79-21.16,49.87-9.75,76.45,3.4,25,12.35,52.82,26.13,83.55,8.4Z',
+          ],
+          'arrow-counter-clockwise': [
+            'M224,128a96,96,0,0,1-94.71,96H128A95.38,95.38,0,0,1,62.1,197.8a8,8,0,0,1,11-11.63A80,80,0,1,0,71.43,71.39a3.07,3.07,0,0,1-.26.25L44.59,96H72a8,8,0,0,1,0,16H24a8,8,0,0,1-8-8V56a8,8,0,0,1,16,0V85.8L60.25,60A96,96,0,0,1,224,128Z',
+          ],
+          'arrow-clockwise': [
+            'M240,56v48a8,8,0,0,1-8,8H184a8,8,0,0,1,0-16H211.4L184.81,71.64l-.25-.24a80,80,0,1,0-1.67,114.78,8,8,0,0,1,11,11.63A95.44,95.44,0,0,1,128,224h-1.32A96,96,0,1,1,195.75,60L224,85.8V56a8,8,0,1,1,16,0Z',
+          ],
+          'piano-keys': [
+            'M208,32H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM80,48h24v88H80Zm32,104a8,8,0,0,0,8-8V48h16v96a8,8,0,0,0,8,8h8v56H104V152Zm40-16V48h24v88ZM48,48H64v96a8,8,0,0,0,8,8H88v56H48ZM208,208H168V152h16a8,8,0,0,0,8-8V48h16V208Z',
+          ],
+          microphone: [
+            'M128,176a48.05,48.05,0,0,0,48-48V64a48,48,0,0,0-96,0v64A48.05,48.05,0,0,0,128,176ZM96,64a32,32,0,0,1,64,0v64a32,32,0,0,1-64,0Zm40,143.6V240a8,8,0,0,1-16,0V207.6A80.11,80.11,0,0,1,48,128a8,8,0,0,1,16,0,64,64,0,0,0,128,0,8,8,0,0,1,16,0A80.11,80.11,0,0,1,136,207.6Z',
+          ],
+          'text-align-left': [
+            'M32,64a8,8,0,0,1,8-8H216a8,8,0,0,1,0,16H40A8,8,0,0,1,32,64Zm8,48H168a8,8,0,0,0,0-16H40a8,8,0,0,0,0,16Zm176,24H40a8,8,0,0,0,0,16H216a8,8,0,0,0,0-16Zm-48,40H40a8,8,0,0,0,0,16H168a8,8,0,0,0,0-16Z',
+          ],
+          'play-fill': [
+            'M240,128a15.74,15.74,0,0,1-7.6,13.51L88.32,229.65a16,16,0,0,1-16.2.3A15.86,15.86,0,0,1,64,216.13V39.87a15.86,15.86,0,0,1,8.12-13.82,16,16,0,0,1,16.2.3L232.4,114.49A15.74,15.74,0,0,1,240,128Z',
+          ],
+          'pause-fill': [
+            'M216,48V208a16,16,0,0,1-16,16H160a16,16,0,0,1-16-16V48a16,16,0,0,1,16-16h40A16,16,0,0,1,216,48ZM96,32H56A16,16,0,0,0,40,48V208a16,16,0,0,0,16,16H96a16,16,0,0,0,16-16V48A16,16,0,0,0,96,32Z',
+          ],
+          'skip-back-fill': [
+            'M208,47.88V208.12a16,16,0,0,1-24.43,13.43L64,146.77V216a8,8,0,0,1-16,0V40a8,8,0,0,1,16,0v69.23L183.57,34.45A15.95,15.95,0,0,1,208,47.88Z',
+          ],
+          'skip-forward-fill': [
+            'M208,40V216a8,8,0,0,1-16,0V146.77L72.43,221.55A15.95,15.95,0,0,1,48,208.12V47.88A15.95,15.95,0,0,1,72.43,34.45L192,109.23V40a8,8,0,0,1,16,0Z',
+          ],
+          'music-notes-fill': [
+            'M212.92,17.71a7.89,7.89,0,0,0-6.86-1.46l-128,32A8,8,0,0,0,72,56V166.1A36,36,0,1,0,88,196V102.25l112-28V134.1A36,36,0,1,0,216,164V24A8,8,0,0,0,212.92,17.71Z',
+          ],
+        };
+        const ic = (n, s = 20) =>
+          `<svg viewBox="0 0 256 256" width="${s}" height="${s}" aria-hidden="true">${I[n].map((d) => `<path d="${d}"/>`).join('')}</svg>`;
+        const $ = (i) => document.getElementById(i),
+          dev = $('dev'),
+          app = $('app'),
+          vid = $('vid'),
+          strip = $('strip');
+        const D = {
+          phone: { n: 'Phone', w: 390, h: 844, t: 47, b: 34, l: 0 },
+          small: { n: 'Small phone', w: 375, h: 667, t: 20, b: 0, l: 0 },
+          side: { n: 'On its side', w: 844, h: 390, t: 0, b: 0, l: 0, wide: 1 },
+          desk: { n: 'Desktop', w: 1200, h: 760, t: 0, b: 0, l: 0, big: 1 },
+        };
+        const V = {
+          now: 'Full player',
+          lib: 'Minimized',
+          menu: 'Menu open',
+          queue: 'Up next',
+          score: 'Sheet music',
+        };
+        const S = {
+          d: 'phone',
+          v: 'lib',
+          vid: true,
+          play: true,
+          pos: null,
+          pop: false,
+          t: 83,
+        };
+        const T = 'Sicut cervus, live',
+          LEN = 214;
+        const rows = [
+          ['folder', 'Spring concert', '12 items'],
+          ['monitor-play', T, 'YouTube · 3:34', 1],
+          ['music-note', 'Ubi caritas, alto', 'Track · 2:48'],
+          ['music-note', 'Shenandoah, full choir', 'Track · 3:52'],
+          ['monitor-play', 'Vowel warm-up', 'YouTube · 6:10'],
+          ['music-note', 'Shenandoah, tenor', 'Track · 3:52'],
+          ['music-note', 'Dona nobis pacem', 'Track · 2:05'],
+          ['folder', 'Warm-ups', '8 items'],
+          ['music-note', 'Ubi caritas, bass', 'Track · 2:48'],
+          ['music-note', 'Locus iste, alto', 'Track · 2:59'],
+          ['music-note', 'Locus iste, soprano', 'Track · 2:59'],
+        ];
+        const mm = (s) =>
+          Math.floor(s / 60) +
+          ':' +
+          String(Math.floor(s % 60)).padStart(2, '0');
+        const seen = () => S.v === 'now' || S.vid;
+        const status = () => (S.play ? 'Playing' : 'Paused');
+        const pbtn = (c = 'play', s = 20) =>
+          `<button class="${c}" data-a="play" type="button" aria-label="${S.play ? 'Pause' : 'Play'}">${ic(S.play ? 'pause-fill' : 'play-fill', s)}</button>`;
+        const tabs = (dir) =>
+          [
+            ['music-notes-fill', 'Library'],
+            ['folder-plus', 'Add'],
+            ['clock-counter-clockwise', 'Recents'],
+            ['toolbox', 'Practice tools'],
+          ]
+            .map(
+              ([i, l], n) =>
+                `<button type="button" class="tab col ${n ? '' : 'on'}" ${n === 3 ? 'data-a="pop"' : 'data-a="none"'}>${ic(i, 21)}<span>${l}</span></button>`,
+            )
+            .join('');
+        const lib = (
+          d,
+        ) => `<div class="content"><div class="r" style="gap:12px;padding-top:${d.t + 12}px"><div class="ttl f">Library</div>${['sliders-horizontal', 'magnifying-glass', 'user-circle'].map((i) => `<div class="circ r" style="justify-content:center">${ic(i)}</div>`).join('')}</div>
+<div class="chips">${['Files', 'Tracks', 'YouTube', 'Loops', 'Playlists', 'Composites', 'Recordings', 'Tags'].map((c, i) => `<div class="chip ${i ? '' : 'on'}">${c}</div>`).join('')}</div>
+<div class="r" style="gap:8px;margin-bottom:4px"><div class="f"><div class="kick">Current folder</div><div style="font-size:17px;font-weight:500">Library</div></div><div class="circ r" style="justify-content:center">${ic('list-checks')}</div></div>
+${rows.map(([i, t, m, on]) => `<div class="r row ${on ? 'on' : ''}">${ic(i)}<div class="f"><b>${t}</b><small>${on ? status() + ' · 3:34' : m}</small></div><button type="button" data-a="menu" aria-label="Actions for ${t}">${ic('dots-three-vertical')}</button></div>`).join('')}
+<div class="fab r" style="justify-content:center;display:flex;color:#d2cefd">${ic('plus', 24)}</div></div>`;
+        const bar = () => `<i style="width:${(S.t / LEN) * 100}%"></i>`;
+        const mini = () =>
+          `<div class="r mini" data-a="now">${ic('monitor-play', 26)}<div class="f"><div style="font-weight:500">${T}</div><div class="clock" style="font-size:11px;color:#9397ab"></div></div>${pbtn()}<i class="prog"></i></div>`;
+        const pane = () =>
+          `<div class="pane col">${S.vid ? '<div class="slot" style="height:200px;margin:0"></div>' : ''}<div data-a="now" style="cursor:pointer"><div style="font-size:15.5px;font-weight:500">${T}</div><div class="clock" style="font-size:11px;color:#9397ab"></div></div><div class="line"><i class="prog"></i></div><div class="r tr" style="margin:0">${ic('skip-back-fill', 22)}${pbtn('play', 22)}${ic('skip-forward-fill', 22)}</div></div>`;
+        const hd = (l, acts) =>
+          `<div class="r" style="gap:6px;flex:none"><div class="kick f" style="color:#b5abfc">${l}</div>${acts.map(([i, a, n]) => `<button type="button" class="circ" data-a="${a}" aria-label="${n}">${ic(i)}</button>`).join('')}</div>`;
+        const nowBody = (
+          d,
+          c,
+        ) => `<div style="font-size:${c ? 20 : 32}px;font-weight:500;letter-spacing:-.5px;line-height:1.12;margin-top:${c ? 2 : 14}px">${T}</div>
+<div class="slot" style="${c ? 'height:200px' : d.big ? 'height:380px;width:676px;margin-inline:auto' : 'aspect-ratio:16/9;min-height:200px'}"></div>${c || d.big ? '' : '<div class="lnk">Smaller video</div>'}
+<div class="line"><i class="prog"></i></div><div class="r time"><span class="t0"></span><span>Restart</span><span class="t1"></span></div>
+<div class="r tr" ${c ? 'style="gap:16px;margin:0"' : ''}>${ic('skip-back-fill', 22)}${ic('arrow-counter-clockwise', 26)}${pbtn(c ? 'play' : 'big', c ? 20 : 30)}${ic('arrow-clockwise', 26)}${ic('skip-forward-fill', 22)}</div>
+${c ? '' : `<div class="r tiles"><div class="tile">1.00×</div><div class="tile s">${ic('repeat')}</div><div class="tile s">${ic('shuffle')}</div></div><div class="r" style="gap:12px;color:#9397ab;padding-bottom:16px">${ic('speaker-high')}<div class="line f"><i style="width:80%"></i></div></div>`}`;
+        const q = [
+          ['monitor-play', T, 'Playing', 1],
+          ['monitor-play', 'Vowel warm-up', 'Next · YouTube'],
+          ['music-note', 'Ubi caritas, alto', 'Track'],
+          ['music-note', 'Shenandoah, full choir', 'Track'],
+          ['music-note', 'Dona nobis pacem', 'Track'],
+          ['music-note', 'Locus iste, alto', 'Track'],
+          ['music-note', 'Shenandoah, tenor', 'Track'],
+        ];
+        const qrows = () =>
+          q
+            .map(
+              ([i, t, m, on]) =>
+                `<div class="r row ${on ? 'on' : ''}">${ic(i)}<div class="f"><b>${t}</b><small>${m}</small></div>${ic('dots-six-vertical')}</div>`,
+            )
+            .join('');
+        const menu = () =>
+          `<div style="font-size:21px;font-weight:500;margin:4px 0 12px;flex:none">Shenandoah, full choir</div><div class="scroll2">${[
+            [
+              ['queue', 'Play next'],
+              ['list-plus', 'Add to queue'],
+            ],
+            [
+              ['repeat', 'Make loop'],
+              ['playlist', 'Add to playlist'],
+            ],
+            [
+              ['folder', 'Move to folder'],
+              ['arrow-square-out', 'Open in Google Drive'],
+            ],
+          ]
+            .map(
+              (g) =>
+                `<div class="grp">${g.map(([i, l]) => `<button type="button" data-a="back">${ic(i)}${l}</button>`).join('')}</div>`,
+            )
+            .join(
+              '',
+            )}</div><div class="grp"><button type="button" class="cancel" data-a="back">Cancel</button></div>`;
+        const staff = (w, n) => {
+          let s = '';
+          for (let k = 0; k < n; k++) {
+            const y = 70 + k * 92;
+            for (let l = 0; l < 5; l++)
+              s += `<path d="M24 ${y + l * 8}H${w - 24}" stroke="#222"/>`;
+            s += `<path transform="translate(28 ${y - 4})" d="M15 25c-5-1-7 5-2 7 7 2 11-4 9-9-3-7-14-6-17 2-3 9 5 14 12 12 8-3 9-13 2-17M17 47c-3 4-9 1-7-3M10 44c1 5 9 4 8-2L11-1c-1-9 5-14 7-9 2 7-3 13-9 18C3 13 2 20 4 27" stroke="#111" stroke-width="2.2" stroke-linecap="round"/>`;
+            for (let x = 0; x < 7; x++) {
+              const nx = 84 + (x * (w - 130)) / 7,
+                ny = y + [24, 20, 16, 20, 12, 8, 16][(x + k * 3) % 7];
+              s += `<ellipse cx="${nx}" cy="${ny}" rx="5.4" ry="4" transform="rotate(-20 ${nx} ${ny})" fill="#111"/><path d="M${nx + 5} ${ny}v-27" stroke="#111" stroke-width="1.4"/>`;
+              if (x === 3) s += `<path d="M${nx + 24} ${y}v32" stroke="#222"/>`;
+            }
+            s += `<text x="84" y="${y + 58}" font-size="13" font-family="serif" fill="#111" textLength="${w - 150}">${['Si - cut cer - vus de - si - de - rat', 'ad fon - tes a - qua - - rum, i - ta', 'de - si - de - rat a - ni - ma me - a'][k % 3]}</text>`;
+          }
+          return `<svg width="${w}" height="${80 + n * 92}" style="fill:none"><text x="${w / 2}" y="38" text-anchor="middle" font-size="19" font-family="serif" fill="#111">Sicut cervus</text>${s}</svg>`;
+        };
+        const score = (d) =>
+          `<div class="score col"><div class="r" style="gap:10px;padding:${d.t + 8}px 16px 8px"><div class="f" style="font-size:17px;font-weight:500">Sicut cervus</div>${pbtn()}<button type="button" class="circ" data-a="back" aria-label="Close sheet music">${ic('x')}</button></div><div class="paper">${staff(d.big ? 560 : d.wide ? 760 : d.w, 8)}${d.big ? staff(560, 8) : ''}</div><div style="height:${d.b}px"></div></div>`;
+        const CAP = {
+          now: 'The full player, as today. Press the down arrow to minimize it.',
+          lib: (d) =>
+            S.vid && d.wide
+              ? 'Minimized on its side: the video sits in the side pane and the list keeps its room.'
+              : S.vid
+                ? 'Minimized: the video keeps playing above the mini-player. Drag it by the dots, open the full player with the arrows, or close it.'
+                : 'Closed: the video is put away and paused. Press play in the mini-player to bring it back.',
+          menu: (d) =>
+            d.wide
+              ? 'A menu opens from the side, and the video moves into the space left of it.'
+              : 'A menu is open: the video moves above it, so neither covers the other.',
+          queue: (d) =>
+            d.wide
+              ? 'Up next opens beside the full player, as today.'
+              : 'Up next: the video stays on top and the list ends below it. Today the video pauses here.',
+          score:
+            'Sheet music, full screen: the video stays in the corner while you read. Drag it off the bars you need.',
+        };
+        let last = '';
+        const small = () => (S.d === 'desk' ? 356 : 200);
+        function render() {
+          const d = D[S.d];
+          dev.style.width = d.w + 'px';
+          dev.style.height = d.h + 'px';
+          let h = '';
+          const v = S.v;
+          if (d.wide)
+            h = `<div class="shell wide"><div class="rail col">${tabs()}</div>${lib(d)}${pane()}</div>`;
+          else
+            h = `<div class="shell col">${lib(d)}<div class="dock">${mini()}<div class="r" style="padding:6px 6px ${6 + d.b}px">${tabs()}</div></div></div>`;
+          const cap = d.t + 8 + 200 + 8;
+          if (S.pop)
+            h += `<div class="scrim" style="background:none" data-a="back"></div><div class="pop" style="${d.wide ? 'left:90px;bottom:8px' : `right:6px;bottom:${d.b + 66}px`}"><div class="kick" style="padding:6px 12px">Practice tools</div>${[
+              ['piano-keys', 'Piano'],
+              ['microphone', 'Pitch'],
+              ['text-align-left', 'Lyrics'],
+              ['flag', 'Markers'],
+            ]
+              .map(
+                ([i, l]) =>
+                  `<div class="r">${ic(i)}<span class="f">${l}</span><div class="sw"></div></div>`,
+              )
+              .join('')}</div>`;
+          if (d.wide && (v === 'now' || v === 'queue'))
+            h += `<div class="scrim"></div><div class="sheet" style="top:14px;padding:8px 0 0;flex-direction:row"><div class="f" style="padding:0 20px">${hd(
+              status(),
+              [
+                ['toolbox', 'none', 'Practice tools'],
+                ['dots-three-vertical', 'menu', 'More actions'],
+                ['caret-down', 'lib', 'Minimize'],
+              ],
+            )}${nowBody(d, 1)}</div><div class="f" style="border-left:1px solid #e9e9ed1a;padding:4px 20px"><div class="r" style="gap:8px;margin-bottom:6px">${['Lyrics', 'Up next', 'Speed'].map((x) => `<div class="chip ${x === (v === 'queue' ? 'Up next' : 'Lyrics') ? 'on' : ''}">${x}</div>`).join('')}</div>${v === 'queue' ? qrows() : '<div style="font-size:18px;line-height:1.8;color:#cfd3e5">Sicut cervus desiderat<br>ad fontes aquarum,<br>ita desiderat anima mea<br>ad te, Deus.</div>'}</div></div>`;
+          else if (v === 'now')
+            h += `<div class="scrim"></div><div class="sheet" style="max-height:${d.h - d.t - (d.big ? 20 : d.h < 700 ? 28 : 56)}px;padding-bottom:${d.b}px"><div class="grab"></div>${hd(
+              status(),
+              [
+                ['queue', 'queue', 'Show queue'],
+                ['toolbox', 'none', 'Practice tools'],
+                ['dots-three-vertical', 'menu', 'More actions'],
+                ['caret-down', 'lib', 'Minimize'],
+              ],
+            )}<div class="body">${nowBody(d)}</div></div>`;
+          else if (v === 'queue')
+            h += `<div class="scrim"></div><div class="sheet" style="top:${S.vid ? cap : d.t + 56}px"><div class="grab"></div>${hd(
+              'Up next',
+              [
+                ['shuffle', 'none', 'Shuffle'],
+                ['caret-down', 'lib', 'Minimize'],
+              ],
+            )}<div class="body f">${qrows()}</div></div>`;
+          if (v === 'menu')
+            h += `<div class="scrim" data-a="back"></div><div class="sheet ${d.wide ? 'sidebar' : ''}" style="${d.wide ? '' : `max-height:${d.h - (S.vid ? cap : d.t + 56)}px;`}padding-bottom:${Math.max(d.b, 14)}px">${d.wide ? '' : '<div class="grab"></div>'}${menu()}</div>`;
+          if (v === 'score') h += score(d);
+          app.innerHTML = h;
+          place();
+          tick();
+          $('cap').textContent =
+            typeof CAP[v] === 'string' ? CAP[v] : CAP[v](d);
+          for (const b of document.querySelectorAll('.seg button'))
+            b.setAttribute(
+              'aria-pressed',
+              b.dataset.v ? b.dataset.v === v : b.dataset.d === S.d,
+            );
+          vid.classList.toggle('paused', !S.play);
+          fit();
+        }
+        function area() {
+          const d = D[S.d];
+          if (S.v === 'score')
+            return { l: 0, t: d.t + 62, r: d.w, b: d.h - d.b };
+          if (d.wide) return { l: 84, t: 0, r: d.w, b: d.h };
+          const c = app.querySelector('.content');
+          return { l: 0, t: d.t, r: d.w, b: c.offsetHeight };
+        }
+        function rectOf(el) {
+          const a = el.getBoundingClientRect(),
+            b = dev.getBoundingClientRect(),
+            k = b.width / dev.offsetWidth;
+          return {
+            x: (a.left - b.left) / k,
+            y: (a.top - b.top) / k,
+            w: a.width / k,
+            h: a.height / k,
+          };
+        }
+        function place() {
+          const d = D[S.d],
+            slots = app.querySelectorAll('.slot'),
+            slot = slots[slots.length - 1],
+            W = small(),
+            full = W + 48;
+          let r,
+            st = true;
+          const over =
+            S.v === 'menu' ||
+            (S.pop && !d.wide && !d.big) ||
+            (S.v === 'queue' && !d.wide);
+          if (S.v === 'now' || (slot && !over && S.v !== 'score')) {
+            r = rectOf(slot);
+            st = false;
+          } else if (over) {
+            r = d.wide
+              ? { x: (d.w - 380 - full) / 2, y: 95 }
+              : { x: (d.w - full) / 2, y: d.t + 8 };
+            r.w = W;
+            r.h = 200;
+          } else {
+            const a = area(),
+              p = S.pos;
+            r = { x: p ? p.x : a.l + 12, y: p ? p.y : a.b - 212, w: W, h: 200 };
+            r.x = Math.min(Math.max(r.x, a.l + 4), a.r - full - 4);
+            r.y = Math.min(Math.max(r.y, a.t + 4), a.b - 204);
+          }
+          Object.assign(vid.style, {
+            left: r.x + 'px',
+            top: r.y + 'px',
+            width: r.w + 'px',
+            height: r.h + 'px',
+          });
+          Object.assign(strip.style, {
+            left: r.x + r.w + 4 + 'px',
+            top: r.y + 'px',
+            height: '200px',
+          });
+          vid.classList.toggle('off', !seen());
+          strip.classList.toggle('off', !seen() || !st);
+          $('grip').style.visibility = over ? 'hidden' : '';
+        }
+        function tick() {
+          const p = (S.t / LEN) * 100 + '%';
+          for (const e of app.querySelectorAll('.prog')) e.style.width = p;
+          for (const e of app.querySelectorAll('.clock'))
+            e.textContent = `${status()} · ${mm(S.t)} of ${mm(LEN)}`;
+          for (const e of app.querySelectorAll('.t0')) e.textContent = mm(S.t);
+          for (const e of app.querySelectorAll('.t1'))
+            e.textContent = '−' + mm(LEN - S.t);
+          const y = $('yt');
+          if (y) y.setAttribute('width', (S.t / LEN) * 300);
+        }
+        function fit() {
+          const d = D[S.d],
+            w = $('wrap').parentElement.clientWidth - 32,
+            k = Math.min(
+              1,
+              w / d.w,
+              d.w < 500 ? Math.max(0.62, (innerHeight - 90) / d.h) : 1,
+            );
+          dev.style.transform = `scale(${k})`;
+          $('wrap').style.width = d.w * k + 'px';
+          $('wrap').style.height = d.h * k + 'px';
+        }
+        const go = (v) => {
+          S.pop = false;
+          if (v === 'lib' && (S.v === 'now' || S.v === 'queue'))
+            S.vid = S.play || (S.vid && S.v === 'queue');
+          if (v === 'now') S.vid = true;
+          S.back = (v === 'menu' || v === 'score') && S.v !== v ? S.v : S.back;
+          S.v = v;
+          render();
+        };
+        const act = {
+          play() {
+            S.play = !S.play;
+            if (S.play) S.vid = true;
+            render();
+          },
+          now() {
+            go('now');
+          },
+          lib() {
+            go('lib');
+          },
+          queue() {
+            go('queue');
+          },
+          menu() {
+            go('menu');
+          },
+          pop() {
+            S.pop = !S.pop;
+            render();
+          },
+          back() {
+            if (S.pop) {
+              S.pop = false;
+              render();
+            } else go(S.back && S.back !== S.v ? S.back : 'lib');
+          },
+          none() {},
+        };
+        dev.addEventListener('click', (e) => {
+          const b = e.target.closest('[data-a]');
+          if (b) act[b.dataset.a]();
+        });
+        $('views').innerHTML = Object.entries(V)
+          .map(([k, n]) => `<button type="button" data-v="${k}">${n}</button>`)
+          .join('');
+        $('devs').innerHTML = Object.entries(D)
+          .map(
+            ([k, d]) => `<button type="button" data-d="${k}">${d.n}</button>`,
+          )
+          .join('');
+        $('views').addEventListener('click', (e) => {
+          const b = e.target.closest('button');
+          if (b) {
+            S.vid = true;
+            S.play = true;
+            if (b.dataset.v === 'menu') S.v = 'lib';
+            go(b.dataset.v);
+          }
+        });
+        $('devs').addEventListener('click', (e) => {
+          const b = e.target.closest('button');
+          if (b) {
+            S.d = b.dataset.d;
+            S.pos = null;
+            S.pop = false;
+            vid.classList.add('drag');
+            strip.classList.add('drag');
+            render();
+            requestAnimationFrame(() => {
+              vid.classList.remove('drag');
+              strip.classList.remove('drag');
+            });
+          }
+        });
+        $('open').innerHTML = ic('arrows-out');
+        $('grip').innerHTML = ic('dots-six-vertical', 24);
+        $('shut').innerHTML = ic('x');
+        $('open').onclick = () => go('now');
+        $('shut').onclick = () => {
+          S.vid = false;
+          S.play = false;
+          render();
+        };
+        let g = null;
+        const grip = $('grip');
+        grip.addEventListener('pointerdown', (e) => {
+          const k = dev.getBoundingClientRect().width / dev.offsetWidth;
+          g = {
+            x: e.clientX,
+            y: e.clientY,
+            l: vid.offsetLeft,
+            t: vid.offsetTop,
+            k,
+          };
+          grip.setPointerCapture(e.pointerId);
+          vid.classList.add('drag');
+          strip.classList.add('drag');
+        });
+        grip.addEventListener('pointermove', (e) => {
+          if (!g) return;
+          S.pos = {
+            x: g.l + (e.clientX - g.x) / g.k,
+            y: g.t + (e.clientY - g.y) / g.k,
+          };
+          place();
+        });
+        for (const n of ['pointerup', 'pointercancel'])
+          grip.addEventListener(n, () => {
+            if (g) {
+              S.pos = { x: vid.offsetLeft, y: vid.offsetTop };
+              g = null;
+            }
+            vid.classList.remove('drag');
+            strip.classList.remove('drag');
+          });
+        grip.addEventListener('keydown', (e) => {
+          const m = {
+            ArrowLeft: [-20, 0],
+            ArrowRight: [20, 0],
+            ArrowUp: [0, -20],
+            ArrowDown: [0, 20],
+          }[e.key];
+          if (m) {
+            e.preventDefault();
+            S.pos = { x: vid.offsetLeft + m[0], y: vid.offsetTop + m[1] };
+            vid.classList.add('drag');
+            strip.classList.add('drag');
+            place();
+            S.pos = { x: vid.offsetLeft, y: vid.offsetTop };
+          }
+        });
+        const singer = (x, y, s, c, i) =>
+          `<g transform="translate(${x} ${y}) scale(${s})"><g class="bow" style="animation-delay:-${i * 0.37}s"><path d="M-17 62C-17 30-10 22 0 22s17 8 17 40Z" fill="${c}"/><circle cy="8" r="10" fill="${['#e8b999', '#a9714f', '#f0cdb0', '#7d5138'][i % 4]}"/><path d="M-10 7a10 10 0 0 1 20 0c-4-5-16-5-20 0Z" fill="${['#3a2419', '#15100e', '#8d5a2b', '#1d1512'][i % 4]}"/><ellipse cy="13" rx="2.6" ry="3.2" fill="#5c1f24"/><path d="M-11 36h22v13h-22z" fill="#f4efe2"/></g></g>`;
+        vid.innerHTML = `<svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMid meet"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#5b2a2f"/><stop offset="1" stop-color="#2a1218"/></linearGradient></defs><rect width="320" height="180" fill="url(#g)"/>${[30, 95, 160, 225, 290].map((x) => `<path d="M${x - 22} 0v66a22 22 0 0 1 44 0V0" fill="#ffd9a014"/><path d="M${x - 12} 20h24v44h-24z" fill="#ffcf8a55"/>`).join('')}<path d="M0 126h320v54H0z" fill="#3b1d16"/>${[0, 1, 2, 3, 4, 5, 6].map((i) => singer(40 + i * 40, 62, 0.95, '#20202e', i)).join('')}${[0, 1, 2, 3, 4, 5].map((i) => singer(60 + i * 40, 88, 1.08, '#7b1f2f', i + 2)).join('')}<path d="M0 158h320v22H0z" fill="#0008"/><path d="M10 164h300" stroke="#fff5" stroke-width="3"/><rect id="yt" x="10" y="162.5" height="3" fill="#ff3b3b"/><text x="10" y="177" font-size="8" fill="#fff" font-family="sans-serif">Stand-in for YouTube's player</text></svg>`;
+        addEventListener('resize', fit);
+        setInterval(() => {
+          if (S.play) {
+            S.t = (S.t + 1) % LEN;
+            tick();
+          }
+        }, 1000);
+        render();
+      }
+    </script>
+  </body>
+</html>
