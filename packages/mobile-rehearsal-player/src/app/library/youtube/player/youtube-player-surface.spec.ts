@@ -4,7 +4,9 @@ import { describe, it } from 'node:test';
 import {
   isYouTubePlayerShown,
   MIN_YOUTUBE_PLAYER_PX,
+  OVER_MODALS_LAYER,
   placeYouTubePlayer,
+  resolveYouTubeHostLayer,
   resolveYouTubeHostStyle,
   subscribeYouTubePlayerVisibility,
 } from './youtube-player-surface';
@@ -40,6 +42,16 @@ describe('resolveYouTubeHostStyle', () => {
     assert.equal(style.visibility, 'hidden');
     assert.equal(style.width, `${MIN_YOUTUBE_PLAYER_PX}px`);
     assert.ok(Number.parseInt(style.left, 10) < 0);
+  });
+});
+
+describe('resolveYouTubeHostLayer', () => {
+  it('is under the app’s modals, and over them and the slot when asked', () => {
+    const modalLayer = 9999;
+
+    assert.ok(resolveYouTubeHostLayer(false) < modalLayer);
+    assert.ok(OVER_MODALS_LAYER > modalLayer);
+    assert.ok(resolveYouTubeHostLayer(true) > OVER_MODALS_LAYER);
   });
 });
 

@@ -83,24 +83,29 @@ void runScenario({
         `${where}: the video leaves the window: ${JSON.stringify(box)}`,
       );
 
-      const covered = await host.evaluate((element) => {
+      // What covers it, or null.
+      const cover = await host.evaluate((element) => {
         const { height, left, top, width } = element.getBoundingClientRect();
         const inset = 14;
 
-        return [
+        for (const [x, y] of [
           [left + inset, top + inset],
           [left + width - inset, top + inset],
           [left + width / 2, top + height / 2],
           [left + inset, top + height - inset],
           [left + width - inset, top + height - inset],
-        ].some(([x, y]) => {
+        ]) {
           const hit = document.elementFromPoint(x, y);
 
-          return hit === null || !element.contains(hit);
-        });
+          if (hit === null || !element.contains(hit)) {
+            return `${x},${y}: ${hit?.outerHTML.slice(0, 200) ?? 'nothing'}`;
+          }
+        }
+
+        return null;
       });
 
-      assert.equal(covered, false, `${where}: something covers the video`);
+      assert.equal(cover, null, `${where}: the video is covered at ${cover}`);
 
       return box;
     };
