@@ -1,3 +1,4 @@
+import { setFloatingVideoWanted } from '../../../components/floating-video/floating-video-store';
 import {
   getYouTubeVideoId,
   type PlayableItem,
@@ -129,6 +130,9 @@ const attachEngine = (
       videoId,
       durationMs: item.source.durationMs,
       isPlayerShown: isVideoVisible,
+      // Wherever play was pressed (a row, a key, the mini-player), the small
+      // player shows the video when nothing else does.
+      onPlayWaitsForPlayer: () => setFloatingVideoWanted(true),
       // A newer video may already drive the player; only the engine in charge
       // stops it, and the player stays for the next video.
       releasePlayer: () => {

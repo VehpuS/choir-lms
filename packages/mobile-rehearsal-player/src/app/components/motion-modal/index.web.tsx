@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Modal, StyleSheet, View, type ModalProps } from 'react-native';
 
 import { useBackDismiss } from '../back-stack/use-back-dismiss';
+import type { VideoSurfaceKind } from '../floating-video/floating-video-model';
+import { useVideoSurface } from '../floating-video/use-video-surface';
 import { useReduceMotion } from '../use-reduce-motion';
 import { resolveModalAnimation } from '../use-reduce-motion/modal-animation';
 import {
@@ -37,6 +39,14 @@ type AnimatableElement = {
   ) => { cancel: () => void; finished: Promise<unknown> };
 };
 
+export type MotionModalProps = ModalProps & {
+  /**
+   * How it leaves room for a small video that plays: by default a see-through
+   * modal is a sheet or dialog under the video, and an opaque one a viewer.
+   */
+  videoSurface?: VideoSurfaceKind;
+};
+
 /**
  * The web `MotionModal`: the same API as on native, with the motion dropped
  * under `prefers-reduced-motion`, the browser's Back closing it like Escape,
@@ -46,15 +56,20 @@ export const MotionModal = ({
   animationType,
   children,
   transparent,
+  videoSurface,
   visible = true,
   ...props
-}: ModalProps) => {
+}: MotionModalProps) => {
   const reduceMotion = useReduceMotion();
   const animation = resolveModalAnimation(animationType, reduceMotion);
   const { onRequestClose } = props;
   const [isClosing, setIsClosing] = useState(false);
   const contentRef = useRef<AnimatableElement | null>(null);
   const wasVisible = useRef(visible);
+
+  useVideoSurface(
+    visible ? (videoSurface ?? (transparent ? 'sheet' : 'viewer')) : null,
+  );
 
   useBackDismiss(visible && onRequestClose !== undefined, () => {
     onRequestClose?.({} as Parameters<NonNullable<typeof onRequestClose>>[0]);

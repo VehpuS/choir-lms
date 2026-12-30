@@ -1,5 +1,4 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { isYouTubeSource } from '@org/audio-library-models';
 import { SafeAreaView, View } from 'react-native';
 
 import { OfflineSaveHost } from '../../../library/offline/save-queue/offline-save-host';
@@ -8,6 +7,7 @@ import { useSavedTrackPlayback } from '../../../library/playback/hooks/use-saved
 import type { SavedTrackPlaybackState } from '../../../library/playback/utils/saved-track-playback-view-model';
 import type { PlaylistPlaybackSession } from '../../../library/playlists/utils/saved-playlist-playback-view-model';
 import type { PlaylistDraftIssue } from '../../../library/playlists/utils/saved-playlist-view-model';
+import { YouTubeSmallPlayer } from '../../../library/youtube/small-player/youtube-small-player';
 import type { PlaybackShapingControls } from '../../playback/shaping/shaping-surface-model';
 import { ShellPracticeDock } from '../../../library/practice-tools/shell-practice-dock';
 import { offlineFilesNavigationStore } from '../../../screens/offline-files/offline-files-navigation-store';
@@ -26,8 +26,7 @@ import { MobileShellPlaybackSurface } from './mobile-shell-playback-surface';
 import { MobileShellQueuePlaylistDialogs } from './mobile-shell-queue-playlist-dialogs';
 import { useMobileShellPlaybackSummaries } from './use-mobile-shell-playback-summaries';
 import { useMobileShellQueuePlaylistState } from './use-mobile-shell-queue-playlist-state';
-
-type PlaybackSurfaceKey = 'now-playing' | 'queue' | 'shaping';
+import { useShellPlaybackSurface } from './use-shell-playback-surface';
 
 export type MobileShellProps = {
   activePlayableItem: ReturnType<
@@ -133,8 +132,6 @@ export const MobileShell = ({
 }: MobileShellProps) => {
   const [activeDestination, setActiveDestination] =
     useState<ShellDestinationKey>('library');
-  const [activePlaybackSurface, setActivePlaybackSurface] =
-    useState<PlaybackSurfaceKey | null>(null);
   const {
     miniPlayerSummary,
     nowPlayingSummary,
@@ -155,35 +152,22 @@ export const MobileShell = ({
     onUpdateQueuePlaylist,
   });
 
-  useEffect(() => {
-    if (!miniPlayerSummary) {
-      setActivePlaybackSurface(null);
-    }
-  }, [miniPlayerSummary]);
-
-  const youtubeItemId =
-    activePlayableItem && isYouTubeSource(activePlayableItem.source)
-      ? activePlayableItem.id
-      : null;
-
-  // A YouTube video plays only where its player can be seen: the playback
-  // screen opens for it (external-music-sources Decision 5).
-  useEffect(() => {
-    if (youtubeItemId) {
-      setActivePlaybackSurface('now-playing');
-    }
-  }, [youtubeItemId]);
-
-  // Play from the mini-player, the side pane or the chip shows the player
-  // first too, so a paused video it starts is on screen (the engine waits for
-  // the slot before it plays).
-  const togglePlaybackFromOutside = () => {
-    if (youtubeItemId && playbackState !== 'playing') {
-      setActivePlaybackSurface('now-playing');
-    }
-
-    onTogglePlayback();
-  };
+  const layoutClass = useWindowLayoutClass();
+  const isWideShort = layoutClass === 'wide-short';
+  const {
+    hasOwnVideoSlot,
+    openNowPlaying,
+    setSurface: setActivePlaybackSurface,
+    surface: activePlaybackSurface,
+    togglePlaybackFromOutside,
+  } = useShellPlaybackSurface({
+    activePlayableItem,
+    activePlaylistSession,
+    isIdle: miniPlayerSummary === null,
+    isWideShort,
+    onTogglePlayback,
+    playbackState,
+  });
 
   useEffect(() => {
     if (!requestedDestination || requestedDestinationRequestId === undefined) {
@@ -198,11 +182,6 @@ export const MobileShell = ({
 
   // A page the browser has shifted cannot be scrolled back by the person.
   usePageScrollGuard();
-  const layoutClass = useWindowLayoutClass();
-  const isWideShort = layoutClass === 'wide-short';
-  const openNowPlaying = () => {
-    setActivePlaybackSurface('now-playing');
-  };
   const handleSelectDestination = (destination: ShellDestinationKey) => {
     // Settings covers the destinations, so choosing one leaves it.
     settingsNavigationStore.close();
@@ -222,6 +201,11 @@ export const MobileShell = ({
           recentsScreen={recentsScreen}
         />
         <ShellOverlays />
+        <YouTubeSmallPlayer
+          hasOwnSlot={hasOwnVideoSlot}
+          item={activePlayableItem}
+          onOpenFullPlayer={openNowPlaying}
+        />
       </View>
 
       <ShellPracticeDock

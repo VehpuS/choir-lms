@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
+import { FloatingVideoSpacer } from '../../components/floating-video/floating-video-spacer';
 import { canShareDebugLog } from '../../components/debug-log/debug-log-share';
 import { DestinationHeader } from '../../components/destination-header';
 import { useEscapeToDismiss } from '../../components/escape-to-dismiss/use-escape-to-dismiss';
@@ -138,6 +139,7 @@ export const SettingsScreen = () => {
             }}
           />
         )}
+        <FloatingVideoSpacer />
       </ScrollView>
     </View>
   );

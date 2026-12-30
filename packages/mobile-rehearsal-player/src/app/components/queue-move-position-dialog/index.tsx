@@ -12,6 +12,7 @@ import { AccessibleSlider } from '../accessible-slider';
 
 import { clampQueuePosition, resolveQueueMoveTargetIndex } from './model';
 import { SafeAreaFrame } from '../safe-area-frame';
+import { useVideoRoomAboveSheet } from '../floating-video/use-video-surface';
 import { MotionModal } from '../motion-modal';
 
 type QueueMovePositionDialogProps = {
@@ -54,6 +55,7 @@ export const QueueMovePositionDialog = ({
     itemCount,
     sliderValue: draftPosition,
   });
+  const videoRoom = useVideoRoomAboveSheet();
   const targetPosition = targetIndex + 1;
   const isSubmittingDisabled = targetPosition === currentPosition;
 
@@ -66,7 +68,7 @@ export const QueueMovePositionDialog = ({
     >
       <View style={styles.overlay}>
         <SafeAreaFrame>
-          <View style={styles.placement}>
+          <View style={[styles.placement, { marginTop: videoRoom }]}>
             <View style={styles.card}>
               <Text style={styles.title}>Move to position</Text>
               <Text style={styles.body}>

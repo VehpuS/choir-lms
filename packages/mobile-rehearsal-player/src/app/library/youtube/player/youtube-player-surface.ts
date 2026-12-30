@@ -13,6 +13,17 @@ export const YOUTUBE_PLAYER_HOST_ID = 'youtube-player-host';
 /** YouTube asks for an embedded player of at least 200 by 200 pixels. */
 export const MIN_YOUTUBE_PLAYER_PX = 200;
 const OFF_SCREEN_PX = -10000;
+/** Over the app and under its modals (react-native-web puts those at 9999). */
+const HOST_LAYER = 5;
+/** Where the small player's slot and buttons go while a modal is open. */
+export const OVER_MODALS_LAYER = 10000;
+
+/**
+ * The host's layer. Over modals it is above the slot too, which would paint
+ * over the video in a tie: the slot is added to the page after the host.
+ */
+export const resolveYouTubeHostLayer = (isOverModals: boolean) =>
+  isOverModals ? OVER_MODALS_LAYER + 1 : HOST_LAYER;
 
 export type YouTubeSlotRect = {
   left: number;
@@ -137,7 +148,7 @@ const getHost = (): BrowserElement | null => {
   host.setAttribute('data-testid', YOUTUBE_PLAYER_HOST_ID);
   Object.assign(host.style, {
     position: 'fixed',
-    zIndex: '5',
+    zIndex: String(resolveYouTubeHostLayer(false)),
     overflow: 'hidden',
     borderRadius: '12px',
     background: appTheme.colors.bgBehindSheet,
@@ -165,6 +176,13 @@ export const createYouTubePlayerElement = (): BrowserElement => {
   return element;
 };
 
+type PlaceOptions = {
+  /** Put away because its slot is out of view, not gone: it plays on after. */
+  isScrolledAway?: boolean;
+  /** Draws it above the app's modals. */
+  isOverModals?: boolean;
+};
+
 /**
  * Lays the player over a slot, clipped to the part of it that shows, or puts
  * it away with null.
@@ -172,13 +190,14 @@ export const createYouTubePlayerElement = (): BrowserElement => {
 export const placeYouTubePlayer = (
   rect: YouTubeSlotRect | null,
   visible?: YouTubeSlotRect,
-  /** The slot is still on screen but scrolled out of view. */
-  isScrolledAway = false,
+  { isOverModals = false, isScrolledAway = false }: PlaceOptions = {},
 ) => {
   const host = getHost();
 
   if (host) {
-    Object.assign(host.style, resolveYouTubeHostStyle(rect, visible));
+    Object.assign(host.style, resolveYouTubeHostStyle(rect, visible), {
+      zIndex: String(resolveYouTubeHostLayer(isOverModals)),
+    });
   }
 
   const nextShown = rect !== null;

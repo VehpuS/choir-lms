@@ -85,6 +85,8 @@ export type YouTubeEngineOptions = {
    * for `handlePlayerShown`: the app never plays a video nobody can see.
    */
   isPlayerShown?: () => boolean;
+  /** A play waits for the player to be shown, so it is time to show it. */
+  onPlayWaitsForPlayer?: () => void;
   /**
    * What disposing does with the player. The session's one player is kept
    * for the next video (youtube-track-type design 3), so its loader passes a
@@ -209,6 +211,7 @@ export const createYouTubeEngine = (
 
     if (options.isPlayerShown && !options.isPlayerShown()) {
       playsWhenShown = true;
+      options.onPlayWaitsForPlayer?.();
 
       return;
     }

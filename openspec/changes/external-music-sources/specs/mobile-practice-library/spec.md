@@ -65,9 +65,9 @@ The system SHALL play a YouTube track only through YouTube's official embedded p
 - **WHEN** a YouTube track is playing
 - **THEN** the pitch control is unavailable and says that YouTube does not let the app change a video's sound
 
-#### Scenario: Leaving the player pauses it
+#### Scenario: Leaving the app pauses it
 
-- **WHEN** the app goes to the background, or (in portrait) the user leaves the playback screen, while a YouTube track plays
+- **WHEN** the app goes to the background while a YouTube track plays (minimizing the playback screen keeps it in a small player, `youtube-small-player`)
 - **THEN** the video pauses
 
 #### Scenario: Video cannot be embedded

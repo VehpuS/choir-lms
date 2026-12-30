@@ -18,6 +18,13 @@ describe('resolveBottomSheetSizeStyle', () => {
     });
   });
 
+  it('ends right below a small video that plays', () => {
+    assert.deepEqual(resolveBottomSheetSizeStyle('tall', false, true), {
+      flex: 1,
+      marginTop: 0,
+    });
+  });
+
   it('adds nothing to a side sheet, which is already full height', () => {
     assert.equal(resolveBottomSheetSizeStyle('tall', true), null);
   });

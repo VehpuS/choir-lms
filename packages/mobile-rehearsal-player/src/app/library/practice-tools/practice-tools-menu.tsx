@@ -8,6 +8,7 @@ import {
 
 import { AppIcon } from '../../components/app-icon';
 import { ariaStateProps } from '../../components/aria-state';
+import { useVideoPopover } from '../../components/floating-video/use-video-surface';
 import { useEscapeToDismiss } from '../../components/escape-to-dismiss/use-escape-to-dismiss';
 import {
   buttonInteractionGuardStyle,
@@ -46,6 +47,8 @@ export const PracticeToolsMenu = ({
   onToggle,
   placement,
 }: PracticeToolsMenuProps) => {
+  const panelRef = useVideoPopover();
+
   useEscapeToDismiss(true, onClose);
 
   return (
@@ -56,7 +59,7 @@ export const PracticeToolsMenu = ({
         onPress={onClose}
         style={[styles.scrim, VIEWPORT_SCRIM]}
       />
-      <View style={[styles.panel, placement]}>
+      <View ref={panelRef} style={[styles.panel, placement]}>
         <Text style={styles.title}>{model.menuTitle}</Text>
         {model.rows.map((row) => (
           <Pressable

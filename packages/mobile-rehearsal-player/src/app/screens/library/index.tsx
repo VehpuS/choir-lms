@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
+import { FloatingVideoSpacer } from '../../components/floating-video/floating-video-spacer';
 import { SavedRehearsalLibrarySection } from '../../library/components/saved-rehearsal-library-section';
 import type { LibraryBrowseCreateDockMode } from '../../library/components/saved-rehearsal-library-section/types';
 import { useSavedRehearsalLibrarySearch } from '../../library/components/saved-rehearsal-library-section/use-saved-rehearsal-library-search';
@@ -101,9 +102,7 @@ export const LibraryScreen = ({
     restoreLibraryFilesSearchState: searchState.restoreLibraryFilesSearchState,
     restoreScrollOffsetY: scrollCoordination.restoreScrollOffsetY,
   });
-  const searchPanel = useSavedRehearsalLibrarySearchPanel({
-    searchState,
-  });
+  const searchPanel = useSavedRehearsalLibrarySearchPanel({ searchState });
   const handlePlaylistCreated = useCallback((playlistId: string) => {
     playlistSelectionHandlerRef.current?.(playlistId);
   }, []);
@@ -259,6 +258,7 @@ export const LibraryScreen = ({
             updatePlaylist={libraryController.playlists.updatePlaylist}
           />
         </LoopPreviewPlaybackContext.Provider>
+        <FloatingVideoSpacer />
       </ScrollView>
       <LibrarySuccessToast
         feedback={librarySuccessFeedback.acknowledgment}

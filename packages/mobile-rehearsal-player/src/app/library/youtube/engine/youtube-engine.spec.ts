@@ -188,15 +188,20 @@ describe('createYouTubeEngine', () => {
   it('waits to play until the player can be seen', () => {
     const fake = createFakeYouTubePlayer();
     let shown = false;
+    let asked = 0;
     const engine = createYouTubeEngine({
       player: fake.player,
       videoId: 'dQw4w9WgXcQ',
       timers: createManualTimers().timers,
       isPlayerShown: () => shown,
+      onPlayWaitsForPlayer: () => {
+        asked += 1;
+      },
     });
 
     engine.play();
     assert.deepEqual(fake.calls, []);
+    assert.equal(asked, 1);
 
     shown = true;
     engine.handlePlayerShown();

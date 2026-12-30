@@ -53,6 +53,7 @@ export type BrowserWindow = {
     overflowX: string;
     overflowY: string;
   };
+  matchMedia?(query: string): { matches: boolean };
   requestAnimationFrame(callback: () => void): number;
   cancelAnimationFrame(handle: number): void;
 };

@@ -10,6 +10,7 @@ import {
 import type { DriveAuthorizationStatusCopy } from '../../utils/authorization';
 import { getDriveSessionTriggerCopy } from '../../utils/authorization';
 
+import { useVideoPopover } from '../../../../components/floating-video/use-video-surface';
 import { OutlinedActionButton } from '../../../../components/outlined-action-button';
 import { appTheme } from '../../../../utils/theme';
 import { useLayoutClass } from '../../../../routing/shell/layout-class';
@@ -87,6 +88,7 @@ export const DriveSessionMenuPanel = ({
   onStartAuthorization,
   statusCopy,
 }: DriveSessionMenuPanelProps) => {
+  const panelRef = useVideoPopover();
   const triggerCopy = getDriveSessionTriggerCopy(statusCopy);
   const maxHeight = getAccountMenuMaxHeight(
     useLayoutClass(),
@@ -98,7 +100,7 @@ export const DriveSessionMenuPanel = ({
 
   if (level === 'bundle-group' && onOpenBundleFlow) {
     return (
-      <View style={styles.panel}>
+      <View ref={panelRef} style={styles.panel}>
         <ScrollView
           contentContainerStyle={styles.panelContent}
           style={{ maxHeight }}
@@ -115,7 +117,7 @@ export const DriveSessionMenuPanel = ({
   }
 
   return (
-    <View style={styles.panel}>
+    <View ref={panelRef} style={styles.panel}>
       <ScrollView
         contentContainerStyle={styles.panelContent}
         style={{ maxHeight }}

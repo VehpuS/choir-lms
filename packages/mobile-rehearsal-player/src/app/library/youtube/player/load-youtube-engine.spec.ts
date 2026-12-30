@@ -167,7 +167,7 @@ describe('loadYouTubeEngine', () => {
       const plays = () => fake.calls.filter((call) => call === 'play').length;
 
       engine.play();
-      placeYouTubePlayer(null, undefined, true);
+      placeYouTubePlayer(null, undefined, { isScrolledAway: true });
       assert.equal(fake.calls.at(-1), 'pause');
       placeYouTubePlayer(rect);
       assert.equal(plays(), 2);

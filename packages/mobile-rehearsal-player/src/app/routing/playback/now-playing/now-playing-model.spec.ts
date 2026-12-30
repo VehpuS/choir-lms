@@ -44,6 +44,17 @@ describe('now playing model', () => {
     );
   });
 
+  it('makes only the play button smaller for a pane that shows a video', () => {
+    const play = getNowPlayingTransportAppearance('toggle-playback', true);
+
+    assert.equal(play.size, 46);
+    assert.equal(play.ring, true);
+    assert.deepEqual(
+      getNowPlayingTransportAppearance('next-item', true),
+      getNowPlayingTransportAppearance('next-item'),
+    );
+  });
+
   it('keeps queue navigation quieter than the rehearsal jumps', () => {
     assert.equal(
       getNowPlayingTransportAppearance('previous-item').iconColor,
