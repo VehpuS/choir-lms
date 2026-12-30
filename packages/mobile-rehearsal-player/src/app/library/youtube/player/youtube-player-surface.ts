@@ -13,6 +13,10 @@ export const YOUTUBE_PLAYER_HOST_ID = 'youtube-player-host';
 /** YouTube asks for an embedded player of at least 200 by 200 pixels. */
 export const MIN_YOUTUBE_PLAYER_PX = 200;
 const OFF_SCREEN_PX = -10000;
+/** Over the app and under its modals (react-native-web puts those at 9999). */
+const HOST_LAYER = '5';
+/** Over the modals too: nothing may cover a playing video. */
+export const OVER_MODALS_LAYER = 10000;
 
 export type YouTubeSlotRect = {
   left: number;
@@ -137,7 +141,7 @@ const getHost = (): BrowserElement | null => {
   host.setAttribute('data-testid', YOUTUBE_PLAYER_HOST_ID);
   Object.assign(host.style, {
     position: 'fixed',
-    zIndex: '5',
+    zIndex: HOST_LAYER,
     overflow: 'hidden',
     borderRadius: '12px',
     background: appTheme.colors.bgBehindSheet,
@@ -165,6 +169,13 @@ export const createYouTubePlayerElement = (): BrowserElement => {
   return element;
 };
 
+type PlaceOptions = {
+  /** Put away because its slot is out of view, not gone: it plays on after. */
+  isScrolledAway?: boolean;
+  /** Draws it above the app's modals. */
+  isOverModals?: boolean;
+};
+
 /**
  * Lays the player over a slot, clipped to the part of it that shows, or puts
  * it away with null.
@@ -172,13 +183,14 @@ export const createYouTubePlayerElement = (): BrowserElement => {
 export const placeYouTubePlayer = (
   rect: YouTubeSlotRect | null,
   visible?: YouTubeSlotRect,
-  /** The slot is still on screen but scrolled out of view. */
-  isScrolledAway = false,
+  { isOverModals = false, isScrolledAway = false }: PlaceOptions = {},
 ) => {
   const host = getHost();
 
   if (host) {
-    Object.assign(host.style, resolveYouTubeHostStyle(rect, visible));
+    Object.assign(host.style, resolveYouTubeHostStyle(rect, visible), {
+      zIndex: isOverModals ? String(OVER_MODALS_LAYER) : HOST_LAYER,
+    });
   }
 
   const nextShown = rect !== null;
