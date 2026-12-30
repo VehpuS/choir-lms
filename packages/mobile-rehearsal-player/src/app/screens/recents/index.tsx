@@ -2,6 +2,7 @@ import type { RehearsalLibraryTagUsage } from '@org/audio-library-runtime';
 import { join, map, toUpper } from 'es-toolkit/compat';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
+import { FloatingVideoSpacer } from '../../components/floating-video/floating-video-spacer';
 import { useState } from 'react';
 import { AppIcon } from '../../components/app-icon';
 import { runtimeConfig } from '../../../config/runtime';
@@ -257,6 +258,7 @@ export const RecentsScreen = ({
             ))}
           </View>
         ) : null}
+        <FloatingVideoSpacer />
       </ScrollView>
     </View>
   );

@@ -1,13 +1,21 @@
 import type { PlayableItem } from '@org/audio-library-models';
-import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  Animated,
+  Pressable,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 
-import { AppIcon } from '../../../components/app-icon';
-import { useLyricsFor } from '../../../library/components/saved-item-menu/saved-item-availability-context';
-import { shouldShowMiniPlayerLyrics } from '../../../library/lyrics/components/lyrics-viewer/model';
-import { requestLyricsView } from '../../../library/lyrics/lyrics-view-request';
+import {
+  useIsVideoInPane,
+  YouTubePaneSlot,
+} from '../../../library/youtube/small-player/youtube-pane-slot';
 import { LEFT_TO_RIGHT_LINE_STYLE } from '../../../utils/bidi-isolate';
 import { appTheme } from '../../../utils/theme';
 import { NowPlayingTransportRow } from '../../playback/now-playing/now-playing-transport-row';
+import { NowPlayingPaneChips } from './now-playing-pane-chips';
 import { paneBleedStyle } from '../dock-bleed';
 import { NOW_PLAYING_PANE_WIDTH } from '../shell-dimensions';
 import { MAX_DRAG_SHIFT } from './pane-expand-model';
@@ -24,7 +32,10 @@ const HANDLE_LENGTH = 36;
 const HANDLE_THICKNESS = 4;
 const HANDLE_OPACITY = 0.6;
 const PERCENT = 100;
-const LYRICS_ICON_SIZE = 18;
+// With a video on top (200 points of the pane), what a short window has no
+// room for goes: first the chips, then the line under the title.
+const CHIPS_MIN_WINDOW_HEIGHT = 380;
+const CONTEXT_MIN_WINDOW_HEIGHT = 340;
 // The pane is dragged sideways to open the playback view; without this a touch
 // screen takes the pan for a scroll and cancels the pointer after a few points.
 // react-native-web passes `touchAction` through, but its types do not list it.
@@ -80,12 +91,10 @@ export const NowPlayingPane = ({
   shapingLabel,
   supportsQueueNavigation,
 }: NowPlayingPaneProps) => {
-  const lyricsResolution = useLyricsFor({
-    sourceId: activePlayableItem?.sourceId ?? '',
-  });
-  const chips = [shapingLabel, loopLabel].filter(
-    (chip): chip is string => chip !== null,
-  );
+  const hasVideo = useIsVideoInPane(activePlayableItem);
+  const windowHeight = useWindowDimensions().height;
+  const showsChips = !hasVideo || windowHeight >= CHIPS_MIN_WINDOW_HEIGHT;
+  const showsContext = !hasVideo || windowHeight >= CONTEXT_MIN_WINDOW_HEIGHT;
 
   const gesture = usePaneExpandGesture(onOpenNowPlaying);
   // While an intro plays, the pane's status line reads its count, so the
@@ -126,7 +135,11 @@ export const NowPlayingPane = ({
         style={styles.handle}
         testID="now-playing-pane-handle"
       />
-      <View pointerEvents="box-none" style={styles.content}>
+      <View
+        pointerEvents="box-none"
+        style={[styles.content, hasVideo ? styles.contentWithVideo : null]}
+      >
+        {hasVideo ? <YouTubePaneSlot /> : null}
         <Pressable
           accessibilityLabel={miniPlayerSummary.accessibilityLabel}
           accessibilityRole="button"
@@ -141,18 +154,20 @@ export const NowPlayingPane = ({
           ]}
           testID="now-playing-pane"
         >
-          <Text numberOfLines={2} style={styles.title}>
+          <Text numberOfLines={hasVideo ? 1 : 2} style={styles.title}>
             {miniPlayerSummary.title}
           </Text>
-          <Text
-            accessibilityLabel={leadInCount?.accessibilityLabel}
-            numberOfLines={2}
-            style={[styles.context, LEFT_TO_RIGHT_LINE_STYLE]}
-          >
-            {leadInCount
-              ? describeLeadInCountLine(leadInCount)
-              : (downloadLabel ?? miniPlayerSummary.context)}
-          </Text>
+          {showsContext ? (
+            <Text
+              accessibilityLabel={leadInCount?.accessibilityLabel}
+              numberOfLines={hasVideo ? 1 : 2}
+              style={[styles.context, LEFT_TO_RIGHT_LINE_STYLE]}
+            >
+              {leadInCount
+                ? describeLeadInCountLine(leadInCount)
+                : (downloadLabel ?? miniPlayerSummary.context)}
+            </Text>
+          ) : null}
         </Pressable>
         {/* Progress only, not a scrubber: it ignores touches. */}
         <View pointerEvents="none" style={styles.progressTrack}>
@@ -170,6 +185,7 @@ export const NowPlayingPane = ({
           canSkipNextItem={canSkipNextItem}
           canSkipPreviousItem={canSkipPreviousItem}
           controls={supportsQueueNavigation ? QUEUE_CONTROLS : SINGLE_CONTROLS}
+          isCompact={hasVideo}
           isPlaybackLoading={isPlaybackLoading}
           isPlaybackToggleDisabled={isPlaybackToggleDisabled}
           onSeekBackward={onTogglePlayback}
@@ -181,36 +197,13 @@ export const NowPlayingPane = ({
           supportsQueueNavigation={supportsQueueNavigation}
           title={miniPlayerSummary.title}
         />
-        <View style={styles.chipRow}>
-          {chips.map((chip) => (
-            <Text key={chip} style={styles.chip}>
-              {chip}
-            </Text>
-          ))}
-          {activePlayableItem &&
-          shouldShowMiniPlayerLyrics(lyricsResolution) ? (
-            <Pressable
-              accessibilityLabel="Show lyrics"
-              accessibilityRole="button"
-              onPress={() => {
-                requestLyricsView({
-                  mode: 'peek',
-                  sourceId: activePlayableItem.sourceId,
-                });
-              }}
-              style={({ pressed }) => [
-                styles.lyricsButton,
-                pressed ? styles.pressed : null,
-              ]}
-            >
-              <AppIcon
-                color={colors.accentText}
-                name="text-align-left"
-                size={LYRICS_ICON_SIZE}
-              />
-            </Pressable>
-          ) : null}
-        </View>
+        {showsChips ? (
+          <NowPlayingPaneChips
+            activePlayableItem={activePlayableItem}
+            loopLabel={loopLabel}
+            shapingLabel={shapingLabel}
+          />
+        ) : null}
       </View>
     </Animated.View>
   );
@@ -239,6 +232,10 @@ const styles = StyleSheet.create({
     gap: space.md,
     paddingHorizontal: space.md,
     paddingVertical: space.sm,
+  },
+  contentWithVideo: {
+    gap: space.xs,
+    paddingVertical: space.xs,
   },
   handle: {
     position: 'absolute',
@@ -276,26 +273,5 @@ const styles = StyleSheet.create({
   progressFill: {
     height: PROGRESS_HEIGHT,
     backgroundColor: colors.accent,
-  },
-  chipRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    gap: space.xs,
-  },
-  chip: {
-    ...appTheme.type.rowMeta,
-    paddingHorizontal: space.sm,
-    paddingVertical: 2,
-    borderWidth: 1,
-    borderColor: colors.borderSubtle,
-    borderRadius: appTheme.radius.pill,
-    color: colors.textMuted,
-  },
-  lyricsButton: {
-    width: space.touchTarget,
-    height: space.touchTarget,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
 });

@@ -33,6 +33,8 @@ export type NowPlayingTransportRowProps = {
    * (the wide-short Now Playing pane has room for previous, play and next).
    */
   controls?: readonly NowPlayingTransportControl[];
+  /** A smaller play button, for the pane while it shows a video. */
+  isCompact?: boolean;
 };
 
 type TransportButtonModel = {
@@ -47,11 +49,13 @@ type TransportButtonModel = {
 const TransportButton = ({
   button,
   control,
+  isCompact,
 }: {
   button: TransportButtonModel;
   control: NowPlayingTransportControl;
+  isCompact: boolean;
 }) => {
-  const appearance = getNowPlayingTransportAppearance(control);
+  const appearance = getNowPlayingTransportAppearance(control, isCompact);
 
   return (
     <Pressable
@@ -151,7 +155,12 @@ export const NowPlayingTransportRow = (props: NowPlayingTransportRowProps) => {
             : getSecondaryButton(control, props);
 
         return (
-          <TransportButton button={button} control={control} key={control} />
+          <TransportButton
+            button={button}
+            control={control}
+            isCompact={props.isCompact ?? false}
+            key={control}
+          />
         );
       })}
     </View>

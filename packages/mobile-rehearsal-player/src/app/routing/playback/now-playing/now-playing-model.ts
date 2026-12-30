@@ -34,6 +34,8 @@ export type NowPlayingTransportAppearance = {
 
 const TOUCH_TARGET = 44;
 const PLAYBACK_RING_SIZE = 76;
+const COMPACT_PLAYBACK_GLYPH_SIZE = 22;
+const COMPACT_PLAYBACK_RING_SIZE = 46;
 const PLAYBACK_GLYPH_SIZE = 30;
 const SECONDARY_GLYPH_SIZE = 26;
 
@@ -75,10 +77,20 @@ const TRANSPORT_APPEARANCE: Record<
   },
 };
 
+/** `isCompact`: the smaller play button of a pane that also shows a video. */
 export const getNowPlayingTransportAppearance = (
   control: NowPlayingTransportControl,
+  isCompact = false,
 ): NowPlayingTransportAppearance => {
-  return TRANSPORT_APPEARANCE[control];
+  const appearance = TRANSPORT_APPEARANCE[control];
+
+  return isCompact && control === 'toggle-playback'
+    ? {
+        ...appearance,
+        iconSize: COMPACT_PLAYBACK_GLYPH_SIZE,
+        size: COMPACT_PLAYBACK_RING_SIZE,
+      }
+    : appearance;
 };
 
 const ZERO_TIME_LABEL = '0:00';

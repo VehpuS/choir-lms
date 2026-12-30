@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
+import { FloatingVideoSpacer } from '../../components/floating-video/floating-video-spacer';
 import { useIsOfflineFilesOpen } from '../offline-files/offline-files-navigation-store';
 import { DriveSessionMenu } from '../../auth/google-drive/components/drive-session-menu';
 import type { DriveSessionMenuController } from '../../auth/google-drive/components/drive-session-menu/drive-session-menu-controller';
@@ -272,6 +273,7 @@ export const AddScreen = ({
             {renderedPanels}
           </>
         )}
+        <FloatingVideoSpacer />
       </ScrollView>
     </View>
   );

@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { FloatingVideoSpacer } from '../../components/floating-video/floating-video-spacer';
 import { darkScrollbarStyle } from '../../components/dark-scrollbar';
 import { DestinationHeader } from '../../components/destination-header';
 import { useEscapeToDismiss } from '../../components/escape-to-dismiss/use-escape-to-dismiss';
@@ -277,6 +278,7 @@ export const OfflineFilesContent = ({
           requestConfirmation={confirmationFlow.requestConfirmation}
           summary={recordings.summary}
         />
+        <FloatingVideoSpacer />
       </ScrollView>
       {confirmationFlow.confirmationDialog}
     </View>
