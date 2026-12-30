@@ -35,6 +35,7 @@ Platform conventions: Apple HIG on iOS (`apple-hig`). Accessibility target: WCAG
   - A folder picker's commit button names the verb and the folder (`Move here, Concerts`, `Save here, Scores`). Refused destinations stay visible with the reason.
   - Recent destinations are shared by purpose: `library-move` (Move, Copy, quick move, Save to…), `library-import`, `drive-save`, `drive-export`. Reuse a purpose before adding one.
   - Tapping the mini-player expands the full playback surface, a resizable sheet with a grabber that swipes down to close.
+  - Nothing covers a playing YouTube video (YouTube's terms). Build sheets, dialogs and viewers on `BottomSheetSurface`, `CenteredDialogCard` or `MotionModal`, which leave room for the small player; a popover drawn any other way uses `useVideoPopover`, and a full-screen `Modal` uses `useVideoSurface`.
   - Marquee text only for titles that overflow.
   - Loop state is shown by an icon or label change, not color alone.
 
