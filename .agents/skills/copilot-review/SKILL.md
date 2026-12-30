@@ -2,7 +2,7 @@
 name: copilot-review
 description: Work through GitHub Copilot's code review on a pull request. Judge each comment's relevance and scope, fix the ones that belong in the pull request, record the rest in the repo as a follow-up task or an OpenSpec draft, reply to every comment saying where it went, push, and re-request review until Copilot raises nothing new. Use when Copilot has reviewed a pull request you are working on, when the user asks you to address Copilot's comments, and before you call a reviewed pull request ready to merge.
 metadata:
-  version: "1.0.0"
+  version: "1.0.1"
   source: https://github.com/VehpuS/skills
 ---
 
@@ -127,21 +127,22 @@ gh api graphql -F owner=OWNER -F repo=REPO -F pr=PR -f query='
 # Without GraphQL: fetch every page first, then group the replies under each Copilot comment.
 # A reply can be on a later page than its comment, so never work this out from one page.
 # Any failed request or unreadable page stops it, so a partial list is never grouped.
+comments_file="$(mktemp)" || exit 1   # private to this run; removed below
 fetch_review_comments() {
   local page=1 batch count
-  : > /tmp/review-comments.jsonl
   while :; do
     batch="$(gh api "repos/OWNER/REPO/pulls/PR/comments?per_page=100&page=$page")" || return 1
     count="$(jq length <<<"$batch")" && [[ $count =~ ^[0-9]+$ ]] || return 1
     (( count > 0 )) || return 0
-    jq -c '.[]' <<<"$batch" >> /tmp/review-comments.jsonl || return 1
+    jq -c '.[]' <<<"$batch" >> "$comments_file" || return 1
     page=$((page + 1))
   done
 }
 fetch_review_comments &&
 jq -s 'group_by(.in_reply_to_id // .id) | map(select(.[0].user.login | test("copilot"; "i")))
   | map({id: .[0].id, path: .[0].path, line: (.[0].line // .[0].original_line), body: .[0].body,
-         replies: [.[1:][] | {login: .user.login, body}]})' /tmp/review-comments.jsonl
+         replies: [.[1:][] | {login: .user.login, body}]})' "$comments_file"
+rm -f "$comments_file"
 
 # Reply in a comment's thread
 gh api -X POST "repos/OWNER/REPO/pulls/PR/comments/COMMENT_ID/replies" -f body="Fixed in abc1234: ..."

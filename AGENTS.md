@@ -17,7 +17,7 @@ This repository is an Nx monorepo for a broader choir learning platform. See the
 - For cross-screen UI consistency updates in the mobile rehearsal player, invoke the `ui-consistency` skill. The design skills (`design-audit`, `ui-consistency`, `laws-of-ux`, `ui-mocks`, `apple-hig`, `music-app-ui`) read this app's screens, tokens and agreed rules from `docs/design-context.md`; record new design rules there.
 - For mobile rehearsal player naming, test naming, file moves, and folder-organization work, invoke the `mobile-folder-structure` skill in `.github/skills/mobile-folder-structure/SKILL.md`.
 - For code relocation tasks that need file-embedded progress markers and user checkpoints (instead of chat-context tracking), invoke the `code-move-checkpointed` skill.
-- For browser-only bugs or web playback failures in the mobile rehearsal player, invoke the `mobile-web-runtime-debugging` skill in `.github/skills/mobile-web-runtime-debugging/SKILL.md`.
+- For browser-only bugs or web playback failures in the mobile rehearsal player, invoke the `web-runtime-debugging` skill. This app's facts for it are in the `Web runtime debugging` section of `CLAUDE.md`.
 - For user-visible web behavior in the mobile rehearsal player (new features, changed flows, or a browser bug report), add or extend an automated browser scenario in the same change, and reproduce a browser bug as a failing scenario before fixing it. Invoke the `browser-tests` skill and read `tools/browser-session/README.md`.
 - For web-facing HTML/CSS/DOM/browser-API work in the mobile rehearsal player (new features, bug fixes, or retroactive reviews of the web export), invoke the `modern-web-guidance` skill (installed under `.agents/skills/modern-web-guidance`, symlinked into `.claude/skills/`) before writing ad-hoc solutions. Refresh it with `npx modern-web-guidance@latest install`.
 - To assess or improve how AI agents find, read, use and work on this app and its GitHub Pages site (llms.txt, structured data, a published skill, WebMCP tools), invoke the `agent-experience` skill; the assessment and the choices made are in `docs/agent-experience.md`.
@@ -31,6 +31,7 @@ This repository is an Nx monorepo for a broader choir learning platform. See the
 - Use `openspec-incremental-implementation` for the execution loop: batches of related subtasks, each validated and committed, without pausing between them.
 - Checkpoints are opt-in: use `implementation-checkpoint` for a pause, feedback, manual verification and commit handoff only when the user asks for checkpoints. It may be suggested when a batch needs a person to verify it.
 - Ask before merging a pull request unless the user granted merge permission for this work (`merge-permission` skill).
+- Skills listed in `skills-lock.json` are shared with other projects: don't edit the copies here. CI fails when one no longer matches the lock; use the `sync-shared-skills` skill to send an edit to its source repo and to keep this app's part in `CLAUDE.md`.
 - When Copilot has reviewed a pull request, work through its comments with the `copilot-review` skill: fix what belongs to the change, record the rest as a follow-up, reply on each thread.
 
 ## Workspace Tooling

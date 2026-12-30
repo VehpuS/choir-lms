@@ -81,7 +81,7 @@ Change only with the user's approval of a behavior change:
 
 ## Companion skills
 
-`apple-hig`, `music-app-ui`, `laws-of-ux`, `ui-consistency`, `modern-web-guidance` (web export), `mobile-web-runtime-debugging` (browser-only failures).
+`apple-hig`, `music-app-ui`, `laws-of-ux`, `ui-consistency`, `modern-web-guidance` (web export), `web-runtime-debugging` (browser-only failures).
 
 ## What emulation cannot show
 

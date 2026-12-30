@@ -15,7 +15,7 @@ The two remaining instruction files are scoped to one directory subtree, so they
 
 `.github/skills/*/SKILL.md` already uses the same `name`/`description` frontmatter as Claude Code Agent Skills, so `.claude/skills/` holds one symlink per skill back to `.github/skills/<name>` — no content is duplicated, and every skill referenced below (and in AGENTS.md) is directly invokable. New skills only need to be added under `.github/skills/` plus a matching symlink in `.claude/skills/`.
 
-Generic skills shared across projects come from [VehpuS/skills](https://github.com/VehpuS/skills) and third-party skills from their own repos. The `skills` CLI installs both into `.agents/skills/` (read by Codex, Cursor, OpenCode and Gemini) with a symlink in `.claude/skills/`, and pins each one by commit in `skills-lock.json`. Don't edit them here: change them in their source repo, then run `npx skills@1.12.2 update <skill>`. Restore them with `npx skills@1.12.2 install --frozen-lockfile` (VehpuS/skills is private, so this needs `gh auth login`).
+Generic skills shared across projects come from [VehpuS/skills](https://github.com/VehpuS/skills) and third-party skills from their own repos. The `skills` CLI installs both into `.agents/skills/` (read by Codex, Cursor, OpenCode and Gemini) with a symlink in `.claude/skills/`, and pins each one by commit in `skills-lock.json`. Don't edit them here: change them in their source repo (the `sync-shared-skills` skill says how), then run `npx skills@1.12.2 update <skill>`. CI checks that they match the lock, and `node .agents/skills/sync-shared-skills/scripts/check-shared-skills.mjs` runs the same check here. Restore them with `npx skills@1.12.2 install --frozen-lockfile` (VehpuS/skills is private, so this needs `gh auth login`).
 
 This workspace uses npm workspaces with the committed root `package-lock.json`.
 When repo-specific guidance conflicts with generic Nx examples, prefer
@@ -87,6 +87,17 @@ OpenSpec status (the command comes from `npm install -g @fission-ai/openspec`; i
 openspec list --json
 openspec status --change "<change-name>"
 ```
+
+## Web runtime debugging
+
+Facts the `web-runtime-debugging` skill reads:
+
+- **Serve the app:** `npm --workspace @org/mobile-rehearsal-player run web`. A browser scenario (`tools/browser-session/`, mock library and Drive) is the quickest repro when real Google authentication is not part of the failure.
+- **Needs a signed-in user:** real Google Drive browsing and playback, and anything else that sends a Drive token.
+- **Owning files** for web playback, under `packages/mobile-rehearsal-player/src/app/library/playback/utils/`: `saved-track-player-web-load.ts` (patches `add`, `load`, `setupPlayer`, blob URLs), `saved-track-player-interop.ts` (installs the patch), `saved-track-playback-view-model.ts` (Drive URLs and auth headers), `saved-track-playback-controller/`.
+- **Known console noise:** `"shadow*"` style deprecations, `useNativeDriver is not supported`, and Drive `400` responses while browsing.
+- **Narrow checks:** `npm exec -- nx run mobile-rehearsal-player:test-file -- --file=src/app/library/playback/utils/saved-track-player-web-load.spec.ts`, then `npm exec -- nx run mobile-rehearsal-player:typecheck`.
+- **Failure signatures** (Drive `403`, blob `HEAD` errors, slow downloads) and tracing notes: "Debugging the Web Player" in [docs/mobile-cross-platform-audio-playback.md](docs/mobile-cross-platform-audio-playback.md#debugging-the-web-player).
 
 ## Architecture
 

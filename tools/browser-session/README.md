@@ -172,4 +172,5 @@ The shared `browser-tests` skill reads these conventions from here.
 - Wait for conditions (`waitUntil`, `waitFor`, `waitForTrack`), not fixed sleeps. Poll for content drawn lazily, such as scores.
 - A scenario that takes more than a few seconds, or needs a quiet CPU, is named `*.matrix.scenario.ts` and runs in the opt-in matrix lane.
 - Every PR runs Chromium only; WebKit runs on demand. A scenario that needs a Chromium-only feature (fake microphone, CPU throttling) declares it, so it is skipped elsewhere instead of failing.
-- Run a new scenario several times before committing. For browser-only failures in live debugging, use the `mobile-web-runtime-debugging` skill.
+- Run a new scenario several times before committing. For browser-only failures in live debugging, use the `web-runtime-debugging` skill.
+- When a step covers a scenario from an OpenSpec spec, put `// scenario: <Requirement> > <Scenario>` on its own line right above its check, with the spec's exact names. The `acceptance-tests` scenario check counts it when run with `--tests "tools/browser-session/*.scenario.ts"`. Older scenarios have no markers yet.

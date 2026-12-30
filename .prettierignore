@@ -15,6 +15,7 @@
 /.agents/skills/apple-hig
 /.agents/skills/browser-tests
 /.agents/skills/check-changes
+/.agents/skills/ci-workflow-maintenance
 /.agents/skills/code-move-checkpointed
 /.agents/skills/copilot-review
 /.agents/skills/design-audit
@@ -26,5 +27,7 @@
 /.agents/skills/music-app-ui
 /.agents/skills/openspec-incremental-implementation
 /.agents/skills/park-follow-up
+/.agents/skills/sync-shared-skills
 /.agents/skills/ui-consistency
 /.agents/skills/ui-mocks
+/.agents/skills/web-runtime-debugging

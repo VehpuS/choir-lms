@@ -1,70 +1,48 @@
 ---
 name: ci-workflow-maintenance
-description: Maintain GitHub Actions CI for this Nx + Expo monorepo when installs or CI targets fail. USE WHEN user mentions ci.yml, GitHub Actions failures, npm ci failures, target not found, or wants CI hardening for Nx/Expo without Nx Cloud.
+description: Keep a GitHub Actions CI workflow reliable - reproduce a failed run locally, read its logs, make sure every job's targets exist, and keep actions and runtimes current. Use when a CI run fails, when installs fail in CI but not locally, when a task or target is not found, when GitHub warns about deprecated actions or runtimes, when adding or hardening a workflow, or in an Nx or Expo repo whose CI should not depend on Nx Cloud or simulators.
+metadata:
+  version: "1.0.0"
+  source: https://github.com/VehpuS/skills
 ---
 
-# CI Workflow Maintenance (Nx + Expo, No Nx Cloud)
+# CI workflow maintenance
 
-Use this skill to keep `.github/workflows/ci.yml` reliable for this repository.
+For `.github/workflows/*.yml`. Read the project's check commands from its `CLAUDE.md` or `AGENTS.md`: CI should run the same commands a person runs before committing, so a failure reproduces locally.
 
-## Repository Rules
+## Triage a failed run
 
-- This workspace uses npm workspaces and a root lockfile.
-- Run Nx through npm: `npm exec -- nx ...`.
-- Do not use Nx Cloud commands unless Nx Cloud is configured in `nx.json`.
-- The mobile app is Expo-based and should avoid device/simulator targets in Linux CI.
+1. Read the run: `gh run view <run-id>`, then `gh run view <run-id> --log-failed`. Where log commands are unavailable, use the run's annotations, or the REST API (`gh api repos/<owner>/<repo>/actions/runs/<run-id>/jobs`, then the job's logs).
+2. Find the first failing step, not the last error. A later failure is often caused by the first.
+3. Reproduce that exact command locally from the repo root, after a clean install with the lockfile (`npm ci`, `pnpm install --frozen-lockfile`, `uv sync --locked`, and so on).
+4. Compare versions with the workflow (`node --version`, the package manager's version, Python). Pin them in the workflow from the project's own files (`.nvmrc`, `engines`, `packageManager`, `.python-version`) rather than repeating a number.
+5. Fix the cause in the code or the workflow. Never skip, disable or quarantine a test, or add retries, to get green.
 
-## Fast Triage Checklist
+## Targets that exist
 
-1. Reproduce install locally from repo root with `npm ci`.
-2. Verify Node/npm parity with CI (`node --version`, `npm --version`).
-3. Confirm CI targets exist before running them:
-   - `npm exec -- nx show projects --withTarget=lint`
-   - `npm exec -- nx show projects --withTarget=test`
-   - `npm exec -- nx show projects --withTarget=build`
-   - `npm exec -- nx show projects --withTarget=typecheck`
-4. If a target is missing (for example `e2e-ci`), remove it from generic `run-many` calls or add the target to projects.
+Before a workflow runs a task across packages, confirm each package has it. A generic "run X everywhere" step fails, or silently does nothing, when a target is missing. Remove the target from the generic step or add it to the packages.
 
-## Read Failed GitHub Runs
+## Workflow patterns
 
-1. Summarize run and job status:
-   - `gh run view <run-id> --repo <owner>/<repo>`
-2. If `--log` or `--log-failed` is unavailable, use run annotations from the summary output to identify file/line failures.
-3. Reproduce the exact failing command locally from repo root.
+- **Pull requests:** check only what changed against the base branch where the tools support it (format check, lint, types, tests), plus the browser lane the project names.
+- **Push to the default branch:** run everything, so a change that slipped past the affected-only check is caught.
+- **Pin actions** to a full commit SHA with the version in a comment (`actions/checkout@<sha> # v5.0.0`), and set `permissions:` to the least the job needs.
+- **Keep runtimes current:** when GitHub warns that an action's runtime is deprecated, move to the action's current major version and rerun.
+- **Non-interactive:** CI sets `CI=true`; any step that prompts will hang.
+- **Cache** the package manager's store keyed on the lockfile, through `actions/setup-node`'s `cache:` or the equivalent.
 
-## Full Checks Failure Playbook
+## Nx workspaces
 
-- If `Full checks (push to main)` fails, run:
-  - `npm exec -- nx run-many -t lint test typecheck --all --outputStyle=static`
-- If Nx reports workspace drift, run:
-  - `npm exec -- nx sync:check`
-- If diagnostics include `Output file ... has not been built from source file ...`, treat it as upstream TypeScript/library build-health and fix the first failing TypeScript errors in producer libraries first.
-- Re-run only the narrowed failing targets while iterating (for example project-level `typecheck`) before running full `run-many` again.
+When the repo has `nx.json`:
 
-## Common 2026 Actions Runtime Warning
+- Run Nx through the package manager (`npm exec -- nx ...`), so the workspace's version runs.
+- List what has a target: `npm exec -- nx show projects --withTarget=<target>`.
+- Pull requests: `nx format:check --base=origin/<default> --head=HEAD` and `nx affected -t lint test typecheck --base=origin/<default> --head=HEAD --outputStyle=static`. Fetch enough history for the base (`fetch-depth: 0`).
+- Default branch: `nx run-many -t lint test typecheck --all --outputStyle=static`.
+- On workspace drift, run `nx sync:check`. On `Output file ... has not been built from source file ...`, fix the first TypeScript errors in the libraries others depend on, then rerun the narrow target before the full run.
+- Use `nx start-ci-run`, `nx record` and `nx fix-ci` only when Nx Cloud is configured in `nx.json`; otherwise remove those steps.
 
-- If GitHub warns about Node.js 20 deprecation for JavaScript actions, update workflow actions to currently supported major versions (for example `actions/checkout@v5`, `actions/setup-node@v5`) and verify the run again.
+## Expo and React Native
 
-## Workflow Patterns
-
-- Pull requests:
-  - `npm exec -- nx format:check --base=origin/main --head=HEAD`
-  - `npm exec -- nx affected -t lint test typecheck --base=origin/main --head=HEAD --outputStyle=static`
-- Push to main:
-  - `npm exec -- nx run-many -t lint test typecheck --all --outputStyle=static`
-
-## Expo Guardrails
-
-- Avoid `expo run:ios` / `expo run:android` in Ubuntu CI.
-- Prefer static validation and export/build targets already wired in Nx project configuration.
-- Keep `CI=true` behavior non-interactive.
-
-## No-Nx-Cloud Guardrails
-
-Only use these commands when Nx Cloud is configured:
-
-- `nx start-ci-run`
-- `nx record`
-- `nx fix-ci`
-
-If Nx Cloud is not configured, remove those steps from CI workflows.
+- Do not run `expo run:ios`, `expo run:android` or anything needing a simulator on Linux runners. Use static checks, unit tests, web export and the build targets the project already has.
+- Native builds belong to the project's build service or a macOS runner job the project sets up on purpose.

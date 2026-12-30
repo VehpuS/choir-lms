@@ -30,6 +30,11 @@ jobs:
           cache: 'npm'
           cache-dependency-path: package-lock.json
 
+      # Skills shared with other projects are pinned in skills-lock.json. An edit
+      # made here would be overwritten by the next update, so it fails instead.
+      - name: Shared skills match their pinned versions
+        run: node .agents/skills/sync-shared-skills/scripts/check-shared-skills.mjs
+
       - run: npm ci
 
       - name: Validate Nx sync state

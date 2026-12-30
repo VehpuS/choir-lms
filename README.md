@@ -326,6 +326,7 @@ pinned in `skills-lock.json`; they read this app's facts from `CLAUDE.md` and
 - `design-audit` (shared) for phased UI and UX audits before broader visual refactors
 - `apple-hig` and `music-app-ui` (shared) for iOS pattern decisions and playback icon semantics
 - `copilot-review` (shared) for working through Copilot's pull request reviews
+- `sync-shared-skills` (shared) for sending an edit to a shared skill back to its source repo; CI fails when a shared skill no longer matches `skills-lock.json`
 - `agent-experience` (shared) for how agents find, read and use the app and its site
 
 ## Status
