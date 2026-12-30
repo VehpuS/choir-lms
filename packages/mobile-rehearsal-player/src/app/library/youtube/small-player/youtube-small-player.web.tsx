@@ -22,7 +22,7 @@ import { DraggableSmallPlayer } from './draggable-small-player';
 import { SmallPlayerFrame } from './small-player-frame';
 import { resolveSmallPlayerMode } from './small-player-model';
 import { usePopoverPlace } from './use-popover-place';
-import { WaitingClaim } from './waiting-claim';
+import { WaitingClaim } from './slotless-claims';
 import type { YouTubeSmallPlayerProps } from './youtube-small-player';
 
 /** Over the shell's own overlays (Settings, Offline files), under its dock. */

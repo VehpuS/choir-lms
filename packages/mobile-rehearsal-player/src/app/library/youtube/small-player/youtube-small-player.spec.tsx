@@ -20,6 +20,7 @@ import {
   setFloatingVideoWanted,
 } from '../../../components/floating-video/floating-video-store';
 import { SMALL_PLAYER_COPY, SmallPlayerFrame } from './small-player-frame';
+import { PendingClaim } from './slotless-claims';
 import { YouTubeSmallPlayer } from './youtube-small-player.web';
 
 const VIDEO = {
@@ -102,6 +103,16 @@ describe('YouTubeSmallPlayer', () => {
     // 400 wide, less the video, its strip and the margin.
     assert.deepEqual(getOffset(), { bottom: 12, right: 400 - 248 - 12 });
     assert.equal(getFloatingVideoState().cornerBottom, 12);
+  });
+
+  it('holds the player from the start, before it knows where it goes', () => {
+    act(() => setFloatingVideoWanted(true));
+    renderSmallPlayer();
+    assert.ok(screen.UNSAFE_getByType(PendingClaim));
+
+    layOut();
+    assert.equal(screen.UNSAFE_queryByType(PendingClaim), null);
+    assert.ok(screen.getByLabelText(SMALL_PLAYER_COPY.name));
   });
 
   it('makes room for itself only where there is any', () => {

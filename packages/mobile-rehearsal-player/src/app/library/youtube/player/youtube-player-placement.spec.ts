@@ -93,6 +93,23 @@ describe('createYouTubePlayerPlacement', () => {
     assert.deepEqual(player.last().rect, CORNER);
   });
 
+  it('stays where it is until its new slot is laid out', () => {
+    const player = buildPlacement();
+    let measured: YouTubeSlotMeasure | null = null;
+    const release = player.claim({ measure: at(BIG), priority: 2 });
+
+    release();
+    player.claim({ measure: () => measured, priority: 1 });
+    player.frame();
+    player.frame(1000);
+    assert.deepEqual(player.last().rect, BIG);
+
+    measured = { rect: CORNER, visible: CORNER };
+    player.frame();
+    assert.deepEqual(player.last().rect, CORNER);
+    assert.ok(player.placed.every(({ rect }) => rect !== null));
+  });
+
   it('puts the player away once no slot is left, and stops following', () => {
     const player = buildPlacement();
     const release = player.claim({ measure: at(BIG), priority: 2 });

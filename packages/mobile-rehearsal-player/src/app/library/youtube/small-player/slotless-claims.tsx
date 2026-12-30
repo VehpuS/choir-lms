@@ -11,3 +11,14 @@ export const WaitingClaim = ({
 
   return null;
 };
+
+/**
+ * Holds the player where it shows until its new slot is laid out. With no
+ * claim for even a frame, the video would be put away and paused.
+ */
+export const PendingClaim = ({ priority }: { priority: number }) => {
+  // The ref goes on nothing, so there is no place to move to yet.
+  useYouTubeSlot({ isActive: true, priority });
+
+  return null;
+};

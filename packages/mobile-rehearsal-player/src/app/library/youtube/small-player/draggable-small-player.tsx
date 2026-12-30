@@ -21,7 +21,7 @@ import {
   useSmallPlayerOffset,
   type SmallPlayerPlace,
 } from './small-player-offsets';
-import { WaitingClaim } from './waiting-claim';
+import { PendingClaim, WaitingClaim } from './slotless-claims';
 
 /** From the edges of the area until it is dragged. */
 const START_MARGIN = 12;
@@ -99,6 +99,7 @@ export const DraggableSmallPlayer = ({
       pointerEvents="box-none"
       style={styles.area}
     >
+      {isLaidOut ? null : <PendingClaim priority={frameProps.priority} />}
       {isLaidOut && !hasRoom ? (
         <WaitingClaim priority={frameProps.priority} />
       ) : null}
