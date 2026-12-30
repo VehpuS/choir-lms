@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Modal, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 
+import { useVideoSurface } from '../../../../components/floating-video/use-video-surface';
 import { SafeAreaScreen } from '../../../../components/safe-area-frame';
 import { useAutoHidingBar } from '../../use-auto-hiding-bar';
 import {
@@ -33,6 +34,10 @@ export const PianoFullScreenFrame = ({
   playingChip,
 }: PianoFullScreenFrameProps) => {
   const { isShown, wake } = useAutoHidingBar(isAutoHideOn);
+
+  // The keys are at the bottom, so a small video that plays starts at the top.
+  useVideoSurface('keyboard');
+
   const handleLayout = (event: LayoutChangeEvent) => {
     onHeightChange(event.nativeEvent.layout.height);
   };

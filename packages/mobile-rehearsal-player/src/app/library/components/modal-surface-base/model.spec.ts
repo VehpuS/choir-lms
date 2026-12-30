@@ -7,6 +7,7 @@ import {
   resolveKeyboardAvoidingBehavior,
   resolveModalSurfaceLayout,
   resolveModalSurfaceMaxHeight,
+  resolveModalVideoSurface,
   resolveSideSheetSurfaceStyle,
   SIDE_SHEET_WIDTH,
 } from './model.js';
@@ -62,5 +63,24 @@ describe('modal surface base model', () => {
     assert.equal(resolveKeyboardAvoidingBehavior('ios'), 'padding');
     assert.equal(resolveKeyboardAvoidingBehavior('android'), undefined);
     assert.equal(resolveKeyboardAvoidingBehavior('web'), undefined);
+  });
+});
+
+describe('resolveModalVideoSurface', () => {
+  const resolve = (
+    isWideShort: boolean,
+    placement: 'bottom' | 'center',
+    presentation: 'default' | 'side-sheet' = 'default',
+  ) => resolveModalVideoSurface({ isWideShort, placement, presentation });
+
+  it('leaves room above every upright sheet and dialog', () => {
+    assert.equal(resolve(false, 'bottom'), 'sheet');
+    assert.equal(resolve(false, 'center'), 'sheet');
+  });
+
+  it('leaves what room there is on a phone on its side', () => {
+    assert.equal(resolve(true, 'bottom', 'side-sheet'), 'side-sheet');
+    assert.equal(resolve(true, 'bottom'), 'viewer');
+    assert.equal(resolve(true, 'center'), 'blocking');
   });
 });

@@ -1,5 +1,6 @@
 import type { ViewStyle } from 'react-native';
 
+import type { VideoSurfaceKind } from '../../../components/floating-video/floating-video-model';
 import { appTheme } from '../../../utils/theme';
 
 export type ModalSurfacePlacement = 'bottom' | 'center';
@@ -73,6 +74,31 @@ export const resolveModalSurfaceLayout = (
     justifyContent: 'flex-end',
     padding: 0,
   };
+};
+
+/**
+ * How the surface leaves room for a small video that plays: upright the video
+ * goes above it. On its side a phone has room beside a side sheet, only a
+ * corner over any other sheet, and none around a dialog in the middle.
+ */
+export const resolveModalVideoSurface = ({
+  isWideShort,
+  placement,
+  presentation,
+}: {
+  isWideShort: boolean;
+  placement: ModalSurfacePlacement;
+  presentation: ModalSurfacePresentation;
+}): VideoSurfaceKind => {
+  if (presentation === 'side-sheet') {
+    return 'side-sheet';
+  }
+
+  if (!isWideShort) {
+    return 'sheet';
+  }
+
+  return placement === 'center' ? 'blocking' : 'viewer';
 };
 
 /** The size of a side sheet: a fixed width and the whole height. */

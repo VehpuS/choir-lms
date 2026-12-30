@@ -10,12 +10,15 @@ import {
   type ViewStyle,
 } from 'react-native';
 
+import { useVideoRoomAboveSheet } from '../../../components/floating-video/use-video-surface';
 import { useKeyboardInset } from '../../../components/keyboard-safe/use-keyboard-inset';
 import { SafeAreaFrame } from '../../../components/safe-area-frame';
+import { useLayoutClass } from '../../../routing/shell/layout-class';
 import {
   resolveKeyboardAvoidingBehavior,
   resolveModalSurfaceLayout,
   resolveModalSurfaceMaxHeight,
+  resolveModalVideoSurface,
   resolveSideSheetSurfaceStyle,
   type ModalSurfacePlacement,
   type ModalSurfacePresentation,
@@ -53,6 +56,12 @@ export const ModalSurfaceBase = ({
   // On the web the soft keyboard covers the bottom without resizing anything:
   // pad by its height so the surface, and its scroll area, end above it.
   const keyboardInset = useKeyboardInset();
+  const videoRoom = useVideoRoomAboveSheet();
+  const videoSurface = resolveModalVideoSurface({
+    isWideShort: useLayoutClass() === 'wide-short',
+    placement,
+    presentation,
+  });
 
   if (!isVisible) {
     return null;
@@ -66,6 +75,7 @@ export const ModalSurfaceBase = ({
       animationType={animationType}
       onRequestClose={onRequestClose}
       transparent
+      videoSurface={videoSurface}
       visible
     >
       <KeyboardAvoidingView
@@ -84,6 +94,10 @@ export const ModalSurfaceBase = ({
                 justifyContent: layout.justifyContent,
                 padding: layout.padding,
                 paddingBottom: Number(layout.padding ?? 0) + keyboardInset,
+                // The surface ends below a small video that plays.
+                paddingTop:
+                  Number(layout.padding ?? 0) +
+                  (videoSurface === 'sheet' ? videoRoom : 0),
               },
             ]}
           >

@@ -13,15 +13,16 @@ export const TALL_SHEET_TOP_GAP = 96;
 /**
  * A tall sheet fills the space under the gap; the surface's height cap still
  * applies, and a keyboard shrinks it with the space. A side sheet is already
- * full height.
+ * full height, and room kept for a small video takes the gap's place.
  */
 export const resolveBottomSheetSizeStyle = (
   size: BottomSheetSize,
   isSideSheet: boolean,
+  hasVideoAbove = false,
 ): ViewStyle | null => {
   if (size === 'content' || isSideSheet) {
     return null;
   }
 
-  return { flex: 1, marginTop: TALL_SHEET_TOP_GAP };
+  return { flex: 1, marginTop: hasVideoAbove ? 0 : TALL_SHEET_TOP_GAP };
 };

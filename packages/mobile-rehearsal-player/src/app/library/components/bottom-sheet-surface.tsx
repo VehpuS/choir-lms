@@ -7,6 +7,7 @@ import {
 import { ModalSurfaceBase } from './modal-surface-base';
 import { SectionHeading } from './section-heading';
 
+import { useVideoRoomAboveSheet } from '../../components/floating-video/use-video-surface';
 import { darkScrollbarStyle } from '../../components/dark-scrollbar';
 import { useLayoutClass } from '../../routing/shell/layout-class';
 import { appTheme } from '../../utils/theme';
@@ -54,6 +55,7 @@ export const BottomSheetSurface = ({
   // A wide, short window has no height for a bottom sheet's list, so the same
   // sheet is a full-height panel against the trailing edge there.
   const isSideSheet = useLayoutClass() === 'wide-short';
+  const hasVideoAbove = useVideoRoomAboveSheet() > 0;
 
   if (!isVisible) {
     return null;
@@ -69,7 +71,7 @@ export const BottomSheetSurface = ({
       surfaceStyle={[
         styles.sheet,
         isSideSheet ? styles.sideSheet : null,
-        resolveBottomSheetSizeStyle(size, isSideSheet),
+        resolveBottomSheetSizeStyle(size, isSideSheet, hasVideoAbove),
       ]}
     >
       {isSideSheet ? null : <View style={styles.grabber} />}

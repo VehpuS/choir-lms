@@ -8,6 +8,10 @@ import {
 } from 'react-native';
 
 import { useEscapeToDismiss } from '../../components/escape-to-dismiss/use-escape-to-dismiss';
+import {
+  useVideoRoomAboveSheet,
+  useVideoSurface,
+} from '../../components/floating-video/use-video-surface';
 import { SafeAreaFrame } from '../../components/safe-area-frame';
 import { appTheme } from '../../utils/theme';
 import { usePracticeDockHeight } from '../../library/practice-tools/use-practice-dock-height';
@@ -39,6 +43,15 @@ export const PlaybackSurface = (props: PlaybackSurfaceProps) => {
   const canRenderQueue = surface === 'queue' && queueSummary;
   const canRenderNowPlaying = surface === 'now-playing' && nowPlayingSummary;
   const canRenderShaping = surface === 'shaping' && nowPlayingSummary;
+
+  // Upright, Up next and Speed & pitch take the player's place, so a small
+  // video shows above them, like above any sheet. On its side the playback
+  // view keeps the video beside every tab.
+  const coversPlayer =
+    !isWideShort && Boolean(canRenderQueue || canRenderShaping);
+  const videoRoom = useVideoRoomAboveSheet();
+
+  useVideoSurface(coversPlayer ? 'sheet' : null);
 
   const dismissSurface = () => {
     // Asked for less motion: close at once rather than sliding away.
@@ -143,6 +156,7 @@ export const PlaybackSurface = (props: PlaybackSurfaceProps) => {
         style={[
           styles.sheetContainer,
           isWideShort ? styles.sheetContainerWide : null,
+          coversPlayer && videoRoom > 0 ? { paddingTop: videoRoom } : null,
           pianoDockHeight > 0 ? { paddingBottom: pianoDockHeight } : null,
         ]}
       >

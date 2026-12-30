@@ -1,6 +1,9 @@
 import type { OriginalRecordingLink } from '@org/audio-library-models';
+import { useEffect } from 'react';
 import { StyleSheet, Text } from 'react-native';
 
+import { setFloatingVideoWanted } from '../../../components/floating-video/floating-video-store';
+import { useVideoSurface } from '../../../components/floating-video/use-video-surface';
 import { OutlinedActionButton } from '../../../components/outlined-action-button';
 import { appTheme } from '../../../utils/theme';
 import { BottomSheetSurface } from '../../components/bottom-sheet-surface';
@@ -24,6 +27,13 @@ export const OriginalRecordingListenSheet = ({
 }: OriginalRecordingListenSheetProps) => {
   const frame = getOriginalRecordingEmbedFrame(link);
   const { openLabel } = describeOriginalRecordingRow(link);
+
+  // Two players are never on screen: a YouTube track waits, paused, and one
+  // that plays small closes.
+  useVideoSurface('blocking');
+  useEffect(() => {
+    setFloatingVideoWanted(false);
+  }, []);
 
   return (
     <BottomSheetSurface
