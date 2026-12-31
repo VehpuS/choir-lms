@@ -25,3 +25,4 @@
 
 - [ ] F.1 A new composite's `Save in` is its own flat list of folders with no `New folder` (`library/composite/create/save-in-model.ts`). Use the shared picker there.
 - [ ] F.2 When a folder cannot be made for another reason than its name, the message says `could not be created in the current library files location`, which reads oddly in a picker.
+- [ ] F.3 Turning the phone rebuilds every screen, because the shell wraps its column only on its side (`mobile-shell/index.tsx`). The Drive import review then opens at the staged or last import folder again, with the folder structure back at its default, as it did before this change. Keep the wrapper in both layouts so nothing is rebuilt, and check the layers above the content.

@@ -27,6 +27,7 @@ const FOLDER_ID = 'folder-rehearsal';
 const PORTRAIT = { height: 844, width: 390 };
 const LANDSCAPE = { height: 390, width: 844 };
 const DESKTOP = { height: 900, width: 1440 };
+const LEAST_ROWS_HEIGHT = 88;
 const RECENT_IMPORTS_KEY = 'choirlms.folder-browser.recent.library-import';
 
 const mp3 = (id: string, name: string, parents?: string[]) => ({
@@ -176,10 +177,59 @@ void runScenario({
       'Preserve structure did not bring the folder back',
     );
 
-    // The destination is the library folder shown; Concerts holds no Alto.
     await page.keyboard.press('Escape');
     await folderCount.waitFor({ state: 'hidden', timeout: WAIT_MS });
     pass('Escape closes the details');
+
+    // On its side and on a wide window the details stay beside the folders.
+    await page.setViewportSize(DESKTOP);
+    await folderCount.waitFor({ timeout: WAIT_MS });
+
+    if (await bar.count()) {
+      throw new Error('a wide window shows the bar as well as the details');
+    }
+
+    await shot('4b-desktop');
+    await page.setViewportSize(LANDSCAPE);
+    await folderCount.waitFor({ timeout: WAIT_MS });
+    await expectNoHorizontalOverflow(page);
+    await page.getByLabel('New folder', { exact: true }).click();
+    await page.getByLabel('Folder name').fill('Encores');
+    await shot('4c-landscape-new-folder');
+    await page
+      .getByRole('button', { name: 'Create', exact: true })
+      .scrollIntoViewIfNeeded();
+    await page
+      .getByLabel('Folder name')
+      .locator('xpath=..')
+      .getByRole('button', { name: 'Cancel', exact: true })
+      .click();
+    await page.getByLabel('Folder name').waitFor({ state: 'hidden' });
+
+    // The rows scroll in what the fixed parts leave; two must stay in view.
+    const rowsHeight = await page
+      .getByLabel('Open folder Concerts')
+      .evaluate((row) => {
+        let area = row.parentElement;
+
+        while (area && getComputedStyle(area).overflowY !== 'auto') {
+          area = area.parentElement;
+        }
+
+        return area?.clientHeight ?? 0;
+      });
+
+    if (rowsHeight < LEAST_ROWS_HEIGHT) {
+      throw new Error(`on its side only ${rowsHeight}px is left for the rows`);
+    }
+
+    pass(
+      'On its side the folders, their new name and the details fit together',
+    );
+
+    await page.setViewportSize(PORTRAIT);
+
+    // The destination is the library folder shown; Concerts holds no Alto.
     await page.getByLabel('Open folder Concerts').click();
     await page
       .getByRole('navigation', { name: 'Folder path' })
@@ -189,7 +239,7 @@ void runScenario({
         'Import summary: 2 new tracks, 1 new folder, 1 reused, 2 items selected',
       )
       .waitFor({ timeout: WAIT_MS });
-    await shot('4b-destination');
+    await shot('4d-destination');
     pass('Opening a library folder makes it the import destination');
 
     // New folder closes the details, makes a folder in Concerts and opens it.
@@ -198,7 +248,7 @@ void runScenario({
     await page.getByLabel('New folder', { exact: true }).click();
     await folderCount.waitFor({ state: 'hidden', timeout: WAIT_MS });
     await page.getByLabel('Folder name').fill('Spring');
-    await shot('4c-new-folder');
+    await shot('4e-new-folder');
     await page.getByRole('button', { name: 'Create', exact: true }).click();
     await page.getByLabel('Import here, Spring').waitFor({ timeout: WAIT_MS });
 
@@ -211,40 +261,11 @@ void runScenario({
       throw new Error('New folder did not save Spring inside Concerts');
     }
 
-    await shot('4d-in-new-folder');
+    await shot('4f-in-new-folder');
     pass(
       'New folder in the review makes a folder in the one shown and opens it',
     );
 
-    // On its side and on a wide window the details stay beside the folders.
-    await page.setViewportSize(DESKTOP);
-    await folderCount.waitFor({ timeout: WAIT_MS });
-
-    if (await bar.count()) {
-      throw new Error('a wide window shows the bar as well as the details');
-    }
-
-    await shot('4e-desktop');
-    await page.setViewportSize(LANDSCAPE);
-    await folderCount.waitFor({ timeout: WAIT_MS });
-    await expectNoHorizontalOverflow(page);
-    await page.getByLabel('New folder', { exact: true }).click();
-    await page.getByLabel('Folder name').fill('Encores');
-    await shot('4f-landscape-new-folder');
-    await page
-      .getByRole('button', { name: 'Create', exact: true })
-      .scrollIntoViewIfNeeded();
-    await page
-      .getByLabel('Folder name')
-      .locator('xpath=..')
-      .getByRole('button', { name: 'Cancel', exact: true })
-      .click();
-    await page.getByLabel('Folder name').waitFor({ state: 'hidden' });
-    pass(
-      'On its side the folders, their new name and the details fit together',
-    );
-
-    await page.setViewportSize(PORTRAIT);
     await page.getByLabel('Go to parent folder').click();
     await page
       .getByLabel('Import here, Concerts')
