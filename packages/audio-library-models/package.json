@@ -32,6 +32,6 @@
     }
   },
   "dependencies": {
-    "es-toolkit": "^1.46.1"
+    "es-toolkit": "^1.54.0"
   }
 }
