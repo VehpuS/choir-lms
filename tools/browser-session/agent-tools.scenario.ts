@@ -90,7 +90,6 @@ void runScenario({
     assert.ok(!found.text.includes(alto.driveFileId), 'a Drive id was given');
     pass('The first call waits for Allow, then lists what it asked for');
 
-    await page.getByText('Tracks', { exact: true }).first().click();
     await page.getByLabel('Play Alto Part').first().click();
     await waitUntil(async () => {
       const playback = await startAgentCall(page, 'get_playback');
