@@ -140,7 +140,7 @@ void runScenario({
       .getByText('Concerts', { exact: true })
       .waitFor({ timeout: WAIT_MS });
     await shot('2-review-opens-at-spring');
-    await page.getByText('Confirm import', { exact: true }).click();
+    await page.getByText('Import here', { exact: true }).click();
     await waitUntil(
       () => isFiledOnlyIn('file-bass', spring.id),
       'the bulk import after Show in Add from Spring was not filed there',

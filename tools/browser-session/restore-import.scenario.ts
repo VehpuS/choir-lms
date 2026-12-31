@@ -73,7 +73,9 @@ const drive = {
 };
 
 type Named = { name: string };
-type Tree = { folders: (Named & { parentFolderId: string | null })[] };
+type Tree = {
+  folders: (Named & { id: string; parentFolderId: string | null })[];
+};
 
 const startRestore = async (page: import('playwright').Page) => {
   await openBackUpAndImport(page);
@@ -117,14 +119,25 @@ const runAdd = () =>
       );
 
       // Confirm: into a new folder; the track already in the library is reused.
-      // The shared folder picker: browse to Archive and add there.
+      // The shared folder picker: browse to Archive, make a folder there with
+      // New folder, and add into it.
       await page.getByText('Choose where to add it', { exact: true }).click();
       await page
-        .getByText('A new folder is created here.', { exact: false })
+        .getByText(
+          /The import goes in its own folder here, “Imported library \d{4}-\d{2}-\d{2}”/,
+        )
         .waitFor({ timeout: WAIT_MS });
       await shot('2b-destination');
       await page.getByLabel('Open folder Archive').click();
-      await page.getByLabel('Add here, Archive').click();
+      await page.getByLabel('Add here, Archive').waitFor({ timeout: WAIT_MS });
+      await page.getByLabel('New folder').click();
+      await page.getByLabel('Folder name').fill('From Dana');
+      await page.getByRole('button', { name: 'Create', exact: true }).click();
+      await page
+        .getByLabel('Add here, From Dana')
+        .waitFor({ timeout: WAIT_MS });
+      await shot('2c-new-folder');
+      await page.getByLabel('Add here, From Dana').click();
       await page.getByText('Import finished').waitFor({ timeout: WAIT_MS });
       await shot('3-added');
 
@@ -148,8 +161,14 @@ const runAdd = () =>
         /^Imported library \d{4}-\d{2}-\d{2}$/.test(name),
       );
 
-      if (imported?.parentFolderId !== archive.id) {
-        throw new Error('the import did not make its own folder in Archive');
+      const fromDana = tree?.folders.find(({ name }) => name === 'From Dana');
+
+      if (fromDana?.parentFolderId !== archive.id) {
+        throw new Error('New folder did not save From Dana inside Archive');
+      }
+
+      if (imported?.parentFolderId !== fromDana.id) {
+        throw new Error('the import did not make its own folder in From Dana');
       }
 
       const alto = (
@@ -163,7 +182,7 @@ const runAdd = () =>
       }
 
       pass(
-        'Add to my library adds the new track, loop and playlist in a new folder, reuses the track you had, and keeps what is yours',
+        'Add to my library adds the new track, loop and playlist in its own folder inside one made with New folder, reuses the track you had, and keeps what is yours',
       );
     },
   });

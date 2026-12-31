@@ -2,13 +2,20 @@ import {
   buildMockFolder,
   buildMockSource,
 } from '../../packages/mobile-rehearsal-player/src/test-support/mock-library/mock-library-fixtures';
-import { openTab, visibleText, waitUntil } from './page-helpers';
+import {
+  expectNoHorizontalOverflow,
+  openTab,
+  visibleText,
+  waitUntil,
+} from './page-helpers';
 import { runScenario } from './scenario-runner';
 
 // Adding from Drive: save one track from the Add tab, then select a folder and
 // a track and review the import (what will be created, what is already in the
-// library), flatten or keep the folder structure, browse to the library
-// folder to import into, and confirm, then move what the import created with
+// library) behind the fixed summary bar, flatten or keep the folder structure,
+// browse to the library folder to import into, make a folder there with New
+// folder, and import. A phone on its side and a wide window show the counts
+// beside the folders instead. Then move what the import created with
 // `Move N items…` (unified-folder-browser 5.4), undo it, move again and open
 // the folder (F.6). Each step is checked on screen and in what the app saved.
 const OWNER = 'local-device-user';
@@ -17,6 +24,9 @@ const TREE_KEY = `choirlms:practice:library-tree:${OWNER}`;
 const WAIT_MS = 5000;
 const FOLDER_MIME = 'application/vnd.google-apps.folder';
 const FOLDER_ID = 'folder-rehearsal';
+const PORTRAIT = { height: 844, width: 390 };
+const LANDSCAPE = { height: 390, width: 844 };
+const DESKTOP = { height: 900, width: 1440 };
 const RECENT_IMPORTS_KEY = 'choirlms.folder-browser.recent.library-import';
 
 const mp3 = (id: string, name: string, parents?: string[]) => ({
@@ -69,6 +79,18 @@ void runScenario({
         .getByText(label, { exact: true })
         .locator('xpath=following-sibling::*[1]')
         .first();
+    const bar = page.getByRole('button', { name: /^Import summary: / });
+    const importHere = page.getByLabel(/^Import here, /);
+    const folderCount = page.getByText('Folders to create', { exact: true });
+    const boxOf = async (locator: typeof bar) => {
+      const box = await locator.boundingBox();
+
+      if (!box) {
+        throw new Error('a control of the import review is not in view');
+      }
+
+      return box;
+    };
 
     await openTab(page, 'Add');
     await visibleText(page, 'Bass Part.mp3').waitFor({ timeout: WAIT_MS });
@@ -95,8 +117,31 @@ void runScenario({
     await shot('2-selected');
     await page.getByText('Continue', { exact: true }).click();
     await page.getByText('Review import').waitFor({ timeout: WAIT_MS });
-    await page.getByText('Preserve structure').waitFor({ timeout: WAIT_MS });
+    await page
+      .getByLabel(
+        'Import summary: 2 new tracks, 1 new folder, 1 already here, 2 items selected',
+      )
+      .waitFor({ timeout: WAIT_MS });
+    await expectNoHorizontalOverflow(page);
     await shot('3-review');
+
+    // The bar swaps the folders for the counts without moving the buttons.
+    const closed = [await boxOf(bar), await boxOf(importHere)];
+
+    await bar.click();
+    await page.getByText('Preserve structure').waitFor({ timeout: WAIT_MS });
+    await page
+      .getByLabel('Remove Rehearsal Audio from selection')
+      .waitFor({ timeout: WAIT_MS });
+
+    const opened = [await boxOf(bar), await boxOf(importHere)];
+
+    if (opened.some(({ y }, index) => Math.abs(y - closed[index].y) > 1)) {
+      throw new Error('opening the details moved the bar or Import here');
+    }
+
+    await shot('3b-details');
+    pass('The summary bar opens the counts and items, and nothing else moves');
 
     // The folder holds two new tracks; Alto is already in the library.
     await waitUntil(
@@ -132,20 +177,81 @@ void runScenario({
     );
 
     // The destination is the library folder shown; Concerts holds no Alto.
+    await page.keyboard.press('Escape');
+    await folderCount.waitFor({ state: 'hidden', timeout: WAIT_MS });
+    pass('Escape closes the details');
     await page.getByLabel('Open folder Concerts').click();
     await page
       .getByRole('navigation', { name: 'Folder path' })
       .waitFor({ timeout: WAIT_MS });
-    await waitUntil(
-      async () =>
-        (await summary('Already in destination').textContent()) === '0',
-      'the review did not replan for the Concerts folder',
-    );
+    await page
+      .getByLabel(
+        'Import summary: 2 new tracks, 1 new folder, 1 reused, 2 items selected',
+      )
+      .waitFor({ timeout: WAIT_MS });
     await shot('4b-destination');
     pass('Opening a library folder makes it the import destination');
 
-    // Confirm: the tracks and the folder are saved.
-    await page.getByText('Confirm import', { exact: true }).click();
+    // New folder closes the details, makes a folder in Concerts and opens it.
+    await bar.click();
+    await folderCount.waitFor({ timeout: WAIT_MS });
+    await page.getByLabel('New folder', { exact: true }).click();
+    await folderCount.waitFor({ state: 'hidden', timeout: WAIT_MS });
+    await page.getByLabel('Folder name').fill('Spring');
+    await shot('4c-new-folder');
+    await page.getByRole('button', { name: 'Create', exact: true }).click();
+    await page.getByLabel('Import here, Spring').waitFor({ timeout: WAIT_MS });
+
+    const withSpring = await session.readStored<Tree>(TREE_KEY);
+
+    if (
+      withSpring?.folders.find(({ name }) => name === 'Spring')
+        ?.parentFolderId !== concerts.id
+    ) {
+      throw new Error('New folder did not save Spring inside Concerts');
+    }
+
+    await shot('4d-in-new-folder');
+    pass(
+      'New folder in the review makes a folder in the one shown and opens it',
+    );
+
+    // On its side and on a wide window the details stay beside the folders.
+    await page.setViewportSize(DESKTOP);
+    await folderCount.waitFor({ timeout: WAIT_MS });
+
+    if (await bar.count()) {
+      throw new Error('a wide window shows the bar as well as the details');
+    }
+
+    await shot('4e-desktop');
+    await page.setViewportSize(LANDSCAPE);
+    await folderCount.waitFor({ timeout: WAIT_MS });
+    await expectNoHorizontalOverflow(page);
+    await page.getByLabel('New folder', { exact: true }).click();
+    await page.getByLabel('Folder name').fill('Encores');
+    await shot('4f-landscape-new-folder');
+    await page
+      .getByRole('button', { name: 'Create', exact: true })
+      .scrollIntoViewIfNeeded();
+    await page
+      .getByLabel('Folder name')
+      .locator('xpath=..')
+      .getByRole('button', { name: 'Cancel', exact: true })
+      .click();
+    await page.getByLabel('Folder name').waitFor({ state: 'hidden' });
+    pass(
+      'On its side the folders, their new name and the details fit together',
+    );
+
+    await page.setViewportSize(PORTRAIT);
+    await page.getByLabel('Go to parent folder').click();
+    await page
+      .getByLabel('Import here, Concerts')
+      .waitFor({ timeout: WAIT_MS });
+
+    // Import: the tracks and the folder are saved.
+    await page.getByText('Import here', { exact: true }).click();
     await waitUntil(async () => {
       const ids = await savedDriveIds();
 
@@ -163,7 +269,7 @@ void runScenario({
     }
 
     await shot('5-imported');
-    pass('Confirm import saves the new tracks and creates the folder');
+    pass('Import here saves the new tracks and creates the folder');
 
     const recents =
       (await session.readStored<{ path: { id: string }[] }[]>(

@@ -63,7 +63,7 @@ void runScenario({
     await visibleText(page, 'Bass Part.mp3').click();
     await page.getByText('2 selected').waitFor({ timeout: WAIT_MS });
     await page.getByText('Continue', { exact: true }).click();
-    await page.getByText('Confirm import', { exact: true }).click();
+    await page.getByText('Import here', { exact: true }).click();
 
     // The first run brings in Alto only.
     await page.getByText('Retry failed', { exact: true }).waitFor({
