@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
+import { runTool } from './agent-context-fixture';
 import { assertIncludes } from './assert-includes';
 import {
   buildMockComposite,
@@ -51,22 +52,13 @@ const find = (
   input: Record<string, unknown> = {},
   library: MockLibrary = LIBRARY,
 ) =>
-  findItemsTool.prepare(input)({
+  runTool(findItemsTool, input, {
     library: {
       composites: library.composites ?? [],
-      isLoading: false,
       loops: library.loops ?? [],
       playlists: library.playlists,
       sources: library.sources,
       tree: buildMockLibraryTree(library),
-    },
-    playback: {
-      activePlayableItem: null,
-      activePlaylistSession: null,
-      isPreparing: false,
-      playbackState: undefined,
-      progress: { position: 0 },
-      shaping: { effective: { pitchSemitones: 0, speedMultiplier: 1 } },
     },
   }) as { items: AgentItem[]; more: number; total: number };
 

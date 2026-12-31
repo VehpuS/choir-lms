@@ -11,6 +11,9 @@ import { agentItemRefs, type AgentItemKind } from './item-refs';
 
 const MS_PER_SECOND = 1000;
 
+/** Names are compared without case or outer spaces. */
+export const normalizeName = (text: string) => text.trim().toLocaleLowerCase();
+
 export const toSeconds = (milliseconds: number) =>
   Math.round(milliseconds) / MS_PER_SECOND;
 

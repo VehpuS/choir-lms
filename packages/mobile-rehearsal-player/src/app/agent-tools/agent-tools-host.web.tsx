@@ -7,10 +7,12 @@ import {
   agentPermissionStore,
   useAgentPermissions,
 } from './permissions/agent-permission-store';
-import { runAgentTool } from './run-agent-tool';
+import { createTurns, runAgentTool } from './run-agent-tool';
 import { AGENT_TOOLS } from './tools';
 import type { AgentTool } from './tools/agent-tool';
 import type { AgentToolContext } from './tools/agent-tool-context';
+
+const takeTurn = createTurns();
 
 type RegisteredAgentToolProps = {
   getContext: () => AgentToolContext;
@@ -40,6 +42,7 @@ const RegisteredAgentTool = ({
         input,
         permissions: agentPermissionStore,
         signal: options?.signal,
+        takeTurn,
         tool,
       }),
   });

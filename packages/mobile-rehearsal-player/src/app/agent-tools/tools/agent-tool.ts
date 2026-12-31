@@ -13,10 +13,14 @@ export type AgentTool = {
   /**
    * Checks the input and returns what to do with it. The browser does not
    * check it, and a call that makes no sense should not ask the user anything.
+   * `readContext` gives the app as it is by then, to see a change arrive.
    */
   prepare: (
     input: Record<string, unknown>,
-  ) => (context: AgentToolContext) => unknown;
+  ) => (
+    context: AgentToolContext,
+    readContext: () => AgentToolContext,
+  ) => unknown;
   readOnly: boolean;
 };
 
@@ -75,4 +79,63 @@ export const readCount = (
   }
 
   return value;
+};
+
+/** A text input the tool cannot do without. */
+export const requireText = (
+  input: Record<string, unknown>,
+  key: string,
+): string => {
+  const value = readText(input, key);
+
+  if (value === undefined) {
+    throw new AgentToolError(`"${key}" is required.`);
+  }
+
+  return value;
+};
+
+/** A required list with something in it. */
+export const requireList = (
+  input: Record<string, unknown>,
+  key: string,
+): unknown[] => {
+  const value = input[key];
+
+  if (!Array.isArray(value) || value.length === 0) {
+    throw new AgentToolError(
+      `"${key}" must be a list with at least one entry.`,
+    );
+  }
+
+  return value;
+};
+
+/** A required list of names or refs. */
+export const requireTexts = (
+  input: Record<string, unknown>,
+  key: string,
+): string[] =>
+  requireList(input, key).map((value) => {
+    if (typeof value !== 'string' || !value.trim()) {
+      throw new AgentToolError(`Every entry in "${key}" must be text.`);
+    }
+
+    return value.trim();
+  });
+
+const MS_PER_SECOND = 1000;
+
+/** A required time in seconds, as whole milliseconds. */
+export const requireSecondsAsMs = (
+  input: Record<string, unknown>,
+  key: string,
+): number => {
+  const value = input[key];
+
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
+    throw new AgentToolError(`"${key}" must be a time in seconds, 0 or more.`);
+  }
+
+  return Math.round(value * MS_PER_SECOND);
 };

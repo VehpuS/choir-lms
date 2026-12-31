@@ -21,10 +21,16 @@ const describePlayable = (playable: PlayableItem) => {
 };
 
 const describeState = ({
+  isIntroPlaying,
   isPreparing,
   playbackState,
-}: Pick<AgentPlayback, 'isPreparing' | 'playbackState'>) =>
-  isPreparing ? 'loading' : (playbackState ?? 'ready');
+}: AgentPlayback) => {
+  if (isIntroPlaying()) {
+    return 'playing its intro';
+  }
+
+  return isPreparing ? 'loading' : (playbackState ?? 'ready');
+};
 
 const describeQueue = ({
   currentIndex,
@@ -43,6 +49,36 @@ const describeQueue = ({
   };
 };
 
+/** What the playback screen shows, for every tool that plays. */
+export const describePlayback = (playback: AgentPlayback) => {
+  const { activePlayableItem: active, activePlaylistSession: session } =
+    playback;
+
+  if (!active) {
+    return { state: 'nothing loaded' };
+  }
+
+  const { endMs, startMs } = active.range;
+  const lastMs = endMs ?? active.source.durationMs;
+  const positionMs = playback.progress.position * MS_PER_SECOND - startMs;
+  const { pitchSemitones, speedMultiplier } = playback.shaping.effective;
+
+  return {
+    state: describeState(playback),
+    item: describePlayable(active),
+    // From the item's own start, as the playback screen counts it.
+    positionSeconds: toSeconds(
+      Math.min(Math.max(0, positionMs), (lastMs ?? Infinity) - startMs),
+    ),
+    ...(lastMs === undefined
+      ? {}
+      : { lengthSeconds: toSeconds(lastMs - startMs) }),
+    speed: speedMultiplier,
+    pitchSemitones,
+    ...(session ? { queue: describeQueue(session) } : {}),
+  };
+};
+
 export const getPlaybackTool: AgentTool = {
   name: 'get_playback',
   description:
@@ -52,32 +88,6 @@ export const getPlaybackTool: AgentTool = {
   readOnly: true,
   prepare:
     () =>
-    ({ playback }) => {
-      const { activePlayableItem: active, activePlaylistSession: session } =
-        playback;
-
-      if (!active) {
-        return { state: 'nothing loaded' };
-      }
-
-      const { endMs, startMs } = active.range;
-      const lastMs = endMs ?? active.source.durationMs;
-      const positionMs = playback.progress.position * MS_PER_SECOND - startMs;
-      const { pitchSemitones, speedMultiplier } = playback.shaping.effective;
-
-      return {
-        state: describeState(playback),
-        item: describePlayable(active),
-        // From the item's own start, as the playback screen counts it.
-        positionSeconds: toSeconds(
-          Math.min(Math.max(0, positionMs), (lastMs ?? Infinity) - startMs),
-        ),
-        ...(lastMs === undefined
-          ? {}
-          : { lengthSeconds: toSeconds(lastMs - startMs) }),
-        speed: speedMultiplier,
-        pitchSemitones,
-        ...(session ? { queue: describeQueue(session) } : {}),
-      };
-    },
+    ({ playback }) =>
+      describePlayback(playback),
 };

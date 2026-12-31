@@ -6,6 +6,9 @@
  */
 const NOT_ALLOWED_ERROR_NAME = 'NotAllowedError';
 
+/** The title of the notice the user sees for it. */
+export const PLAY_BLOCKED_TITLE = 'Tap play to continue';
+
 type PlayBlockedListener = () => void;
 
 const listeners = new Set<PlayBlockedListener>();

@@ -28,12 +28,27 @@ const describeNoPermission = ({
     ? REFUSALS[permission]
     : 'The user closed the question in Choir LMS without answering it, so nothing was done. Ask them before you try again.';
 
+/** Runs tasks one after another, so each sees what the one before it saved. */
+export const createTurns = () => {
+  let last: Promise<unknown> = Promise.resolve();
+
+  return <Result>(task: () => Promise<Result>): Promise<Result> => {
+    const turn = last.then(task);
+
+    last = turn.catch(() => undefined);
+
+    return turn;
+  };
+};
+
 type RunOptions = {
   /** Read after the user has answered, so the call sees the current screen. */
   getContext: () => AgentToolContext;
   input: unknown;
   permissions: Pick<AgentPermissionStore, 'request'>;
   signal?: AbortSignal;
+  /** Shared by every call. Only what adds takes turns: a pause never waits. */
+  takeTurn: ReturnType<typeof createTurns>;
   tool: AgentTool;
 };
 
@@ -43,6 +58,7 @@ export const runAgentTool = async ({
   input,
   permissions,
   signal,
+  takeTurn,
   tool,
 }: RunOptions): Promise<unknown> => {
   const run = tool.prepare((input ?? {}) as Record<string, unknown>);
@@ -55,13 +71,17 @@ export const runAgentTool = async ({
     throw new AgentToolError(describeNoPermission({ outcome, permission }));
   }
 
-  const context = getContext();
+  const runNow = async () => {
+    const context = getContext();
 
-  if (context.library.isLoading) {
-    throw new AgentToolError(
-      'The library is still loading. Try again in a moment.',
-    );
-  }
+    if (context.library.isLoading) {
+      throw new AgentToolError(
+        'The library is still loading. Try again in a moment.',
+      );
+    }
 
-  return run(context);
+    return run(context, getContext);
+  };
+
+  return tool.permission === 'add' ? takeTurn(runNow) : runNow();
 };

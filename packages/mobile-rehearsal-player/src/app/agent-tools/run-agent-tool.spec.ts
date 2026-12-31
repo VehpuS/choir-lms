@@ -1,29 +1,13 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import type { AgentPermissionOutcome } from './permissions/agent-permission-store';
-import { runAgentTool } from './run-agent-tool';
-import { AgentToolError, type AgentTool } from './tools/agent-tool';
-import type { AgentToolContext } from './tools/agent-tool-context';
+import { delay } from 'es-toolkit';
 
-const buildContext = (isLoading = false): AgentToolContext => ({
-  library: {
-    composites: [],
-    isLoading,
-    loops: [],
-    playlists: [],
-    sources: [],
-    tree: null,
-  },
-  playback: {
-    activePlayableItem: null,
-    activePlaylistSession: null,
-    isPreparing: false,
-    playbackState: undefined,
-    progress: { position: 0 },
-    shaping: { effective: { pitchSemitones: 0, speedMultiplier: 1 } },
-  },
-});
+import type { AgentPermission } from './permissions/agent-permission-model';
+import type { AgentPermissionOutcome } from './permissions/agent-permission-store';
+import { createTurns, runAgentTool } from './run-agent-tool';
+import { AgentToolError, type AgentTool } from './tools/agent-tool';
+import { buildAgentContext } from './tools/agent-context-fixture';
 
 const setUp = (outcome: AgentPermissionOutcome, isLoading = false) => {
   const calls: string[] = [];
@@ -48,7 +32,7 @@ const setUp = (outcome: AgentPermissionOutcome, isLoading = false) => {
   };
   const run = (input: unknown = {}) =>
     runAgentTool({
-      getContext: () => buildContext(isLoading),
+      getContext: () => buildAgentContext({ library: { isLoading } }),
       input,
       permissions: {
         request: async (permission) => {
@@ -56,6 +40,7 @@ const setUp = (outcome: AgentPermissionOutcome, isLoading = false) => {
           return outcome;
         },
       },
+      takeTurn: createTurns(),
       tool,
     });
 
@@ -100,5 +85,42 @@ describe('running an agent tool', () => {
 
     await assert.rejects(run(), /still loading/);
     assert.ok(!calls.includes('run'));
+  });
+
+  it('runs what adds one at a time, and lets a pause through', async () => {
+    const takeTurn = createTurns();
+    const finished: string[] = [];
+    const run = (name: string, permission: AgentPermission, wait: number) =>
+      runAgentTool({
+        getContext: () => buildAgentContext(),
+        input: {},
+        permissions: {
+          request: async () => ({ outcome: 'allowed', permission }),
+        },
+        takeTurn,
+        tool: {
+          name,
+          description: '',
+          inputSchema: {},
+          permission,
+          prepare: () => async () => {
+            await delay(wait);
+            finished.push(name);
+
+            if (name === 'fails') {
+              throw new AgentToolError('No.');
+            }
+          },
+          readOnly: false,
+        },
+      });
+
+    await Promise.allSettled([
+      run('fails', 'add', 20),
+      run('second', 'add', 0),
+      run('pause', 'look', 0),
+    ]);
+
+    assert.deepEqual(finished, ['pause', 'fails', 'second']);
   });
 });
