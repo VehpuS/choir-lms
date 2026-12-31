@@ -62,7 +62,7 @@ export const LibraryScreenHeader = ({
         }
         style={styles.destinationHeader}
       />
-      {/* Takes no room: draws the Files view's pinned header and selection
+      {/* Takes no room: draws the shown view's pinned header and selection
           bar over the top of the Library's ScrollView, which follows. */}
       <StickyHeaderHost />
     </>

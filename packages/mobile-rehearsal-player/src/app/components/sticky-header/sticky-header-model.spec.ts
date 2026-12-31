@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import {
+  resolveCurrentScrollOffsetY,
   resolveStickyHeaderPinned,
   resolveStickyHeaderSlotContentTop,
 } from './sticky-header-model.js';
@@ -47,6 +48,28 @@ describe('sticky header model', () => {
     assert.equal(
       resolveStickyHeaderPinned({ scrollOffsetY: 0.3, slotContentTop: 0 }),
       false,
+    );
+  });
+
+  it('takes the scroll element’s offset over the last event’s, where there is one', () => {
+    assert.equal(
+      resolveCurrentScrollOffsetY({
+        lastEventOffsetY: 900,
+        scrollableNode: { scrollTop: 40 },
+      }),
+      40,
+    );
+    // Native hands out a view tag, not an element.
+    assert.equal(
+      resolveCurrentScrollOffsetY({ lastEventOffsetY: 900, scrollableNode: 7 }),
+      900,
+    );
+    assert.equal(
+      resolveCurrentScrollOffsetY({
+        lastEventOffsetY: 900,
+        scrollableNode: null,
+      }),
+      900,
     );
   });
 

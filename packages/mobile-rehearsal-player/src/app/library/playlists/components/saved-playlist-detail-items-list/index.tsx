@@ -8,6 +8,7 @@ import { QueueMovePositionDialog } from '../../../../components/queue-move-posit
 import { AppIcon } from '../../../../components/app-icon';
 import { ReorderableList } from '../../../../components/reorderable-list';
 import { RowMetaLine } from '../../../../components/row-meta-line';
+import { StickyHeaderSlot } from '../../../../components/sticky-header';
 import { appTheme } from '../../../../utils/theme';
 import {
   ExplorerListRow,
@@ -105,21 +106,23 @@ export const SavedPlaylistDetailItemsList = (props: {
 
   return (
     <View style={styles.group}>
-      <View style={styles.itemsHeaderRow}>
-        <Text style={styles.itemsHeading}>
-          Items ({props.detailEntries.length})
-        </Text>
-        {props.onAddItems && !selection.isActive ? (
-          <OutlinedActionButton
-            disabled={props.isMutating}
-            icon="plus"
-            label={addItemsActionLabel}
-            onPress={props.onAddItems}
-          />
-        ) : null}
-        {selection.entryButton}
-      </View>
-      {selection.selectionBar}
+      <StickyHeaderSlot style={styles.group}>
+        <View style={styles.itemsHeaderRow}>
+          <Text style={styles.itemsHeading}>
+            Items ({props.detailEntries.length})
+          </Text>
+          {props.onAddItems && !selection.isActive ? (
+            <OutlinedActionButton
+              disabled={props.isMutating}
+              icon="plus"
+              label={addItemsActionLabel}
+              onPress={props.onAddItems}
+            />
+          ) : null}
+          {selection.entryButton}
+        </View>
+        {selection.selectionBar}
+      </StickyHeaderSlot>
       {props.detailEntries.length === 0 ? (
         <View style={styles.playlistRowShell}>
           <Text style={styles.emptyMessage}>{props.emptyStateMessage}</Text>

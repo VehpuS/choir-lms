@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { FloatingVideoSpacer } from '../../components/floating-video/floating-video-spacer';
+import { StickyHeaderProvider } from '../../components/sticky-header';
 import { SavedRehearsalLibrarySection } from '../../library/components/saved-rehearsal-library-section';
 import type { LibraryBrowseCreateDockMode } from '../../library/components/saved-rehearsal-library-section/types';
 import { useSavedRehearsalLibrarySearch } from '../../library/components/saved-rehearsal-library-section/use-saved-rehearsal-library-search';
@@ -115,172 +116,183 @@ export const LibraryScreen = ({
   });
   return (
     <View style={styles.screen}>
-      <LibraryScreenHeader
-        authorization={authorization}
-        createAction={
-          <LibraryHeaderCreateAction
-            canMutatePlaylists={libraryController.playlists.canMutatePlaylists}
-            dockMode={browseCreateDockMode}
-            files={libraryController.savedLibrary.files}
-            isHidden={!createDock.isInHeader}
-          />
-        }
-        detailSearchActions={detailSearchActions}
-        headerSearchProps={headerSearchProps}
-        isSessionMenuVisible={isSessionMenuVisible}
-        onCloseSessionMenu={() => {
-          setIsSessionMenuVisible(false);
-        }}
-        onToggleSessionMenu={() => {
-          setIsSessionMenuVisible((currentValue) => !currentValue);
-        }}
-        playlistDetailPlayback={playlistDetailPlayback}
-      />
-      <ScrollView
-        ref={scrollCoordination.scrollViewRef}
-        contentContainerStyle={[
-          styles.content,
-          scrollGutterStyles.content,
-          createDock.isFloating && browseCreateDockMode !== null
-            ? styles.contentWithCreateDock
-            : null,
-        ]}
-        onContentSizeChange={scrollCoordination.handleContentSizeChange}
-        onLayout={scrollCoordination.handleLayout}
-        onScroll={scrollCoordination.handleScroll}
-        scrollEnabled={!scrollCoordination.isPlaylistReorderDragActive}
-        scrollEventThrottle={16}
-        showsVerticalScrollIndicator={false}
-        style={[styles.scrollView, scrollGutterStyles.scrollView]}
-      >
-        <LoopPreviewPlaybackContext.Provider
-          value={{
-            playbackPositionSeconds: playback.progress.position,
-            seekActivePlaybackToPosition: playback.seekActivePlaybackToPosition,
-            syncActivePreviewRange: playback.syncActivePreviewRange,
+      <StickyHeaderProvider value={scrollCoordination.stickyHeaderStore}>
+        <LibraryScreenHeader
+          authorization={authorization}
+          createAction={
+            <LibraryHeaderCreateAction
+              canMutatePlaylists={
+                libraryController.playlists.canMutatePlaylists
+              }
+              dockMode={browseCreateDockMode}
+              files={libraryController.savedLibrary.files}
+              isHidden={!createDock.isInHeader}
+            />
+          }
+          detailSearchActions={detailSearchActions}
+          headerSearchProps={headerSearchProps}
+          isSessionMenuVisible={isSessionMenuVisible}
+          onCloseSessionMenu={() => {
+            setIsSessionMenuVisible(false);
           }}
+          onToggleSessionMenu={() => {
+            setIsSessionMenuVisible((currentValue) => !currentValue);
+          }}
+          playlistDetailPlayback={playlistDetailPlayback}
+        />
+        <ScrollView
+          ref={scrollCoordination.scrollViewRef}
+          contentContainerStyle={[
+            styles.content,
+            scrollGutterStyles.content,
+            createDock.isFloating && browseCreateDockMode !== null
+              ? styles.contentWithCreateDock
+              : null,
+          ]}
+          onContentSizeChange={scrollCoordination.handleContentSizeChange}
+          onLayout={scrollCoordination.handleLayout}
+          onScroll={scrollCoordination.handleScroll}
+          scrollEnabled={!scrollCoordination.isPlaylistReorderDragActive}
+          scrollEventThrottle={16}
+          showsVerticalScrollIndicator={false}
+          style={[styles.scrollView, scrollGutterStyles.scrollView]}
         >
-          <SavedRehearsalLibrarySection
-            activePlayableItem={playback.activePlayableItem}
-            activePlaylistSession={playback.activePlaylistSession}
-            authorization={authorization}
-            canMutateLibrary={libraryController.savedLibrary.canMutateLibrary}
-            canMutateLoops={libraryController.savedLibrary.canMutateLoops}
-            canMutatePlaylists={libraryController.playlists.canMutatePlaylists}
-            createPlaylist={libraryController.playlists.createPlaylist}
-            deletePlaylist={libraryController.playlists.deletePlaylist}
-            getCurrentScrollOffsetY={scrollCoordination.getCurrentScrollOffsetY}
-            // A selection ends when the offline files view opens over it: both
-            // want the one pinned bulk-action bar (task 1.13).
-            isDestinationActive={isActive && !isOfflineFilesOpen}
-            isPlaybackPreparing={playback.isPreparing}
-            isPlaylistCreateDialogVisible={
-              isFilesPlaylistCreateDialogVisible ||
-              isPlaylistsDockCreateDialogVisible
-            }
-            isPlaylistsLoading={libraryController.playlists.isLoading}
-            isSavedLibraryLoading={libraryController.savedLibrary.isLoading}
-            isSavedLoopsLoading={
-              libraryController.savedLibrary.isSavedLoopsLoading
-            }
-            libraryFiles={libraryController.savedLibrary.files}
-            openLoopBuilderForSource={
-              libraryController.savedLibrary.openLoopBuilderForSource
-            }
-            closeTagDetailRequestId={closeTagDetailRequestId}
-            onBrowseCreateDockChange={setBrowseCreateDockMode}
-            onDetailPlaybackChange={setPlaylistDetailPlayback}
-            onDetailSearchActionsChange={setDetailSearchActions}
-            onPlaylistSelectionHandlerChange={(handler) => {
-              playlistSelectionHandlerRef.current = handler;
+          <LoopPreviewPlaybackContext.Provider
+            value={{
+              playbackPositionSeconds: playback.progress.position,
+              seekActivePlaybackToPosition:
+                playback.seekActivePlaybackToPosition,
+              syncActivePreviewRange: playback.syncActivePreviewRange,
             }}
-            onShowLibraryFilesSuccessFeedback={librarySuccessFeedback.show}
-            originalLocationActions={libraryController.originalLocation}
-            pendingLoopBuilderSourceId={
-              libraryController.savedLibrary.pendingLoopBuilderSourceId
-            }
-            pendingLoopId={libraryController.savedLibrary.pendingLoopId}
-            pendingPlaylistId={libraryController.playlists.pendingPlaylistId}
-            pendingSourceId={libraryController.savedLibrary.pendingSourceId}
-            playbackIssue={playback.issue}
-            playbackState={playback.playbackState}
-            playlistIssue={libraryController.playlists.issue}
-            queuePlayableItemNext={playback.queuePlayableItemNext}
-            queuePlayableItemUpNext={playback.queuePlayableItemUpNext}
-            queuePlayableItemsNext={playback.queuePlayableItemsNext}
-            queuePlayableItemsUpNext={playback.queuePlayableItemsUpNext}
-            removeLoop={libraryController.savedLibrary.removeLoop}
-            removeSource={libraryController.savedLibrary.removeSource}
-            removeSourceWithoutConfirmation={
-              libraryController.savedLibrary.removeSourceWithoutConfirmation
-            }
-            requestedLoopEditId={requestedLoopEditId}
-            requestedLoopEditRequestId={requestedLoopEditRequestId}
-            requestedPlaylistId={requestedPlaylistId}
-            requestedPlaylistRequestId={requestedPlaylistRequestId}
-            requestedTag={requestedTag}
-            requestedTagRequestId={requestedTagRequestId}
-            savedLibraryIssue={libraryController.savedLibrary.savedLibraryIssue}
-            savedLibrarySources={
-              libraryController.savedLibrary.savedLibrarySources
-            }
-            savedLibraryStatusCopy={
-              libraryController.savedLibrary.savedLibraryStatusCopy
-            }
-            savedLoopIssue={libraryController.savedLibrary.savedLoopIssue}
-            savedLoops={libraryController.savedLibrary.savedLoops}
-            savedPlaylists={libraryController.playlists.savedPlaylists}
-            savedTrackPlaybackStatusCopy={
-              libraryController.savedLibrary.savedTrackPlaybackStatusCopy
-            }
-            saveLoop={libraryController.savedLibrary.saveLoop}
-            saveSource={libraryController.savedLibrary.saveSource}
-            searchPanel={searchPanel}
-            searchState={searchState}
-            selectedTrack={libraryController.savedLibrary.selectedLoopTrack}
-            selectedView={selectedView}
-            setIsPlaylistReorderDragActive={
-              scrollCoordination.setPlaylistReorderDragActive
-            }
-            setPlaylistReorderDragMoveY={
-              scrollCoordination.setPlaylistReorderDragMoveY
-            }
-            setSelectedLoopSourceId={
-              libraryController.savedLibrary.setSelectedLoopSourceId
-            }
-            setSelectedView={setSelectedView}
-            syncActivePlaylistContext={playback.syncActivePlaylistContext}
-            toggleActivePlayback={playback.toggleActivePlayback}
-            toggleItemQueuePlayback={playback.toggleItemQueuePlayback}
-            togglePlayableItemPlayback={playback.togglePlayableItemPlayback}
-            togglePlaylistPlayback={playback.togglePlaylistPlayback}
-            toggleSourcePlayback={playback.toggleSourcePlayback}
-            updatePlaylist={libraryController.playlists.updatePlaylist}
-          />
-        </LoopPreviewPlaybackContext.Provider>
-        <FloatingVideoSpacer />
-      </ScrollView>
-      <LibrarySuccessToast
-        feedback={librarySuccessFeedback.acknowledgment}
-        onBlur={librarySuccessFeedback.onBlur}
-        onDismiss={librarySuccessFeedback.dismiss}
-        onFocus={librarySuccessFeedback.onFocus}
-        onOpenFolder={openFeedbackFolder}
-      />
-      <LibraryCreateControls
-        dockMode={browseCreateDockMode}
-        isFloating={createDock.isFloating}
-        libraryController={libraryController}
-        onFilesPlaylistCreateDialogVisibilityChange={
-          setIsFilesPlaylistCreateDialogVisible
-        }
-        onPlaylistsCreateDialogVisibilityChange={
-          setIsPlaylistsDockCreateDialogVisible
-        }
-        onRequestAddDestination={onRequestAddDestination}
-        onSelectCreatedPlaylist={handlePlaylistCreated}
-        onShowSuccessFeedback={librarySuccessFeedback.show}
-      />
+          >
+            <SavedRehearsalLibrarySection
+              activePlayableItem={playback.activePlayableItem}
+              activePlaylistSession={playback.activePlaylistSession}
+              authorization={authorization}
+              canMutateLibrary={libraryController.savedLibrary.canMutateLibrary}
+              canMutateLoops={libraryController.savedLibrary.canMutateLoops}
+              canMutatePlaylists={
+                libraryController.playlists.canMutatePlaylists
+              }
+              createPlaylist={libraryController.playlists.createPlaylist}
+              deletePlaylist={libraryController.playlists.deletePlaylist}
+              getCurrentScrollOffsetY={
+                scrollCoordination.getCurrentScrollOffsetY
+              }
+              // A selection ends when the offline files view opens over it: both
+              // want the one pinned bulk-action bar (task 1.13).
+              isDestinationActive={isActive && !isOfflineFilesOpen}
+              isPlaybackPreparing={playback.isPreparing}
+              isPlaylistCreateDialogVisible={
+                isFilesPlaylistCreateDialogVisible ||
+                isPlaylistsDockCreateDialogVisible
+              }
+              isPlaylistsLoading={libraryController.playlists.isLoading}
+              isSavedLibraryLoading={libraryController.savedLibrary.isLoading}
+              isSavedLoopsLoading={
+                libraryController.savedLibrary.isSavedLoopsLoading
+              }
+              libraryFiles={libraryController.savedLibrary.files}
+              openLoopBuilderForSource={
+                libraryController.savedLibrary.openLoopBuilderForSource
+              }
+              closeTagDetailRequestId={closeTagDetailRequestId}
+              onBrowseCreateDockChange={setBrowseCreateDockMode}
+              onDetailPlaybackChange={setPlaylistDetailPlayback}
+              onDetailSearchActionsChange={setDetailSearchActions}
+              onPlaylistSelectionHandlerChange={(handler) => {
+                playlistSelectionHandlerRef.current = handler;
+              }}
+              onShowLibraryFilesSuccessFeedback={librarySuccessFeedback.show}
+              originalLocationActions={libraryController.originalLocation}
+              pendingLoopBuilderSourceId={
+                libraryController.savedLibrary.pendingLoopBuilderSourceId
+              }
+              pendingLoopId={libraryController.savedLibrary.pendingLoopId}
+              pendingPlaylistId={libraryController.playlists.pendingPlaylistId}
+              pendingSourceId={libraryController.savedLibrary.pendingSourceId}
+              playbackIssue={playback.issue}
+              playbackState={playback.playbackState}
+              playlistIssue={libraryController.playlists.issue}
+              queuePlayableItemNext={playback.queuePlayableItemNext}
+              queuePlayableItemUpNext={playback.queuePlayableItemUpNext}
+              queuePlayableItemsNext={playback.queuePlayableItemsNext}
+              queuePlayableItemsUpNext={playback.queuePlayableItemsUpNext}
+              removeLoop={libraryController.savedLibrary.removeLoop}
+              removeSource={libraryController.savedLibrary.removeSource}
+              removeSourceWithoutConfirmation={
+                libraryController.savedLibrary.removeSourceWithoutConfirmation
+              }
+              requestedLoopEditId={requestedLoopEditId}
+              requestedLoopEditRequestId={requestedLoopEditRequestId}
+              requestedPlaylistId={requestedPlaylistId}
+              requestedPlaylistRequestId={requestedPlaylistRequestId}
+              requestedTag={requestedTag}
+              requestedTagRequestId={requestedTagRequestId}
+              savedLibraryIssue={
+                libraryController.savedLibrary.savedLibraryIssue
+              }
+              savedLibrarySources={
+                libraryController.savedLibrary.savedLibrarySources
+              }
+              savedLibraryStatusCopy={
+                libraryController.savedLibrary.savedLibraryStatusCopy
+              }
+              savedLoopIssue={libraryController.savedLibrary.savedLoopIssue}
+              savedLoops={libraryController.savedLibrary.savedLoops}
+              savedPlaylists={libraryController.playlists.savedPlaylists}
+              savedTrackPlaybackStatusCopy={
+                libraryController.savedLibrary.savedTrackPlaybackStatusCopy
+              }
+              saveLoop={libraryController.savedLibrary.saveLoop}
+              saveSource={libraryController.savedLibrary.saveSource}
+              searchPanel={searchPanel}
+              searchState={searchState}
+              selectedTrack={libraryController.savedLibrary.selectedLoopTrack}
+              selectedView={selectedView}
+              setIsPlaylistReorderDragActive={
+                scrollCoordination.setPlaylistReorderDragActive
+              }
+              setPlaylistReorderDragMoveY={
+                scrollCoordination.setPlaylistReorderDragMoveY
+              }
+              setSelectedLoopSourceId={
+                libraryController.savedLibrary.setSelectedLoopSourceId
+              }
+              setSelectedView={setSelectedView}
+              syncActivePlaylistContext={playback.syncActivePlaylistContext}
+              toggleActivePlayback={playback.toggleActivePlayback}
+              toggleItemQueuePlayback={playback.toggleItemQueuePlayback}
+              togglePlayableItemPlayback={playback.togglePlayableItemPlayback}
+              togglePlaylistPlayback={playback.togglePlaylistPlayback}
+              toggleSourcePlayback={playback.toggleSourcePlayback}
+              updatePlaylist={libraryController.playlists.updatePlaylist}
+            />
+          </LoopPreviewPlaybackContext.Provider>
+          <FloatingVideoSpacer />
+        </ScrollView>
+        <LibrarySuccessToast
+          feedback={librarySuccessFeedback.acknowledgment}
+          onBlur={librarySuccessFeedback.onBlur}
+          onDismiss={librarySuccessFeedback.dismiss}
+          onFocus={librarySuccessFeedback.onFocus}
+          onOpenFolder={openFeedbackFolder}
+        />
+        <LibraryCreateControls
+          dockMode={browseCreateDockMode}
+          isFloating={createDock.isFloating}
+          libraryController={libraryController}
+          onFilesPlaylistCreateDialogVisibilityChange={
+            setIsFilesPlaylistCreateDialogVisible
+          }
+          onPlaylistsCreateDialogVisibilityChange={
+            setIsPlaylistsDockCreateDialogVisible
+          }
+          onRequestAddDestination={onRequestAddDestination}
+          onSelectCreatedPlaylist={handlePlaylistCreated}
+          onShowSuccessFeedback={librarySuccessFeedback.show}
+        />
+      </StickyHeaderProvider>
     </View>
   );
 };

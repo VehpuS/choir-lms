@@ -10,59 +10,117 @@ import {
 import { Text } from 'react-native';
 
 import { hasRenderedText } from '../../../test-support/rendered-text';
-import { StickyHeaderHost, StickyHeaderSlot } from './index';
-import { stickyHeaderStore } from './sticky-header-store';
+import {
+  StickyHeaderHost,
+  StickyHeaderProvider,
+  StickyHeaderSlot,
+} from './index';
+import {
+  createStickyHeaderStore,
+  type StickyHeaderStore,
+} from './sticky-header-store';
 
-const Screen = ({ showSlot = true }: { showSlot?: boolean }) => (
-  <>
+const Screen = ({
+  name = '',
+  showSlot = true,
+  store,
+}: {
+  name?: string;
+  showSlot?: boolean;
+  store: StickyHeaderStore;
+}) => (
+  <StickyHeaderProvider value={store}>
     <StickyHeaderHost />
     {showSlot ? (
-      <StickyHeaderSlot pinned={<Text>Pinned header</Text>}>
-        <Text>Inline header</Text>
+      <StickyHeaderSlot pinned={<Text>{`${name}Pinned header`}</Text>}>
+        <Text>{`${name}Inline header`}</Text>
       </StickyHeaderSlot>
     ) : null}
-  </>
+  </StickyHeaderProvider>
 );
 
-describe('StickyHeaderSlot and StickyHeaderHost', () => {
-  afterEach(() => {
-    cleanup();
-    stickyHeaderStore.setPinned(false);
+const setPinned = (store: StickyHeaderStore, isPinned: boolean) => {
+  act(() => {
+    store.setPinned(isPinned);
   });
+};
+
+describe('StickyHeaderSlot and StickyHeaderHost', () => {
+  afterEach(cleanup);
 
   it('shows the header in place until it pins, then only in the host', () => {
-    render(<Screen />);
+    const store = createStickyHeaderStore();
+
+    render(<Screen store={store} />);
 
     assert.equal(hasRenderedText('Inline header'), true);
     assert.equal(hasRenderedText('Pinned header'), false);
 
-    act(() => {
-      stickyHeaderStore.setPinned(true);
-    });
+    setPinned(store, true);
 
     assert.equal(hasRenderedText('Inline header'), false);
     assert.equal(hasRenderedText('Pinned header'), true);
 
-    act(() => {
-      stickyHeaderStore.setPinned(false);
-    });
+    setPinned(store, false);
 
     assert.equal(hasRenderedText('Inline header'), true);
     assert.equal(hasRenderedText('Pinned header'), false);
   });
 
-  it('withdraws the pinned header when the slot unmounts', () => {
-    const { rerender } = render(<Screen />);
+  it('pins the header itself, once, when no other form is given', () => {
+    const store = createStickyHeaderStore();
 
-    act(() => {
-      stickyHeaderStore.setPinned(true);
-    });
+    render(
+      <StickyHeaderProvider value={store}>
+        <StickyHeaderHost />
+        <StickyHeaderSlot>
+          <Text accessibilityLabel="Title row">Tracks</Text>
+        </StickyHeaderSlot>
+      </StickyHeaderProvider>,
+    );
+    setPinned(store, true);
+
+    assert.equal(screen.getAllByLabelText('Title row').length, 1);
+  });
+
+  it('withdraws the pinned header when the slot unmounts', () => {
+    const store = createStickyHeaderStore();
+    const { rerender } = render(<Screen store={store} />);
+
+    setPinned(store, true);
     assert.equal(hasRenderedText('Pinned header'), true);
 
-    rerender(<Screen showSlot={false} />);
+    rerender(<Screen showSlot={false} store={store} />);
 
     assert.equal(hasRenderedText('Pinned header'), false);
-    assert.equal(stickyHeaderStore.getSnapshot().isPinned, false);
-    assert.equal(stickyHeaderStore.getMeasure(), null);
+    assert.equal(store.getSnapshot().isPinned, false);
+    assert.equal(store.getMeasure(), null);
+  });
+
+  it('keeps the headers of two mounted screens apart', () => {
+    const library = createStickyHeaderStore();
+    const add = createStickyHeaderStore();
+
+    render(
+      <>
+        <Screen name="Library " store={library} />
+        <Screen name="Add " store={add} />
+      </>,
+    );
+    setPinned(add, true);
+
+    assert.equal(hasRenderedText('Add Pinned header'), true);
+    assert.equal(hasRenderedText('Library Pinned header'), false);
+    assert.equal(hasRenderedText('Library Inline header'), true);
+  });
+
+  it('leaves the header in the list where no screen pins it', () => {
+    render(
+      <StickyHeaderSlot>
+        <Text>Inline header</Text>
+      </StickyHeaderSlot>,
+    );
+
+    assert.equal(hasRenderedText('Inline header'), true);
   });
 });

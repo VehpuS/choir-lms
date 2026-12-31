@@ -6,6 +6,7 @@ import type {
 import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { StickyHeaderSlot } from '../../../components/sticky-header';
 import { appTheme } from '../../../utils/theme';
 import { InteractionChip } from '../../components/interaction-chip';
 import { LibraryEmptyState } from '../../components/library-empty-state';
@@ -182,6 +183,26 @@ export const RecordingsLibraryView = ({
     tracks,
   });
 
+  const controls = (
+    <ScrollView
+      contentContainerStyle={styles.controls}
+      horizontal
+      showsHorizontalScrollIndicator={false}
+    >
+      {selection.entryButton}
+      {RECORDINGS_SORT_OPTIONS.map((option) => (
+        <InteractionChip
+          accessibilityLabel={`Sort by ${option.label}`}
+          accessibilitySelected={sort === option.value}
+          key={option.value}
+          label={option.label}
+          onPress={() => setSort(option.value)}
+          variant={sort === option.value ? 'selected' : 'passive'}
+        />
+      ))}
+    </ScrollView>
+  );
+
   return (
     <View style={styles.view}>
       {isSearchBarVisible ? (
@@ -206,24 +227,18 @@ export const RecordingsLibraryView = ({
           ) : null}
         </>
       ) : null}
-      <ScrollView
-        contentContainerStyle={styles.controls}
-        horizontal
-        showsHorizontalScrollIndicator={false}
+      <StickyHeaderSlot
+        pinned={
+          <View style={styles.pinnedHeader}>
+            {controls}
+            {selection.selectionBar}
+          </View>
+        }
+        style={styles.header}
       >
-        {selection.entryButton}
-        {RECORDINGS_SORT_OPTIONS.map((option) => (
-          <InteractionChip
-            accessibilityLabel={`Sort by ${option.label}`}
-            accessibilitySelected={sort === option.value}
-            key={option.value}
-            label={option.label}
-            onPress={() => setSort(option.value)}
-            variant={sort === option.value ? 'selected' : 'passive'}
-          />
-        ))}
-      </ScrollView>
-      {selection.selectionBar}
+        {controls}
+        {selection.selectionBar}
+      </StickyHeaderSlot>
       {playIssue ? <Text style={styles.issue}>{playIssue}</Text> : null}
       {recordings && model.emptyMessage === EMPTY_LIBRARY_MESSAGE ? (
         <LibraryEmptyState
@@ -264,7 +279,10 @@ export const RecordingsLibraryView = ({
 const styles = StyleSheet.create({
   controls: { flexDirection: 'row', gap: space.xs },
   empty: { ...type.rowMeta, color: colors.textMuted },
+  header: { gap: space.sm },
   issue: { ...type.rowMeta, color: colors.danger },
+  // The view's own side padding, which the pinned strip is drawn outside of.
+  pinnedHeader: { gap: space.sm, paddingHorizontal: space.md },
   search: {
     ...type.rowTitle,
     color: colors.text,
