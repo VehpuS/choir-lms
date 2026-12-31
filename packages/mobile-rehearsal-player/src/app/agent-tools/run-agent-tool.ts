@@ -10,7 +10,7 @@ import { AgentToolError, type AgentTool } from './tools/agent-tool';
 import type { AgentToolContext } from './tools/agent-tool-context';
 
 const WHERE_TO_CHANGE =
-  'They can change that in Choir LMS, in Settings, under Agent tools.';
+  'They can change that in Choir LMS, under “Settings”, then “Agent tools”.';
 
 const REFUSALS: Record<AgentPermission, string> = {
   look: `The user has not allowed agents to see this library or control playback. ${WHERE_TO_CHANGE}`,

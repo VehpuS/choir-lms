@@ -49,7 +49,7 @@ export const AGENT_PERMISSION_COPY: Record<
         text: 'Play them, pause, and change speed or pitch',
       },
     ],
-    note: 'The agent’s maker receives what it sees. Lyrics, audio and your Google account are never included. You can change this in Settings, under Agent tools.',
+    note: 'The agent’s maker receives what it sees. Lyrics, audio and your Google account are never included. You can change this under “Settings”, then “Agent tools”.',
     settingsTitle: 'See your library and control playback',
     settingsDetail:
       'Names, folders and tags, and what is playing. Never lyrics, audio or your Google account.',
@@ -61,7 +61,7 @@ export const AGENT_PERMISSION_COPY: Record<
       { icon: 'repeat', text: 'Make loops and markers on your tracks' },
       { icon: 'playlist-plus', text: 'Make playlists and add items to them' },
     ],
-    note: 'They can’t delete, rename, share or import anything. You can change this in Settings, under Agent tools.',
+    note: 'They can’t delete, rename, share or import anything. You can change this under “Settings”, then “Agent tools”.',
     settingsTitle: 'Add loops, markers and playlists',
     settingsDetail: 'Agents can’t delete, rename, share or import.',
   },

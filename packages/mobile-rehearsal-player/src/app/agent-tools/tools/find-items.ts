@@ -38,7 +38,7 @@ const checkKnown = (
 
     throw new AgentToolError(
       known.length === 0
-        ? `No ${what} is called "${wanted}". The library has no ${what}s with items in them.`
+        ? `No ${what} is called "${wanted}". No ${what} in the library has items in it.`
         : `No ${what} is called "${wanted}". ${
             shown.length < known.length ? 'Some' : 'The'
           } ${what}s in the library: ${shown.join('; ')}.`,

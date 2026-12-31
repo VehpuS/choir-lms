@@ -16,6 +16,8 @@ const PROPER_NAMES: ReadonlySet<string> = new Set([
   'Alexander',
   'Android',
   'Bluetooth',
+  // The app's own name, Choir LMS.
+  'Choir',
   'Drive',
   'Expo',
   'Go',
