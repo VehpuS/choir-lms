@@ -10,6 +10,7 @@ import type { Dispatch, SetStateAction } from 'react';
 
 import { getCompositesSnapshot } from '../composite/store/composite-store-instance';
 import { LOCAL_REHEARSAL_LIBRARY_OWNER_ID } from '../storage/local-library-storage';
+import { createLibraryFolder } from './create-library-folder';
 import type { LibraryFilesExplorerState } from './library-files-model';
 import {
   createLibraryFilesImpactReaders,
@@ -110,72 +111,30 @@ export const createLibraryFilesOperations = ({
         };
       }
 
-      const trimmedName = name.trim();
+      const result = await createLibraryFolder({
+        entityCollections,
+        name,
+        ownerId: LOCAL_REHEARSAL_LIBRARY_OWNER_ID,
+        parentFolderId:
+          createOptions.parentFolderId ??
+          explorer?.currentFolder.id ??
+          tree.rootFolderId,
+        repository: practiceRepository,
+        tree,
+      });
 
-      if (!trimmedName) {
-        const issue = {
-          message: 'Enter a folder name.',
-          title: 'Folder name required',
-        } satisfies LibraryFilesIssue;
-
-        setIssue(issue);
-        return {
-          didComplete: false,
-          issue,
-        };
+      if (result.status === 'failed') {
+        setIssue(result.issue);
+        return { didComplete: false, issue: result.issue };
       }
 
-      const parentFolderId =
-        createOptions.parentFolderId ??
-        explorer?.currentFolder.id ??
-        tree.rootFolderId;
-      const folderId = createUniqueNodeId('folder');
-
-      try {
-        const nextTree = await practiceRepository.saveLibraryFolderNode(
-          LOCAL_REHEARSAL_LIBRARY_OWNER_ID,
-          {
-            id: folderId,
-            name: trimmedName,
-            parentFolderId,
-            createdAt: new Date().toISOString(),
-          },
-        );
-
-        setTree(nextTree);
-        setIssue(null);
-        return {
-          createdFolderId: folderId,
-          didComplete: true,
-          issue: null,
-        };
-      } catch (error) {
-        const issue = createLibraryFilesIssue({
-          error,
-          fallbackMessage: `The folder "${trimmedName}" could not be created in the current library files location.`,
-          fallbackTitle: 'Could not create folder',
-          recovery(conflictingName) {
-            const suggestedName = buildSuggestedName(
-              parentFolderId,
-              conflictingName,
-            );
-
-            return suggestedName
-              ? {
-                  kind: 'use-suggested-name' as const,
-                  label: `Use "${suggestedName}"`,
-                  suggestedName,
-                }
-              : undefined;
-          },
-        });
-
-        setIssue(issue);
-        return {
-          didComplete: false,
-          issue,
-        };
-      }
+      setTree(result.tree);
+      setIssue(null);
+      return {
+        createdFolderId: result.folderId,
+        didComplete: true,
+        issue: null,
+      };
     },
     async createFileLinkCopy(optionsForCopy: {
       destinationFolderId: string;

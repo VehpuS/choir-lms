@@ -10,6 +10,7 @@ import {
 } from './bundle-flow-model';
 import { BundleDestinationPickerSheet } from './bundle-destination-picker-sheet';
 import { ChoiceRow, CountTiles, SheetText } from './bundle-sheet-parts';
+import { describeImportFolderName } from './import-bundle';
 import {
   buildImportPreviewTiles,
   describeUncheckedFiles,
@@ -141,7 +142,11 @@ export const RestoreImportPreviewSteps = ({
           eyebrow={describeBundleDestinationEyebrow(state.read)}
           onAdd={(folderId) => void flow.startImport(folderId)}
           onClose={flow.closeDestination}
-          tree={state.tree}
+          onCreateFolder={flow.createFolder}
+          resolveImportFolderName={(folderId) =>
+            describeImportFolderName(state.preview, state.library, folderId)
+          }
+          tree={state.library.tree}
         />
       );
     case 'confirm-replace': {

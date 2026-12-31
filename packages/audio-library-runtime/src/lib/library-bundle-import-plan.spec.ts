@@ -11,6 +11,7 @@ import {
 import { buildLibraryBundle } from './library-bundle-builder.ts';
 import {
   planLibraryBundleImport,
+  resolveLibraryBundleImportFolderName,
   type LibraryBundleImportOptions,
 } from './library-bundle-import-plan.ts';
 import { ALTO, AT, input, SOPRANO } from './library-bundle-test-fixtures.ts';
@@ -308,6 +309,31 @@ describe('planLibraryBundleImport name conflicts and retries', () => {
       plan({ state }).rootFolder.name,
       'Imported library 2026-12-01 Copy',
     );
+  });
+
+  it('names that folder ahead of the import, for each destination', () => {
+    const state = emptyState();
+
+    state.tree.folders.push(
+      { id: 'concerts', name: 'Concerts', parentFolderId: ROOT, createdAt: AT },
+      {
+        id: 'x',
+        name: 'Imported library 2026-12-01',
+        parentFolderId: ROOT,
+        createdAt: AT,
+      },
+    );
+
+    const nameIn = (destinationFolderId: string) =>
+      resolveLibraryBundleImportFolderName({
+        bundle: fixtureBundle(),
+        destinationFolderId,
+        importedAt: IMPORTED_AT,
+        state,
+      });
+
+    assert.equal(nameIn(ROOT), 'Imported library 2026-12-01 Copy');
+    assert.equal(nameIn('concerts'), 'Imported library 2026-12-01');
   });
 
   it('keeps two imported siblings with the same name apart', () => {

@@ -182,6 +182,7 @@ export const createFakeDependencies = (
   } = {},
 ) => {
   const { drive, log } = createFakeDrive(options);
+  let input = options.input ?? libraryInput();
   const calls = {
     replace: [] as ReplacementLibraryState[],
     entities: [] as unknown[],
@@ -194,7 +195,7 @@ export const createFakeDependencies = (
     createId: () => 'import-1',
     library: {
       ownerId: 'local-device-user',
-      load: async () => options.input ?? libraryInput(),
+      load: async () => input,
       recordings: async () => options.recordings ?? [],
       readRecordingAudio: async () => new Uint8Array([1, 2, 3]),
       recordingsSupported: () => true,
@@ -209,6 +210,25 @@ export const createFakeDependencies = (
         },
         importLibraryTreeNodes: async (_owner, nodes) => {
           calls.tree.push(nodes);
+        },
+        saveLibraryFolderNode: async (_owner, folder) => {
+          const isTaken = input.tree.folders.some(
+            ({ name, parentFolderId }) =>
+              name === folder.name && parentFolderId === folder.parentFolderId,
+          );
+
+          if (isTaken) {
+            throw new Error(
+              `An item named "${folder.name}" already exists in the target folder.`,
+            );
+          }
+
+          input = {
+            ...input,
+            tree: { ...input.tree, folders: [...input.tree.folders, folder] },
+          };
+
+          return input.tree;
         },
         replaceLibrary: async (_owner, state) => {
           calls.replace.push(state);
