@@ -78,7 +78,9 @@ void runScenario({
     await question.waitFor({ timeout: WAIT_MS });
     assert.equal(await first.readAnswer(), null, 'answered before the user');
     await shot('1-look-question');
-    await page.getByLabel(AGENT_PERMISSION_ACTIONS.allow).click();
+    await page
+      .getByLabel(AGENT_PERMISSION_ACTIONS.allow, { exact: true })
+      .click();
 
     const found = await first.answer();
 
