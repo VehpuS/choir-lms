@@ -31,6 +31,8 @@ const LOOK = AGENT_PERMISSION_COPY.look;
 const ADD = AGENT_PERMISSION_COPY.add;
 
 const alto = buildMockSource('Alto Part', { durationMs: TONE_SECONDS * 1000 });
+// The library has no length for this one: its file does.
+const tenor = buildMockSource('Tenor Part', { durationMs: undefined });
 const LOOP_INPUT = {
   endSeconds: 12,
   item: 'Alto Part',
@@ -70,10 +72,15 @@ const readRef = (text: string) => {
 
 void runScenario({
   drive: {
-    media: { [alto.driveFileId]: buildToneMedia({ seconds: TONE_SECONDS }) },
+    media: Object.fromEntries(
+      [alto, tenor].map(({ driveFileId }) => [
+        driveFileId,
+        buildToneMedia({ seconds: TONE_SECONDS }),
+      ]),
+    ),
     state: 'authorized',
   },
-  library: { playlists: [], sources: [alto] },
+  library: { playlists: [], sources: [alto, tenor] },
   steps: async ({ page, pass, session, shot }) => {
     await waitForTrack(page, 'Alto Part');
     await offerAgentTools(page);
@@ -126,6 +133,22 @@ void runScenario({
       }),
       /"name":"Letter B","atSeconds":6/,
     );
+
+    const pastEnd = await (
+      await startAgentCall(page, 'create_loop', {
+        ...LOOP_INPUT,
+        endSeconds: TONE_SECONDS + 5,
+        item: 'Tenor Part',
+      })
+    ).answer(PLAY_WAIT_MS);
+
+    assert.equal(pastEnd.isError, true);
+    assert.match(pastEnd.text, /only 30(\.\d+)? seconds long/);
+    assert.match(
+      await call(page, 'get_playback', {}),
+      /"state":"nothing loaded"/,
+    );
+    pass('A length the library lacks is read from the file, playing nothing');
 
     const playlist = await call(page, 'create_playlist', {
       items: [readRef(created.text)],

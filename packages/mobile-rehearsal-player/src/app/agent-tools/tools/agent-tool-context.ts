@@ -23,6 +23,8 @@ export type AgentLibrary = {
   loops: NamedLoop[];
   /** The markers saved on it, or on the track it is an adjusted copy of. */
   markersFor: (source: DriveAudioSource) => readonly TrackMarker[];
+  /** A track's length, read from its file without playing it, and saved. */
+  measureDuration: (source: DriveAudioSource) => Promise<number | null>;
   /** The tracks, and each composite as the source its loops and markers use. */
   ownerSources: DriveAudioSource[];
   playlists: Playlist[];

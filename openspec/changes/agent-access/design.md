@@ -174,7 +174,7 @@ Without Chrome's origin trial token, only visitors who switch on a test setting 
 - Items have short refs such as `track-3`, which agents hand back, because the ids behind them hold Drive file ids. A ref lasts until the app is reloaded.
 - A tool that starts playback answers when the item plays, or after 20 seconds that it is still loading. A problem is told by its title only, because the text on screen can name a Drive file.
 - Calls that add take turns, so one can use what the one before it made. Playback calls do not wait for them, so a pause is never held up.
-- A loop or marker needs the length of its track, to refuse a time past the end. A track that has never been opened has none yet, and the answer says to play it once.
+- A loop or marker needs the length of its track, to refuse a time past the end. When the library has none for a Drive track, the app reads it from the file, as the composite sheet does: nothing plays, and what is playing goes on (Moshe, 2026-12-31: "this should be seamless to a user"). When it can't be read (a YouTube video that has never been opened, or no access to Drive), the times are saved as given and the answer says they were not checked.
 - A second playlist with the same name, or the same loop twice, is refused with the ref of the one that is there, so an agent that repeats a call does not fill the library with copies.
 - Playing needs a tap the first time in most browsers. A blocked start says so, and asks for the user to press Play once.
 - Without a Drive session, `play_items` says the user must connect Drive. It does not start sign-in.

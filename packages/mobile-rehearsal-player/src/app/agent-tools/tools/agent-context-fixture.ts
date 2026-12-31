@@ -24,6 +24,7 @@ export const buildAgentContext = ({
     isLoading: false,
     loops: [],
     markersFor: () => [],
+    measureDuration: async () => null,
     ownerSources: library.sources ?? [],
     playlists: [],
     saveLoop: refuse,

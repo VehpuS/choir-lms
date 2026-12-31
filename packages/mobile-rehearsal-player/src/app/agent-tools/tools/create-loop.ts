@@ -8,7 +8,11 @@ import {
 } from './agent-tool';
 import { agentItemRefs } from './item-refs';
 import { listSearchableItems, normalizeName } from './library-items';
-import { checkWithinLength, resolveOwner } from './resolve-owner';
+import {
+  checkWithinLength,
+  describeUnchecked,
+  resolveOwner,
+} from './resolve-owner';
 import { SAVE_TIMEOUT_MS, waitUntil } from './wait-until';
 
 // Two loops made in the same millisecond would share the usual id.
@@ -55,7 +59,7 @@ export const createLoopTool: AgentTool = {
 
     return async (context, readContext) => {
       const { library } = context;
-      const owner = resolveOwner(context, wanted);
+      const owner = await resolveOwner(context, wanted);
 
       checkWithinLength(owner, endMs);
 
@@ -100,7 +104,10 @@ export const createLoopTool: AgentTool = {
 
       await waitUntil(() => findCreated() !== undefined, SAVE_TIMEOUT_MS);
 
-      return { created: findCreated()?.item ?? { ref, kind: 'loop', name } };
+      return {
+        created: findCreated()?.item ?? { ref, kind: 'loop', name },
+        ...describeUnchecked(owner),
+      };
     };
   },
 };

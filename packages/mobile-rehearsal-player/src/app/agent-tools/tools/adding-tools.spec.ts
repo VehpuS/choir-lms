@@ -146,12 +146,52 @@ describe('create_loop', () => {
     );
   });
 
-  it('needs a length, which playing the track once gives', async () => {
+  it('reads a length the library does not have, without playing', async () => {
     const wanted = { ...input, item: 'Never played' };
+    const measured: string[] = [];
+    const library: Partial<AgentLibrary> = {
+      measureDuration: async ({ name }) => {
+        measured.push(name);
+        return 30_000;
+      },
+    };
 
-    await assert.rejects(setUp().run(createLoopTool, wanted), /played once/);
+    await assert.rejects(
+      setUp({ library }).run(createLoopTool, { ...wanted, endSeconds: 31 }),
+      /only 30 seconds long/,
+    );
 
+    const app = setUp({ library });
+
+    await app.run(createLoopTool, wanted);
+    assert.equal(app.read().library.loops.length, 2);
+    assert.deepEqual(measured, ['Never played', 'Never played']);
+  });
+
+  it('measures the tracks of a composite, for its own length', async () => {
+    const both = buildMockComposite('Both', [
+      { source: alto },
+      { offsetMs: 10_000, source: unknown },
+    ]);
+    const library: Partial<AgentLibrary> = {
+      composites: [both],
+      measureDuration: async () => 80_000,
+      ownerSources: withCompositeOwnerSources(sources, [both]),
+    };
+    const loop = { ...input, item: 'Both' };
+
+    await setUp({ library }).run(createLoopTool, { ...loop, endSeconds: 89 });
+    await assert.rejects(
+      setUp({ library }).run(createLoopTool, { ...loop, endSeconds: 91 }),
+      /only 90 seconds long/,
+    );
+  });
+
+  it('uses the length of what is loaded', async () => {
     const app = setUp({
+      library: {
+        measureDuration: () => assert.fail('measured what is loaded'),
+      },
       playback: {
         activePlayableItem: createTrackPlayableItem({
           ...unknown,
@@ -160,7 +200,18 @@ describe('create_loop', () => {
       },
     });
 
-    await app.run(createLoopTool, wanted);
+    await app.run(createLoopTool, { ...input, item: 'Never played' });
+    assert.equal(app.read().library.loops.length, 2);
+  });
+
+  it('saves the loop anyway when no length can be read, and says so', async () => {
+    const app = setUp();
+    const answer = await app.run(createLoopTool, {
+      ...input,
+      item: 'Never played',
+    });
+
+    assert.match((answer as { note: string }).note, /were not checked/);
     assert.equal(app.read().library.loops.length, 2);
   });
 

@@ -382,6 +382,7 @@ export const AppRouter = () => {
         />
         <AgentToolsHost
           {...buildAgentToolContext({
+            accessToken: authorization.authState.accessToken ?? null,
             composites: savedComposites,
             libraryController,
             playback,

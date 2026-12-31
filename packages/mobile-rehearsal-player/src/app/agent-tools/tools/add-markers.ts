@@ -13,7 +13,11 @@ import {
   type AgentTool,
 } from './agent-tool';
 import { toSeconds } from './library-items';
-import { checkWithinLength, resolveOwner } from './resolve-owner';
+import {
+  checkWithinLength,
+  describeUnchecked,
+  resolveOwner,
+} from './resolve-owner';
 import { SAVE_TIMEOUT_MS, waitUntil } from './wait-until';
 
 type MarkerDraft = { name: string | undefined; positionMs: number };
@@ -85,7 +89,7 @@ export const addMarkersTool: AgentTool = {
 
     return async (context, readContext) => {
       const { library } = context;
-      const owner = resolveOwner(context, wanted);
+      const owner = await resolveOwner(context, wanted);
       // An adjusted copy of a track shares the markers of the original.
       const existing = context.library.markersFor(owner.source);
 
@@ -121,7 +125,11 @@ export const addMarkersTool: AgentTool = {
         return added.every(({ id }) => shown.some((known) => known.id === id));
       }, SAVE_TIMEOUT_MS);
 
-      return { added: added.map(describeMarker), on: owner.item };
+      return {
+        added: added.map(describeMarker),
+        on: owner.item,
+        ...describeUnchecked(owner),
+      };
     };
   },
 };
