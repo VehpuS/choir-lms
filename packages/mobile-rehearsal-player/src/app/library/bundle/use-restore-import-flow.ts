@@ -16,6 +16,7 @@ import { CAN_IMPORT_FROM_DEVICE } from './device-library-file';
 import { toListedState } from './restore-import-list-model';
 import { chooseDeviceFile } from '../sheet-music/save-to-drive/choose-device-file';
 import { useAbortableTask } from './use-abortable-task';
+import { useCreateDestinationFolder } from './use-create-destination-folder';
 import type {
   FlowMode,
   ReadOk,
@@ -212,16 +213,18 @@ export const useRestoreImportFlow = ({
       return;
     }
 
-    const input = await deps.library.load();
+    const library = await deps.library.load();
 
     setState({
       step: 'destination',
       read: state.read,
       preview: state.preview,
-      tree: input.tree,
+      library,
       restoreRecordings: state.restoreRecordings,
     });
   }, [deps, state]);
+
+  const createFolder = useCreateDestinationFolder(deps, setState);
 
   const startImport = useCallback(
     async (destinationId: string) => {
@@ -352,6 +355,7 @@ export const useRestoreImportFlow = ({
     choose,
     continueChoice,
     chooseDestination,
+    createFolder,
     closeDestination,
     toggleRestoreRecordings,
     // Their audio is in Drive, so without a session they can't be brought back.

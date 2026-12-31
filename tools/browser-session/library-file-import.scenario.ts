@@ -99,7 +99,7 @@ void runScenario({
 
     await page.getByText('Choose where to add it', { exact: true }).click();
     await page
-      .getByText('A new folder is created here.', { exact: false })
+      .getByText('The import goes in its own folder here', { exact: false })
       .waitFor({ timeout: WAIT_MS });
     await page.getByLabel(/^Add here/).click();
     await page.getByText('Import finished').waitFor({ timeout: WAIT_MS });

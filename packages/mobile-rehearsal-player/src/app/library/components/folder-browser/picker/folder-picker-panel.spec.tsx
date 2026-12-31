@@ -68,7 +68,7 @@ const createMemoryStorage = (initial: Record<string, string> = {}) => {
 };
 
 type HarnessProps = {
-  footerNote?: string;
+  footerNote?: string | ((folder: FolderBrowserLocation) => string);
   onChoose?: (
     folder: FolderBrowserLocation,
   ) => Promise<FolderPickerChooseResult> | FolderPickerChooseResult;
@@ -244,17 +244,17 @@ describe('FolderPickerPanel', () => {
   });
 
   it('shows what choosing does, and why not where the folder is refused', async () => {
-    const NOTE = 'A new folder is created here.';
+    const NOTE = 'The import goes in its own folder in';
 
-    render(<Harness footerNote={NOTE} />);
+    render(<Harness footerNote={(folder) => `${NOTE} ${folder.name}`} />);
     await waitFor(() => screen.getByLabelText('Open folder Choir'));
-    assert.ok(hasRenderedText(NOTE));
+    assert.ok(hasRenderedText(`${NOTE} Library`));
 
     fireEvent.press(screen.getByLabelText('Open folder Choir'));
     await waitFor(() =>
       assert.ok(hasRenderedText('The selection is already here.')),
     );
-    assert.equal(hasRenderedText(NOTE), false);
+    assert.equal(hasRenderedText(`${NOTE} Choir`), false);
   });
 
   it('makes a new folder in the one shown and opens it', async () => {

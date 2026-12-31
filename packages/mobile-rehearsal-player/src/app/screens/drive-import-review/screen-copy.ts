@@ -1,5 +1,4 @@
 export const getDriveImportReviewHeaderCopy = () => ({
-  helper: 'Choose where these Drive folders and tracks go in your library.',
   title: 'Review import',
 });
 
@@ -10,13 +9,16 @@ export const getDriveImportReviewBasketCopy = () => ({
 
 export const getDriveImportReviewDestinationCopy = () => ({
   emptyHelper: 'Create a library folder first to choose an import destination.',
-  title: 'Library destination',
 });
 
 export const getDriveImportReviewModeCopy = () => ({
   flattenLabel: 'Flatten',
   preserveStructureLabel: 'Preserve structure',
   title: 'Folder structure',
+});
+
+export const getDriveImportReviewSummaryCopy = () => ({
+  title: 'Import summary',
 });
 
 export const getDriveImportReviewSummaryStatusCopy = (

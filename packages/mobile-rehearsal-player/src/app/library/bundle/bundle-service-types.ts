@@ -2,6 +2,7 @@ import type { Recording, LibraryBundleAuthor } from '@org/audio-library-models';
 import type {
   LibraryBundleImportRepository,
   LibraryBundleInput,
+  PracticeRepository,
   ReplacementLibraryState,
 } from '@org/audio-library-runtime';
 import type {
@@ -79,12 +80,13 @@ export type BundleLibraryAccess = {
   hasRecording(recordingId: string): Promise<boolean>;
   /** Stores a restored recording with its 16-bit mono samples. */
   saveRecording(recording: Recording, samples: Int16Array): Promise<void>;
-  repository: LibraryBundleImportRepository & {
-    replaceLibrary(
-      ownerId: string,
-      state: ReplacementLibraryState,
-    ): Promise<{ removedSourceIds: string[] }>;
-  };
+  repository: LibraryBundleImportRepository &
+    Pick<PracticeRepository, 'saveLibraryFolderNode'> & {
+      replaceLibrary(
+        ownerId: string,
+        state: ReplacementLibraryState,
+      ): Promise<{ removedSourceIds: string[] }>;
+    };
   /** Reloads everything the screens hold after the library changed under them. */
   onLibraryChanged(): Promise<void>;
 };

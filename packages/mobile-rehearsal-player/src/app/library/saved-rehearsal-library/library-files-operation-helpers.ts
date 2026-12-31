@@ -19,6 +19,15 @@ export type UseLibraryFilesOptions = {
   savedSources: DriveLibrarySource[];
 };
 
+type NamedEntity = { id: string; name: string };
+
+/** What naming a node needs of the saved items: a file link shows its item's name. */
+export type LibraryFilesNamedEntities = {
+  savedLoops: readonly NamedEntity[];
+  savedPlaylists: readonly NamedEntity[];
+  savedSources: readonly NamedEntity[];
+};
+
 export type LibraryFilesEntityRefreshCallbacks = {
   refreshSavedLoops: () => Promise<void>;
   refreshSavedPlaylists: () => Promise<unknown>;
@@ -58,7 +67,7 @@ const normalizeLibraryFilesNodeName = (value: string) => {
 };
 
 const resolveLibraryFilesEntityName = (
-  entityCollections: UseLibraryFilesOptions,
+  entityCollections: LibraryFilesNamedEntities,
   entityKind: RehearsalLibraryEntityKind,
   entityId: string,
 ) => {
@@ -79,7 +88,7 @@ const resolveLibraryFilesEntityName = (
 };
 
 const resolveLibraryFilesFileLinkName = (options: {
-  entityCollections: UseLibraryFilesOptions;
+  entityCollections: LibraryFilesNamedEntities;
   fileLink: RehearsalLibraryFileLinkNode;
 }) => {
   return (
@@ -94,7 +103,7 @@ const resolveLibraryFilesFileLinkName = (options: {
 };
 
 const resolveLibraryFilesSiblingNames = (options: {
-  entityCollections: UseLibraryFilesOptions;
+  entityCollections: LibraryFilesNamedEntities;
   excludedFileLinkId?: string;
   excludedFolderId?: string;
   parentFolderId: string;
@@ -166,7 +175,7 @@ const isSiblingNameConflict = (
 };
 
 export const resolveLibraryFilesSuggestedName = (options: {
-  entityCollections: UseLibraryFilesOptions;
+  entityCollections: LibraryFilesNamedEntities;
   excludedFileLinkId?: string;
   excludedFolderId?: string;
   parentFolderId: string;
