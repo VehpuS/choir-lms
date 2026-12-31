@@ -4,6 +4,8 @@ import { describe, it } from 'node:test';
 
 import {
   buildDriveImportReviewSummaryRows,
+  describeDriveImportReviewSummary,
+  getDriveImportSummaryBarCopy,
   hasFolderInSelection,
   resolveDriveImportReviewMode,
 } from './drive-import-review-model.js';
@@ -116,5 +118,96 @@ describe('buildDriveImportReviewSummaryRows', () => {
         },
       ],
     );
+  });
+});
+
+const EMPTY_SUMMARY = {
+  alreadyPresentTracks: 0,
+  collapsedOverlaps: 0,
+  foldersToCreate: 0,
+  newTracks: 0,
+  reusableTracks: 0,
+  tracksToImport: 0,
+  unsupportedFiles: 0,
+};
+
+describe('describeDriveImportReviewSummary', () => {
+  it('leads with the new tracks and leaves out what is zero', () => {
+    assert.equal(
+      describeDriveImportReviewSummary({
+        ...EMPTY_SUMMARY,
+        foldersToCreate: 2,
+        newTracks: 8,
+        reusableTracks: 1,
+      }),
+      '8 new tracks, 2 new folders, 1 reused',
+    );
+    assert.equal(
+      describeDriveImportReviewSummary({
+        ...EMPTY_SUMMARY,
+        foldersToCreate: 1,
+        newTracks: 1,
+      }),
+      '1 new track, 1 new folder',
+    );
+  });
+
+  it('says so when nothing is new, and why', () => {
+    assert.equal(
+      describeDriveImportReviewSummary({
+        ...EMPTY_SUMMARY,
+        alreadyPresentTracks: 3,
+        unsupportedFiles: 1,
+      }),
+      'No new tracks, 3 already here, 1 skipped',
+    );
+  });
+});
+
+describe('getDriveImportSummaryBarCopy', () => {
+  it('counts the folders read while the plan is made', () => {
+    assert.deepEqual(
+      getDriveImportSummaryBarCopy(
+        {
+          progress: { completedItems: 1, phase: 'preparing', totalItems: 2 },
+          status: 'preparing',
+        },
+        4,
+      ),
+      {
+        detail: '1 of 2 folders',
+        isPlanning: true,
+        title: 'Calculating import summary',
+        tone: 'neutral',
+      },
+    );
+  });
+
+  it('shows the selection instead when there is no folder to read', () => {
+    assert.equal(
+      getDriveImportSummaryBarCopy(
+        {
+          progress: { completedItems: 0, phase: 'preparing', totalItems: 0 },
+          status: 'preparing',
+        },
+        1,
+      ).detail,
+      '1 item selected',
+    );
+  });
+
+  it('says why a plan failed', () => {
+    const copy = getDriveImportSummaryBarCopy(
+      {
+        message: 'Drive did not answer.',
+        operation: 'plan',
+        status: 'error',
+      },
+      2,
+    );
+
+    assert.equal(copy.title, 'The import review could not be prepared.');
+    assert.equal(copy.detail, 'Drive did not answer.');
+    assert.equal(copy.tone, 'danger');
   });
 });
