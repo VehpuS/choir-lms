@@ -11,18 +11,16 @@ import {
 describe('getDriveImportReviewHeaderCopy', () => {
   it('describes the review flow', () => {
     assert.deepEqual(getDriveImportReviewHeaderCopy(), {
-      helper: 'Choose where these Drive folders and tracks go in your library.',
       title: 'Review import',
     });
   });
 });
 
 describe('getDriveImportReviewDestinationCopy', () => {
-  it('provides a title and an empty-library helper', () => {
+  it('provides an empty-library helper', () => {
     assert.deepEqual(getDriveImportReviewDestinationCopy(), {
       emptyHelper:
         'Create a library folder first to choose an import destination.',
-      title: 'Library destination',
     });
   });
 });

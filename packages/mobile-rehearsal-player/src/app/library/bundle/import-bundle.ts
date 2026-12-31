@@ -3,9 +3,12 @@ import {
   executeLibraryBundleImport,
   planLibraryBundleImport,
   REHEARSAL_LIBRARY_ROOT_FOLDER_ID,
+  resolveLibraryBundleImportFolderName,
+  type LibraryBundleImportOptions,
   type LibraryBundleImportPlan,
   type LibraryBundleImportProgress,
   type LibraryBundleImportResult,
+  type LibraryBundleInput,
 } from '@org/audio-library-runtime';
 
 import {
@@ -37,6 +40,31 @@ export type ImportPreview = {
 
 const DEFAULT_DESTINATION = REHEARSAL_LIBRARY_ROOT_FOLDER_ID;
 
+const toImportState = (
+  input: LibraryBundleInput,
+): LibraryBundleImportOptions['state'] => ({
+  entityCollections: {
+    sources: [...input.sources],
+    loops: [...input.loops],
+    playlists: [...input.playlists],
+    composites: [...input.composites],
+  },
+  tree: input.tree,
+});
+
+/** The folder this import would make for itself in `destinationFolderId`. */
+export const describeImportFolderName = (
+  preview: Pick<ImportPreview, 'bundle' | 'importedAt'>,
+  library: LibraryBundleInput,
+  destinationFolderId: string,
+) =>
+  resolveLibraryBundleImportFolderName({
+    bundle: preview.bundle,
+    destinationFolderId,
+    importedAt: preview.importedAt,
+    state: toImportState(library),
+  });
+
 const planFor = async (
   deps: BundleImportDependencies,
   preview: Pick<
@@ -58,15 +86,7 @@ const planFor = async (
     importId: preview.importId,
     importedAt: preview.importedAt,
     ownerId: deps.library.ownerId,
-    state: {
-      entityCollections: {
-        sources: [...input.sources],
-        loops: [...input.loops],
-        playlists: [...input.playlists],
-        composites: [...input.composites],
-      },
-      tree: input.tree,
-    },
+    state: toImportState(input),
     needsAccessDriveFileIds: preview.needsAccessDriveFileIds,
   });
 };

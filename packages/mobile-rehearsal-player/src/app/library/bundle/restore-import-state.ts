@@ -1,6 +1,6 @@
 import type { DriveBundleListing } from '@org/google-drive';
 
-import type { RehearsalLibraryFileTree } from '@org/audio-library-models';
+import type { LibraryBundleInput } from '@org/audio-library-runtime';
 
 import type { ImportPreview } from './import-bundle';
 import type { ReadBundleResult } from './read-bundle';
@@ -36,8 +36,11 @@ export type RestoreImportState =
       step: 'destination';
       read: ReadOk;
       preview: ImportPreview;
-      /** The library as it was when the picker opened; the picker browses it. */
-      tree: RehearsalLibraryFileTree;
+      /**
+       * The library as it was when the picker opened, plus the folders made in
+       * the picker; the picker browses its tree.
+       */
+      library: LibraryBundleInput;
       restoreRecordings: boolean;
     }
   | {

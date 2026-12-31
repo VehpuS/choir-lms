@@ -6,9 +6,11 @@ import type { UseLibraryFilesResult } from '../../library/saved-rehearsal-librar
 
 /**
  * The library as a folder picker source for Add's sheets (quick move, Save
- * to…): it can make a folder, and it knows which folders still exist.
+ * to…) and the Drive import review: it can make a folder, and it knows which folders still exist.
  */
-export const useLibraryPickerSource = (files: UseLibraryFilesResult) => {
+export const useLibraryPickerSource = (
+  files: Pick<UseLibraryFilesResult, 'clearIssue' | 'createFolder' | 'tree'>,
+) => {
   const { tree } = files;
   const source = useMemo(
     () =>

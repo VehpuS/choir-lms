@@ -17,6 +17,7 @@ const SOURCES_KEY = `choirlms:practice:sources:${OWNER}`;
 const TREE_KEY = `choirlms:practice:library-tree:${OWNER}`;
 const RECENT_IMPORTS_KEY = 'choirlms.folder-browser.recent.library-import';
 const WAIT_MS = 5000;
+const DESKTOP = { height: 900, width: 1440 };
 
 const mp3 = (id: string, name: string) => ({
   fileExtension: 'mp3',
@@ -98,7 +99,7 @@ void runScenario({
     await openTab(page, 'Add');
     await selectAndReview(['Bass Part.mp3']);
     await page.getByLabel('Open folder Archive').click();
-    await page.getByText('Confirm import', { exact: true }).click();
+    await page.getByText('Import here', { exact: true }).click();
     await waitUntil(
       async () => (await foldersOf('file-bass')).includes(archive.id),
       'the first import did not land in Archive',
@@ -142,6 +143,8 @@ void runScenario({
     // Bulk-select Alto and Tenor in Add and review: the review opens at
     // Spring, under Concerts, and plans against it.
     await selectAndReview(['Alto Part.mp3', 'Tenor Part.mp3']);
+    // Wide enough for the counts to show beside the folders.
+    await page.setViewportSize(DESKTOP);
 
     const path = page
       .getByRole('navigation', { name: 'Folder path' })
@@ -169,14 +172,14 @@ void runScenario({
     );
 
     // Confirm: Tenor lands in Spring.
-    await page.getByText('Confirm import', { exact: true }).click();
+    await page.getByText('Import here', { exact: true }).click();
     await waitUntil(async () => {
       const folders = await foldersOf('file-tenor');
 
       return folders.length === 1 && folders[0] === spring.id;
     }, 'the imported track was not filed in Spring');
     await shot('3-imported-into-spring');
-    pass('Confirm import files the new track in the folder it started from');
+    pass('Import here files the new track in the folder it started from');
 
     // Alto, already in Spring, is not filed there a second time.
     if (

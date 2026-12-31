@@ -33,6 +33,7 @@ Platform conventions: Apple HIG on iOS (`apple-hig`). Accessibility target: WCAG
   - One primary action per surface; lower-frequency actions go in the overflow menu, opened by a vertical ellipsis in the same place on comparable surfaces. Queue actions come before navigation; destructive actions come last.
   - `library/components/folder-browser/` is the only folder-browsing surface, for library and Drive folders. Build pickers on `FolderPickerSheet` (or `FolderItemPickerSheet` to pick a file) and browsing views on its chrome.
   - A folder picker's commit button names the verb and the folder (`Move here, Concerts`, `Save here, Scores`). Refused destinations stay visible with the reason.
+  - Every library folder picker offers `New folder`, right above the footer. A picker that is a screen (`EmbeddedFolderPicker`) fills it; what else the screen has to say goes in a fixed bar above `New folder` that opens in place of the folders, not in a scroll under them.
   - Recent destinations are shared by purpose: `library-move` (Move, Copy, quick move, Save to…), `library-import`, `drive-save`, `drive-export`. Reuse a purpose before adding one.
   - Tapping the mini-player expands the full playback surface, a resizable sheet with a grabber that swipes down to close.
   - Nothing covers a playing YouTube video (YouTube's terms). Build sheets, dialogs and viewers on `BottomSheetSurface`, `CenteredDialogCard` or `MotionModal`, which leave room for the small player; a popover drawn any other way uses `useVideoPopover`, and a full-screen `Modal` uses `useVideoSurface`.

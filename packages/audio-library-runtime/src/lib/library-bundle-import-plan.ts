@@ -111,6 +111,30 @@ const createNameAllocator = () => {
   };
 };
 
+/**
+ * The folder an import makes for itself under the destination, `Imported
+ * <name> <date>`, made unique among what is already there.
+ */
+export const resolveLibraryBundleImportFolderName = (
+  options: Pick<
+    LibraryBundleImportOptions,
+    'bundle' | 'destinationFolderId' | 'importedAt' | 'state'
+  >,
+): string => {
+  const { bundle, destinationFolderId, importedAt, state } = options;
+  const scopeName =
+    bundle.scope.kind === 'folder' ? bundle.scope.name : 'library';
+
+  return resolveRehearsalLibraryAvailableNodeName({
+    reservedNames: resolveSiblingNodeNames({
+      entityCollections: state.entityCollections,
+      parentFolderId: destinationFolderId,
+      tree: state.tree,
+    }),
+    sourceName: `${IMPORT_ROOT_PREFIX} ${scopeName} ${importedAt.slice(0, DATE_LENGTH)}`,
+  });
+};
+
 export const planLibraryBundleImport = (
   options: LibraryBundleImportOptions,
 ): LibraryBundleImportPlan => {
@@ -245,22 +269,12 @@ export const planLibraryBundleImport = (
 
   // Tree: a fresh root folder named by the placement rules, the bundle's tree beneath it.
   const rootFolderId = `folder:${key}`;
-  const baseName = `${IMPORT_ROOT_PREFIX} ${
-    bundle.scope.kind === 'folder' ? bundle.scope.name : 'library'
-  } ${importedAt.slice(0, DATE_LENGTH)}`;
   const existingRoot = tree.folders.find(
     (folder) => folder.id === rootFolderId,
   );
   const rootFolder: RehearsalLibraryFolderNode = existingRoot ?? {
     id: rootFolderId,
-    name: resolveRehearsalLibraryAvailableNodeName({
-      reservedNames: resolveSiblingNodeNames({
-        entityCollections,
-        parentFolderId: options.destinationFolderId,
-        tree,
-      }),
-      sourceName: baseName,
-    }),
+    name: resolveLibraryBundleImportFolderName(options),
     parentFolderId: options.destinationFolderId,
     importedFrom,
     createdAt: importedAt,
