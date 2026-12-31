@@ -55,7 +55,9 @@ const call = async (
 
 const allow = async (page: Page, title: string) => {
   await page.getByText(title, { exact: true }).waitFor({ timeout: WAIT_MS });
-  await page.getByLabel(AGENT_PERMISSION_ACTIONS.allow).click();
+  await page
+    .getByLabel(AGENT_PERMISSION_ACTIONS.allow, { exact: true })
+    .click();
 };
 
 const readRef = (text: string) => {
@@ -92,7 +94,9 @@ void runScenario({
 
     assert.equal(wrong.isError, true);
     assert.equal(
-      await page.getByLabel(AGENT_PERMISSION_ACTIONS.allow).count(),
+      await page
+        .getByLabel(AGENT_PERMISSION_ACTIONS.allow, { exact: true })
+        .count(),
       0,
       'asked about a call that makes no sense',
     );
