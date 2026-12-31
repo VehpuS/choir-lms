@@ -5,6 +5,7 @@ import {
   type SearchTemplateProblem,
 } from '@org/audio-library-models';
 
+import { AGENT_TOOLS_SETTINGS_COPY } from '../../agent-tools/permissions/agent-permission-model';
 import { DEBUG_LOG_COPY } from '../../components/debug-log/debug-log-copy';
 import { INTRO_SETTINGS_COPY } from '../../library/intro/intro-preferences';
 import { YOUTUBE_VIDEO_SIZE_COPY } from '../../library/youtube/player/youtube-video-size';
@@ -92,6 +93,11 @@ export const SETTINGS_CATEGORIES: readonly SettingsCategory[] = [
     title: RECORDINGS_STORAGE_COPY.settingsTitle,
   },
   {
+    key: 'agent-tools',
+    summary: AGENT_TOOLS_SETTINGS_COPY.settingsSummary,
+    title: AGENT_TOOLS_SETTINGS_COPY.settingsTitle,
+  },
+  {
     key: 'debug-log',
     summary: DEBUG_LOG_COPY.settingsSummary,
     title: DEBUG_LOG_COPY.settingsTitle,
@@ -104,6 +110,8 @@ export type SettingsCategoryAvailability = {
   canPlayPiano: boolean;
   canStoreOffline: boolean;
   canStoreRecordings: boolean;
+  /** Only a browser that lets AI agents use a page's tools has them. */
+  canOfferAgentTools?: boolean;
   /** YouTube's player shows in the web app only (external-music-sources design 9). */
   canPlayYouTube?: boolean;
 };
@@ -112,7 +120,8 @@ export type SettingsCategoryAvailability = {
  * Piano settings only exist where the piano can play, Pitch detection only
  * where the microphone can be listened to, and Offline storage only where
  * audio can be stored (web, until native follows). Recordings, likewise, only
- * where they can be stored. The Debug log only where it can be downloaded.
+ * where they can be stored. The Debug log only where it can be downloaded,
+ * and Agent tools only in a browser that offers them.
  */
 export const visibleSettingsCategories = ({
   canListenForPitch,
@@ -120,9 +129,14 @@ export const visibleSettingsCategories = ({
   canPlayPiano,
   canStoreOffline,
   canStoreRecordings,
+  canOfferAgentTools = false,
   canPlayYouTube = false,
 }: SettingsCategoryAvailability) => {
   return SETTINGS_CATEGORIES.filter((category) => {
+    if (category.key === 'agent-tools') {
+      return canOfferAgentTools;
+    }
+
     if (category.key === 'youtube') {
       return canPlayYouTube;
     }
