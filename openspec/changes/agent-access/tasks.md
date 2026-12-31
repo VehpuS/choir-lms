@@ -42,9 +42,9 @@ Each stage is one or more pull requests. A stage starts when Moshe has approved 
 
 - [x] 3.1 Recheck WebMCP: which API browsers ship, who calls page tools, whether `use-webmcp-tool` follows it and how it reports errors. Update Decisions 9 and 10 and ask Moshe about the dependency
 - [x] 3.2 A stub for specs and scenarios; the two permissions with their sheet and the `Agent tools` page in Settings (mock first); `find_items` and `get_playback`; nothing registers or logs where the browser has no WebMCP
-- [ ] 3.3 `play_items` and `control_playback`, including a blocked start and no Drive session
-- [ ] 3.4 `create_loop`, `add_markers`, `create_playlist` and `add_to_playlist`, each entry checked before anything changes
-- [ ] 3.5 Browser scenario: an agent finds a track, makes a loop, adds it to a playlist and plays it, with each permission asked once and each step visible on screen; refusing changes leaves looking allowed
+- [x] 3.3 `play_items` and `control_playback`, including a blocked start and no Drive session
+- [x] 3.4 `create_loop`, `add_markers`, `create_playlist` and `add_to_playlist`, each entry checked before anything changes
+- [x] 3.5 Browser scenario: an agent finds a track, makes a loop, adds it to a playlist and plays it, with each permission asked once and each step visible on screen; refusing changes leaves looking allowed
 - [ ] 3.6 List the tools in `agents.md` and the skill from their definitions, as a new skill version
 
 ## 4. Checks for Moshe
@@ -67,4 +67,4 @@ Ideas found while planning. None is needed for the stages above.
 - [ ] 5.7 An OpenSpec change for the open release: which Drive access to ask for, Google's review, and whether an own domain is needed (Moshe said yes to planning it separately; not part of this change)
 - [ ] 5.8 Say how to ask for an invite, or that it isn't possible: both trials of the skill (2.7) ended there. Moshe's choice
 - [ ] 5.9 Count the voices a mix loses in an import. The parser drops one whose track is missing without counting it when two others are left
-- [ ] 5.10 A `playlist` filter for `find_items`, so an agent can read what a playlist holds
+- [ ] 5.10 A `playlist` filter for `find_items`, so an agent can read what a playlist holds, and the markers of a track in its answers

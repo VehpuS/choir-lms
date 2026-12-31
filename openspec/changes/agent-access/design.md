@@ -160,7 +160,7 @@ Without Chrome's origin trial token, only visitors who switch on a test setting 
 | ------------------ | ---------------------------------------------------------------------------------------- | ------------ |
 | `find_items`       | Lists tracks, loops, playlists and composites by name, tag or folder, up to 50 at a time | read-only    |
 | `get_playback`     | What is playing, position, speed, pitch and queue                                        | read-only    |
-| `play_items`       | Plays items now, next or at the end of the queue                                         |              |
+| `play_items`       | Plays items now, next or at the end of the queue; now replaces the queue                 |              |
 | `control_playback` | Play, pause, seek, next, previous, speed, pitch                                          |              |
 | `create_loop`      | A named loop on a track or composite, from start and end times                           |              |
 | `add_markers`      | Named markers on a track or composite                                                    | takes a list |
@@ -172,6 +172,10 @@ Without Chrome's origin trial token, only visitors who switch on a test setting 
 - Every entry in a list is checked before anything changes. An unknown or ambiguous name answers with the choices.
 - Errors are answers the agent can read: a tool throws `AgentToolError`, and `use-webmcp-tool` turns it into a result marked as an error.
 - Items have short refs such as `track-3`, which agents hand back, because the ids behind them hold Drive file ids. A ref lasts until the app is reloaded.
+- A tool that starts playback answers when the item plays, or after 20 seconds that it is still loading. A problem is told by its title only, because the text on screen can name a Drive file.
+- Calls that add take turns, so one can use what the one before it made. Playback calls do not wait for them, so a pause is never held up.
+- A loop or marker needs the length of its track, to refuse a time past the end. A track that has never been opened has none yet, and the answer says to play it once.
+- A second playlist with the same name, or the same loop twice, is refused with the ref of the one that is there, so an agent that repeats a call does not fill the library with copies.
 - Playing needs a tap the first time in most browsers. A blocked start says so, and asks for the user to press Play once.
 - Without a Drive session, `play_items` says the user must connect Drive. It does not start sign-in.
 - Left out on purpose: delete, rename, move, replace, back up, share, import, record, the microphone and settings.
