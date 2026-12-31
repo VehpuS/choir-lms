@@ -45,7 +45,7 @@ Each stage is one or more pull requests. A stage starts when Moshe has approved 
 - [x] 3.3 `play_items` and `control_playback`, including a blocked start and no Drive session
 - [x] 3.4 `create_loop`, `add_markers`, `create_playlist` and `add_to_playlist`, each entry checked before anything changes
 - [x] 3.5 Browser scenario: an agent finds a track, makes a loop, adds it to a playlist and plays it, with each permission asked once and each step visible on screen; refusing changes leaves looking allowed
-- [ ] 3.6 List the tools in `agents.md` and the skill from their definitions, as a new skill version
+- [x] 3.6 List the tools in `agents.md` and the skill from their definitions, as a new skill version
 
 ## 4. Checks for Moshe
 

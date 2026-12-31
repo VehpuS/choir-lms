@@ -12,3 +12,5 @@ export const AGENT_TOOL_NAMES = [
   'create_playlist',
   'add_to_playlist',
 ] as const;
+
+export type AgentToolName = (typeof AGENT_TOOL_NAMES)[number];

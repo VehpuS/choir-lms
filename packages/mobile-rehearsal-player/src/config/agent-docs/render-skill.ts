@@ -2,6 +2,8 @@ import { map } from 'es-toolkit/compat';
 
 import {
   AGENT_GUIDANCE,
+  AGENT_TOOL_LINES,
+  AGENT_TOOLS_INTRO,
   APP_NAME,
   driveAccessText,
   LICENSE,
@@ -97,7 +99,7 @@ ${numbered([`Open ${SITE_URL}.`, ...STEPS])}
 
 ## Keep to these
 
-${bullets(AGENT_GUIDANCE)}
+${bullets([...AGENT_GUIDANCE, `${AGENT_TOOLS_INTRO} The tools: ${AGENT_TOOL_LINES.join('; ')}.`])}
 
 ## What the app can't do
 
@@ -105,8 +107,7 @@ ${bullets(LIMITS)}
 
 ## More
 
-- [About](${pageUrl('about.md')}), [how to use it](${pageUrl('use.md')}), [for agents](${pageUrl('agents.md')}) and [privacy](${pageUrl('privacy.md')})
-- [Source code](${SOURCE_URL}) (${LICENSE.name})
+- [About](${pageUrl('about.md')}), [how to use it](${pageUrl('use.md')}), [for agents](${pageUrl('agents.md')}) and [privacy](${pageUrl('privacy.md')}). [Source code](${SOURCE_URL}) (${LICENSE.name})
 `;
 
 /** This site's entry in the skills index at the host's root (discovery draft 0.2.0). */

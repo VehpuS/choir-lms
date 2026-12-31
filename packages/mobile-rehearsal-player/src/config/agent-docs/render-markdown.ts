@@ -2,6 +2,8 @@ import { find, map } from 'es-toolkit/compat';
 
 import {
   AGENT_GUIDANCE,
+  AGENT_TOOL_LINES,
+  AGENT_TOOLS_INTRO,
   APP_NAME,
   BROWSER_REQUIREMENTS,
   driveAccessText,
@@ -129,6 +131,12 @@ ${driveAccessText(access).long}
 ## Helping someone use it
 
 ${bullets([...AGENT_GUIDANCE, LIBRARY_FILE_GUIDANCE])}
+
+## Tools in the page
+
+${AGENT_TOOLS_INTRO}
+
+${bullets(AGENT_TOOL_LINES.map((line) => `${line}.`))}
 
 ## The steps
 
