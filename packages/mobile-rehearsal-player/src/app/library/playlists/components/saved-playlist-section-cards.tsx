@@ -12,6 +12,7 @@ import {
   ExplorerListSurface,
 } from '../../components/explorer';
 import { FeedbackCard } from '../../components/feedback-card';
+import { StickyHeaderSlot } from '../../../components/sticky-header';
 import { useLibraryEntitySelection } from '../../selection/use-library-entity-selection';
 import { SearchHighlightedText } from '../../search/components/search-highlighted-text';
 import {
@@ -95,18 +96,20 @@ export const SavedPlaylistCardsList = (props: {
 
   return (
     <View style={styles.surface}>
-      <View style={styles.listHeader}>
-        <Text style={styles.listTitle}>
-          Playlists (
-          {formatSectionCount(
-            props.playlistCards.length,
-            props.totalPlaylistCount ?? props.playlistCards.length,
-          )}
-          )
-        </Text>
-        {selection.entryButton}
-      </View>
-      {selection.selectionBar}
+      <StickyHeaderSlot style={styles.surface}>
+        <View style={styles.listHeader}>
+          <Text style={styles.listTitle}>
+            Playlists (
+            {formatSectionCount(
+              props.playlistCards.length,
+              props.totalPlaylistCount ?? props.playlistCards.length,
+            )}
+            )
+          </Text>
+          {selection.entryButton}
+        </View>
+        {selection.selectionBar}
+      </StickyHeaderSlot>
       <ExplorerListSurface>
         {props.playlistCards.map((playlistCard) => {
           const playAction = getSavedPlaylistCardPlayAction(

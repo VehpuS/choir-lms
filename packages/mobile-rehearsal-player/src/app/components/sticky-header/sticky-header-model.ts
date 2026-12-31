@@ -12,6 +12,25 @@ export const resolveStickyHeaderSlotContentTop = ({
   viewportWindowY: number;
 }): number => slotWindowY - viewportWindowY + scrollOffsetY;
 
+/**
+ * The scroll offset at this moment. On web the scroll element is asked, since
+ * its offset can change before its scroll event arrives (a folder swapped for
+ * a shorter one, a tab shown again); native has only the last event's offset.
+ */
+export const resolveCurrentScrollOffsetY = ({
+  lastEventOffsetY,
+  scrollableNode,
+}: {
+  lastEventOffsetY: number;
+  scrollableNode: unknown;
+}): number =>
+  typeof scrollableNode === 'object' &&
+  scrollableNode !== null &&
+  'scrollTop' in scrollableNode &&
+  typeof scrollableNode.scrollTop === 'number'
+    ? scrollableNode.scrollTop
+    : lastEventOffsetY;
+
 // Half a point keeps a header resting exactly at the top (offset 0, top 0)
 // in place, and absorbs sub-pixel rounding between the two measurements.
 const PIN_TOLERANCE = 0.5;

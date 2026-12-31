@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { OutlinedActionButton } from '../../../components/outlined-action-button';
+import { StickyHeaderSlot } from '../../../components/sticky-header';
 import { appTheme } from '../../../utils/theme';
 import { countLoopsBySourceId } from '../../saved-rehearsal-library/library-files-model/row-builders';
 import { ExplorerListSurface } from '../explorer';
@@ -61,11 +62,13 @@ export const BrowseSourceGroup = ({
 
   return (
     <View style={styles.group}>
-      <View style={styles.headerRow}>
-        <Text style={styles.groupTitle}>{savedSourceTitle}</Text>
-        {selection.entryButton}
-      </View>
-      {selection.selectionBar}
+      <StickyHeaderSlot style={styles.group}>
+        <View style={styles.headerRow}>
+          <Text style={styles.groupTitle}>{savedSourceTitle}</Text>
+          {selection.entryButton}
+        </View>
+        {selection.selectionBar}
+      </StickyHeaderSlot>
       {playAllItems.length > 0 && !selection.isActive ? (
         <View style={styles.playActions}>
           {/* Starting a queue supersedes any load still in progress. */}

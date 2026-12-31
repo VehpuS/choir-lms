@@ -1,5 +1,7 @@
 import {
+  createContext,
   useCallback,
+  useContext,
   useEffect,
   useMemo,
   useRef,
@@ -18,39 +20,50 @@ import {
 } from 'react-native';
 
 import { appTheme } from '../../utils/theme';
+import { scrollGutterStyles } from '../scroll-gutter';
 import {
+  resolveCurrentScrollOffsetY,
   resolveStickyHeaderPinned,
   resolveStickyHeaderSlotContentTop,
 } from './sticky-header-model';
 import {
-  stickyHeaderStore,
+  createStickyHeaderStore,
   type StickyHeaderMeasure,
+  type StickyHeaderSnapshot,
+  type StickyHeaderStore,
 } from './sticky-header-store';
 
 type MeasurableScrollView = ScrollView & {
   measureInWindow: StickyHeaderMeasure;
 };
 
-const useStickyHeaderSnapshot = () =>
-  useSyncExternalStore(
-    stickyHeaderStore.subscribe,
-    stickyHeaderStore.getSnapshot,
-  );
+const StickyHeaderContext = createContext<StickyHeaderStore | null>(null);
 
-const useIsStickyHeaderPinned = () =>
-  useSyncExternalStore(
-    stickyHeaderStore.subscribe,
-    () => stickyHeaderStore.getSnapshot().isPinned,
+/**
+ * Wraps a screen's fixed header and its ScrollView with the store that
+ * `useStickyHeaderTracking` returned, so the slots inside pin on that screen.
+ */
+export const StickyHeaderProvider = StickyHeaderContext.Provider;
+
+const subscribeToNothing = () => () => undefined;
+
+const useStickyHeaderState = <TState,>(
+  store: StickyHeaderStore | null,
+  select: (snapshot: StickyHeaderSnapshot | null) => TState,
+): TState =>
+  useSyncExternalStore(store?.subscribe ?? subscribeToNothing, () =>
+    select(store?.getSnapshot() ?? null),
   );
 
 type StickyHeaderSlotProps = {
   /** The header in its place in the list. */
   children: ReactNode;
   /**
-   * What pins under the screen's top once the list scrolls past the slot.
-   * It can be a compact form of `children`; only one of the two is mounted.
+   * What pins under the screen's top once the list scrolls past the slot,
+   * when it is not `children` themselves. It can be a compact form of them;
+   * only one of the two is mounted.
    */
-  pinned: ReactNode;
+  pinned?: ReactNode;
   style?: StyleProp<ViewStyle>;
 };
 
@@ -58,7 +71,9 @@ type StickyHeaderSlotProps = {
  * Marks a header deep in a scrolling screen that pins under the screen's top
  * (`StickyHeaderHost`) once the list scrolls past it. While pinned, the slot
  * keeps its height as an empty placeholder so the list does not jump, and the
- * header is moved, not copied, so its controls stay unique on screen.
+ * header is moved, not copied, so its controls stay unique on screen. A screen
+ * holds one slot at a time; without a `StickyHeaderProvider` above it, the
+ * header simply stays in the list.
  */
 export const StickyHeaderSlot = ({
   children,
@@ -66,25 +81,33 @@ export const StickyHeaderSlot = ({
   style,
 }: StickyHeaderSlotProps) => {
   const slotRef = useRef<View | null>(null);
-  const isPinned = useIsStickyHeaderPinned();
+  const store = useContext(StickyHeaderContext);
+  const isPinned = useStickyHeaderState(
+    store,
+    (snapshot) => snapshot?.isPinned ?? false,
+  );
   const [inlineHeight, setInlineHeight] = useState(0);
 
   useEffect(() => {
-    stickyHeaderStore.setContent(pinned);
-  }, [pinned]);
+    store?.setContent(pinned ?? <View style={style}>{children}</View>);
+  }, [children, pinned, store, style]);
 
   useEffect(() => {
-    stickyHeaderStore.setMeasure((callback) => {
+    if (!store) {
+      return;
+    }
+
+    store.setMeasure((callback) => {
       slotRef.current?.measureInWindow(callback);
     });
 
     // Withdraw on unmount so leaving the view never strands a pinned header.
     return () => {
-      stickyHeaderStore.setMeasure(null);
-      stickyHeaderStore.setContent(null);
-      stickyHeaderStore.setPinned(false);
+      store.setMeasure(null);
+      store.setContent(null);
+      store.setPinned(false);
     };
-  }, []);
+  }, [store]);
 
   const handleLayout = useCallback(
     (event: LayoutChangeEvent) => {
@@ -92,9 +115,9 @@ export const StickyHeaderSlot = ({
         setInlineHeight(event.nativeEvent.layout.height);
       }
 
-      stickyHeaderStore.notifyLayout();
+      store?.notifyLayout();
     },
-    [isPinned],
+    [isPinned, store],
   );
 
   return (
@@ -114,12 +137,25 @@ export const StickyHeaderSlot = ({
  * and draws over the ScrollView's top edge.
  */
 export const StickyHeaderHost = () => {
-  const { content, isPinned } = useStickyHeaderSnapshot();
+  const store = useContext(StickyHeaderContext);
+  const content = useStickyHeaderState(store, (snapshot) =>
+    snapshot?.isPinned ? snapshot.content : null,
+  );
 
   return (
     <View pointerEvents="box-none" style={styles.anchor}>
-      {isPinned && content !== null ? (
-        <View style={styles.host}>{content}</View>
+      {content !== null ? (
+        // As wide as the ScrollView it covers, gutter included, so a row's
+        // accent mark does not show beside it.
+        <View
+          style={[
+            styles.host,
+            scrollGutterStyles.content,
+            scrollGutterStyles.scrollView,
+          ]}
+        >
+          {content}
+        </View>
       ) : null}
     </View>
   );
@@ -127,25 +163,27 @@ export const StickyHeaderHost = () => {
 
 /**
  * Feeds the sticky header the screen ScrollView's scroll offset and layout,
- * and pins or unpins it as the slot's place passes the viewport's top.
+ * and pins or unpins it as the slot's place passes the viewport's top. Pass
+ * the returned `store` to `StickyHeaderProvider`.
  */
 export const useStickyHeaderTracking = (
   scrollViewRef: RefObject<ScrollView | null>,
 ) => {
+  const [store] = useState(createStickyHeaderStore);
   const scrollOffsetYRef = useRef(0);
   const slotContentTopRef = useRef<number | null>(null);
 
   const updatePinned = useCallback(() => {
-    stickyHeaderStore.setPinned(
+    store.setPinned(
       resolveStickyHeaderPinned({
         scrollOffsetY: scrollOffsetYRef.current,
         slotContentTop: slotContentTopRef.current,
       }),
     );
-  }, []);
+  }, [store]);
 
   const refreshSlotTop = useCallback(() => {
-    const measureSlot = stickyHeaderStore.getMeasure();
+    const measureSlot = store.getMeasure();
     const scrollView = scrollViewRef.current as MeasurableScrollView | null;
 
     if (!measureSlot || !scrollView) {
@@ -156,6 +194,10 @@ export const useStickyHeaderTracking = (
 
     scrollView.measureInWindow((_viewportX, viewportWindowY) => {
       measureSlot((_slotX, slotWindowY) => {
+        scrollOffsetYRef.current = resolveCurrentScrollOffsetY({
+          lastEventOffsetY: scrollOffsetYRef.current,
+          scrollableNode: scrollView.getScrollableNode(),
+        });
         slotContentTopRef.current = resolveStickyHeaderSlotContentTop({
           scrollOffsetY: scrollOffsetYRef.current,
           slotWindowY,
@@ -164,11 +206,11 @@ export const useStickyHeaderTracking = (
         updatePinned();
       });
     });
-  }, [scrollViewRef, updatePinned]);
+  }, [scrollViewRef, store, updatePinned]);
 
   useEffect(
-    () => stickyHeaderStore.subscribeLayout(refreshSlotTop),
-    [refreshSlotTop],
+    () => store.subscribeLayout(refreshSlotTop),
+    [refreshSlotTop, store],
   );
 
   return useMemo(
@@ -180,8 +222,9 @@ export const useStickyHeaderTracking = (
         scrollOffsetYRef.current = event.nativeEvent.contentOffset.y;
         updatePinned();
       },
+      store,
     }),
-    [refreshSlotTop, updatePinned],
+    [refreshSlotTop, store, updatePinned],
   );
 };
 

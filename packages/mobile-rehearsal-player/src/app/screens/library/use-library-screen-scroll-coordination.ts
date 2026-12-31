@@ -20,7 +20,7 @@ export const useLibraryScreenScrollCoordination = () => {
   const contentHeightRef = useRef(0);
   const viewportTopInWindowRef = useRef(0);
   const viewportHeightRef = useRef(0);
-  // The Files view's header and selection bar pin under the Library header
+  // The shown view's header and selection bar pin under the Library header
   // once the list scrolls past them (`StickyHeaderHost`).
   const stickyHeader = useStickyHeaderTracking(scrollViewRef);
   const refreshViewportBounds = useCallback(() => {
@@ -132,5 +132,6 @@ export const useLibraryScreenScrollCoordination = () => {
     scrollViewRef,
     setPlaylistReorderDragActive,
     setPlaylistReorderDragMoveY,
+    stickyHeaderStore: stickyHeader.store,
   };
 };

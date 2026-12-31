@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { FloatingVideoSpacer } from '../../components/floating-video/floating-video-spacer';
 import { useIsOfflineFilesOpen } from '../offline-files/offline-files-navigation-store';
@@ -28,8 +28,8 @@ import {
   isAcknowledgedTrackStillSaved,
   resolveTrackSaveDetection,
 } from './drive-track-saved-feedback';
-import { scrollGutterStyles } from '../../components/scroll-gutter';
 import { AddSavedFeedback } from './add-saved-feedback';
+import { AddScrollView } from './add-scroll-view';
 
 const DISMISS_LABEL = 'Dismiss';
 
@@ -243,11 +243,7 @@ export const AddScreen = ({
         onOpenLibraryFolder={onOpenLibraryFolder}
         saveTo={libraryController.saveTo}
       />
-      <ScrollView
-        contentContainerStyle={[styles.content, scrollGutterStyles.content]}
-        showsVerticalScrollIndicator={false}
-        style={[styles.scrollView, scrollGutterStyles.scrollView]}
-      >
+      <AddScrollView>
         {isLocatingShowInAddFolder ? (
           <AsyncActionStatusCard
             message="This can take a moment while we check Google Drive for the file's current folder."
@@ -274,7 +270,7 @@ export const AddScreen = ({
           </>
         )}
         <FloatingVideoSpacer />
-      </ScrollView>
+      </AddScrollView>
     </View>
   );
 };
@@ -286,11 +282,6 @@ const styles = StyleSheet.create({
   },
   destinationHeader: {
     marginTop: 12,
-  },
-  content: {
-    gap: 14,
-    paddingTop: 12,
-    paddingBottom: 20,
   },
   dismissAction: {
     alignSelf: 'flex-start',
@@ -307,9 +298,5 @@ const styles = StyleSheet.create({
   menuBackdrop: {
     ...StyleSheet.absoluteFillObject,
     zIndex: 10,
-  },
-  scrollView: {
-    flex: 1,
-    backgroundColor: appTheme.colors.pageBackground,
   },
 });

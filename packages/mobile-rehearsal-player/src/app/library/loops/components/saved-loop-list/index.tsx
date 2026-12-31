@@ -10,6 +10,7 @@ import type {
   SavedLoopCard,
   SavedLoopIssue,
 } from '../../utils/saved-loop-view-model';
+import { StickyHeaderSlot } from '../../../../components/sticky-header';
 import { useLibraryEntitySelection } from '../../../selection/use-library-entity-selection';
 import { savedLoopListStyles as styles } from '../saved-loop-list-styles';
 import { SavedLoopListRow } from './saved-loop-list-row';
@@ -84,13 +85,15 @@ export const SavedLoopList = ({
 
   return (
     <View style={styles.loopGroup}>
-      <View style={styles.loopGroupHeader}>
-        <Text style={styles.loopGroupTitle}>
-          {title ?? `Saved loops (${loopCards.length})`}
-        </Text>
-        {selection.entryButton}
-      </View>
-      {selection.selectionBar}
+      <StickyHeaderSlot style={styles.loopGroup}>
+        <View style={styles.loopGroupHeader}>
+          <Text style={styles.loopGroupTitle}>
+            {title ?? `Saved loops (${loopCards.length})`}
+          </Text>
+          {selection.entryButton}
+        </View>
+        {selection.selectionBar}
+      </StickyHeaderSlot>
 
       <View style={styles.loopCards}>
         {loopCards.map((loopCard) => {

@@ -5,7 +5,9 @@ import type { ReactNode } from 'react';
 // pins and how to measure its place; the screen (`useStickyHeaderTracking`
 // and `StickyHeaderHost`) decides when it pins and renders it. A tiny
 // external store keeps either side from re-rendering the other's tree, as the
-// pinned bulk-action bar does.
+// pinned bulk-action bar does. Each scrolling screen has its own store
+// (`useStickyHeaderTracking` makes it): the Library and Add stay mounted
+// together, so a shared one would mix up their headers.
 
 type Listener = () => void;
 
@@ -89,7 +91,3 @@ export const createStickyHeaderStore = (): StickyHeaderStore => {
     subscribeLayout: (listener) => addListener(layoutListeners, listener),
   };
 };
-
-// One sticky header is ever on screen (the Library Files view's), so a
-// module-level instance is enough.
-export const stickyHeaderStore = createStickyHeaderStore();

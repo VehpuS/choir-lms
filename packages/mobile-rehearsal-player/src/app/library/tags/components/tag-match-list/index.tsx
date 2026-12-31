@@ -9,6 +9,7 @@ import {
   ExplorerListRow,
   ExplorerListSurface,
 } from '../../../components/explorer';
+import { StickyHeaderSlot } from '../../../../components/sticky-header';
 import { useLibraryEntitySelection } from '../../../selection/use-library-entity-selection';
 import {
   DEFAULT_TAG_MATCH_LIST_SORT_STATE,
@@ -57,13 +58,15 @@ export const TagMatchList = ({
 
   return (
     <View style={styles.group}>
-      <View style={styles.groupHeader}>
-        <Text style={styles.groupTitle}>
-          {getTagMatchListSectionTitle(sortedMatches.length)}
-        </Text>
-        {selection.entryButton}
-      </View>
-      {selection.selectionBar}
+      <StickyHeaderSlot style={styles.group}>
+        <View style={styles.groupHeader}>
+          <Text style={styles.groupTitle}>
+            {getTagMatchListSectionTitle(sortedMatches.length)}
+          </Text>
+          {selection.entryButton}
+        </View>
+        {selection.selectionBar}
+      </StickyHeaderSlot>
       {!hasUnfilteredMatches ? (
         <Text style={styles.emptyMessage}>{EMPTY_TAG_MATCH_LIST_MESSAGE}</Text>
       ) : sortedMatches.length === 0 ? (

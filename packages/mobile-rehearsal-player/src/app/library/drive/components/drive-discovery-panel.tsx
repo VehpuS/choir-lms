@@ -29,6 +29,7 @@ import { SelectEntryButton } from '../../selection/select-entry-button';
 import { SelectionBar } from '../../selection/selection-bar';
 import { usePinnedBulkActionBar } from '../../selection/use-pinned-bulk-action-bar';
 import { ariaStateProps } from '../../../components/aria-state';
+import { StickyHeaderSlot } from '../../../components/sticky-header';
 
 type DriveDiscoveryPanelProps = {
   controller: ReturnType<typeof useRehearsalLibraryController>;
@@ -127,6 +128,47 @@ export const DriveDiscoveryPanel = ({
     />
   );
 
+  const navigationBar = (
+    <ExplorerNavigationBar
+      actionLabel="Search results"
+      canGoBack={controller.discovery.navigationStack.length > 1}
+      eyebrow={viewModel.navigationEyebrow}
+      onAction={viewModel.onReturnToSearchResults}
+      onGoBack={viewModel.onGoBack}
+      title={viewModel.currentTitle}
+      trailingAction={
+        canEnterSelection ? (
+          <SelectEntryButton onPress={selection.enter} />
+        ) : undefined
+      }
+    />
+  );
+  // Shown wherever the basket is active: a scope change keeps the basket, so
+  // its count, `Select all` and `Cancel` stay reachable.
+  const renderSelectionBar = ({ isPinned }: { isPinned: boolean }) =>
+    selection.isActive ? (
+      <SelectionBar
+        busyLabel="Selecting all matching Drive results"
+        helperText={
+          selection.isSelectingAll
+            ? 'Selecting every matching result…'
+            : isPinned
+              ? undefined
+              : 'Selected folders include everything inside them. Tap a folder’s arrow to open it.'
+        }
+        isBusy={selection.isSelectingAll}
+        onCancel={selection.cancel}
+        onOpenSelection={selection.continueToReview}
+        selectAll={{
+          // Stays pressable while gathering so `Deselect all` can stop it.
+          isAllSelected: selection.isAllSelected,
+          isDisabled: !selection.isAllSelected && !selection.canSelectAll,
+          onToggle: selection.toggleAll,
+        }}
+        selectedCount={selection.selectedCount}
+      />
+    ) : null;
+
   return (
     <View style={styles.section}>
       {/* The same My Drive / Shared with you tabs as every Drive picker. */}
@@ -142,22 +184,25 @@ export const DriveDiscoveryPanel = ({
       />
       {/* Under the root switcher so the scope it searches is implied. */}
       {isSearchBarVisible ? searchPanel : null}
-      <ExplorerNavigationBar
-        actionLabel="Search results"
-        canGoBack={controller.discovery.navigationStack.length > 1}
-        eyebrow={viewModel.navigationEyebrow}
-        onAction={viewModel.onReturnToSearchResults}
-        onGoBack={viewModel.onGoBack}
-        title={viewModel.currentTitle}
-        trailingAction={
-          canEnterSelection ? (
-            <SelectEntryButton onPress={selection.enter} />
-          ) : undefined
+      {/* Pins under the Add header once the list scrolls past it, so going
+          back and selecting work mid scroll, as in the Files view. The
+          breadcrumb path and the standing hint stay in the list to keep the
+          pinned strip short. */}
+      <StickyHeaderSlot
+        pinned={
+          <View style={styles.section}>
+            {navigationBar}
+            {renderSelectionBar({ isPinned: true })}
+          </View>
         }
-      />
-      {viewModel.breadcrumbs.length > 1 ? (
-        <ExplorerBreadcrumbBar items={viewModel.breadcrumbs} />
-      ) : null}
+        style={styles.section}
+      >
+        {navigationBar}
+        {viewModel.breadcrumbs.length > 1 ? (
+          <ExplorerBreadcrumbBar items={viewModel.breadcrumbs} />
+        ) : null}
+        {renderSelectionBar({ isPinned: false })}
+      </StickyHeaderSlot>
       {viewModel.shouldShowStatusCard ? (
         <DriveLibraryStatusCard
           isLoading={viewModel.isStatusLoading}
@@ -168,28 +213,6 @@ export const DriveDiscoveryPanel = ({
         <DriveSearchSummaryLine
           onRetry={controller.search.submitSearch}
           summary={viewModel.searchSummary}
-        />
-      ) : null}
-      {selection.isActive ? (
-        // Shown wherever the basket is active: a scope change keeps the
-        // basket, so its count, `Select all` and `Cancel` stay reachable.
-        <SelectionBar
-          busyLabel="Selecting all matching Drive results"
-          helperText={
-            selection.isSelectingAll
-              ? 'Selecting every matching result…'
-              : 'Selected folders include everything inside them. Tap a folder’s arrow to open it.'
-          }
-          isBusy={selection.isSelectingAll}
-          onCancel={selection.cancel}
-          onOpenSelection={selection.continueToReview}
-          selectAll={{
-            // Stays pressable while gathering so `Deselect all` can stop it.
-            isAllSelected: selection.isAllSelected,
-            isDisabled: !selection.isAllSelected && !selection.canSelectAll,
-            onToggle: selection.toggleAll,
-          }}
-          selectedCount={selection.selectedCount}
         />
       ) : null}
       {viewModel.shouldShowLoadingRows ? (
