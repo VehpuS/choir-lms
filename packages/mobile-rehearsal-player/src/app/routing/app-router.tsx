@@ -1,5 +1,6 @@
 import { aggregateRehearsalLibraryTags } from '@org/audio-library-runtime';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { AgentToolsHost } from '../agent-tools/agent-tools-host';
 import { useGoogleDriveAuthorization } from '../auth/google-drive/hooks/use-authorization';
 import { IntroSheetHost } from '../library/intro/intro-sheet-host';
 import { LyricsHosts } from '../library/lyrics/components/lyrics-hosts';
@@ -9,6 +10,7 @@ import {
 } from '../library/markers/hooks/use-playback-markers';
 import { MarkerHosts } from '../library/markers/components/marker-hosts';
 import { CompositeHost } from '../library/composite/composite-host';
+import { useComposites } from '../library/composite/store/composite-store-instance';
 import { RecordingHosts } from '../library/recording/components/recording-hosts';
 import { SheetMusicHost } from '../library/sheet-music/manager/sheet-music-host';
 import { OriginalRecordingHost } from '../library/original-recording/original-recording-host';
@@ -78,6 +80,7 @@ export const AppRouter = () => {
     },
     playback,
   });
+  const savedComposites = useComposites();
   const playbackShaping = useAppRouterPlaybackShaping({
     libraryController,
     playback,
@@ -375,6 +378,21 @@ export const AppRouter = () => {
         <LibraryBundleHost
           authorization={authorization}
           onLibraryChanged={libraryController.refreshAll}
+        />
+        <AgentToolsHost
+          library={{
+            composites: savedComposites,
+            isLoading:
+              libraryController.savedLibrary.isLoading ||
+              libraryController.savedLibrary.isSavedLoopsLoading ||
+              libraryController.savedLibrary.files.isLoading ||
+              libraryController.playlists.isLoading,
+            loops: libraryController.savedLibrary.savedLoops,
+            playlists: libraryController.playlists.savedPlaylists,
+            sources: libraryController.savedLibrary.savedLibrarySources,
+            tree: libraryController.savedLibrary.files.tree,
+          }}
+          playback={playback}
         />
       </PlaybackMarkersProvider>
     </SavedItemAvailabilityProvider>
