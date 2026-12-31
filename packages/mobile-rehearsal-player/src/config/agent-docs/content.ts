@@ -130,6 +130,7 @@ export const PRIVACY_SECTIONS: readonly PrivacySection[] = [
       "YouTube: adding a video sends its link to YouTube to read the title. Playing it loads YouTube's own player, from youtube.com and youtube-nocookie.com, under YouTube's terms (https://www.youtube.com/t/terms) and Google's privacy policy (https://policies.google.com/privacy).",
       "Spotify: `Listen` on a Spotify link to an original recording loads Spotify's own player.",
       'Links to scores and audio that you add yourself are loaded from the address you gave.',
+      'AI agents: some browsers have one that can use the page you have open. It can use Choir LMS only after you allow it in the app, and then its maker receives what it asks for: names, folders, tags and times in your library, and what is playing. Lyrics, audio and your Google account are left out. `Agent tools` in Settings turns it off again.',
       'A search for lyrics or scores opens the search site you picked in a new tab, with the title and the artist.',
     ],
   },

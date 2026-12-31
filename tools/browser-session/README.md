@@ -47,6 +47,7 @@ session that has the pre-installed browser.
   contain named inner functions (the test runner's transform adds a `__name`
   helper the page does not have); use inline code or a string.
 - `agent-page.scenario.ts` — the page as a reader without JavaScript gets it (phone upright, phone on its side, desktop): what the app does, who can connect Drive, every line reachable by scrolling down and no sideways scroll; then the running app has replaced it. `openMockLibrarySession` waits for that before the steps start.
+- `agent-tools.scenario.ts` — the tools an AI agent in the browser can use, called through `agent-tools-stub.ts` (a stand-in for a browser with WebMCP): nothing new in a browser without them; the first call waits for the user's answer, later ones do not ask; `get_playback` reports what plays; what is switched off in Settings is refused with a reason, also after a reload.
 - `shell-navigation.scenario.ts` — tabs, Library chip and Files folder kept, reload, phone and desktop layout.
 - `library-files-organize.scenario.ts` / `library-files-bulk.scenario.ts` — Files search, create folder, move, delete with confirmation; selection bar, bulk Add to playlist, and the remembered "Include playlists?" choice.
 - `library-files-sticky-selection.scenario.ts` — the Files view's header row (select control) and selection bar pin under the Library header in a long folder: selecting mid scroll, `Select all` and `Cancel` from the pinned bar, one of each control on screen, the header back in its place at the top; phone and desktop widths.

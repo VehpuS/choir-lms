@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
+import { canOfferAgentTools } from '../../agent-tools/agent-tools-support';
 import { FloatingVideoSpacer } from '../../components/floating-video/floating-video-spacer';
 import { canShareDebugLog } from '../../components/debug-log/debug-log-share';
 import { DestinationHeader } from '../../components/destination-header';
@@ -15,6 +16,7 @@ import { recordingsStorageSupported } from '../../library/recording/recording-ca
 import { scrollGutterStyles } from '../../components/scroll-gutter';
 import { darkScrollbarStyle } from '../../components/dark-scrollbar';
 import { appTheme } from '../../utils/theme';
+import { AgentToolsSection } from './agent-tools-section';
 import { BulkSelectionsSection } from './bulk-selections-section';
 import { DebugLogSection } from './debug-log-section';
 import { CategoryList } from './category-list';
@@ -41,6 +43,8 @@ import {
 
 const renderCategoryPage = (page: SettingsCategoryKey) => {
   switch (page) {
+    case 'agent-tools':
+      return <AgentToolsSection />;
     case 'bulk-selections':
       return <BulkSelectionsSection />;
     case 'intros':
@@ -127,6 +131,7 @@ export const SettingsScreen = () => {
         ) : (
           <CategoryList
             categories={visibleSettingsCategories({
+              canOfferAgentTools: canOfferAgentTools(),
               canListenForPitch: pitchCapabilities().canListen,
               canShareDebugLog: canShareDebugLog(),
               canPlayPiano: pianoCapabilities().canPlay,

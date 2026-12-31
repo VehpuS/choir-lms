@@ -8,6 +8,7 @@ import { useSyncExternalStore } from 'react';
 type Listener = () => void;
 
 export type SettingsCategoryKey =
+  | 'agent-tools'
   | 'bulk-selections'
   | 'intros'
   | 'youtube'

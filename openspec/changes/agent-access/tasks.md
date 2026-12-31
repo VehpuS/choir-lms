@@ -30,7 +30,7 @@ Each stage is one or more pull requests. A stage starts when Moshe has approved 
 
 ## 2. Stage 2: prepare a library
 
-- [ ] 2.1 With Moshe signed in: put a hand-written `choir-lms-share-…json` in his Drive and open `Import shared library`. This also settles task 10.00 of `library-bundle-share-backup`; if the file is not listed, do that fix first
+- [x] 2.1 With Moshe signed in: put a hand-written `choir-lms-share-…json` in his Drive and open `Import shared library`. This also settles task 10.00 of `library-bundle-share-backup`; if the file is not listed, do that fix first (done 2026-12-29: Moshe imported a file from his Drive that another app put there)
 - [x] 2.2 The bundle parser counts details dropped inside a kept entry (markers, lyrics, sheet music, links, intros), and the import preview shows them; specs first, then a browser scenario (`library-file-import.scenario.ts`, with 2.4)
 - [x] 2.3 `library-file.md` and its example, generated with the other pages; a spec parses the example with nothing dropped and proves each field listed as required
 - [x] 2.4 Browser scenario: a file written from the page's example alone, with no app property, is listed, previewed and imported from the mock Drive
@@ -40,8 +40,8 @@ Each stage is one or more pull requests. A stage starts when Moshe has approved 
 
 ## 3. Stage 3: tools in the page
 
-- [ ] 3.1 Recheck WebMCP: which API browsers ship, who calls page tools, whether `use-webmcp-tool` follows it and how it reports errors. Update Decisions 9 and 10 and ask Moshe about the dependency
-- [ ] 3.2 A stub for specs and scenarios; the two permissions with their sheet and the `Agent tools` page in Settings (mock first); `find_items` and `get_playback`; nothing registers or logs where the browser has no WebMCP
+- [x] 3.1 Recheck WebMCP: which API browsers ship, who calls page tools, whether `use-webmcp-tool` follows it and how it reports errors. Update Decisions 9 and 10 and ask Moshe about the dependency
+- [x] 3.2 A stub for specs and scenarios; the two permissions with their sheet and the `Agent tools` page in Settings (mock first); `find_items` and `get_playback`; nothing registers or logs where the browser has no WebMCP
 - [ ] 3.3 `play_items` and `control_playback`, including a blocked start and no Drive session
 - [ ] 3.4 `create_loop`, `add_markers`, `create_playlist` and `add_to_playlist`, each entry checked before anything changes
 - [ ] 3.5 Browser scenario: an agent finds a track, makes a loop, adds it to a playlist and plays it, with each permission asked once and each step visible on screen; refusing changes leaves looking allowed
@@ -67,3 +67,4 @@ Ideas found while planning. None is needed for the stages above.
 - [ ] 5.7 An OpenSpec change for the open release: which Drive access to ask for, Google's review, and whether an own domain is needed (Moshe said yes to planning it separately; not part of this change)
 - [ ] 5.8 Say how to ask for an invite, or that it isn't possible: both trials of the skill (2.7) ended there. Moshe's choice
 - [ ] 5.9 Count the voices a mix loses in an import. The parser drops one whose track is missing without counting it when two others are left
+- [ ] 5.10 A `playlist` filter for `find_items`, so an agent can read what a playlist holds

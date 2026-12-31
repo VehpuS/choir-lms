@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { OutlinedActionButton } from '../../components/outlined-action-button';
 import { SegmentedControl } from '../../components/segmented-control';
+import { SwitchRow } from '../../components/switch-row';
 import type { AutoExportWhat, Recording } from '@org/audio-library-models';
 import {
   useAutoExportController,
@@ -30,7 +31,7 @@ import {
   type AutoExportSettingsView,
 } from './recordings-auto-export-model';
 
-const { colors, radius, space, type } = appTheme;
+const { colors, space, type } = appTheme;
 
 const UPLOAD_OVER_OPTIONS: ReadonlyArray<{ label: string; value: UploadOver }> =
   [
@@ -68,21 +69,12 @@ export const RecordingsAutoExportSectionView = ({
   view,
 }: RecordingsAutoExportSectionViewProps) => (
   <View style={styles.section}>
-    <Pressable
-      accessibilityLabel={AUTO_EXPORT_COPY.switchTitle}
-      accessibilityRole="switch"
-      accessibilityState={{ checked: view.enabled }}
-      onPress={() => onToggle(!view.enabled)}
-      style={styles.row}
-    >
-      <View style={styles.rowText}>
-        <Text style={styles.rowTitle}>{AUTO_EXPORT_COPY.switchTitle}</Text>
-        <Text style={styles.body}>{view.switchDetail}</Text>
-      </View>
-      <View style={[styles.track, view.enabled ? styles.trackOn : null]}>
-        <View style={[styles.thumb, view.enabled ? styles.thumbOn : null]} />
-      </View>
-    </Pressable>
+    <SwitchRow
+      checked={view.enabled}
+      detail={view.switchDetail}
+      onToggle={onToggle}
+      title={AUTO_EXPORT_COPY.switchTitle}
+    />
     {view.enabled ? (
       <>
         {view.allow ? (
@@ -202,11 +194,6 @@ export const RecordingsAutoExportSection = () => {
   );
 };
 
-const TRACK_WIDTH = 36;
-const TRACK_HEIGHT = 20;
-const THUMB_SIZE = 16;
-const THUMB_INSET = 2;
-
 const styles = StyleSheet.create({
   body: { color: colors.textMuted, fontSize: 13, lineHeight: 18 },
   error: { color: colors.danger, fontSize: 13, lineHeight: 18 },
@@ -225,24 +212,5 @@ const styles = StyleSheet.create({
     fontWeight: appTheme.fontWeight.medium,
   },
   section: { gap: space.lg },
-  thumb: {
-    width: THUMB_SIZE,
-    height: THUMB_SIZE,
-    marginLeft: THUMB_INSET,
-    borderRadius: radius.md,
-    backgroundColor: colors.textMuted,
-  },
-  thumbOn: {
-    marginLeft: TRACK_WIDTH - THUMB_SIZE - THUMB_INSET,
-    backgroundColor: colors.text,
-  },
-  track: {
-    width: TRACK_WIDTH,
-    height: TRACK_HEIGHT,
-    justifyContent: 'center',
-    borderRadius: radius.md,
-    backgroundColor: colors.divider,
-  },
-  trackOn: { backgroundColor: colors.accent },
   value: { color: colors.text, fontSize: 15 },
 });
