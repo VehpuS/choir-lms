@@ -102,6 +102,17 @@ describe('play_items', () => {
     assert.deepEqual(calls, [['one', 'Alto']]);
   });
 
+  it('lets an item that is in its intro go on', async () => {
+    const { app, calls } = setUp({
+      activePlayableItem: createTrackPlayableItem(alto),
+      isIntroPlaying: () => true,
+      playbackState: 'paused',
+    });
+
+    await app.run(playItemsTool, { items: ['Alto'] });
+    assert.deepEqual(calls, []);
+  });
+
   it('plays several as a queue, in the order given', async () => {
     const { app, calls } = setUp();
 

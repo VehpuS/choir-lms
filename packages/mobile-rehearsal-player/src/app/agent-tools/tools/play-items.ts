@@ -17,7 +17,7 @@ import type { AgentLibrary, AgentPlayback } from './agent-tool-context';
 import { describePlayback } from './get-playback';
 import type { AgentItemKind } from './item-refs';
 import { resolveItems, type ResolvedItem } from './resolve-items';
-import { startPlayback } from './start-playback';
+import { isPlaying, startPlayback } from './start-playback';
 import { waitUntil } from './wait-until';
 
 const WHEN = ['now', 'next', 'last'] as const;
@@ -93,9 +93,15 @@ const startNow = (
     });
   }
 
-  return playables.length === 1
-    ? playback.playPlayableItem(first)
-    : playback.toggleItemQueuePlayback(playables);
+  if (playables.length > 1) {
+    return playback.toggleItemQueuePlayback(playables);
+  }
+
+  // During its intro the app's Play would pause it.
+  return isPlaying(playback) &&
+    isSamePlayable(playback.activePlayableItem, first)
+    ? Promise.resolve()
+    : playback.playPlayableItem(first);
 };
 
 export const playItemsTool: AgentTool = {
