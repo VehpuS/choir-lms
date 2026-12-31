@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useReducer } from 'react';
+import { useCallback, useReducer } from 'react';
 
 import {
   folderPickerFlowReducer,
@@ -8,6 +8,7 @@ import {
 import type { FolderBrowserLocation } from '../model/navigation';
 import type { FolderBrowserSource } from '../model/types';
 import type { FolderBrowserState } from '../use-folder-browser';
+import { useNewFolderActions } from './use-new-folder-actions';
 
 const CHOOSE_FAILED_ISSUE = {
   message: 'Something went wrong. Try again.',
@@ -21,8 +22,7 @@ export type FolderPickerChoose = (
 
 /**
  * The picker's commits: choosing the folder shown (and its conflict
- * recovery), and making a new folder there, which then opens. A conflict or
- * a half-typed name is dropped when the user moves to another folder.
+ * recovery), and making a new folder there, which then opens.
  */
 export const useFolderPickerActions = <Item>(options: {
   browser: FolderBrowserState<Item>;
@@ -36,11 +36,8 @@ export const useFolderPickerActions = <Item>(options: {
     folderPickerFlowReducer,
     INITIAL_FOLDER_PICKER_FLOW,
   );
+  const newFolder = useNewFolderActions({ browser, dispatch, source });
   const { location, navigation } = browser;
-
-  useEffect(() => {
-    dispatch({ type: 'dismissed' });
-  }, [location.id, location.rootId]);
 
   const settle = useCallback(
     async (
@@ -76,39 +73,5 @@ export const useFolderPickerActions = <Item>(options: {
     }
   }, [flow, settle]);
 
-  const createFolder = useCallback(
-    async (name: string) => {
-      if (!source.createFolder || !name.trim()) {
-        return;
-      }
-
-      dispatch({ type: 'create-started' });
-      const result = await source.createFolder(location, name);
-
-      if (result.status === 'failed') {
-        dispatch({ issue: result.issue, type: 'create-failed' });
-        return;
-      }
-
-      dispatch({ type: 'create-finished' });
-      browser.openAt([...navigation.stack, result.location]);
-    },
-    [browser, location, navigation.stack, source],
-  );
-
-  return {
-    choose,
-    createFolder,
-    dismiss: useCallback(() => dispatch({ type: 'dismissed' }), []),
-    flow,
-    recover,
-    setName: useCallback(
-      (name: string) => dispatch({ name, type: 'name-changed' }),
-      [],
-    ),
-    startNewFolder: useCallback(
-      () => dispatch({ type: 'new-folder-started' }),
-      [],
-    ),
-  };
+  return { ...newFolder, choose, flow, recover };
 };
