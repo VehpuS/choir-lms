@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
+import { buildAgentContext, runTool } from './agent-context-fixture';
 import { assertIncludes } from './assert-includes';
 import {
   createLoopPlayableItem,
@@ -21,25 +22,7 @@ const loop = buildMockLoop(alto, 'Tricky bars', {
 });
 
 const read = (playback: Partial<AgentPlayback>) =>
-  getPlaybackTool.prepare({})({
-    library: {
-      composites: [],
-      isLoading: false,
-      loops: [],
-      playlists: [],
-      sources: [],
-      tree: null,
-    },
-    playback: {
-      activePlayableItem: null,
-      activePlaylistSession: null,
-      isPreparing: false,
-      playbackState: undefined,
-      progress: { position: 0 },
-      shaping: { effective: { pitchSemitones: 0, speedMultiplier: 1 } },
-      ...playback,
-    },
-  });
+  runTool(getPlaybackTool, {}, { playback });
 
 describe('get_playback', () => {
   it('says when nothing is loaded', () => {
@@ -52,7 +35,10 @@ describe('get_playback', () => {
         activePlayableItem: createTrackPlayableItem(alto),
         playbackState: 'playing',
         progress: { position: 42.5 },
-        shaping: { effective: { pitchSemitones: -2, speedMultiplier: 0.8 } },
+        shaping: {
+          ...buildAgentContext().playback.shaping,
+          effective: { pitchSemitones: -2, speedMultiplier: 0.8 },
+        },
       }),
       {
         state: 'playing',
@@ -66,6 +52,17 @@ describe('get_playback', () => {
         positionSeconds: 42.5,
         speed: 0.8,
       },
+    );
+  });
+
+  it('says when only the intro plays', () => {
+    assertIncludes(
+      read({
+        activePlayableItem: createTrackPlayableItem(alto),
+        isIntroPlaying: () => true,
+        playbackState: 'paused',
+      }),
+      { state: 'playing its intro' },
     );
   });
 

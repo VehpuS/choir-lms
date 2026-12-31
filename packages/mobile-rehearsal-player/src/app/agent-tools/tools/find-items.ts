@@ -8,7 +8,11 @@ import {
   type AgentTool,
 } from './agent-tool';
 import type { AgentItemKind } from './item-refs';
-import { listSearchableItems, type SearchableItem } from './library-items';
+import {
+  listSearchableItems,
+  normalizeName,
+  type SearchableItem,
+} from './library-items';
 
 export const MAX_FOUND_ITEMS = 50;
 const ITEM_KINDS: readonly AgentItemKind[] = [
@@ -19,11 +23,9 @@ const ITEM_KINDS: readonly AgentItemKind[] = [
 ];
 const PATH_END = ' / ';
 
-const normalize = (text: string) => text.trim().toLocaleLowerCase();
-
 const isInFolder = ({ folderPaths }: SearchableItem, folder: string) =>
   folderPaths
-    .map(normalize)
+    .map(normalizeName)
     .some((path) => path === folder || path.endsWith(PATH_END + folder));
 
 /** Refuses a tag or folder the library does not have, naming those it does. */
@@ -89,7 +91,7 @@ export const findItemsTool: AgentTool = {
           'tag',
           tag,
           tags,
-          tags.some((known) => normalize(known) === normalize(tag)),
+          tags.some((known) => normalizeName(known) === normalizeName(tag)),
         );
       }
 
@@ -98,7 +100,7 @@ export const findItemsTool: AgentTool = {
           'folder',
           folder,
           uniq(all.flatMap(({ folderPaths }) => folderPaths)).sort(),
-          all.some((entry) => isInFolder(entry, normalize(folder))),
+          all.some((entry) => isInFolder(entry, normalizeName(folder))),
         );
       }
 
@@ -107,13 +109,13 @@ export const findItemsTool: AgentTool = {
           (kind === undefined || entry.item.kind === kind) &&
           (name === undefined ||
             [entry.item.name, ...entry.otherNames].some((candidate) =>
-              normalize(candidate).includes(normalize(name)),
+              normalizeName(candidate).includes(normalizeName(name)),
             )) &&
           (tag === undefined ||
             entry.item.tags.some(
-              (candidate) => normalize(candidate) === normalize(tag),
+              (candidate) => normalizeName(candidate) === normalizeName(tag),
             )) &&
-          (folder === undefined || isInFolder(entry, normalize(folder))),
+          (folder === undefined || isInFolder(entry, normalizeName(folder))),
       );
       const items = matches
         .slice(skip, skip + MAX_FOUND_ITEMS)

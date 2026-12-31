@@ -18,7 +18,7 @@ Connecting Google Drive is invite-only for now: Google signs in only the account
 
 ## Skill
 
-- [choir-lms](https://vehpus.github.io/choir-lms/skills/choir-lms/1.0.0/SKILL.md): instructions an assistant can install with `npx skills add VehpuS/choir-lms --skill choir-lms`, for writing library files and using the app.
+- [choir-lms](https://vehpus.github.io/choir-lms/skills/choir-lms/1.1.0/SKILL.md): instructions an assistant can install with `npx skills add VehpuS/choir-lms --skill choir-lms`, for writing library files and using the app.
 
 ## App
 

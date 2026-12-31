@@ -7,7 +7,7 @@ import {
   AGENT_PERMISSION_COPY,
   AGENT_TOOLS_SETTINGS_COPY,
 } from '../../packages/mobile-rehearsal-player/src/app/agent-tools/permissions/agent-permission-model';
-import { AGENT_TOOLS } from '../../packages/mobile-rehearsal-player/src/app/agent-tools/tools';
+import { AGENT_TOOL_NAMES } from '../../packages/mobile-rehearsal-player/src/app/agent-tools/tools/tool-names';
 import { withMockTags } from '../../packages/mobile-rehearsal-player/src/test-support/mock-library/mock-library-entities';
 import { buildMockSource } from '../../packages/mobile-rehearsal-player/src/test-support/mock-library/mock-library-fixtures';
 import {
@@ -63,12 +63,13 @@ void runScenario({
     await page.reload();
     await waitForTrack(page, 'Alto Part');
     await waitUntil(
-      async () => (await listAgentTools(page)).length === AGENT_TOOLS.length,
+      async () =>
+        (await listAgentTools(page)).length === AGENT_TOOL_NAMES.length,
       'the tools were not registered',
     );
     assert.deepEqual(
       (await listAgentTools(page)).sort(),
-      AGENT_TOOLS.map(({ name }) => name).sort(),
+      [...AGENT_TOOL_NAMES].sort(),
     );
     assert.equal(await question.count(), 0, 'asked before an agent called');
     pass('The page offers exactly its own tools, and asks nothing yet');

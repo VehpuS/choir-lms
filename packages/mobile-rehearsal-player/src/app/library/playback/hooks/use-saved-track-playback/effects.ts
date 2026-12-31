@@ -13,7 +13,10 @@ import { useCompositeLoopSync } from '../../../composite/playback/use-composite-
 import type { PlaylistPlaybackSession } from '../../../playlists/utils/saved-playlist-playback-view-model';
 import type { SavedTrackPlaybackController } from '../../utils/saved-track-playback-controller';
 import type { SavedTrackPlaybackControllerOptions } from '../../utils/saved-track-playback-controller/shared';
-import { subscribeToSavedTrackPlayBlocked } from '../../utils/saved-track-play-blocked';
+import {
+  PLAY_BLOCKED_TITLE,
+  subscribeToSavedTrackPlayBlocked,
+} from '../../utils/saved-track-play-blocked';
 import { registerSavedTrackPlaybackRemoteCommandHandlers } from '../../utils/saved-track-playback-remote-controls';
 import {
   createSavedTrackPlaybackRuntimeIssue,
@@ -200,7 +203,7 @@ export const useSavedTrackPlaybackEffects = ({
       setIssue({
         playableItemId: currentPlayableItem.id,
         sourceId: currentPlayableItem.sourceId,
-        title: 'Tap play to continue',
+        title: PLAY_BLOCKED_TITLE,
         message: `The browser paused "${currentPlayableItem.title}" before it started. Press play to continue.`,
       });
     });

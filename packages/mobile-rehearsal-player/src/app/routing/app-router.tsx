@@ -39,6 +39,7 @@ import type { ShellDestinationKey } from './shell/shell-model';
 import { getPlaybackShapingContextLabel } from './shell/shell-playback-summary-model';
 import { useRequestChannel, useRequestSignal } from './use-request-channel';
 import { useSavedItemAvailability } from './use-saved-item-availability';
+import { buildAgentToolContext } from './build-agent-tool-context';
 import { useAppRouterPlaybackShaping } from './use-app-router-playback-shaping';
 import { useAppRouterQueuePlaylistActions } from './use-app-router-queue-playlist-actions';
 
@@ -380,19 +381,13 @@ export const AppRouter = () => {
           onLibraryChanged={libraryController.refreshAll}
         />
         <AgentToolsHost
-          library={{
+          {...buildAgentToolContext({
+            accessToken: authorization.authState.accessToken ?? null,
             composites: savedComposites,
-            isLoading:
-              libraryController.savedLibrary.isLoading ||
-              libraryController.savedLibrary.isSavedLoopsLoading ||
-              libraryController.savedLibrary.files.isLoading ||
-              libraryController.playlists.isLoading,
-            loops: libraryController.savedLibrary.savedLoops,
-            playlists: libraryController.playlists.savedPlaylists,
-            sources: libraryController.savedLibrary.savedLibrarySources,
-            tree: libraryController.savedLibrary.files.tree,
-          }}
-          playback={playback}
+            libraryController,
+            playback,
+            shaping: playbackShaping,
+          })}
         />
       </PlaybackMarkersProvider>
     </SavedItemAvailabilityProvider>
