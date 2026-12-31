@@ -1,5 +1,7 @@
 import type { Page } from 'playwright';
 
+import { waitUntil } from './page-helpers';
+
 /**
  * A browser that lets an AI agent use a page's tools (WebMCP), which no test
  * browser does by default. It keeps what the page registers and lets a
@@ -67,10 +69,12 @@ export const startAgentCall = async (
     readAnswer,
     /** Waits for the answer. */
     answer: async (timeoutMs = 5000): Promise<AgentAnswer> => {
-      await page.waitForFunction(
-        `window.__agentCalls[${index}].answer !== null`,
-        undefined,
-        { timeout: timeoutMs },
+      // Asked from here: the app's own policy forbids a check that runs as
+      // text in the page.
+      await waitUntil(
+        async () => (await readAnswer()) !== null,
+        `${name} did not answer`,
+        timeoutMs,
       );
 
       return (await readAnswer()) as AgentAnswer;
