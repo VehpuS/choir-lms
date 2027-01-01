@@ -1,0 +1,166 @@
+import { readFileSync } from 'node:fs';
+import type { Page } from 'playwright';
+
+import {
+  CHOIR_MUSICXML_FILE,
+  readFixtureBytes,
+} from '../../packages/mobile-rehearsal-player/src/test-support/fixtures/choir-fixtures';
+import {
+  buildMockPdfSheetMusic,
+  buildMockSavedSheetMusic,
+  buildMockSource,
+} from '../../packages/mobile-rehearsal-player/src/test-support/mock-library/mock-library-fixtures';
+import { waitForTrack, waitUntil } from './page-helpers';
+import { C4_HZ, expectTone, holdKey } from './piano-helpers';
+import { LANDSCAPE } from './safe-area-helpers';
+import { runScenario } from './scenario-runner';
+
+// Practising from a score with no track (sheet-music-library batch 2): saved
+// sheet music opens from Files with nothing loaded to play, and the viewer
+// offers Pitch detection and Piano in place of play. A key sounds, and the
+// fake microphone's sung notes are marked on the MusicXML score. A PDF gets
+// the same two tools. Checked on a phone upright, on its side, and a desktop.
+const WAIT_MS = 20_000;
+const PHONE = { height: 844, width: 390 };
+const DESKTOP = { height: 800, width: 1280 };
+const TOLERANCE = 1;
+const MARK_STYLE = 'style[data-score-pitch-marks]';
+const XML_URL = 'https://mock-scores.test/arrangement.musicxml';
+const PDF_URL = 'https://mock-scores.test/soprano.pdf';
+const PDF_FIXTURE =
+  'packages/mobile-rehearsal-player/src/test-support/fixtures/snow-soprano-four-pages.pdf';
+
+const score = buildMockSavedSheetMusic(
+  buildMockPdfSheetMusic('Arrangement', XML_URL, { format: 'musicxml' }),
+);
+const pdf = buildMockSavedSheetMusic(
+  buildMockPdfSheetMusic('Soprano score', PDF_URL),
+);
+
+const hasMarks = `(document.querySelector('${MARK_STYLE}')?.textContent ?? '').includes('data-midi')`;
+
+const openSaved = async (page: Page, name: string) => {
+  await page.getByText(name, { exact: true }).first().click();
+  await page.getByLabel('Close sheet music').waitFor({ timeout: WAIT_MS });
+};
+
+const toolButton = (page: Page, name: string) =>
+  page.getByRole('button', { name, exact: true });
+
+/** The toolbar's buttons share one line (a row) and stay inside the window. */
+const expectOneRow = async (page: Page, names: string[]) => {
+  const width = page.viewportSize()?.width ?? 0;
+  const boxes = await Promise.all(
+    names.map(async (name) => ({
+      box: await toolButton(page, name).boundingBox(),
+      name,
+    })),
+  );
+  const [first] = boxes;
+
+  for (const { box, name } of boxes) {
+    if (!box || box.x < 0 || box.x + box.width > width + TOLERANCE) {
+      throw new Error(`"${name}" is not inside the ${width} px window`);
+    }
+
+    if (Math.abs(box.y - (first?.box?.y ?? 0)) > TOLERANCE) {
+      throw new Error(`"${name}" wrapped to another line at ${width} px`);
+    }
+  }
+};
+
+void runScenario({
+  audioTap: true,
+  drive: { state: 'authorized' },
+  library: {
+    playlists: [],
+    sheetMusic: [score, pdf],
+    sources: [buildMockSource('Alto Part')],
+  },
+  microphone: true,
+  steps: async ({ page, pass, session, shot }) => {
+    await waitForTrack(page, 'Alto Part');
+    await page.getByText('Sheet music · MusicXML').first().waitFor({
+      timeout: WAIT_MS,
+    });
+    await shot('1-files');
+
+    await openSaved(page, 'Arrangement');
+    await page.locator('svg [data-midi]').first().waitFor({
+      state: 'attached',
+      timeout: WAIT_MS,
+    });
+    await page.getByText('MusicXML · Library', { exact: true }).waitFor({
+      timeout: WAIT_MS,
+    });
+
+    for (const name of ['Play', 'Practice tools', 'Recording']) {
+      if ((await toolButton(page, name).count()) > 0) {
+        throw new Error(`"${name}" shows with nothing loaded`);
+      }
+    }
+    await expectOneRow(page, [
+      'Zoom out',
+      'Zoom in',
+      'Pitch detection, off',
+      'Piano, off',
+    ]);
+    pass('Saved MusicXML opens with Pitch detection and Piano, and no play');
+
+    await toolButton(page, 'Piano, off').click();
+    await holdKey(page, session, 'C4', async () => undefined);
+    await expectTone(session, C4_HZ, 'the C4 key over a saved score');
+    pass('A piano key sounds with no track loaded');
+
+    await toolButton(page, 'Pitch detection, off').click();
+    await page
+      .getByText('Got it', { exact: true })
+      .click({ timeout: 3000 })
+      .catch(() => undefined);
+    await waitUntil(
+      async () => (await page.evaluate(hasMarks)) as boolean,
+      'no sung note was marked on the saved score',
+      WAIT_MS,
+    );
+    await shot('2-phone-both-tools');
+    pass('A sung note is marked on the saved score');
+
+    await page.setViewportSize(LANDSCAPE);
+    await toolButton(page, 'Piano, on').waitFor({ timeout: WAIT_MS });
+    await shot('3-phone-sideways');
+    await page.setViewportSize(DESKTOP);
+    await toolButton(page, 'Piano, on').waitFor({ timeout: WAIT_MS });
+    await page.getByText('100%', { exact: true }).waitFor({ timeout: WAIT_MS });
+    await shot('4-desktop');
+    await page.setViewportSize(PHONE);
+
+    await page.getByLabel('Close sheet music').click();
+    await page.getByLabel('Close sheet music').waitFor({
+      state: 'detached',
+      timeout: WAIT_MS,
+    });
+    await openSaved(page, 'Soprano score');
+    await page.getByLabel('Go to page', { exact: true }).waitFor({
+      timeout: WAIT_MS,
+    });
+    await expectOneRow(page, [
+      'Zoom out',
+      'Zoom in',
+      'Pitch detection, on',
+      'Piano, on',
+    ]);
+    await shot('5-pdf-both-tools');
+    pass('A saved PDF keeps both tools in one row on a 390 px phone');
+  },
+  viewport: PHONE,
+  webFiles: {
+    [XML_URL]: {
+      body: readFixtureBytes(CHOIR_MUSICXML_FILE),
+      contentType: 'application/vnd.recordare.musicxml+xml',
+    },
+    [PDF_URL]: {
+      body: readFileSync(PDF_FIXTURE),
+      contentType: 'application/pdf',
+    },
+  },
+});

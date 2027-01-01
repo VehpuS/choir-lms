@@ -35,6 +35,18 @@ import { resolveSheetMusicViewTarget } from './view-request-model';
 import type { SaveLinkOutcome } from '../save-to-drive/save-flow-model';
 import { SaveToDriveSheet } from '../save-to-drive/save-to-drive-sheet';
 import type { SavedDriveFileResult } from '../save-to-drive/use-save-to-drive';
+import {
+  createSavedSheetMusicOps,
+  resolveSavedSheetMusicTarget,
+} from '../saved/saved-sheet-music-target';
+import {
+  describeSavedSheetMusic,
+  type LibraryFilesPlacement,
+} from '../saved/saved-sheet-music-folder';
+import {
+  getSavedSheetMusicStore,
+  useSavedSheetMusic,
+} from '../saved/saved-sheet-music-store-instance';
 
 type SheetMusicHostProps = {
   authorization: Pick<
@@ -42,6 +54,7 @@ type SheetMusicHostProps = {
     'authState' | 'hasWriteAccess' | 'isBusy' | 'startAuthorization'
   >;
   library: {
+    files: LibraryFilesPlacement;
     savedLibrarySources: readonly DriveLibrarySource[];
     savedLoops: readonly NamedLoop[];
     sheetMusic: ReturnType<typeof useSourceSheetMusic>;
@@ -66,7 +79,8 @@ const CAN_SAVE_TO_DRIVE = Platform.OS === 'web';
  * request channel, and the full-screen viewer from a source's `View`. A loop or
  * adjusted track manages its owning track's list (design Decision 8). A
  * `sheet-music-view` request opens the viewer alone, and closing it closes
- * everything (stem-sheet-music-shortcut design Decisions 3-4).
+ * everything (stem-sheet-music-shortcut design Decisions 3-4). Sheet music
+ * saved in the library opens the same way, with no track behind it.
  */
 export const SheetMusicHost = ({
   authorization,
@@ -89,6 +103,14 @@ export const SheetMusicHost = ({
     [composite, savedLibrarySources],
   );
   const item = trackItem;
+  // A score saved in the library stands alone: its list is itself.
+  const [savedSheetMusicId, setSavedSheetMusicId] = useState<string | null>(
+    null,
+  );
+  const savedSheetMusic = useSavedSheetMusic();
+  const savedScore = savedSheetMusicId
+    ? savedSheetMusic.find(({ id }) => id === savedSheetMusicId)
+    : undefined;
   const [viewerSourceId, setViewerSourceId] = useState<string | null>(null);
   // Opened straight on one source: no manager under the viewer.
   const [isViewerOnly, setIsViewerOnly] = useState(false);
@@ -102,7 +124,26 @@ export const SheetMusicHost = ({
 
   useEffect(() => {
     return subscribeToSavedItemRequests((request) => {
+      if (request.action === 'library-sheet-music-view') {
+        const target = resolveSavedSheetMusicTarget(
+          getSavedSheetMusicStore().getSnapshot(),
+          request.id,
+        );
+
+        if (target?.kind === 'external') {
+          void Linking.openURL(target.url);
+        } else if (target) {
+          setItem(null);
+          setCompositeId(null);
+          setSavedSheetMusicId(target.sheetMusicId);
+          setIsViewerOnly(true);
+          setViewerSourceId(target.sheetMusicId);
+        }
+        return;
+      }
+
       if (request.action === 'composite-sheet-music') {
+        setSavedSheetMusicId(null);
         setItem(null);
         setIsViewerOnly(false);
         setCompositeId(request.id);
@@ -121,6 +162,7 @@ export const SheetMusicHost = ({
         }
 
         setCompositeId(null);
+        setSavedSheetMusicId(null);
         setItem(target?.item ?? null);
         setIsViewerOnly(target?.kind === 'viewer');
         setViewerSourceId(
@@ -134,6 +176,7 @@ export const SheetMusicHost = ({
       }
 
       setCompositeId(null);
+      setSavedSheetMusicId(null);
       setIsViewerOnly(false);
 
       if (request.kind === 'loop') {
@@ -149,22 +192,32 @@ export const SheetMusicHost = ({
     });
   }, [savedLibrarySources, savedLoops]);
 
-  const ops = resolveCompositeSheetMusicOps({
-    composite,
-    savedLibrarySources,
-    sheetMusic,
-    store: getCompositeStore(),
-    trackItem,
-    view: compositeView,
-  });
-  const resolution = composite
+  const ops = savedScore
+    ? createSavedSheetMusicOps(getSavedSheetMusicStore())
+    : resolveCompositeSheetMusicOps({
+        composite,
+        savedLibrarySources,
+        sheetMusic,
+        store: getCompositeStore(),
+        trackItem,
+        view: compositeView,
+      });
+  const resolution = savedScore
     ? {
-        owner: resolveCompositeSheetMusicOwner(composite, savedLibrarySources),
-        sheetMusic: compositeView?.sources ?? [],
+        owner: { name: savedScore.source.label, sourceLocation: undefined },
+        sheetMusic: [savedScore.source],
       }
-    : item
-      ? sheetMusic.sheetMusicFor(item)
-      : null;
+    : composite
+      ? {
+          owner: resolveCompositeSheetMusicOwner(
+            composite,
+            savedLibrarySources,
+          ),
+          sheetMusic: compositeView?.sources ?? [],
+        }
+      : item
+        ? sheetMusic.sheetMusicFor(item)
+        : null;
   const currentSources = resolution?.sheetMusic;
   // Read when an upload finishes, which can be long after the sheet opened.
   const sourcesRef = useRef(currentSources);
@@ -203,6 +256,7 @@ export const SheetMusicHost = ({
   const closeAll = () => {
     setItem(null);
     setCompositeId(null);
+    setSavedSheetMusicId(null);
     setSaveTarget(null);
     setViewerSourceId(null);
     setIsViewerOnly(false);
@@ -323,7 +377,9 @@ export const SheetMusicHost = ({
       ) : null}
       {viewerSourceId ? (
         <SheetMusicViewer
+          followsPlayback={savedScore === undefined}
           getDriveAccessToken={() => authorization.authState.accessToken}
+          hasLoadedItem={playback.activePlayableItem !== null}
           initialSourceId={viewerSourceId}
           isPlaybackToggleDisabled={
             playback.activePlayableItem === null || playback.isPreparing
@@ -355,6 +411,11 @@ export const SheetMusicHost = ({
           }}
           ownerName={owner.name}
           sources={sources}
+          subtitle={
+            savedScore
+              ? describeSavedSheetMusic(savedScore, library.files)
+              : undefined
+          }
         />
       ) : null}
       {saveTarget && (saveTarget.kind === 'device' || linkToSave) ? (

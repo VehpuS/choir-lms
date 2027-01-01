@@ -15,9 +15,9 @@ Each section is a batch: validated and committed on its own. Nothing starts befo
 
 ## 2. Opening without a track
 
-- [ ] 2.1 `SheetMusicHost` opens a saved score and writes its part and layout choices back to it; with specs
-- [ ] 2.2 Viewer toolbar: `Pitch detection` and `Piano` while nothing is loaded, no zoom value in a narrow window, no pitch following for a saved score; with specs
-- [ ] 2.3 Browser scenario: open a saved MusicXML with nothing playing, play a key, tap a note, sing a note and see it marked; a PDF with both tools; phone upright, phone on its side, desktop
+- [x] 2.1 `SheetMusicHost` opens a saved score and writes its part and layout choices back to it; with specs
+- [x] 2.2 Viewer toolbar: `Pitch detection` and `Piano` while nothing is loaded, no zoom value in a narrow window, no pitch following for a saved score; with specs
+- [x] 2.3 Browser scenario: open a saved MusicXML with nothing playing, play a key, tap a note, sing a note and see it marked; a PDF with both tools; phone upright, phone on its side, desktop
 
 ## 3. The Sheet music view
 
