@@ -5,6 +5,8 @@ import {
   type RehearsalLibraryFileTree,
 } from '@org/audio-library-models';
 
+import { omit } from 'es-toolkit';
+
 import { createParsedCollectionStorage } from './parsed-collection-storage.ts';
 import type { PracticeRepository } from './practice-repository';
 import {
@@ -121,19 +123,32 @@ export const placeSheetMusicInFolder = async (
   });
 };
 
+type SheetMusicTreeRepository = SheetMusicRepository & {
+  saveLibraryNodes(
+    ownerId: string,
+    nodes: { fileLinks?: RehearsalLibraryFileLinkNode[] },
+  ): Promise<RehearsalLibraryFileTree>;
+};
+
+const replaceLink = (
+  tree: RehearsalLibraryFileTree,
+  fileLink: RehearsalLibraryFileLinkNode,
+): RehearsalLibraryFileTree => ({
+  ...tree,
+  fileLinks: tree.fileLinks.map((other) =>
+    other.id === fileLink.id ? fileLink : other,
+  ),
+});
+
 /**
  * Makes room for a saved score's new name before its record takes it. The
  * renamed link gets the name, which is refused when its folder has it already.
- * The score's other links follow the record, so one that would clash where it
- * is gets a name of its own. All of it is one write.
+ * A score has one name everywhere, so its other links are renamed with it: a
+ * name one of them has was only ever there to avoid a clash, and is worked out
+ * again. All of it is one write; `followSheetMusicName` comes after the record.
  */
 export const reserveSheetMusicName = async (
-  repository: SheetMusicRepository & {
-    saveLibraryNodes(
-      ownerId: string,
-      nodes: { fileLinks?: RehearsalLibraryFileLinkNode[] },
-    ): Promise<RehearsalLibraryFileTree>;
-  },
+  repository: SheetMusicTreeRepository,
   ownerId: string,
   fileLink: RehearsalLibraryFileLinkNode,
   label: string,
@@ -145,32 +160,52 @@ export const reserveSheetMusicName = async (
     entityCollections,
   );
   const renamed = { ...fileLink, visibleName: label };
-  const renamedTree = {
-    ...tree,
-    fileLinks: tree.fileLinks.map((other) =>
-      other.id === fileLink.id ? renamed : other,
-    ),
-  };
-  const clashing = tree.fileLinks.flatMap((other) => {
-    const followsRecord =
+  const renamedLinks = [renamed];
+  let nextTree = replaceLink(tree, renamed);
+
+  for (const other of tree.fileLinks) {
+    if (
       other.entityKind === 'sheet-music' &&
       other.entityId === fileLink.entityId &&
-      other.id !== fileLink.id &&
-      other.visibleName === undefined;
-    const visibleName = followsRecord
-      ? resolveClashName({
-          entityCollections,
-          fileLink: other,
-          label,
-          tree: renamedTree,
-        })
-      : undefined;
+      other.id !== fileLink.id
+    ) {
+      const clashName = resolveClashName({
+        entityCollections,
+        fileLink: other,
+        label,
+        tree: nextTree,
+      });
+      const next = { ...other, visibleName: clashName ?? label };
 
-    return visibleName === undefined ? [] : [{ ...other, visibleName }];
-  });
+      renamedLinks.push(next);
+      nextTree = replaceLink(nextTree, next);
+    }
+  }
+
+  return repository.saveLibraryNodes(ownerId, { fileLinks: renamedLinks });
+};
+
+/**
+ * Once the record has its new name, lets the links that show exactly that name
+ * take it from the record again. One with a name of its own keeps it.
+ */
+export const followSheetMusicName = async (
+  repository: SheetMusicTreeRepository,
+  ownerId: string,
+  sheetMusicId: string,
+  label: string,
+): Promise<RehearsalLibraryFileTree> => {
+  const tree = await persistSynchronizedLibraryFileTree(repository, ownerId);
 
   return repository.saveLibraryNodes(ownerId, {
-    fileLinks: [renamed, ...clashing],
+    fileLinks: tree.fileLinks
+      .filter(
+        ({ entityId, entityKind, visibleName }) =>
+          entityKind === 'sheet-music' &&
+          entityId === sheetMusicId &&
+          visibleName === label,
+      )
+      .map((fileLink) => omit(fileLink, ['visibleName'])),
   });
 };
 

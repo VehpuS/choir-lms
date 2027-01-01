@@ -12,7 +12,11 @@ import {
   findDuplicateSheetMusic,
 } from '../manager/model';
 import { createDriveSheetMusicClient } from './drive-sheet-music-client';
-import { DRIVE_EMPTY_FOLDER_MESSAGE, DRIVE_PICKER_NOTE } from './model';
+import {
+  DRIVE_EMPTY_FOLDER_MESSAGE,
+  DRIVE_PICK_FAILED_MESSAGE,
+  DRIVE_PICKER_NOTE,
+} from './model';
 
 type DriveSheetMusicPickerSheetProps = {
   /** Words the refusal of a file already in `existingSources`. */
@@ -24,7 +28,8 @@ type DriveSheetMusicPickerSheetProps = {
   /** Specs swap the Drive calls; the app uses the real ones. */
   client?: DriveFolderSourceClient<DriveSheetMusicFile>;
   onClose: () => void;
-  onPick: (file: DriveSheetMusicFile) => void;
+  /** Adds the file; false when it could not be saved, which the sheet says. */
+  onPick: (file: DriveSheetMusicFile) => Promise<boolean>;
   onReconnectDrive: () => void;
 };
 
@@ -72,7 +77,11 @@ export const DriveSheetMusicPickerSheet = ({
       isVisible
       itemIcon="sheet-music-outline"
       onClose={onClose}
-      onPick={onPick}
+      onPick={async (file) =>
+        (await onPick(file).catch(() => false))
+          ? undefined
+          : { reason: DRIVE_PICK_FAILED_MESSAGE }
+      }
       onReconnect={onReconnectDrive}
       rootEyebrow="Google Drive"
       searchEverywhereLabel="all of Drive"

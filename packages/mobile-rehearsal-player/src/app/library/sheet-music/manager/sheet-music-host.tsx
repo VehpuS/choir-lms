@@ -378,13 +378,15 @@ export const SheetMusicHost = ({
           onClose={() => {
             setIsPickingFromDrive(false);
           }}
-          onPick={(file) => {
-            void ops.add(createDriveAddition(file)).then((wasAdded) => {
-              if (wasAdded) {
-                setIsPickingFromDrive(false);
-                setManagerKey((key) => key + 1);
-              }
-            });
+          onPick={async (file) => {
+            const wasAdded = await ops.add(createDriveAddition(file));
+
+            if (wasAdded) {
+              setIsPickingFromDrive(false);
+              setManagerKey((key) => key + 1);
+            }
+
+            return wasAdded;
           }}
           onReconnectDrive={authorization.startAuthorization}
         />

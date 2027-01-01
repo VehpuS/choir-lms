@@ -20,6 +20,7 @@ import { REHEARSAL_LIBRARY_ROOT_FOLDER_ID as ROOT } from './rehearsal-library-fi
 import { AsyncStoragePracticeRepository } from './rehearsal-playback.js';
 import {
   createSheetMusicFileLink,
+  followSheetMusicName,
   listStoredSheetMusic,
   placeSheetMusicInFolder,
   reserveSheetMusicName,
@@ -181,11 +182,33 @@ describe('saved sheet music storage', () => {
       });
     });
 
-    it('leaves the other link following the record where the name is free', async () => {
-      await reserveSheetMusicName(repository, OWNER_ID, inConcert, 'Gloria');
+    const renameTo = async (label: string) => {
+      await reserveSheetMusicName(repository, OWNER_ID, inConcert, label);
+      await updateStoredSheetMusic(OWNER_ID, (current) =>
+        current.map((saved) => ({
+          ...saved,
+          source: { ...saved.source, label },
+        })),
+      );
+      await followSheetMusicName(repository, OWNER_ID, kyrie.id, label);
+    };
+
+    it('lets every link follow the record again where the name is free', async () => {
+      await renameTo('Gloria');
 
       assert.deepEqual(await namesById(), {
-        [inConcert.id]: 'Gloria',
+        [inConcert.id]: undefined,
+        [inRoot.id]: undefined,
+      });
+    });
+
+    it('works a clash name out again on the next rename', async () => {
+      await renameTo('Kyrie alto');
+      assert.equal((await namesById())[inRoot.id], 'Kyrie alto (sheet music)');
+
+      await renameTo('Sanctus');
+      assert.deepEqual(await namesById(), {
+        [inConcert.id]: undefined,
         [inRoot.id]: undefined,
       });
     });

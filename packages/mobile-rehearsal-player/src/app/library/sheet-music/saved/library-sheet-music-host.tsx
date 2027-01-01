@@ -103,7 +103,9 @@ export const LibrarySheetMusicHost = ({
       source: SheetMusicSource,
       folder: { id: string; name: string },
     ) => {
-      const result = await getSavedSheetMusicStore().copy(source, folder.id);
+      const result = await getSavedSheetMusicStore()
+        .copy(source, folder.id)
+        .catch(() => ({ status: 'failed' as const }));
 
       if (result.status !== 'failed') {
         request.onNote?.(toSavedNote(result, folder));
@@ -166,9 +168,7 @@ export const LibrarySheetMusicHost = ({
         describeDuplicate={describeAlreadyInLibrary}
         existingSources={savedSources}
         onClose={() => setStep('choices')}
-        onPick={(file) => {
-          void add(createDriveAddition(file));
-        }}
+        onPick={(file) => add(createDriveAddition(file))}
         onReconnectDrive={authorization.startAuthorization}
       />
     );

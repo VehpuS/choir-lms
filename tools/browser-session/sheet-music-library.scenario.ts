@@ -12,8 +12,8 @@ import { runScenario } from './scenario-runner';
 // The Library `Sheet music` view (sheet-music-library batch 3): scores saved
 // in the library above the ones only on tracks; `Copy to library` into a
 // folder, after which the copy and the track's link change apart; a web link
-// added from the view's `+`, refused the second time; and a removal that
-// leaves the track's link. Each change is checked in what the app saved.
+// added from the view's `+`, refused the second time; a removal that leaves
+// the track's link; and a Drive file that is added once the device can save it. Each change is checked in what the app saved.
 const OWNER = 'local-device-user';
 const SHEET_MUSIC_KEY = `choirlms:practice:sheet-music:${OWNER}`;
 const SOURCES_KEY = `choirlms:practice:sources:${OWNER}`;
@@ -23,6 +23,18 @@ const SCORE_URL = 'https://mock-scores.test/soprano.pdf';
 const LINK_URL = 'https://mock-scores.test/gloria.pdf';
 const SCORE_FIXTURE =
   'packages/mobile-rehearsal-player/src/test-support/fixtures/snow-soprano-four-pages.pdf';
+
+/** Makes the next save of the sheet music list fail, as on a full device. */
+const FAIL_NEXT_SAVE = `(() => {
+  const setItem = Storage.prototype.setItem;
+  Storage.prototype.setItem = function (key, value) {
+    if (key === '${SHEET_MUSIC_KEY}') {
+      Storage.prototype.setItem = setItem;
+      throw new Error('storage is full');
+    }
+    return setItem.call(this, key, value);
+  };
+})()`;
 
 type StoredScore = { id: string; source: { label: string } };
 type StoredTrack = { name: string; sheetMusic?: { label: string }[] };
@@ -40,7 +52,12 @@ const saved = buildMockSavedSheetMusic(
 );
 
 void runScenario({
-  drive: { state: 'authorized' },
+  drive: {
+    files: [
+      { id: 'file-sanctus', mimeType: 'application/pdf', name: 'Sanctus.pdf' },
+    ],
+    state: 'authorized',
+  },
   library: {
     folders: [concert],
     playlists: [],
@@ -139,9 +156,21 @@ void runScenario({
     await shot('5-removed');
     pass('Removing the copy leaves the score on its track');
 
+    await page.getByLabel('Add sheet music', { exact: true }).last().click();
+    await page.getByLabel('From Google Drive').click();
+    const driveFile = page.getByText('Sanctus.pdf', { exact: true });
+    await driveFile.waitFor({ timeout: WAIT_MS });
+    await page.evaluate(FAIL_NEXT_SAVE);
+    await driveFile.click();
+    await see('The sheet music could not be added. Try again.');
+    await shot('6-drive-save-failed');
+    await driveFile.click();
+    await see('In your library (3)');
+    pass('A Drive file that could not be saved says so and can be tried again');
+
     await page.getByText('Soprano score', { exact: true }).first().click();
     await page.getByLabel('Close sheet music').waitFor({ timeout: WAIT_MS });
-    await shot('6-open-from-track');
+    await shot('7-open-from-track');
     pass('A score only on a track opens from the view');
   },
   webFiles: {

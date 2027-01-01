@@ -5,11 +5,11 @@ import {
   type RehearsalLibraryFolderNode,
 } from '@org/audio-library-models';
 import {
+  followSheetMusicName,
   reserveSheetMusicName,
   type AsyncStoragePracticeRepository,
   type TrackRenameCopies,
 } from '@org/audio-library-runtime';
-import { omit } from 'es-toolkit';
 import type { Dispatch, SetStateAction } from 'react';
 
 import { getSavedSheetMusicStore } from '../sheet-music/saved/saved-sheet-music-store-instance';
@@ -64,7 +64,7 @@ export const createLibraryFilesRenameOperations = ({
 
   /**
    * Saved sheet music has one name everywhere, so once the folders have room
-   * for it the record takes the name and the link goes back to following it.
+   * for it the record takes the name and its links go back to following it.
    */
   const renameSheetMusic = async (
     fileLink: RehearsalLibraryFileLinkNode,
@@ -76,12 +76,13 @@ export const createLibraryFilesRenameOperations = ({
       fileLink,
       label,
     );
-
     await getSavedSheetMusicStore().change(fileLink.entityId, { label });
 
-    return practiceRepository.saveLibraryFileLink(
+    return followSheetMusicName(
+      practiceRepository,
       LOCAL_REHEARSAL_LIBRARY_OWNER_ID,
-      omit(fileLink, ['visibleName']),
+      fileLink.entityId,
+      label,
     );
   };
 

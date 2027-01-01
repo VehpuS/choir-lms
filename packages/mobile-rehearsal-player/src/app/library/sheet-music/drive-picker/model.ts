@@ -3,6 +3,8 @@ import type { DriveSheetMusicFile } from '@org/google-drive';
 
 import { suggestLabelFromFileName } from '../manager/model';
 
+export const DRIVE_PICK_FAILED_MESSAGE =
+  'The sheet music could not be added. Try again.';
 export const DRIVE_PICKER_NOTE =
   'Only PDF, MusicXML, MIDI, and MuseScore files are shown.';
 export const DRIVE_EMPTY_FOLDER_MESSAGE =
