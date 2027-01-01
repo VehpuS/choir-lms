@@ -85,6 +85,16 @@ void runScenario({
     });
     await shot('1-files');
 
+    // The tab bar behind the viewer has a Practice tools button of its own, so
+    // what counts is that opening the score adds none.
+    const countButtons = () =>
+      Promise.all(
+        ['Play', 'Practice tools', 'Recording'].map((name) =>
+          toolButton(page, name).count(),
+        ),
+      );
+    const before = (await countButtons()).join();
+
     await openSaved(page, 'Arrangement');
     await page.locator('svg [data-midi]').first().waitFor({
       state: 'attached',
@@ -94,10 +104,8 @@ void runScenario({
       timeout: WAIT_MS,
     });
 
-    for (const name of ['Play', 'Practice tools', 'Recording']) {
-      if ((await toolButton(page, name).count()) > 0) {
-        throw new Error(`"${name}" shows with nothing loaded`);
-      }
+    if ((await countButtons()).join() !== before) {
+      throw new Error('the viewer shows play or a tools menu, nothing loaded');
     }
     await expectOneRow(page, [
       'Zoom out',

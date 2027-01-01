@@ -42,7 +42,7 @@ const runShare = () =>
       await page.getByText('Share…', { exact: true }).click();
       await page.getByText('Share “Messiah”').waitFor({ timeout: WAIT_MS });
       await page
-        .getByText('No audio is copied.', { exact: false })
+        .getByText('No audio or score is copied.', { exact: false })
         .waitFor({ timeout: WAIT_MS });
       await shot('1-share-sheet');
       pass(
