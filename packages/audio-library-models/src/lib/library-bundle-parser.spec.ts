@@ -482,3 +482,51 @@ describe('parseLibraryBundle saved sheet music', () => {
     assert.equal(dropped.fileLinks, 1);
   });
 });
+
+describe('parseLibraryBundle marks on sheet music', () => {
+  const mark = {
+    id: 'mark-1',
+    kind: 'comment',
+    anchor: { kind: 'page', page: 0 },
+    at: [0.5, 0.1],
+    color: '#111111',
+    createdAt: '2027-01-02T00:00:00.000Z',
+    text: 'Keep the vowel tall',
+  };
+  const location = { kind: 'drive', fileId: 'score-1', name: 'Kyrie.pdf' };
+
+  const parse = (extra: Record<string, unknown>) => {
+    const result = parseLibraryBundle(
+      JSON.stringify({ ...createLibraryBundleFixture(), ...extra }),
+    );
+
+    return result.status === 'ok' ? result : assert.fail();
+  };
+
+  it('reads them by file', () => {
+    const sheetMusicMarks = [{ location, marks: [mark] }];
+    const { bundle, droppedDetails, droppedTotal } = parse({ sheetMusicMarks });
+
+    assert.deepEqual(bundle.sheetMusicMarks, sheetMusicMarks);
+    assert.equal(droppedTotal, 0);
+    assert.equal(droppedDetails, 0);
+  });
+
+  it('tells a bundle that knows of none from one written before marks', () => {
+    assert.equal(parse({}).bundle.sheetMusicMarks, undefined);
+    assert.deepEqual(parse({ sheetMusicMarks: [] }).bundle.sheetMusicMarks, []);
+  });
+
+  it('counts a file it cannot place, and a broken mark on a file it can', () => {
+    const { bundle, dropped, droppedDetails } = parse({
+      sheetMusicMarks: [
+        { location: { kind: 'nowhere' }, marks: [mark] },
+        { location, marks: [mark, { id: 'broken' }] },
+      ],
+    });
+
+    assert.equal(bundle.sheetMusicMarks?.[0].marks.length, 1);
+    assert.equal(dropped.sheetMusicMarks, 1);
+    assert.equal(droppedDetails, 1);
+  });
+});

@@ -17,6 +17,7 @@ import {
 import {
   countDroppedCompositeDetails,
   countDroppedLoopDetails,
+  countDroppedMarks,
   countDroppedSourceDetails,
   parseWithRaw,
 } from './library-bundle-dropped-details.ts';
@@ -29,6 +30,10 @@ import {
   parseBundleSource,
 } from './library-bundle-entities.ts';
 import { parseBundleRecording } from './library-bundle-recordings.ts';
+import {
+  parseSheetMusicFileMarks,
+  parseSheetMusicFileMarksList,
+} from './sheet-music-marks.ts';
 import {
   upgradeLibraryBundleRecord,
   type LibraryBundleUpgradeSteps,
@@ -216,6 +221,7 @@ const resolveBundle = (
   const rawComposites = asArray(record.composites);
   const rawRecordings = asArray(record.recordings);
   const rawSheetMusic = asArray(record.sheetMusic);
+  const rawMarks = asArray(record.sheetMusicMarks);
 
   const parsedSources = parseWithRaw(rawSources, parseBundleSource);
   const sources = keepResolvableSources(
@@ -300,6 +306,8 @@ const resolveBundle = (
     omit(saved, ['importedFrom']),
   );
 
+  const parsedMarks = parseWithRaw(rawMarks, parseSheetMusicFileMarks);
+
   const entityIdsByKind: Record<
     LibraryBundleFileLink['entityKind'],
     Set<string>
@@ -341,6 +349,7 @@ const resolveBundle = (
     composites: countDropped(rawComposites.length, composites.length),
     recordings: countDropped(rawRecordings.length, recordings.length),
     sheetMusic: countDropped(rawSheetMusic.length, sheetMusic.length),
+    sheetMusicMarks: countDropped(rawMarks.length, parsedMarks.entries.length),
   };
   const bundle: LibraryBundle = {
     formatVersion,
@@ -355,6 +364,9 @@ const resolveBundle = (
     composites,
     ...(recordings.length > 0 ? { recordings } : {}),
     ...(sheetMusic.length > 0 ? { sheetMusic } : {}),
+    ...(Array.isArray(record.sheetMusicMarks)
+      ? { sheetMusicMarks: parseSheetMusicFileMarksList(rawMarks) }
+      : {}),
   };
 
   return {
@@ -365,6 +377,7 @@ const resolveBundle = (
     droppedDetails:
       parsedSources.countDetails(sources, countDroppedSourceDetails) +
       loopsWithRaw.countDetails(loops, countDroppedLoopDetails) +
-      parsedComposites.countDetails(composites, countDroppedCompositeDetails),
+      parsedComposites.countDetails(composites, countDroppedCompositeDetails) +
+      parsedMarks.countDetails(parsedMarks.entries, countDroppedMarks),
   };
 };

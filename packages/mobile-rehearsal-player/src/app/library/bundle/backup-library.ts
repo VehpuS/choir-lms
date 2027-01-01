@@ -42,6 +42,7 @@ export const backUpLibrary = async (
   const written = await buildAndWriteBundle(deps, {
     scope: { kind: 'library' },
     selectedRecordingIds: options.selectedRecordingIds ?? new Set(),
+    includeMarks: true,
     folder: folders.folders.backups,
     kind: 'backup',
     signal: options.signal,

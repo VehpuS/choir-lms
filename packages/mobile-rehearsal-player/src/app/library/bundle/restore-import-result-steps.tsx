@@ -112,6 +112,7 @@ export const RestoreImportResultSteps = ({
           {state.recordingsLine ? (
             <SheetText>{state.recordingsLine}</SheetText>
           ) : null}
+          {state.marksLine ? <SheetText>{state.marksLine}</SheetText> : null}
         </BottomSheetSurface>
       );
     case 'replace-done':
@@ -139,6 +140,7 @@ export const RestoreImportResultSteps = ({
           {state.recordingsLine ? (
             <SheetText>{state.recordingsLine}</SheetText>
           ) : null}
+          {state.marksLine ? <SheetText>{state.marksLine}</SheetText> : null}
         </BottomSheetSurface>
       );
     case 'refused':

@@ -36,6 +36,12 @@ const UNREADABLE_AUDIO_FAILURE = {
   message: 'A recording’s audio could not be read, so nothing was saved.',
 } as const satisfies BundleFailure;
 
+const UNREADABLE_MARKS_FAILURE = {
+  status: 'failed',
+  reason: 'unavailable',
+  message: 'Your marks on sheet music could not be read, so nothing was saved.',
+} as const satisfies BundleFailure;
+
 /** Drive owners of the files, best effort; a source without one falls back to the author. */
 const lookupOwners = async (
   deps: BundleServiceDependencies,
@@ -59,6 +65,8 @@ export const buildAndWriteBundle = async (
     scope: LibraryBundleSelectionScope;
     includeOutsideReferences?: boolean;
     selectedRecordingIds: ReadonlySet<string>;
+    /** Every backup holds them; a share only when the user chose that. */
+    includeMarks: boolean;
     folder: DriveFolderRef;
     kind: LibraryBundleFileKind;
     label?: string;
@@ -72,6 +80,15 @@ export const buildAndWriteBundle = async (
 
   const input = await deps.library.load();
   const recordings = await deps.library.recordings();
+  // A backup that quietly missed them would pass for a whole one.
+  const sheetMusicMarks = options.includeMarks
+    ? await deps.library.marks.list().catch(() => null)
+    : undefined;
+
+  if (sheetMusicMarks === null) {
+    return UNREADABLE_MARKS_FAILURE;
+  }
+
   const ownersByDriveFileId = await lookupOwners(
     deps,
     // Composites and YouTube tracks have no Drive file, so no owner.
@@ -89,6 +106,7 @@ export const buildAndWriteBundle = async (
     includeOutsideReferences: options.includeOutsideReferences,
     recordings,
     selectedRecordingIds: options.selectedRecordingIds,
+    sheetMusicMarks,
   });
   const audioByBundleId = new Map<
     string,

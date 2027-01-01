@@ -9,10 +9,17 @@ export type CountTile = { label: string; value: number; tone?: 'ok' | 'warn' };
 export const sheetMusicTile = (count: number): CountTile[] =>
   count > 0 ? [{ label: 'sheet music', value: count }] : [];
 
+/** Scores that come with the sender's marks, which are added to the user's own. */
+const markedScoresTile = (count: number): CountTile[] =>
+  count > 0
+    ? [{ label: count === 1 ? 'marked score' : 'marked scores', value: count }]
+    : [];
+
 /** What an import preview adds, reuses and warns about. */
 export const buildImportPreviewTiles = (
   plan: Pick<LibraryBundleImportPlan, 'summary'>,
   dropped: { entries: number; details: number },
+  markedScores = 0,
 ): { tiles: CountTile[]; droppedLines: string[] } => {
   const { summary } = plan;
   const tiles: CountTile[] = [
@@ -22,6 +29,7 @@ export const buildImportPreviewTiles = (
     { label: 'playlists', value: summary.playlists },
     { label: 'composites', value: summary.composites },
     ...sheetMusicTile(summary.sheetMusic),
+    ...markedScoresTile(markedScores),
     ...(summary.needsAccessTracks > 0
       ? [
           {

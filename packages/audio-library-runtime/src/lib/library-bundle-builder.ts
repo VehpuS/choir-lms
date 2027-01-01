@@ -10,6 +10,7 @@ import {
   type Playlist,
   type Recording,
   type RehearsalLibraryEntityKind,
+  type SheetMusicFileMarks,
   isCompositeLoop,
 } from '@org/audio-library-models';
 
@@ -20,6 +21,7 @@ import {
   buildSheetMusic,
   buildSource,
 } from './library-bundle-entity-builders.ts';
+import { selectBundleMarks } from './library-bundle-marks.ts';
 import {
   isEntryInScope,
   selectLibraryBundleContents,
@@ -40,6 +42,8 @@ export type BuildLibraryBundleOptions = {
   recordings?: readonly Recording[];
   /** Recordings the user chose to include; none by default (library-bundle spec). */
   selectedRecordingIds?: ReadonlySet<string>;
+  /** Every mark on sheet music the device has; absent when they are left out. */
+  sheetMusicMarks?: readonly SheetMusicFileMarks[];
 };
 
 export type BuildLibraryBundleResult = {
@@ -322,6 +326,15 @@ export const buildLibraryBundle = (
     ),
     ...(recordings.length > 0 ? { recordings } : {}),
     ...(sheetMusic.length > 0 ? { sheetMusic } : {}),
+    ...(options.sheetMusicMarks
+      ? {
+          sheetMusicMarks: selectBundleMarks(
+            options.sheetMusicMarks,
+            scope,
+            selection,
+          ),
+        }
+      : {}),
   };
 
   return {

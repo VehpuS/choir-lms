@@ -3,6 +3,7 @@ import { loadCanonicalLibraryState } from './load-library-state';
 import { recordingsStorageSupported } from '../recording/recording-capabilities';
 import { getRecordingsStore } from '../recording/recordings-store-instance';
 import { practiceRepository } from '../saved-rehearsal-library/use-saved-rehearsal-library';
+import { getMarksStore } from '../sheet-music/marks/store/marks-store-instance';
 import { LOCAL_REHEARSAL_LIBRARY_OWNER_ID } from '../storage/local-library-storage';
 import type { BundleLibraryAccess } from './bundle-service-types';
 
@@ -36,6 +37,7 @@ export const createBundleLibraryAccess = (options: {
     (await getRecordingsStore().get(recordingId)) !== null,
   saveRecording: (recording, samples) =>
     storeRestoredRecording(getRecordingsStore(), recording, samples),
+  marks: getMarksStore(),
   repository: practiceRepository,
   onLibraryChanged: options.onLibraryChanged,
 });

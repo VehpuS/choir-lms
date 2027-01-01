@@ -15,6 +15,7 @@ import type {
   PlayableItemKind,
   RehearsalLibraryEntityKind,
 } from './rehearsal-domain.ts';
+import type { SheetMusicFileMarks } from './sheet-music-marks.ts';
 import type { SourceLyrics } from './source-lyrics.ts';
 import type { SheetMusicSource } from './source-sheet-music.ts';
 import type { TrackMarker } from './track-markers.ts';
@@ -202,6 +203,12 @@ export type LibraryBundle = {
   recordings?: LibraryBundleRecording[];
   /** Absent in bundles without saved sheet music, older ones included. */
   sheetMusic?: LibraryBundleSheetMusic[];
+  /**
+   * The writer's marks on sheet music, by the file they are on. An empty list
+   * says there were none; no list says the bundle doesn't know, as in an older
+   * backup or a share whose writer left them out.
+   */
+  sheetMusicMarks?: SheetMusicFileMarks[];
 };
 
 /** What the parser dropped, so a preview can say how much of a bundle was damaged. */
@@ -215,6 +222,7 @@ export type LibraryBundleDropCounts = {
   composites: number;
   recordings: number;
   sheetMusic: number;
+  sheetMusicMarks: number;
 };
 
 export type LibraryBundleRefusal =
@@ -235,8 +243,8 @@ export type LibraryBundleParseResult =
       /** Total of `dropped`, for the preview line. */
       droppedTotal: number;
       /**
-       * Markers, lyrics, sheet music, original-recording links and intro parts
-       * that could not be read inside an entry that was kept. Not in
+       * Markers, lyrics, sheet music, marks on it, original-recording links and
+       * intro parts that could not be read inside an entry that was kept. Not in
        * `droppedTotal`, which counts whole entries.
        */
       droppedDetails: number;

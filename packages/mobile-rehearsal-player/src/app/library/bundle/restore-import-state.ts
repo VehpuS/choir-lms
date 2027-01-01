@@ -58,11 +58,13 @@ export type RestoreImportState =
       failedMessage: string | null;
       wasCancelled: boolean;
       recordingsLine: string | null;
+      marksLine: string | null;
     }
   | {
       step: 'replace-done';
       safetyBackupName: string;
       recordingsLine: string | null;
+      marksLine: string | null;
     }
   | { step: 'refused'; message: string }
   | { step: 'failed'; message: string; librarySafe: boolean };

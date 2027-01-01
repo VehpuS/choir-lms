@@ -5,6 +5,7 @@ import {
   describeRecordingRestoreOutcome,
   sumRecordingUploadBytes,
 } from './bundle-flow-model';
+import { describeMarksOutcome } from './marks-copy-model';
 import { buildImportPreview, runImport } from './import-bundle';
 import { listBundleChoices, readBundle, readDeviceBundle } from './read-bundle';
 import { replaceLibraryFromBundle } from './replace-library';
@@ -266,6 +267,7 @@ export const useRestoreImportFlow = ({
         failedMessage: failed?.error ?? null,
         wasCancelled: run.result.status === 'cancelled',
         recordingsLine: describeRecordingRestoreOutcome(run.recordings),
+        marksLine: describeMarksOutcome(run.marks),
       });
     },
     [deps, state, task],
@@ -323,6 +325,7 @@ export const useRestoreImportFlow = ({
           step: 'replace-done',
           safetyBackupName: result.safetyBackupName,
           recordingsLine: describeRecordingRestoreOutcome(result.recordings),
+          marksLine: describeMarksOutcome(result.marks),
         });
       }
     },

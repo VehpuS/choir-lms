@@ -99,8 +99,8 @@ export const BackupSheet = ({ flow }: BackupSheetProps) => {
           </>
         ) : null}
         <SheetText>
-          Your 5 most recent backups are kept; older ones are removed after a
-          new one is saved.
+          Your marks on sheet music are saved with it. Your 5 most recent
+          backups are kept; older ones are removed after a new one is saved.
         </SheetText>
       </BottomSheetSurface>
     );

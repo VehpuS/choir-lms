@@ -17,6 +17,7 @@ import {
   type BundleImportDependencies,
   type BundleProgress,
 } from './bundle-service-types';
+import { addMarks, type MarksRestoreOutcome } from './restore-bundle-marks';
 import {
   restoreBundleRecordings,
   type RecordingRestoreOutcome,
@@ -153,6 +154,7 @@ export type ImportRunResult =
       result: LibraryBundleImportResult;
       plan: LibraryBundleImportPlan;
       recordings: RecordingRestoreOutcome | null;
+      marks: MarksRestoreOutcome;
     }
   | BundleCancelled;
 
@@ -191,6 +193,10 @@ export const runImport = async (
     return { status: 'cancelled' };
   }
 
+  const marks =
+    result.status === 'completed'
+      ? await addMarks(deps, options.preview.bundle)
+      : 'none';
   // Only a finished import has the tracks and loops the recordings attach to.
   const recordings =
     options.restoreRecordings && result.status === 'completed' && hasDrive(deps)
@@ -202,5 +208,5 @@ export const runImport = async (
         })
       : null;
 
-  return { status: 'done', result, plan, recordings };
+  return { status: 'done', result, plan, recordings, marks };
 };

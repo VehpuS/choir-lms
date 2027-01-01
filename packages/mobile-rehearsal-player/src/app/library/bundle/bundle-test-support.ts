@@ -1,12 +1,15 @@
 import {
   createDriveAudioSource,
   type Recording,
+  type SheetMusicFileMarks,
 } from '@org/audio-library-models';
 import type {
   LibraryBundleInput,
   ReplacementLibraryState,
 } from '@org/audio-library-runtime';
 
+import { createMarksStore } from '../sheet-music/marks/store/marks-store';
+import { createMemoryMarksBackend } from '../sheet-music/marks/store/memory-marks-backend';
 import type {
   BundleDriveApi,
   BundleServiceDependencies,
@@ -180,10 +183,17 @@ export const createFakeDependencies = (
   options: FakeDriveOptions & {
     recordings?: Recording[];
     input?: LibraryBundleInput;
+    marks?: SheetMusicFileMarks[];
+    /** The device's marks store doesn't answer. */
+    marksFail?: boolean;
   } = {},
 ) => {
   const { drive, log } = createFakeDrive(options);
   let input = options.input ?? libraryInput();
+  const marks = createMarksStore(createMemoryMarksBackend());
+  const failMarks = async () => {
+    throw new Error('The store did not answer');
+  };
   const calls = {
     replace: [] as ReplacementLibraryState[],
     entities: [] as unknown[],
@@ -202,6 +212,9 @@ export const createFakeDependencies = (
       recordingsSupported: () => true,
       hasRecording: async () => false,
       saveRecording: async () => undefined,
+      marks: options.marksFail
+        ? { list: failMarks, merge: failMarks, replaceAll: failMarks }
+        : marks,
       onLibraryChanged: async () => {
         calls.changed += 1;
       },
@@ -240,5 +253,7 @@ export const createFakeDependencies = (
     },
   };
 
-  return { deps, log, calls };
+  void marks.replaceAll(options.marks ?? []);
+
+  return { deps, log, calls, marks };
 };

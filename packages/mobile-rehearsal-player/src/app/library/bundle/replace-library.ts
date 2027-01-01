@@ -17,6 +17,7 @@ import {
   type BundleServiceDependencies,
 } from './bundle-service-types';
 import { buildAndWriteBundle } from './bundle-write';
+import { replaceMarks, type MarksRestoreOutcome } from './restore-bundle-marks';
 import {
   restoreBundleRecordings,
   type RecordingRestoreOutcome,
@@ -114,6 +115,7 @@ export type ReplaceResult =
       safetyBackupName: string;
       removedSourceIds: string[];
       recordings: RecordingRestoreOutcome | null;
+      marks: MarksRestoreOutcome;
     }
   /** The safety backup failed or was cancelled; the library is untouched. */
   | (BundleFailure & { libraryChanged: false })
@@ -152,6 +154,7 @@ export const replaceLibraryFromBundle = async (
   const safety = await buildAndWriteBundle(deps, {
     scope: { kind: 'library' },
     selectedRecordingIds: new Set(recordings.map(({ id }) => id)),
+    includeMarks: true,
     folder: folders.folders.backups,
     kind: 'pre-restore',
     signal: options.signal,
@@ -184,7 +187,8 @@ export const replaceLibraryFromBundle = async (
 
   await deps.library.onLibraryChanged();
 
-  // After the commit: a recording that fails here never undoes the replace.
+  // After the commit: marks or a recording that fail here never undo the replace.
+  const marks = await replaceMarks(deps, options.bundle);
   const restoredRecordings = options.restoreRecordings
     ? await restoreBundleRecordings(deps, {
         bundle: options.bundle,
@@ -205,5 +209,6 @@ export const replaceLibraryFromBundle = async (
     safetyBackupName: safety.fileName,
     removedSourceIds,
     recordings: restoredRecordings,
+    marks,
   };
 };
