@@ -4,7 +4,7 @@ import { describe, it } from 'node:test';
 import type { LibrarySheetMusic } from '@org/audio-library-models';
 
 import { createUploadedAddition } from '../drive-picker/model';
-import { toSavedNote } from './library-sheet-music-copy';
+import { toCopyChoice, toSavedNote } from './library-sheet-music-copy';
 
 const saved: LibrarySheetMusic = {
   id: 'sm-1',
@@ -55,6 +55,33 @@ describe('toSavedNote', () => {
         title: 'Nothing added',
       },
     );
+  });
+});
+
+describe('toCopyChoice', () => {
+  const folder = { id: 'a', name: 'Concert' };
+
+  it('closes the picker once the copy is where it was asked for', () => {
+    assert.deepEqual(
+      toCopyChoice({ isInFolder: true, saved, status: 'saved' }, folder),
+      { status: 'done' },
+    );
+    assert.deepEqual(toCopyChoice({ saved, status: 'exists' }, folder), {
+      status: 'done',
+    });
+  });
+
+  it('keeps it open to say that nothing, or not the folder, worked', async () => {
+    const failed = toCopyChoice({ status: 'failed' }, folder);
+    const atTop = toCopyChoice(
+      { isInFolder: false, saved, status: 'saved' },
+      folder,
+    );
+
+    assert.equal(failed.status === 'issue' && failed.issue.title, 'Not copied');
+    assert.ok(atTop.status === 'issue');
+    assert.match(atTop.issue.message, /could not be put in Concert/);
+    assert.deepEqual(await atTop.recovery?.run(), { status: 'done' });
   });
 });
 

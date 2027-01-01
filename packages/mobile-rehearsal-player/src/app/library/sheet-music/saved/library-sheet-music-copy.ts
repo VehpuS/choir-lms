@@ -1,3 +1,4 @@
+import type { FolderPickerChooseResult } from '../../components/folder-browser/model/folder-picker-flow';
 import type { LibrarySheetMusicNote } from './library-sheet-music-requests';
 import type { SaveSheetMusicResult } from './saved-sheet-music-store';
 
@@ -36,4 +37,31 @@ export const toSavedNote = (
     message: `${label} was saved in ${folder.name}.`,
     title: 'Saved to your library',
   };
+};
+
+const COPY_FAILED_ISSUE = {
+  message: 'The sheet music could not be saved to your library. Try again.',
+  title: 'Not copied',
+};
+
+/**
+ * What the folder picker does after a copy. It closes, unless nothing was
+ * saved or the folder could not take the copy: it says that itself, since not
+ * every surface that copies has a place for a note.
+ */
+export const toCopyChoice = (
+  result: SaveSheetMusicResult,
+  folder: { id: string; name: string },
+): FolderPickerChooseResult => {
+  if (result.status === 'failed') {
+    return { issue: COPY_FAILED_ISSUE, status: 'issue' };
+  }
+
+  return result.status === 'saved' && !result.isInFolder
+    ? {
+        issue: toSavedNote(result, folder),
+        recovery: { label: 'Done', run: async () => ({ status: 'done' }) },
+        status: 'issue',
+      }
+    : { status: 'done' };
 };

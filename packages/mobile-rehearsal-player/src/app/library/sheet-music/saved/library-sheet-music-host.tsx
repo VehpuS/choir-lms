@@ -24,6 +24,7 @@ import { runSheetMusicOfflineRequest } from './sheet-music-offline';
 import {
   describeCopyNote,
   describeSaveDestination,
+  toCopyChoice,
   toSavedNote,
 } from './library-sheet-music-copy';
 import {
@@ -49,10 +50,6 @@ type LibrarySheetMusicHostProps = {
 // The browser's file chooser is the only way to read a device file today.
 const CAN_ADD_FROM_DEVICE = Platform.OS === 'web';
 const NO_SUGGESTION = { artist: '', title: '' };
-const COPY_FAILED_ISSUE = {
-  message: 'The sheet music could not be saved to your library. Try again.',
-  title: 'Not copied',
-};
 
 /**
  * Saves sheet music to the library when a surface asks for it: `Copy to
@@ -107,11 +104,13 @@ export const LibrarySheetMusicHost = ({
         .copy(source, folder.id)
         .catch(() => ({ status: 'failed' as const }));
 
-      if (result.status !== 'failed') {
+      const choice = toCopyChoice(result, folder);
+
+      if (choice.status === 'done' && result.status !== 'failed') {
         request.onNote?.(toSavedNote(result, folder));
       }
 
-      return result.status !== 'failed';
+      return choice;
     };
 
     return folders ? (
@@ -120,11 +119,7 @@ export const LibrarySheetMusicHost = ({
         folderExists={(folderId) => foldersById.has(folderId)}
         footerNote={describeCopyNote(request.ownerName)}
         isVisible
-        onChoose={async (folder) =>
-          (await copy(request.source, folder))
-            ? { status: 'done' }
-            : { issue: COPY_FAILED_ISSUE, status: 'issue' }
-        }
+        onChoose={(folder) => copy(request.source, folder)}
         onClose={close}
         recentPurpose="library-move"
         rootEyebrow="Library"

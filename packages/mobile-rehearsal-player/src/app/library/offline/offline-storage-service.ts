@@ -41,11 +41,15 @@ export const createOfflineStorageService = ({
     },
     list: () => cache.list(),
     async removeMany(driveFileIds: readonly string[]): Promise<void> {
+      const ownersByFile = new Map(
+        (await cache.list()).map(({ driveFileId, ownerIds = [] }) => [
+          driveFileId,
+          ownerIds,
+        ]),
+      );
+
       for (const driveFileId of driveFileIds) {
-        const entry = (await cache.list()).find(
-          (stored) => stored.driveFileId === driveFileId,
-        );
-        const owners = entry?.ownerIds ?? [];
+        const owners = ownersByFile.get(driveFileId) ?? [];
         const libraryOwners = owners.filter(isLibraryScoreOwnerId);
 
         // A score kept by itself and with a track: only its own keep ends here.
