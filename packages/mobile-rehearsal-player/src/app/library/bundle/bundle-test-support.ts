@@ -186,6 +186,8 @@ export const createFakeDependencies = (
     marks?: SheetMusicFileMarks[];
     /** The device's marks store doesn't answer. */
     marksFail?: boolean;
+    /** The device can't keep marks, as the native app. */
+    marksUnsupported?: boolean;
   } = {},
 ) => {
   const { drive, log } = createFakeDrive(options);
@@ -213,8 +215,13 @@ export const createFakeDependencies = (
       hasRecording: async () => false,
       saveRecording: async () => undefined,
       marks: options.marksFail
-        ? { list: failMarks, merge: failMarks, replaceAll: failMarks }
-        : marks,
+        ? {
+            list: failMarks,
+            merge: failMarks,
+            replaceAll: failMarks,
+            supported: () => true,
+          }
+        : { ...marks, supported: () => !options.marksUnsupported },
       onLibraryChanged: async () => {
         calls.changed += 1;
       },

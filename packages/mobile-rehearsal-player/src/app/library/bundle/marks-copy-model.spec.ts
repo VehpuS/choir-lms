@@ -35,9 +35,23 @@ describe('the share choice about marks', () => {
 });
 
 describe('the line about marks after an import', () => {
-  it('speaks only when they could not be saved', () => {
-    assert.match(describeMarksOutcome('failed') ?? '', /couldn’t be saved/);
-    assert.equal(describeMarksOutcome('done'), null);
-    assert.equal(describeMarksOutcome('none'), null);
+  it('says nothing when there were none or all were added', () => {
+    assert.equal(describeMarksOutcome({ status: 'none' }), null);
+    assert.equal(describeMarksOutcome({ status: 'done', leftOut: 0 }), null);
+  });
+
+  it('says why some or all are not here', () => {
+    assert.match(
+      describeMarksOutcome({ status: 'failed' }) ?? '',
+      /couldn’t be saved/,
+    );
+    assert.match(
+      describeMarksOutcome({ status: 'unsupported' }) ?? '',
+      /can’t keep marks/,
+    );
+    assert.equal(
+      describeMarksOutcome({ status: 'done', leftOut: 1 }),
+      '1 mark didn’t fit: a score holds up to 2,000.',
+    );
   });
 });

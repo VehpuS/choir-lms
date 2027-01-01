@@ -306,18 +306,23 @@ export const SheetMusicHost = ({
         return 'source-removed';
       }
 
-      if (!(await ops.replaceWithDrive(sourceId, file))) {
-        return 'failed';
-      }
-
-      // The link now opens another file; the marks made on the first go along.
-      await getMarksStore()
+      // The link will open another file. The marks made on the first go there
+      // before it does, so the score never opens without them.
+      const hasMarks = await getMarksStore()
         .copy(replaced.location, {
           fileId: file.fileId,
           kind: 'drive',
           name: file.name,
         })
-        .catch(() => undefined);
+        .then(
+          () => true,
+          () => false,
+        );
+
+      if (!hasMarks || !(await ops.replaceWithDrive(sourceId, file))) {
+        return 'failed';
+      }
+
       setSaveTarget(null);
       setViewerSourceId(sourceId);
 

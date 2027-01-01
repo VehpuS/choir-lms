@@ -8,10 +8,6 @@ import { StyleSheet, Text, View } from 'react-native';
 import { OutlinedActionButton } from '../../../components/outlined-action-button';
 import { appTheme } from '../../../utils/theme';
 import { BottomSheetSurface } from '../../components/bottom-sheet-surface';
-import {
-  describeAlreadyAdded,
-  findDuplicateSheetMusic,
-} from '../manager/model';
 import type { LibraryFilesPlacement } from '../saved/saved-sheet-music-folder';
 import { LibraryScoreList } from './library-score-list';
 

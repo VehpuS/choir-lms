@@ -4,6 +4,8 @@
 export type MarksElement = {
   addEventListener(type: string, listener: (event: never) => void): void;
   innerHTML: string;
+  parentNode?: unknown;
+  remove(): void;
   setAttribute(name: string, value: string): void;
   style: { cssText: string };
 };
@@ -64,7 +66,6 @@ export type MarksHostElement = {
       options?: ListenerOptions,
     ): void;
   };
-  removeChild(child: unknown): unknown;
   removeEventListener(type: string, listener: (event: never) => void): void;
   scrollLeft: number;
   scrollTop: number;

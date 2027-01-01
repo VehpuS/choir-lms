@@ -305,6 +305,11 @@ export const attachMarksLayer = (options: {
   page.addEventListener('keydown', onKeyDown, { capture: true });
 
   const refit = () => {
+    // OpenSheetMusicDisplay empties the element it draws a short score in.
+    if (layer.parentNode !== host) {
+      host.appendChild(layer);
+    }
+
     map = undefined;
     draw();
   };
@@ -319,7 +324,7 @@ export const attachMarksLayer = (options: {
       stopListening();
       input?.detach();
       page.removeEventListener('keydown', onKeyDown, { capture: true });
-      host.removeChild(layer);
+      layer.remove();
     },
     refit,
     update(next) {

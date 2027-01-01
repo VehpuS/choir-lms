@@ -6,7 +6,9 @@ type ColorField = {
   addEventListener(type: string, listener: () => void): void;
   removeEventListener(type: string, listener: () => void): void;
 };
-type ColorFieldEvent = { target: { value: string } };
+type ColorFieldEvent = {
+  target: { matches(selector: string): boolean; value: string };
+};
 
 // Lies unseen over the swatch that stands for it, which shows the color and the
 // focus ring.
@@ -30,6 +32,7 @@ export const AnyColorInput = ({
   color,
   onChange,
   onDone,
+  onFocusChange,
 }: AnyColorInputProps) => {
   const field = useRef<ColorField | null>(null);
   const latestDone = useRef(onDone);
@@ -48,7 +51,11 @@ export const AnyColorInput = ({
 
   return createElement('input', {
     'aria-label': 'Choose any color',
+    onBlur: () => onFocusChange(false),
     onChange: (event: ColorFieldEvent) => onChange(event.target.value),
+    // Only from the keyboard, as the browser rings its own buttons.
+    onFocus: (event: ColorFieldEvent) =>
+      onFocusChange(event.target.matches(':focus-visible')),
     ref: field,
     style: FIELD_STYLE,
     type: 'color',

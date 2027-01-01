@@ -185,7 +185,6 @@ export const SheetMusicSurface = ({
           ),
         );
 
-        syncMarks(next, host);
         next.detachGestures = attachPdfZoomGestures({
           canDoubleTap: () => !latest.current.marks?.state.isAnnotating,
           host: host as unknown as GestureHost,
@@ -197,6 +196,8 @@ export const SheetMusicSurface = ({
           host: host as unknown as PagingHost,
           pdf: result.rendering,
         });
+        // After the gestures, which set how a finger scrolls: annotating changes it.
+        syncMarks(next, host);
 
         return latest.current.onRendered(null);
       }

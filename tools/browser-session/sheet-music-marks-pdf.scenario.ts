@@ -1,6 +1,7 @@
 // Marks on a PDF with a finger (sheet-music-marks): one finger draws without
 // scrolling the page, two scroll without drawing, the mark keeps its place on
-// its page in another layout, and a phone on its side has every tool in view.
+// its page in another layout, a phone on its side has every tool in view, and a
+// finger still draws after the phone turns while annotating.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
@@ -55,6 +56,8 @@ void runScenario({
       scoreArea(page).evaluate(
         (node) => (node as unknown as { scrollTop: number }).scrollTop,
       );
+
+    const upright = page.viewportSize() ?? { height: 844, width: 390 };
 
     await waitForTrack(page, TRACK_NAME);
     await openTrackMenu(page, TRACK_NAME);
@@ -149,6 +152,35 @@ void runScenario({
     }
     await shot('4-landscape-annotating');
     pass('A phone on its side shows every tool at once');
+
+    // Turning the phone draws the pages anew, with the tool still in hand.
+    await page.setViewportSize(upright);
+    await page.getByLabel('Eraser', { exact: true }).last().waitFor({
+      timeout: WAIT_MS,
+    });
+    await page.waitForTimeout(1000);
+    await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true });
+
+    const turned = await scoreBox(page);
+    const scrolledTo = await scrollTop();
+    const spot = (step: number): Spot => ({
+      x: turned.x + 100 + step * 6,
+      y: turned.y + 250 - step * 14,
+    });
+
+    await touch('touchStart', [spot(0)]);
+    for (let step = 1; step <= 10; step += 1) {
+      await touch('touchMove', [spot(step)]);
+    }
+    await touch('touchEnd', []);
+    await waitForMarks(
+      page,
+      (marks) => marks.length === 2,
+      'a finger did not draw after the phone turned',
+    );
+    assert.equal(await scrollTop(), scrolledTo, 'drawing scrolled the page');
+    await shot('5-turned-back');
+    pass('A finger still draws after the phone turns while annotating');
   },
   webFiles: {
     [SCORE_URL]: {

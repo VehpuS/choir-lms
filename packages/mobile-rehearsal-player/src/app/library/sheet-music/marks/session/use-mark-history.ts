@@ -26,12 +26,15 @@ export const useMarkHistory = (
   store: MarksStore = getMarksStore(),
 ) => {
   const key = location && sheetMusicLocationKey(location);
-  const { hasFailed, isLoaded, marks } = useFileMarks(location, key, store);
+  const { hasFailed, hasUnsaved, isLoaded, marks } = useFileMarks(
+    location,
+    key,
+    store,
+  );
   const [open, setOpen] = useState<OpenHistory>({
     history: createMarkHistory(marks),
     key,
   });
-  const [unsavedKey, setUnsavedKey] = useState<string>();
   const isCurrent = open.key === key && open.history.marks === marks;
   const history = isCurrent ? open.history : createMarkHistory(marks);
   // Two changes can come before the next render, as while a slider is dragged.
@@ -46,11 +49,7 @@ export const useMarkHistory = (
 
     latest.current = next;
     setOpen({ history: next, key });
-    void store.save(location, next.marks).then((isSaved) => {
-      setUnsavedKey((unsaved) =>
-        isSaved ? (unsaved === key ? undefined : unsaved) : key,
-      );
-    });
+    void store.save(location, next.marks);
   };
 
   return {
@@ -63,8 +62,7 @@ export const useMarkHistory = (
       commit(continueChange(latest.current, next)),
     /** The marks could not be read, so nothing may be written over them. */
     hasFailedToLoad: hasFailed,
-    /** The last change is on screen but not stored. */
-    hasUnsaved: unsavedKey !== undefined && unsavedKey === key,
+    hasUnsaved,
     isLoaded,
     /** The marks now, also between two renders. */
     latest: () => latest.current.marks,

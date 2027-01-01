@@ -86,9 +86,11 @@ export type BundleLibraryAccess = {
   saveRecording(recording: Recording, samples: Int16Array): Promise<void>;
   /** The user's marks on sheet music, kept beside the library. */
   marks: {
+    /** Whether marks last here; not in the native app yet. */
+    supported(): boolean;
     list(): Promise<SheetMusicFileMarks[]>;
     /** Adds marks to those here; importing twice adds nothing. */
-    merge(files: readonly SheetMusicFileMarks[]): Promise<void>;
+    merge(files: readonly SheetMusicFileMarks[]): Promise<{ leftOut: number }>;
     replaceAll(files: readonly SheetMusicFileMarks[]): Promise<void>;
   };
   repository: LibraryBundleImportRepository &

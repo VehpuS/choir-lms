@@ -101,6 +101,14 @@ describe('marks in a backup', () => {
     assert.deepEqual(readWritten(log.uploads[0].json).sheetMusicMarks, []);
   });
 
+  it('says nothing of them where the device can’t keep any', async () => {
+    const { deps, log } = createFakeDependencies({ marksUnsupported: true });
+
+    await backUpLibrary(deps);
+
+    assert.equal(readWritten(log.uploads[0].json).sheetMusicMarks, undefined);
+  });
+
   it('is not saved without them when they cannot be read', async () => {
     const { deps, log } = createFakeDependencies({ marksFail: true });
     const result = await backUpLibrary(deps);
@@ -189,10 +197,23 @@ describe('marks in an import', () => {
 
     await run();
 
-    assert.equal(result.status === 'done' && result.marks, 'done');
+    assert.equal(result.status === 'done' && result.marks.status, 'done');
     assert.deepEqual(await marks.list(), [
       { ...KYRIE_MARKS, marks: [mine, ...KYRIE_MARKS.marks] },
     ]);
+  });
+
+  it('are reported as not kept where the device can’t keep any', async () => {
+    const { marks, result } = await importInto(
+      { marksUnsupported: true },
+      await bundleWith([KYRIE_MARKS]),
+    );
+
+    assert.equal(
+      result.status === 'done' && result.marks.status,
+      'unsupported',
+    );
+    assert.deepEqual(await marks.list(), []);
   });
 
   it('that cannot be stored are reported; the library is still added', async () => {
@@ -202,7 +223,7 @@ describe('marks in an import', () => {
     );
 
     assert.equal(result.status === 'done' && result.result.status, 'completed');
-    assert.equal(result.status === 'done' && result.marks, 'failed');
+    assert.equal(result.status === 'done' && result.marks.status, 'failed');
   });
 });
 
@@ -237,6 +258,6 @@ describe('marks when a backup replaces the library', () => {
     const { marks, result } = await replaceWith(await bundleWith(undefined));
 
     assert.deepEqual(marks, [ELSEWHERE_MARKS]);
-    assert.equal(result.status === 'ok' && result.marks, 'none');
+    assert.equal(result.status === 'ok' && result.marks.status, 'none');
   });
 });

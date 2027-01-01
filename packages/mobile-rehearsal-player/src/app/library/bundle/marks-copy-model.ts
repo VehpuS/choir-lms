@@ -1,4 +1,7 @@
-import type { SheetMusicMarkCounts } from '@org/audio-library-models';
+import {
+  MAX_MARKS_PER_FILE,
+  type SheetMusicMarkCounts,
+} from '@org/audio-library-models';
 
 import { pluralize } from './bundle-flow-model';
 import type { MarksRestoreOutcome } from './restore-bundle-marks';
@@ -24,10 +27,19 @@ export const describeShareMarksChoice = (
       }
     : null;
 
-/** A line for the finished sheet, only when the marks did not make it. */
+/** A line for the finished sheet, only when not every mark made it. */
 export const describeMarksOutcome = (
   outcome: MarksRestoreOutcome,
-): string | null =>
-  outcome === 'failed'
-    ? 'The marks on sheet music couldn’t be saved on this device. Add the file again to retry.'
+): string | null => {
+  if (outcome.status === 'failed') {
+    return 'The marks on sheet music couldn’t be saved on this device. Add the file again to retry.';
+  }
+
+  if (outcome.status === 'unsupported') {
+    return 'This device can’t keep marks on sheet music yet. They stay in the file.';
+  }
+
+  return outcome.status === 'done' && outcome.leftOut > 0
+    ? `${pluralize(outcome.leftOut, 'mark')} didn’t fit: a score holds up to ${MAX_MARKS_PER_FILE.toLocaleString('en')}.`
     : null;
+};

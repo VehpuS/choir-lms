@@ -196,7 +196,7 @@ export const runImport = async (
   const marks =
     result.status === 'completed'
       ? await addMarks(deps, options.preview.bundle)
-      : 'none';
+      : { status: 'none' as const };
   // Only a finished import has the tracks and loops the recordings attach to.
   const recordings =
     options.restoreRecordings && result.status === 'completed' && hasDrive(deps)

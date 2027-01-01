@@ -80,8 +80,11 @@ export const buildAndWriteBundle = async (
 
   const input = await deps.library.load();
   const recordings = await deps.library.recordings();
-  // A backup that quietly missed them would pass for a whole one.
-  const sheetMusicMarks = options.includeMarks
+  // A backup that quietly missed them would pass for a whole one. Where none can
+  // be kept it says nothing of them, so restoring it clears none elsewhere.
+  const canIncludeMarks =
+    options.includeMarks && deps.library.marks.supported();
+  const sheetMusicMarks = canIncludeMarks
     ? await deps.library.marks.list().catch(() => null)
     : undefined;
 

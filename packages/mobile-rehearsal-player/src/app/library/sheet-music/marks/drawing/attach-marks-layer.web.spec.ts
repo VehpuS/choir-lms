@@ -13,13 +13,18 @@ const createElement = () => ({
   addEventListener(type: string, listener: Handler) {
     this.handlers.set(type, listener);
   },
-  appendChild(child: unknown) {
+  appendChild(child: { parentNode?: unknown }) {
     this.children.push(child);
+    child.parentNode = this;
   },
   children: [] as unknown[],
   getContext: () => null,
   handlers: new Map<string, Handler>(),
   innerHTML: '',
+  parentNode: undefined as unknown,
+  remove() {
+    this.parentNode = undefined;
+  },
   setAttribute: () => undefined,
   style: { cssText: '' },
 });
@@ -48,7 +53,6 @@ const setUp = (state: Partial<MarksSurfaceState> = {}) => {
     clientWidth: 400,
     getBoundingClientRect: () => ({ left: 0, top: 0 }),
     ownerDocument: page,
-    removeChild: () => undefined,
     removeEventListener(type: string) {
       this.handlers.delete(type);
     },
@@ -81,6 +85,7 @@ const setUp = (state: Partial<MarksSurfaceState> = {}) => {
   };
   let scale = 1;
   let onLayout = () => undefined as void;
+  const surfaceHost = host as typeof host & { children: FakeElement[] };
   const layer = attachMarksLayer({
     document: {
       marksMap: () =>
@@ -98,10 +103,16 @@ const setUp = (state: Partial<MarksSurfaceState> = {}) => {
     host: host as unknown as MarksHostElement,
     surface,
   });
-  const element = host.children[0] as FakeElement;
+  const element = surfaceHost.children[0] as FakeElement;
   const [marks, live] = element.children as [FakeElement, FakeElement];
 
   return {
+    /** Lays the score out again the way OpenSheetMusicDisplay does. */
+    emptyAndLayOut: () => {
+      host.children.length = 0;
+      element.parentNode = undefined;
+      onLayout();
+    },
     host,
     layer,
     live,
@@ -207,5 +218,15 @@ describe('attachMarksLayer', () => {
       ['change', 'line'],
       ['erase', 'line'],
     ]);
+  });
+
+  it('comes back when drawing the score again emptied its element', () => {
+    const { emptyAndLayOut, host, layer, marks } = setUp();
+
+    emptyAndLayOut();
+
+    assert.equal(host.children.length, 1);
+    assert.match(marks.innerHTML, /<path/);
+    layer.dispose();
   });
 });

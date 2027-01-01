@@ -1,4 +1,5 @@
 import type { SheetMusicMarkKind } from '@org/audio-library-models';
+import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppIcon } from '../../../../components/app-icon';
@@ -29,6 +30,7 @@ export const MarkColorRow = ({
   onPickerDone,
   pickedColor,
 }: MarkColorRowProps) => {
+  const [isPickerFocused, setIsPickerFocused] = useState(false);
   const presets = colorPresetsOf(kind);
   const isOwnColor = !presets.some((preset) => preset.color === color);
   const ownColor = isOwnColor ? color : pickedColor;
@@ -57,7 +59,13 @@ export const MarkColorRow = ({
           </Pressable>
         );
       })}
-      <View {...interactionGuardProps} style={styles.target}>
+      <View
+        {...interactionGuardProps}
+        style={[
+          styles.target,
+          isPickerFocused ? styles.targetFocused : undefined,
+        ]}
+      >
         <View style={[styles.ring, isOwnColor ? styles.ringOn : undefined]}>
           <View
             style={[
@@ -79,6 +87,7 @@ export const MarkColorRow = ({
           color={ownColor ?? color}
           onChange={(next) => onChange(next, 'drag')}
           onDone={onPickerDone}
+          onFocusChange={setIsPickerFocused}
         />
       </View>
     </View>
@@ -122,5 +131,10 @@ const styles = StyleSheet.create({
     height: appTheme.space.touchTarget,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  targetFocused: {
+    borderWidth: RING_WIDTH,
+    borderColor: appTheme.colors.text,
+    borderRadius: appTheme.radius.sm,
   },
 });
