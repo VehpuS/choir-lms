@@ -119,6 +119,13 @@ export const describeAlreadyAdded = (existing: SheetMusicSource): string => {
   return `Already added as ${existing.label}.`;
 };
 
+/** The same refusal when what is being filled is the library itself. */
+export const describeAlreadyInLibrary = (
+  existing: SheetMusicSource,
+): string => {
+  return `Already in your library as ${existing.label}.`;
+};
+
 export type LinkAddition = {
   format: SheetMusicFormat;
   label: string;
@@ -135,6 +142,8 @@ export type LinkAdditionResult =
  * formats (design Decision 9).
  */
 export const resolveLinkAddition = (input: {
+  /** Words the refusal of a link already in `existing`. */
+  describeDuplicate?: (existing: SheetMusicSource) => string;
   /** The track's current sources, so a link it already has is refused. */
   existing?: readonly SheetMusicSource[];
   label: string;
@@ -158,7 +167,9 @@ export const resolveLinkAddition = (input: {
   });
 
   if (duplicate) {
-    return { message: describeAlreadyAdded(duplicate), status: 'refused' };
+    const describe = input.describeDuplicate ?? describeAlreadyAdded;
+
+    return { message: describe(duplicate), status: 'refused' };
   }
 
   // A MuseScore page's last path segment is a score number, which says nothing.

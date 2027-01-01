@@ -1,0 +1,30 @@
+import type { LibrarySheetMusicSavedNote } from './library-sheet-music-requests';
+import type { SaveSheetMusicResult } from './saved-sheet-music-store';
+
+/** Over the folder picker's actions: what a copy is, and what it never touches. */
+export const describeCopyNote = (ownerName: string): string =>
+  `${ownerName} keeps its own link. Renaming, moving or removing the library copy doesn’t change it.`;
+
+export const describeSaveDestination = (folderName: string): string =>
+  `Saves to ${folderName}. You can move it later.`;
+
+/** What the library says once a save is done, with the folder to open. */
+export const toSavedNote = (
+  result: Extract<SaveSheetMusicResult, { status: 'exists' | 'saved' }>,
+  folder: { id?: string; name: string },
+): LibrarySheetMusicSavedNote => {
+  const { label } = result.saved.source;
+
+  return result.status === 'exists'
+    ? {
+        message: `Already in your library as ${label}.`,
+        title: 'Nothing added',
+      }
+    : {
+        ...(folder.id === undefined
+          ? {}
+          : { action: { folderId: folder.id, label: 'View in folder' } }),
+        message: `${label} was saved in ${folder.name}.`,
+        title: 'Saved to your library',
+      };
+};

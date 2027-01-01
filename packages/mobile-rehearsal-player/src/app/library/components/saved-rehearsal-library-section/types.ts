@@ -32,7 +32,11 @@ import type { LibraryFilesSuccessFeedback } from './library-files-success-feedba
 import type { useSavedRehearsalLibrarySearch } from './use-saved-rehearsal-library-search';
 import type { useSavedRehearsalLibrarySearchPanel } from './use-saved-rehearsal-library-search-panel';
 
-export type LibraryBrowseCreateDockMode = 'files' | 'playlists' | null;
+export type LibraryBrowseCreateDockMode =
+  | 'files'
+  | 'playlists'
+  | 'sheet-music'
+  | null;
 
 export type SavedRehearsalLibrarySectionProps = {
   activePlayableItem: PlayableItem | null;

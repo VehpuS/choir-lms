@@ -13,6 +13,7 @@ import { CompositeHost } from '../library/composite/composite-host';
 import { useComposites } from '../library/composite/store/composite-store-instance';
 import { RecordingHosts } from '../library/recording/components/recording-hosts';
 import { SheetMusicHost } from '../library/sheet-music/manager/sheet-music-host';
+import { LibrarySheetMusicHost } from '../library/sheet-music/saved/library-sheet-music-host';
 import { OriginalRecordingHost } from '../library/original-recording/original-recording-host';
 import { DeviceTrackHost } from '../library/device-tracks/device-track-host';
 import { YouTubeTrackHost } from '../library/youtube/add/youtube-track-host';
@@ -350,6 +351,10 @@ export const AppRouter = () => {
           authorization={authorization}
           library={libraryController.savedLibrary}
           playback={playback}
+        />
+        <LibrarySheetMusicHost
+          authorization={authorization}
+          files={libraryController.savedLibrary.files}
         />
         <OriginalRecordingHost
           library={libraryController.savedLibrary}

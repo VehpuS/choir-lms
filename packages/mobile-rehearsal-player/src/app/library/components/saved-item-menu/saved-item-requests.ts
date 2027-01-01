@@ -60,8 +60,9 @@ export type SavedItemRequest = {
   /** `markers` only: the flag whose row actions to open straight away. */
   markerKey?: string;
   /**
-   * `sheet-music-view` only: the sheet music source of the track (`id`) to open
-   * in the full-screen viewer, skipping the manager (stem-sheet-music-shortcut).
+   * `sheet-music-view`, and `composite-sheet-music` for one of the composite's
+   * own files: the source of the track or composite (`id`) to open in the
+   * full-screen viewer, skipping the manager (stem-sheet-music-shortcut).
    */
   sheetMusicId?: string;
 };

@@ -1,14 +1,9 @@
-import {
-  getFolderAncestorPath,
-  indexRehearsalLibraryFolders,
-} from '@org/audio-library-models';
-import { useMemo } from 'react';
+import { getFolderAncestorPath } from '@org/audio-library-models';
 
 import type { UseLibraryFilesResult } from '../../saved-rehearsal-library/use-library-files';
 import { FolderPickerSheet } from '../folder-browser';
 import type { FolderPickerChooseResult } from '../folder-browser/model/folder-picker-flow';
 import type { FolderBrowserLocation } from '../folder-browser/model/navigation';
-import { createLibraryFolderSource } from '../folder-browser/sources/library-folder-source';
 import {
   buildLibraryFilesDestinationRule,
   describeLibraryFilesDestinationEyebrow,
@@ -17,6 +12,7 @@ import {
   toLibraryFilesPickerResult,
   type PendingLibraryFilesDestinationAction,
 } from './library-files-destination-picker-model';
+import { useLibraryFolderPickerSource } from './use-library-folder-picker-source';
 import type { useLibraryFilesPlacementFlow } from './use-library-files-placement-flow';
 
 type LibraryFilesDestinationPickerSheetProps = {
@@ -44,29 +40,7 @@ export const LibraryFilesDestinationPickerSheet = ({
   isVisible,
   placement,
 }: LibraryFilesDestinationPickerSheetProps) => {
-  const { tree } = files;
-  const source = useMemo(
-    () =>
-      tree
-        ? createLibraryFolderSource({
-            createFolder: async (parentFolderId, name) => {
-              const result = await files.createFolder(name, { parentFolderId });
-
-              // The picker shows the issue itself, not the Files banner.
-              files.clearIssue();
-
-              return result;
-            },
-            tree,
-          })
-        : null,
-    // `files` is a fresh object each render; the tree is what the source reads.
-    [tree],
-  );
-  const foldersById = useMemo(
-    () => indexRehearsalLibraryFolders(tree?.folders ?? []),
-    [tree],
-  );
+  const { foldersById, source } = useLibraryFolderPickerSource(files);
 
   if (!action || !source) {
     return null;

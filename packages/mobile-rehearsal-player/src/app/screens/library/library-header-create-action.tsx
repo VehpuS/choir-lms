@@ -6,7 +6,11 @@ import { appTheme } from '../../utils/theme';
 import type { UseLibraryFilesResult } from '../../library/saved-rehearsal-library/use-library-files';
 import { requestPlaylistCreateDialog } from './library-playlist-create-request';
 
-export type LibraryCreateDockMode = 'files' | 'playlists' | null;
+export type LibraryCreateDockMode =
+  | 'files'
+  | 'playlists'
+  | 'sheet-music'
+  | null;
 
 type LibraryHeaderCreateActionProps = {
   canMutatePlaylists: boolean;
@@ -15,6 +19,7 @@ type LibraryHeaderCreateActionProps = {
   files: UseLibraryFilesResult;
   /** True while the floating `+` is in use (compact layout) or a bulk bar replaces it. */
   isHidden: boolean;
+  onAddSheetMusic: () => void;
 };
 
 const ICON_SIZE = 18;
@@ -29,6 +34,7 @@ export const LibraryHeaderCreateAction = ({
   dockMode,
   files,
   isHidden,
+  onAddSheetMusic,
 }: LibraryHeaderCreateActionProps) => {
   if (isHidden) {
     return null;
@@ -55,6 +61,18 @@ export const LibraryHeaderCreateAction = ({
         disabled={!canMutatePlaylists}
         icon="plus"
         onPress={requestPlaylistCreateDialog}
+        size={ICON_SIZE}
+        style={styles.button}
+      />
+    );
+  }
+
+  if (dockMode === 'sheet-music') {
+    return (
+      <SurfaceIconButton
+        accessibilityLabel="Add sheet music"
+        icon="plus"
+        onPress={onAddSheetMusic}
         size={ICON_SIZE}
         style={styles.button}
       />

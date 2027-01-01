@@ -1,5 +1,5 @@
 import {
-  detectSheetMusicFormat,
+  sheetMusicLocationKey,
   type NamedLoop,
 } from '@org/audio-library-models';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -16,7 +16,10 @@ import {
 import { suggestSheetMusicQuery } from '../sheet-music-search-terms';
 import { SheetMusicViewer } from '../viewer';
 import { isViewableSource, resolveExternalUrl } from '../viewer/model';
-import { createDriveAddition } from '../drive-picker/model';
+import {
+  createDriveAddition,
+  createUploadedAddition,
+} from '../drive-picker/model';
 import {
   COMPOSITE_SHEET_MUSIC_ADD_LABEL,
   COMPOSITE_SHEET_MUSIC_EMPTY_MESSAGE,
@@ -32,6 +35,7 @@ import { resolveCompositeSheetMusicOps } from '../../composite/content/composite
 import { DriveSheetMusicPickerSheet } from '../drive-picker/drive-sheet-music-picker-sheet';
 import { SheetMusicManagerSheet } from './sheet-music-manager-sheet';
 import { resolveSheetMusicViewTarget } from './view-request-model';
+import { requestLibrarySheetMusic } from '../saved/library-sheet-music-requests';
 import type { SaveLinkOutcome } from '../save-to-drive/save-flow-model';
 import { SaveToDriveSheet } from '../save-to-drive/save-to-drive-sheet';
 import type { SavedDriveFileResult } from '../save-to-drive/use-save-to-drive';
@@ -92,9 +96,19 @@ export const SheetMusicHost = ({
   // A composite shows the combined list of its stems (composite-tracks 8.1).
   const [compositeId, setCompositeId] = useState<string | null>(null);
   const composites = useComposites();
+  const savedSheetMusic = useSavedSheetMusic();
   const composite = compositeId
     ? composites.find(({ id }) => id === compositeId)
     : undefined;
+  const savedKeys = useMemo(
+    () =>
+      new Set(
+        savedSheetMusic.map(({ source }) =>
+          sheetMusicLocationKey(source.location),
+        ),
+      ),
+    [savedSheetMusic],
+  );
   const compositeView = useMemo(
     () =>
       composite
@@ -107,7 +121,6 @@ export const SheetMusicHost = ({
   const [savedSheetMusicId, setSavedSheetMusicId] = useState<string | null>(
     null,
   );
-  const savedSheetMusic = useSavedSheetMusic();
   const savedScore = savedSheetMusicId
     ? savedSheetMusic.find(({ id }) => id === savedSheetMusicId)
     : undefined;
@@ -145,7 +158,9 @@ export const SheetMusicHost = ({
       if (request.action === 'composite-sheet-music') {
         setSavedSheetMusicId(null);
         setItem(null);
-        setIsViewerOnly(false);
+        // With a source of its own list, the viewer alone opens on it.
+        setIsViewerOnly(request.sheetMusicId !== undefined);
+        setViewerSourceId(request.sheetMusicId ?? null);
         setCompositeId(request.id);
         return;
       }
@@ -283,19 +298,9 @@ export const SheetMusicHost = ({
       return 'linked';
     }
 
-    const format = detectSheetMusicFormat({ name: file.name });
+    const addition = createUploadedAddition(file);
     const countBefore = sourcesRef.current?.length ?? 0;
-    const wasAdded =
-      format !== 'refused' &&
-      format !== 'link' &&
-      (await ops.add(
-        createDriveAddition({
-          format,
-          id: file.fileId,
-          mimeType: '',
-          name: file.name,
-        }),
-      ));
+    const wasAdded = addition !== null && (await ops.add(addition));
 
     if (!wasAdded) {
       return 'failed';
@@ -346,6 +351,15 @@ export const SheetMusicHost = ({
             openExternal(resolveExternalUrl(source));
           }}
           onRemove={(source) => ops.remove(source.id)}
+          libraryCopies={{
+            keys: savedKeys,
+            onCopy: (source) =>
+              requestLibrarySheetMusic({
+                kind: 'copy',
+                ownerName: owner.name,
+                source,
+              }),
+          }}
           onRename={(source, label) => ops.update(source.id, { label })}
           onSaveToDrive={
             CAN_SAVE_TO_DRIVE

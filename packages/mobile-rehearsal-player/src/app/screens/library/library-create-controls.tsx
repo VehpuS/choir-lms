@@ -2,6 +2,7 @@ import type { LibraryFilesSuccessFeedback } from '../../library/components/saved
 import { useIsBulkActionBarPinned } from '../../library/selection/use-pinned-bulk-action-bar';
 import { useLayoutClass } from '../../routing/shell/layout-class';
 import { LibraryFilesCreateControls } from './library-files-create-controls';
+import { LibrarySheetMusicAddButton } from './library-sheet-music-add-button';
 import { LibraryPlaylistCreateControls } from './library-playlist-create-controls';
 import type { LibraryCreateDockMode } from './library-header-create-action';
 import type { LibraryScreenProps } from './library-screen-types';
@@ -25,6 +26,7 @@ type LibraryCreateControlsProps = {
   dockMode: LibraryCreateDockMode;
   isFloating: boolean;
   libraryController: LibraryScreenProps['libraryController'];
+  onAddSheetMusic: () => void;
   onFilesPlaylistCreateDialogVisibilityChange: (isVisible: boolean) => void;
   onPlaylistsCreateDialogVisibilityChange: (isVisible: boolean) => void;
   onRequestAddDestination: () => void;
@@ -41,6 +43,7 @@ export const LibraryCreateControls = ({
   dockMode,
   isFloating,
   libraryController,
+  onAddSheetMusic,
   onFilesPlaylistCreateDialogVisibilityChange,
   onPlaylistsCreateDialogVisibilityChange,
   onRequestAddDestination,
@@ -69,5 +72,8 @@ export const LibraryCreateControls = ({
       onSelectPlaylist={onSelectCreatedPlaylist}
       playlistIssue={libraryController.playlists.issue}
     />
+    {isFloating && dockMode === 'sheet-music' ? (
+      <LibrarySheetMusicAddButton onPress={onAddSheetMusic} />
+    ) : null}
   </>
 );

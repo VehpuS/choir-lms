@@ -47,7 +47,9 @@ export const LibrarySearchSortBlock = (props: LibrarySearchSortBlockProps) => {
           selectedField={props.filesSortMode}
         />
       );
-    // YouTube videos are saved sources and sort like tracks.
+    // YouTube videos and sheet music have a name and a date too, so they share
+    // the tracks' sort.
+    case 'sheet-music':
     case 'tracks':
     case 'youtube':
       return (

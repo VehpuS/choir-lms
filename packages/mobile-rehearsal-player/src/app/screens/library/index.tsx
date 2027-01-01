@@ -4,6 +4,8 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { FloatingVideoSpacer } from '../../components/floating-video/floating-video-spacer';
 import { StickyHeaderProvider } from '../../components/sticky-header';
 import { SavedRehearsalLibrarySection } from '../../library/components/saved-rehearsal-library-section';
+import { createLibraryFilesSuccessFeedback } from '../../library/components/saved-rehearsal-library-section/library-files-success-feedback';
+import { requestLibrarySheetMusic } from '../../library/sheet-music/saved/library-sheet-music-requests';
 import type { LibraryBrowseCreateDockMode } from '../../library/components/saved-rehearsal-library-section/types';
 import { useSavedRehearsalLibrarySearch } from '../../library/components/saved-rehearsal-library-section/use-saved-rehearsal-library-search';
 import { useSavedRehearsalLibrarySearchPanel } from '../../library/components/saved-rehearsal-library-section/use-saved-rehearsal-library-search-panel';
@@ -107,6 +109,17 @@ export const LibraryScreen = ({
   const handlePlaylistCreated = useCallback((playlistId: string) => {
     playlistSelectionHandlerRef.current?.(playlistId);
   }, []);
+  // The Sheet music view's `+` saves at the top of the library; the Files menu
+  // has its own `Add sheet music` for the open folder.
+  const addSheetMusic = () => {
+    requestLibrarySheetMusic({
+      folderId: libraryController.savedLibrary.files.rootFolderId ?? undefined,
+      folderName: 'Library',
+      kind: 'add',
+      onSaved: (note) =>
+        librarySuccessFeedback.show(createLibraryFilesSuccessFeedback(note)),
+    });
+  };
   const headerSearchProps = resolveLibraryHeaderSearchProps({
     detailSearchActions,
     playlistDetailPlayback,
@@ -127,6 +140,7 @@ export const LibraryScreen = ({
               dockMode={browseCreateDockMode}
               files={libraryController.savedLibrary.files}
               isHidden={!createDock.isInHeader}
+              onAddSheetMusic={addSheetMusic}
             />
           }
           detailSearchActions={detailSearchActions}
@@ -282,6 +296,7 @@ export const LibraryScreen = ({
           dockMode={browseCreateDockMode}
           isFloating={createDock.isFloating}
           libraryController={libraryController}
+          onAddSheetMusic={addSheetMusic}
           onFilesPlaylistCreateDialogVisibilityChange={
             setIsFilesPlaylistCreateDialogVisible
           }

@@ -21,11 +21,11 @@ Each section is a batch: validated and committed on its own. Nothing starts befo
 
 ## 3. The Sheet music view
 
-- [ ] 3.1 The merged list model: once per file, both sections, composites, search and sort; with specs
-- [ ] 3.2 The view, its rows and menus, its empty state, and `Sheet music` in the switcher
-- [ ] 3.3 `Copy to library` from the view and from the `Sheet music` sheet, with the library folder picker
-- [ ] 3.4 `Add sheet music` in the view and in the Files create menu: Drive, this device, web link
-- [ ] 3.5 Browser scenario: copy from a track, change the copy, check the track is unchanged; add from a link; remove
+- [x] 3.1 The merged list model: once per file, both sections, composites, search and sort; with specs
+- [x] 3.2 The view, its rows and menus, its empty state, and `Sheet music` in the switcher
+- [x] 3.3 `Copy to library` from the view and from the `Sheet music` sheet, with the library folder picker
+- [x] 3.4 `Add sheet music` in the view and in the Files create menu: Drive, this device, web link
+- [x] 3.5 Browser scenario: copy from a track, change the copy, check the track is unchanged; add from a link; remove
 
 ## 4. Offline
 
@@ -41,5 +41,5 @@ Each section is a batch: validated and committed on its own. Nothing starts befo
 
 - [ ] F.1 `From your library` when adding sheet music to a track or composite
 - [ ] F.2 Tags on saved sheet music, and sheet music in Recents
-- [ ] F.3 Bug: `Save to Drive` in a sheet music row's options has no icon, so it is centred while the other rows are left-aligned (`sheet-music-row.tsx`); verify in the options sheet
+- [x] F.3 Bug: `Save to Drive` in a sheet music row's options has no icon, so it is centred while the other rows are left-aligned (`sheet-music-row.tsx`); verify in the options sheet
 - [ ] F.4 The agent tools find and open saved sheet music

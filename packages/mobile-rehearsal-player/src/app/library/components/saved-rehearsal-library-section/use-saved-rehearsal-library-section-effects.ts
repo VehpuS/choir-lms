@@ -162,6 +162,10 @@ export const useSavedRehearsalLibrarySectionEffects = ({
       if (selectedView === 'playlists') {
         nextDockMode = 'playlists';
       }
+
+      if (selectedView === 'sheet-music') {
+        nextDockMode = 'sheet-music';
+      }
     }
 
     onBrowseCreateDockChange?.(nextDockMode);

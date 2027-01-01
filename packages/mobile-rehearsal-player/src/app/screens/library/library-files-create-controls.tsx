@@ -23,6 +23,7 @@ import { createPlaylistWithFilesLocation } from '../../library/saved-rehearsal-l
 import { CAN_ADD_DEVICE_TRACKS } from '../../library/device-tracks/choose-device-track';
 import { requestDeviceTrackAdd } from '../../library/device-tracks/device-track-requests';
 import { CAN_PLAY_YOUTUBE } from '../../library/youtube/player/youtube-iframe-api';
+import { requestLibrarySheetMusic } from '../../library/sheet-music/saved/library-sheet-music-requests';
 import { requestYouTubeTrackAdd } from '../../library/youtube/add/youtube-track-requests';
 
 type LibraryFilesCreateControlsProps = {
@@ -172,6 +173,22 @@ export const LibraryFilesCreateControls = ({
         setIsFilesFolderDialogVisible(true);
       },
       tone: 'primary' as const,
+    },
+    {
+      id: 'add-sheet-music',
+      label: 'Add sheet music',
+      onPress: () => {
+        setIsFilesCreateMenuVisible(false);
+        requestLibrarySheetMusic({
+          folderId:
+            files.explorer?.currentFolder.id ?? files.rootFolderId ?? undefined,
+          folderName: filesFolderLabel,
+          kind: 'add',
+          onSaved: (note) =>
+            onShowSuccessFeedback(createLibraryFilesSuccessFeedback(note)),
+        });
+      },
+      tone: 'secondary' as const,
     },
     {
       id: 'add-tracks-from-drive',
