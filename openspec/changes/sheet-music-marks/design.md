@@ -4,7 +4,7 @@ The viewer draws a PDF as pages and MusicXML or MIDI as one sideways strip. Both
 
 Mock: [sheet-music-marks.html](mockups/sheet-music-marks.html).
 
-Status: waits for the user's answer on the mock.
+Status: Moshe approved the mock and the plan on 2027-01-01 ("Build it"), after asking for a color picker, a width slider and marks that can be moved and resized.
 
 ## Decisions
 
@@ -20,6 +20,7 @@ Status: waits for the user's answer on the mock.
    **Marks can be changed, not only erased.** The user asked to "select, move, resize (if relevant), etc" (2027-01-01). `Select` is the first tool. A tap selects one mark and frames it: dragging it moves it, its corner resizes it in proportion (a stroke's shape, a text's letters; a comment pin has one size), and the color row and slider act on it in place of a tool. `Edit text`, `Duplicate` and `Delete` sit beside the slider. A mark has to be selected before it can be dragged, so a scroll that starts on a mark never moves it. A new text is selected once it is added, ready to be nudged. On a keyboard, arrows nudge, Delete removes and Escape deselects.
 
    **A moved mark belongs to where it lands.** On a score it takes the nearest staff at the end of the move, by the middle of its frame, and hides with that part from then on; on a PDF it takes the page it was dropped on. Each move, resize, recolor or slider drag is one undo step.
+
 7. **One finger draws, two scroll.** With `Select`, one finger scrolls anywhere but on the selected mark. That is also the way to scroll without a two-finger gesture (WCAG 2.5.1). A PDF still pinches to zoom. Once a stylus has touched the page, touches scroll and only the stylus draws.
 8. **The eraser removes whole marks.** A tap or a rub removes every mark it touches, as one undo step. Undo and redo last for the annotating session, and cover `Remove all marks`.
 9. **Marks have their own store.** The library lives in browser storage that holds about 5 MB, and freehand strokes could fill it and block every other save. Marks go to their own IndexedDB database, one record per file, like recordings and waveform peaks. Strokes are thinned (Ramer-Douglas-Peucker) and rounded before they are saved. A mark is saved when it is finished; if a save fails, the viewer says so and keeps the marks on screen.

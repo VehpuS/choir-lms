@@ -4,7 +4,7 @@ Each section is a batch: validated and committed on its own. Nothing starts befo
 
 ## 0. Agree
 
-- [ ] 0.1 Moshe approves the mock and the plan
+- [x] 0.1 Moshe approves the mock and the plan (2027-01-01: "Build it")
 
 ## 1. The marks themselves
 
