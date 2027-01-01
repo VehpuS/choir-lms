@@ -140,35 +140,33 @@ const replaceLink = (
   ),
 });
 
-/**
- * Makes room for a saved score's new name before its record takes it. The
- * renamed link gets the name, which is refused when its folder has it already.
- * A score has one name everywhere, so its other links are renamed with it: a
- * name one of them has was only ever there to avoid a clash, and is worked out
- * again. All of it is one write; `followSheetMusicName` comes after the record.
- */
-export const reserveSheetMusicName = async (
-  repository: SheetMusicTreeRepository,
-  ownerId: string,
-  fileLink: RehearsalLibraryFileLinkNode,
-  label: string,
-): Promise<RehearsalLibraryFileTree> => {
-  const entityCollections = await loadCanonicalCollections(repository, ownerId);
-  const tree = await persistSynchronizedLibraryFileTree(
-    repository,
-    ownerId,
-    entityCollections,
+const linksTo = (
+  tree: RehearsalLibraryFileTree,
+  sheetMusicId: string,
+): RehearsalLibraryFileLinkNode[] =>
+  tree.fileLinks.filter(
+    ({ entityId, entityKind }) =>
+      entityKind === 'sheet-music' && entityId === sheetMusicId,
   );
-  const renamed = { ...fileLink, visibleName: label };
-  const renamedLinks = [renamed];
-  let nextTree = replaceLink(tree, renamed);
 
-  for (const other of tree.fileLinks) {
-    if (
-      other.entityKind === 'sheet-music' &&
-      other.entityId === fileLink.entityId &&
-      other.id !== fileLink.id
-    ) {
+/**
+ * The score's links under its new name: `fileLink`, where the user renamed it,
+ * takes the name as it is. A score has one name everywhere, so the others are
+ * named with it: a name one of them has was only ever there to avoid a clash,
+ * and is worked out again.
+ */
+const nameLinks = (options: {
+  entityCollections: RehearsalLibraryEntityCollections;
+  fileLink: RehearsalLibraryFileLinkNode;
+  label: string;
+  tree: RehearsalLibraryFileTree;
+}): RehearsalLibraryFileLinkNode[] => {
+  const { entityCollections, fileLink, label, tree } = options;
+  const named = [{ ...fileLink, visibleName: label }];
+  let nextTree = named.reduce(replaceLink, tree);
+
+  for (const other of linksTo(tree, fileLink.entityId)) {
+    if (other.id !== fileLink.id) {
       const clashName = resolveClashName({
         entityCollections,
         fileLink: other,
@@ -177,36 +175,66 @@ export const reserveSheetMusicName = async (
       });
       const next = { ...other, visibleName: clashName ?? label };
 
-      renamedLinks.push(next);
+      named.push(next);
       nextTree = replaceLink(nextTree, next);
     }
   }
 
-  return repository.saveLibraryNodes(ownerId, { fileLinks: renamedLinks });
+  return named;
 };
 
 /**
- * Once the record has its new name, lets the links that show exactly that name
- * take it from the record again. One with a name of its own keeps it.
+ * Renames a saved score from one of its links in Files. The links take the
+ * name first, in one write that is refused when the link's own folder has it
+ * already; then `changeRecord` gives it to the record, and the links follow
+ * the record again. When the record can't take it, the links get their old
+ * names back.
  */
-export const followSheetMusicName = async (
+export const renameSheetMusicInRepository = async (
   repository: SheetMusicTreeRepository,
   ownerId: string,
-  sheetMusicId: string,
-  label: string,
+  options: {
+    /** Resolves to false when the record no longer exists. */
+    changeRecord: () => Promise<boolean>;
+    fileLink: RehearsalLibraryFileLinkNode;
+    label: string;
+  },
 ): Promise<RehearsalLibraryFileTree> => {
-  const tree = await persistSynchronizedLibraryFileTree(repository, ownerId);
-
-  return repository.saveLibraryNodes(ownerId, {
-    fileLinks: tree.fileLinks
-      .filter(
-        ({ entityId, entityKind, visibleName }) =>
-          entityKind === 'sheet-music' &&
-          entityId === sheetMusicId &&
-          visibleName === label,
-      )
-      .map((fileLink) => omit(fileLink, ['visibleName'])),
+  const { changeRecord, fileLink, label } = options;
+  const entityCollections = await loadCanonicalCollections(repository, ownerId);
+  const tree = await persistSynchronizedLibraryFileTree(
+    repository,
+    ownerId,
+    entityCollections,
+  );
+  const named = nameLinks({ entityCollections, fileLink, label, tree });
+  const namedTree = await repository.saveLibraryNodes(ownerId, {
+    fileLinks: named,
   });
+
+  try {
+    if (!(await changeRecord())) {
+      throw new Error('This sheet music is no longer in the library.');
+    }
+  } catch (error) {
+    await repository
+      .saveLibraryNodes(ownerId, {
+        fileLinks: linksTo(tree, fileLink.entityId),
+      })
+      .catch(() => undefined);
+
+    throw error;
+  }
+
+  // Every link already shows the right name, so failing here changes nothing
+  // the user sees, and the next rename works the names out again.
+  return repository
+    .saveLibraryNodes(ownerId, {
+      fileLinks: named
+        .filter(({ visibleName }) => visibleName === label)
+        .map((link) => omit(link, ['visibleName'])),
+    })
+    .catch(() => namedTree);
 };
 
 /** Removes a saved score and its links in Files; nothing else refers to it. */

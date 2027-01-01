@@ -6,6 +6,7 @@ import {
   createDriveAudioSource,
   parseLibraryBundle,
   type LibrarySheetMusic,
+  type RehearsalLibraryFileLinkNode,
   type SheetMusicSource,
 } from '@org/audio-library-models';
 import AsyncStorage, {
@@ -20,10 +21,9 @@ import { REHEARSAL_LIBRARY_ROOT_FOLDER_ID as ROOT } from './rehearsal-library-fi
 import { AsyncStoragePracticeRepository } from './rehearsal-playback.js';
 import {
   createSheetMusicFileLink,
-  followSheetMusicName,
   listStoredSheetMusic,
   placeSheetMusicInFolder,
-  reserveSheetMusicName,
+  renameSheetMusicInRepository,
   updateStoredSheetMusic,
 } from './sheet-music-storage.ts';
 
@@ -144,7 +144,7 @@ describe('saved sheet music storage', () => {
     assert.equal(link?.visibleName, undefined);
   });
 
-  describe('reserving a new name', () => {
+  describe('renaming', () => {
     const inConcert = createSheetMusicFileLink(kyrie, FOLDER.id);
     const inRoot = {
       ...inConcert,
@@ -158,6 +158,26 @@ describe('saved sheet music storage', () => {
           visibleName,
         ]),
       );
+    const setLabel = async (label: string) => {
+      const next = await updateStoredSheetMusic(OWNER_ID, (current) =>
+        current.map((saved) => ({
+          ...saved,
+          source: { ...saved.source, label },
+        })),
+      );
+
+      return next.length > 0;
+    };
+    const rename = (
+      label: string,
+      fileLink: RehearsalLibraryFileLinkNode = inConcert,
+      changeRecord = () => setLabel(label),
+    ) =>
+      renameSheetMusicInRepository(repository, OWNER_ID, {
+        changeRecord,
+        fileLink,
+        label,
+      });
 
     beforeEach(async () => {
       await save(kyrie);
@@ -167,34 +187,8 @@ describe('saved sheet music storage', () => {
       });
     });
 
-    it('names the other link where the name is taken', async () => {
-      // The root holds the track `Kyrie alto`; the concert folder does not.
-      await reserveSheetMusicName(
-        repository,
-        OWNER_ID,
-        inConcert,
-        'Kyrie alto',
-      );
-
-      assert.deepEqual(await namesById(), {
-        [inConcert.id]: 'Kyrie alto',
-        [inRoot.id]: 'Kyrie alto (sheet music)',
-      });
-    });
-
-    const renameTo = async (label: string) => {
-      await reserveSheetMusicName(repository, OWNER_ID, inConcert, label);
-      await updateStoredSheetMusic(OWNER_ID, (current) =>
-        current.map((saved) => ({
-          ...saved,
-          source: { ...saved.source, label },
-        })),
-      );
-      await followSheetMusicName(repository, OWNER_ID, kyrie.id, label);
-    };
-
-    it('lets every link follow the record again where the name is free', async () => {
-      await renameTo('Gloria');
+    it('lets every link follow the record where the name is free', async () => {
+      await rename('Gloria');
 
       assert.deepEqual(await namesById(), {
         [inConcert.id]: undefined,
@@ -202,11 +196,15 @@ describe('saved sheet music storage', () => {
       });
     });
 
-    it('works a clash name out again on the next rename', async () => {
-      await renameTo('Kyrie alto');
-      assert.equal((await namesById())[inRoot.id], 'Kyrie alto (sheet music)');
+    it('names another link where the name is taken, until the next rename', async () => {
+      // The root holds the track `Kyrie alto`; the concert folder does not.
+      await rename('Kyrie alto');
+      assert.deepEqual(await namesById(), {
+        [inConcert.id]: undefined,
+        [inRoot.id]: 'Kyrie alto (sheet music)',
+      });
 
-      await renameTo('Sanctus');
+      await rename('Sanctus');
       assert.deepEqual(await namesById(), {
         [inConcert.id]: undefined,
         [inRoot.id]: undefined,
@@ -214,34 +212,47 @@ describe('saved sheet music storage', () => {
     });
 
     it('tells a copy in the same folder apart', async () => {
-      const copy = { ...inRoot, visibleName: 'Kyrie Copy' };
-
-      await repository.saveLibraryFileLink(OWNER_ID, {
-        ...copy,
+      const copy = {
+        ...inRoot,
         parentFolderId: FOLDER.id,
-      });
-      await reserveSheetMusicName(
-        repository,
-        OWNER_ID,
-        { ...copy, parentFolderId: FOLDER.id },
-        'Gloria',
-      );
+        visibleName: 'Kyrie Copy',
+      };
+
+      await repository.saveLibraryFileLink(OWNER_ID, copy);
+      await rename('Gloria', copy);
 
       assert.deepEqual(await namesById(), {
         [inConcert.id]: 'Gloria (sheet music)',
-        [inRoot.id]: 'Gloria',
+        [inRoot.id]: undefined,
       });
     });
 
     it('changes nothing when its own folder has the name', async () => {
-      await assert.rejects(
-        reserveSheetMusicName(repository, OWNER_ID, inRoot, 'Kyrie alto'),
-        /already exists/,
-      );
+      await assert.rejects(rename('Kyrie alto', inRoot), /already exists/);
+      assert.deepEqual(await repository.listSheetMusic(OWNER_ID), [kyrie]);
       assert.deepEqual(await namesById(), {
         [inConcert.id]: undefined,
         [inRoot.id]: undefined,
       });
+    });
+
+    it('puts the old names back when the record could not be saved', async () => {
+      await rename('Kyrie alto');
+      const before = await namesById();
+
+      await assert.rejects(
+        rename('Sanctus', inConcert, () =>
+          Promise.reject(new Error('storage is full')),
+        ),
+        /storage is full/,
+      );
+      assert.deepEqual(await namesById(), before);
+
+      await assert.rejects(
+        rename('Sanctus', inConcert, async () => false),
+        /no longer in the library/,
+      );
+      assert.deepEqual(await namesById(), before);
     });
   });
 

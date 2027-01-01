@@ -5,8 +5,7 @@ import {
   type RehearsalLibraryFolderNode,
 } from '@org/audio-library-models';
 import {
-  followSheetMusicName,
-  reserveSheetMusicName,
+  renameSheetMusicInRepository,
   type AsyncStoragePracticeRepository,
   type TrackRenameCopies,
 } from '@org/audio-library-runtime';
@@ -60,30 +59,6 @@ export const createLibraryFilesRenameOperations = ({
       label: `Use "${suggestedName}"`,
       suggestedName,
     };
-  };
-
-  /**
-   * Saved sheet music has one name everywhere, so once the folders have room
-   * for it the record takes the name and its links go back to following it.
-   */
-  const renameSheetMusic = async (
-    fileLink: RehearsalLibraryFileLinkNode,
-    label: string,
-  ) => {
-    await reserveSheetMusicName(
-      practiceRepository,
-      LOCAL_REHEARSAL_LIBRARY_OWNER_ID,
-      fileLink,
-      label,
-    );
-    await getSavedSheetMusicStore().change(fileLink.entityId, { label });
-
-    return followSheetMusicName(
-      practiceRepository,
-      LOCAL_REHEARSAL_LIBRARY_OWNER_ID,
-      fileLink.entityId,
-      label,
-    );
   };
 
   return {
@@ -165,7 +140,18 @@ export const createLibraryFilesRenameOperations = ({
       try {
         // Saving the name on the link refuses one the folder already has.
         const nextTree = isSheetMusic
-          ? await renameSheetMusic(fileLink, trimmedName)
+          ? await renameSheetMusicInRepository(
+              practiceRepository,
+              LOCAL_REHEARSAL_LIBRARY_OWNER_ID,
+              {
+                changeRecord: () =>
+                  getSavedSheetMusicStore().change(fileLink.entityId, {
+                    label: trimmedName,
+                  }),
+                fileLink,
+                label: trimmedName,
+              },
+            )
           : await practiceRepository.saveLibraryFileLink(
               LOCAL_REHEARSAL_LIBRARY_OWNER_ID,
               { ...fileLink, visibleName: trimmedName },
