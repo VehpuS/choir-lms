@@ -63,6 +63,8 @@ export type LibraryFilesIssue = {
 export type LibraryFilesOperationResult = {
   didComplete: boolean;
   issue: LibraryFilesIssue | null;
+  /** What a renamed file is called now, which can differ from what was typed. */
+  name?: string;
 };
 
 const normalizeLibraryFilesNodeName = (value: string) => {

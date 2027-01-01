@@ -25,6 +25,16 @@ const link = {
   location: { kind: 'url' as const, url: 'https://host.example/gloria' },
 };
 
+/** A promise the test settles itself, to hold one step open. */
+const createGate = () => {
+  let open: () => void = () => undefined;
+  const opened = new Promise<void>((resolve) => {
+    open = resolve;
+  });
+
+  return { open: () => open(), opened };
+};
+
 describe('saved sheet music store', () => {
   let stored: LibrarySheetMusic[];
   let placed: [string, string | undefined][];
@@ -95,8 +105,62 @@ describe('saved sheet music store', () => {
       place: () => Promise.reject(new Error('gone')),
     });
 
-    assert.equal((await failing.add(link, 'folder:gone')).status, 'saved');
+    const result = await failing.add(link, 'folder:gone');
+
+    assert.equal(result.status === 'saved' && result.isInFolder, false);
+    assert.equal(result.status, 'saved');
     assert.equal(failing.getSnapshot().length, 1);
+  });
+
+  it('shows every save when a slow folder lets a later one finish first', async () => {
+    const slow = createGate();
+    const overlapping = createSavedSheetMusicStore({
+      storage: {
+        list: async () => stored,
+        update: async (change) => (stored = change(stored)),
+        remove: async () => undefined,
+      },
+      place: async (_saved, folderId) =>
+        folderId === 'folder:slow' ? slow.opened : undefined,
+    });
+    const first = overlapping.copy(onTrack, 'folder:slow');
+
+    await overlapping.add(link);
+    slow.open();
+    await first;
+
+    assert.deepEqual(
+      overlapping.getSnapshot().map(({ source }) => source.label),
+      ['Kyrie', 'Gloria'],
+    );
+  });
+
+  it('keeps a save that finishes while another score is removed', async () => {
+    const tidied = createGate();
+    const overlapping = createSavedSheetMusicStore({
+      storage: {
+        list: async () => stored,
+        update: async (change) => (stored = change(stored)),
+        remove: async (id) => {
+          stored = stored.filter((saved) => saved.id !== id);
+          await tidied.opened;
+        },
+      },
+      place: async () => undefined,
+    });
+    const copied = await overlapping.copy(onTrack);
+    const removal = overlapping.remove(
+      copied.status === 'failed' ? '' : copied.saved.id,
+    );
+
+    await overlapping.add(link);
+    tidied.open();
+    await removal;
+
+    assert.deepEqual(
+      overlapping.getSnapshot().map(({ source }) => source.label),
+      ['Gloria'],
+    );
   });
 
   it('changes a copy and says whether it is still there', async () => {

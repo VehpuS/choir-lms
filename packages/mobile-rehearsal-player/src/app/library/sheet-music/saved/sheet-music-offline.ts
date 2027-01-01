@@ -6,6 +6,7 @@ import type {
   LibrarySheetMusicNote,
   LibrarySheetMusicRequest,
 } from './library-sheet-music-requests';
+import { getSavedSheetMusicStore } from './saved-sheet-music-store-instance';
 
 type OfflineRequest = Extract<
   LibrarySheetMusicRequest,
@@ -17,11 +18,20 @@ const notKept = (message: string): LibrarySheetMusicNote => ({
   title: 'Not kept offline',
 });
 
+const isInLibrary = (sheetMusicId: string): boolean =>
+  getSavedSheetMusicStore()
+    .getSnapshot()
+    .some(({ id }) => id === sheetMusicId);
+
 /** Runs a saved score's `Keep offline` or `Remove from offline`; a failure says why. */
 export const runSheetMusicOfflineRequest = async (
   { kind, onNote, sheetMusic }: OfflineRequest,
   accessToken: string | undefined,
-  actions = { keep: keepSheetMusicOffline, remove: removeSheetMusicOffline },
+  actions = {
+    isSaved: isInLibrary,
+    keep: keepSheetMusicOffline,
+    remove: removeSheetMusicOffline,
+  },
 ): Promise<void> => {
   const { label } = sheetMusic.source;
 
@@ -41,5 +51,10 @@ export const runSheetMusicOfflineRequest = async (
     }
   } catch {
     onNote?.(notKept(`${label} could not be downloaded. Try again.`));
+  }
+
+  // Removed while it downloaded: the library's own clean-up ran too early.
+  if (!actions.isSaved(sheetMusic.id)) {
+    await actions.remove(sheetMusic.id).catch(() => undefined);
   }
 };

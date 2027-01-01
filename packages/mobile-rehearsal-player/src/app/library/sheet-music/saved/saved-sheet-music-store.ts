@@ -17,23 +17,28 @@ export type SavedSheetMusicStorage = {
   update: (
     change: (saved: LibrarySheetMusic[]) => LibrarySheetMusic[],
   ) => Promise<LibrarySheetMusic[]>;
-  /** Deletes one record with its links in Files and returns what is left. */
-  remove: (sheetMusicId: string) => Promise<LibrarySheetMusic[]>;
+  /** Deletes one record with its links in Files. */
+  remove: (sheetMusicId: string) => Promise<unknown>;
 };
 
 export type SavedSheetMusicStoreOptions = {
   storage: SavedSheetMusicStorage;
   /**
    * Awaited after a new score is saved and before it is published, so its
-   * folder is in place when listeners read it. A failure is ignored: the score
-   * stays at the top of the library, where the tree sync puts it.
+   * folder is in place when listeners read it. After a failure the score stays
+   * at the top of the library, where the tree sync puts it, and the result says
+   * so.
    */
   place: (sheetMusic: LibrarySheetMusic, folderId?: string) => Promise<void>;
 };
 
-/** `exists`: the library already has this file, under `saved`'s name. */
+/**
+ * `exists`: the library already has this file, under `saved`'s name.
+ * `isInFolder`: false when the chosen folder could not take the new score.
+ */
 export type SaveSheetMusicResult =
-  | { status: 'saved' | 'exists'; saved: LibrarySheetMusic }
+  | { status: 'exists'; saved: LibrarySheetMusic }
+  | { status: 'saved'; saved: LibrarySheetMusic; isInFolder: boolean }
   | { status: 'failed' };
 
 export type SavedSheetMusicStore = {
@@ -94,15 +99,21 @@ export const createSavedSheetMusicStore = (
       return existing ? saved : [...saved, created];
     });
 
-    if (!existing) {
-      await place(created, folderId).catch(() => undefined);
+    if (existing) {
+      publish(next);
+
+      return { status: 'exists', saved: existing };
     }
 
-    publish(next);
+    const isInFolder = await place(created, folderId).then(
+      () => true,
+      () => false,
+    );
 
-    return existing
-      ? { status: 'exists', saved: existing }
-      : { status: 'saved', saved: created };
+    // Read again: another save may have finished while this one was placed.
+    publish(await storage.list());
+
+    return { status: 'saved', saved: created, isInFolder };
   };
 
   const edit = async (
@@ -147,7 +158,9 @@ export const createSavedSheetMusicStore = (
         return source ? { ...entry, source } : entry;
       }),
     remove: async (sheetMusicId) => {
-      publish(await storage.remove(sheetMusicId));
+      await storage.remove(sheetMusicId);
+      // Read again: removing also tidies Files, and a save may finish meanwhile.
+      publish(await storage.list());
     },
   };
 };

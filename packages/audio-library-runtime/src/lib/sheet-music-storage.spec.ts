@@ -22,6 +22,7 @@ import {
   createSheetMusicFileLink,
   listStoredSheetMusic,
   placeSheetMusicInFolder,
+  reserveSheetMusicName,
   updateStoredSheetMusic,
 } from './sheet-music-storage.ts';
 
@@ -140,6 +141,85 @@ describe('saved sheet music storage', () => {
 
     assert.equal(link?.parentFolderId, FOLDER.id);
     assert.equal(link?.visibleName, undefined);
+  });
+
+  describe('reserving a new name', () => {
+    const inConcert = createSheetMusicFileLink(kyrie, FOLDER.id);
+    const inRoot = {
+      ...inConcert,
+      id: 'file-link:second',
+      parentFolderId: ROOT,
+    };
+    const namesById = async () =>
+      Object.fromEntries(
+        (await sheetMusicLinks()).map(({ id, visibleName }) => [
+          id,
+          visibleName,
+        ]),
+      );
+
+    beforeEach(async () => {
+      await save(kyrie);
+      await repository.saveLibraryNodes(OWNER_ID, {
+        folders: [FOLDER],
+        fileLinks: [inConcert, inRoot],
+      });
+    });
+
+    it('names the other link where the name is taken', async () => {
+      // The root holds the track `Kyrie alto`; the concert folder does not.
+      await reserveSheetMusicName(
+        repository,
+        OWNER_ID,
+        inConcert,
+        'Kyrie alto',
+      );
+
+      assert.deepEqual(await namesById(), {
+        [inConcert.id]: 'Kyrie alto',
+        [inRoot.id]: 'Kyrie alto (sheet music)',
+      });
+    });
+
+    it('leaves the other link following the record where the name is free', async () => {
+      await reserveSheetMusicName(repository, OWNER_ID, inConcert, 'Gloria');
+
+      assert.deepEqual(await namesById(), {
+        [inConcert.id]: 'Gloria',
+        [inRoot.id]: undefined,
+      });
+    });
+
+    it('tells a copy in the same folder apart', async () => {
+      const copy = { ...inRoot, visibleName: 'Kyrie Copy' };
+
+      await repository.saveLibraryFileLink(OWNER_ID, {
+        ...copy,
+        parentFolderId: FOLDER.id,
+      });
+      await reserveSheetMusicName(
+        repository,
+        OWNER_ID,
+        { ...copy, parentFolderId: FOLDER.id },
+        'Gloria',
+      );
+
+      assert.deepEqual(await namesById(), {
+        [inConcert.id]: 'Gloria (sheet music)',
+        [inRoot.id]: 'Gloria',
+      });
+    });
+
+    it('changes nothing when its own folder has the name', async () => {
+      await assert.rejects(
+        reserveSheetMusicName(repository, OWNER_ID, inRoot, 'Kyrie alto'),
+        /already exists/,
+      );
+      assert.deepEqual(await namesById(), {
+        [inConcert.id]: undefined,
+        [inRoot.id]: undefined,
+      });
+    });
   });
 
   it('refuses a second item with its name in the same folder', async () => {
@@ -313,6 +393,41 @@ describe('saved sheet music in a bundle', () => {
     assert.deepEqual(
       (await sheetMusicLinks()).map(({ entityId }) => entityId),
       [kyrie.id, kyrie.id],
+    );
+  });
+
+  it('tells a reused score that was renamed here apart from its neighbours', async () => {
+    const trackLink = (
+      await repository.listLibraryFileTree(OWNER_ID)
+    ).fileLinks.find(({ entityKind }) => entityKind === 'track');
+
+    await saveInFolder();
+    await repository.saveLibraryFileLink(OWNER_ID, {
+      ...(trackLink ?? assert.fail()),
+      parentFolderId: FOLDER.id,
+    });
+    const bundle = await buildBundle(FOLDER.id);
+
+    // Renamed after the share was made, to what the share's track is called.
+    await repository.saveLibraryNodes(OWNER_ID, {
+      fileLinks: [createSheetMusicFileLink(kyrie, ROOT)],
+    });
+    await updateStoredSheetMusic(OWNER_ID, (current) =>
+      current.map((saved) => ({
+        ...saved,
+        source: { ...saved.source, label: 'Kyrie alto' },
+      })),
+    );
+    const plan = await importBundle(bundle);
+    const names = plan.fileLinks.map(({ entityKind, visibleName }) => [
+      entityKind,
+      visibleName,
+    ]);
+
+    assert.equal(
+      names.filter(([, visibleName]) => visibleName === 'Kyrie alto Copy')
+        .length,
+      1,
     );
   });
 

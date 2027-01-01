@@ -3,9 +3,12 @@ import type {
   RehearsalLibraryFileLinkNode,
   RehearsalLibraryFileTree,
 } from '@org/audio-library-models';
-import type { AsyncStoragePracticeRepository } from '@org/audio-library-runtime';
+import {
+  AsyncStoragePracticeRepository,
+  updateStoredSheetMusic,
+} from '@org/audio-library-runtime';
 import assert from 'node:assert/strict';
-import { afterEach, describe, it } from 'node:test';
+import { afterEach, beforeEach, describe, it } from 'node:test';
 
 import { expandSelectionForPlayback } from '../selection/playback-expansion';
 import { getSavedSheetMusicStore } from '../sheet-music/saved/saved-sheet-music-store-instance';
@@ -25,6 +28,11 @@ import {
   LIBRARY_ROOT_FOLDER,
 } from './library-files-model-test-fixtures';
 import { createLibraryFilesOperations } from './library-files-operations';
+import { LOCAL_REHEARSAL_LIBRARY_OWNER_ID as OWNER } from '../storage/local-library-storage';
+import {
+  installMemoryAsyncStorage,
+  restoreAsyncStorage,
+} from './saved-rehearsal-library-hook-harness';
 
 const ROOT = 'folder:library-root';
 const AT = '2027-01-01T10:00:00.000Z';
@@ -189,23 +197,27 @@ describe('saved sheet music in a Files selection', () => {
 
 describe('renaming saved sheet music in Files', () => {
   const store = getSavedSheetMusicStore();
-  const change = store.change;
+  const repository = new AsyncStoragePracticeRepository();
+  const secondLink = {
+    ...link,
+    id: 'file-link:second',
+    parentFolderId: folder.id,
+  };
 
-  afterEach(() => {
-    store.change = change;
+  beforeEach(async () => {
+    installMemoryAsyncStorage();
+    await updateStoredSheetMusic(OWNER, () => [saved]);
+    await repository.saveSource(OWNER, AVAILABLE_SOURCE);
+    await repository.saveLibraryNodes(OWNER, {
+      fileLinks: [link, secondLink],
+      folders: [folder, { ...folder, id: 'folder-gloria', name: 'Gloria' }],
+    });
   });
 
-  const rename = async (isTaken: boolean) => {
-    const labels: (string | undefined)[] = [];
-    const visibleNames: (string | undefined)[] = [];
+  afterEach(restoreAsyncStorage);
 
-    store.change = async (_id, { label }) => {
-      labels.push(label);
-
-      return true;
-    };
-
-    const operations = createLibraryFilesOperations({
+  const rename = async (name: string, fileLink = link) => {
+    const result = await createLibraryFilesOperations({
       explorer: null,
       options: {
         refreshSavedLoops: async () => undefined,
@@ -215,45 +227,37 @@ describe('renaming saved sheet music in Files', () => {
         savedPlaylists: [],
         savedSources: [],
       },
-      practiceRepository: {
-        saveLibraryFileLink: async (
-          _ownerId: string,
-          next: RehearsalLibraryFileLinkNode,
-        ) => {
-          if (isTaken) {
-            throw new Error(
-              'An item named "Gloria" already exists in the target folder.',
-            );
-          }
-
-          visibleNames.push(next.visibleName);
-
-          return treeOf([next]);
-        },
-      } as unknown as AsyncStoragePracticeRepository,
+      practiceRepository: repository,
       setCurrentFolderId: () => undefined,
       setIssue: () => undefined,
       setTree: () => undefined,
-      tree: treeOf([link]),
-    });
-    const result = await operations.renameFileLink({
-      fileLink: { ...link, visibleName: 'Kyrie (sheet music)' },
-      name: ' Gloria ',
-    });
+      tree: await repository.listLibraryFileTree(OWNER),
+    }).renameFileLink({ fileLink, name });
+    const { fileLinks } = await repository.listLibraryFileTree(OWNER);
 
-    return { labels, result, visibleNames };
+    return {
+      label: store.getSnapshot()[0]?.source.label,
+      result,
+      visibleNames: [link, secondLink].map(
+        ({ id }) => fileLinks.find((entry) => entry.id === id)?.visibleName,
+      ),
+    };
   };
 
   it('renames the record, so every view shows the new name', async () => {
-    const { labels, result, visibleNames } = await rename(false);
+    const { label, result, visibleNames } = await rename(' Sanctus ', {
+      ...link,
+      visibleName: 'Kyrie (sheet music)',
+    });
 
     assert.equal(result.didComplete, true);
-    assert.deepEqual(labels, ['Gloria']);
-    assert.deepEqual(visibleNames, ['Gloria', undefined]);
+    assert.equal(label, 'Sanctus');
+    assert.deepEqual(visibleNames, [undefined, undefined]);
   });
 
   it('leaves the record alone when the folder has that name', async () => {
-    const { labels, result } = await rename(true);
+    await store.refresh();
+    const { label, result } = await rename('Gloria');
 
     assert.equal(result.didComplete, false);
     assert.equal(
@@ -261,6 +265,26 @@ describe('renaming saved sheet music in Files', () => {
         result.issue.recovery.suggestedName,
       'Gloria Copy',
     );
-    assert.deepEqual(labels, []);
+    assert.equal(label, 'Kyrie');
+  });
+
+  it('gives a link elsewhere its own name when that folder has the new one', async () => {
+    const { label, result, visibleNames } = await rename('Gloria', secondLink);
+
+    assert.equal(result.didComplete, true);
+    assert.equal(label, 'Gloria');
+    assert.deepEqual(visibleNames, ['Gloria (sheet music)', undefined]);
+  });
+
+  it('checks and reports the name the record keeps', async () => {
+    await store.refresh();
+    assert.equal((await rename('Glo\tria')).result.name, 'Glo ria');
+
+    const long = 'Gloria '.repeat(20);
+    const { label, result } = await rename(long);
+
+    assert.equal(result.name, label);
+    assert.ok((label?.length ?? 0) < long.length);
+    assert.equal((await rename('  ')).result.didComplete, false);
   });
 });

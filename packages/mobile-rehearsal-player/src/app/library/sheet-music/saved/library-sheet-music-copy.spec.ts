@@ -21,10 +21,27 @@ const saved: LibrarySheetMusic = {
 describe('toSavedNote', () => {
   it('names the folder and offers to open it', () => {
     assert.deepEqual(
-      toSavedNote({ saved, status: 'saved' }, { id: 'a', name: 'Concert' }),
+      toSavedNote(
+        { isInFolder: true, saved, status: 'saved' },
+        { id: 'a', name: 'Concert' },
+      ),
       {
         action: { folderId: 'a', label: 'View in folder' },
         message: 'Kyrie was saved in Concert.',
+        title: 'Saved to your library',
+      },
+    );
+  });
+
+  it('says where the score is when the folder could not take it', () => {
+    assert.deepEqual(
+      toSavedNote(
+        { isInFolder: false, saved, status: 'saved' },
+        { id: 'a', name: 'Concert' },
+      ),
+      {
+        message:
+          'Kyrie could not be put in Concert, so it is at the top of your library.',
         title: 'Saved to your library',
       },
     );

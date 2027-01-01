@@ -15,16 +15,25 @@ export const toSavedNote = (
 ): LibrarySheetMusicNote => {
   const { label } = result.saved.source;
 
-  return result.status === 'exists'
-    ? {
-        message: `Already in your library as ${label}.`,
-        title: 'Nothing added',
-      }
-    : {
-        ...(folder.id === undefined
-          ? {}
-          : { action: { folderId: folder.id, label: 'View in folder' } }),
-        message: `${label} was saved in ${folder.name}.`,
-        title: 'Saved to your library',
-      };
+  if (result.status === 'exists') {
+    return {
+      message: `Already in your library as ${label}.`,
+      title: 'Nothing added',
+    };
+  }
+
+  if (!result.isInFolder) {
+    return {
+      message: `${label} could not be put in ${folder.name}, so it is at the top of your library.`,
+      title: 'Saved to your library',
+    };
+  }
+
+  return {
+    ...(folder.id === undefined
+      ? {}
+      : { action: { folderId: folder.id, label: 'View in folder' } }),
+    message: `${label} was saved in ${folder.name}.`,
+    title: 'Saved to your library',
+  };
 };

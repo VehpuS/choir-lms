@@ -17,25 +17,31 @@ export const planImportedSheetMusic = (options: {
   importKey: string;
 }) => {
   const { bundleSheetMusic, importedFrom, importKey } = options;
-  const idByLocation = new Map(
+  const knownByLocation = new Map(
     options.existing.map(({ id, source }) => [
       sheetMusicLocationKey(source.location),
-      id,
+      { id, label: source.label },
     ]),
   );
   const ids = new Map<string, string>();
+  /** What each score is called once imported: a reused one keeps its own name. */
+  const labels = new Map<string, string>();
   /** What this import owns; on a retry some of it is already written. */
   const owned: LibrarySheetMusic[] = [];
 
   for (const saved of bundleSheetMusic) {
     const importedId = `sheet-music:${importKey}:${saved.id}`;
     const key = sheetMusicLocationKey(saved.source.location);
-    const knownId = idByLocation.get(key);
+    const known = knownByLocation.get(key);
 
-    ids.set(saved.id, knownId ?? importedId);
+    ids.set(saved.id, known?.id ?? importedId);
+    labels.set(saved.id, known?.label ?? saved.source.label);
 
-    if (knownId === undefined || knownId === importedId) {
-      idByLocation.set(key, importedId);
+    if (known === undefined || known.id === importedId) {
+      knownByLocation.set(
+        key,
+        known ?? { id: importedId, label: saved.source.label },
+      );
       owned.push({
         ...saved,
         id: importedId,
@@ -45,5 +51,5 @@ export const planImportedSheetMusic = (options: {
     }
   }
 
-  return { ids, owned };
+  return { ids, labels, owned };
 };

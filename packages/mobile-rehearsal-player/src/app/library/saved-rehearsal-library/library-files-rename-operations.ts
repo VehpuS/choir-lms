@@ -1,11 +1,13 @@
-import type {
-  RehearsalLibraryFileLinkNode,
-  RehearsalLibraryFileTree,
-  RehearsalLibraryFolderNode,
+import {
+  normalizeSheetMusicLabel,
+  type RehearsalLibraryFileLinkNode,
+  type RehearsalLibraryFileTree,
+  type RehearsalLibraryFolderNode,
 } from '@org/audio-library-models';
-import type {
-  AsyncStoragePracticeRepository,
-  TrackRenameCopies,
+import {
+  reserveSheetMusicName,
+  type AsyncStoragePracticeRepository,
+  type TrackRenameCopies,
 } from '@org/audio-library-runtime';
 import { omit } from 'es-toolkit';
 import type { Dispatch, SetStateAction } from 'react';
@@ -58,6 +60,29 @@ export const createLibraryFilesRenameOperations = ({
       label: `Use "${suggestedName}"`,
       suggestedName,
     };
+  };
+
+  /**
+   * Saved sheet music has one name everywhere, so once the folders have room
+   * for it the record takes the name and the link goes back to following it.
+   */
+  const renameSheetMusic = async (
+    fileLink: RehearsalLibraryFileLinkNode,
+    label: string,
+  ) => {
+    await reserveSheetMusicName(
+      practiceRepository,
+      LOCAL_REHEARSAL_LIBRARY_OWNER_ID,
+      fileLink,
+      label,
+    );
+
+    await getSavedSheetMusicStore().change(fileLink.entityId, { label });
+
+    return practiceRepository.saveLibraryFileLink(
+      LOCAL_REHEARSAL_LIBRARY_OWNER_ID,
+      omit(fileLink, ['visibleName']),
+    );
   };
 
   return {
@@ -115,7 +140,13 @@ export const createLibraryFilesRenameOperations = ({
       fileLink: RehearsalLibraryFileLinkNode;
       name: string;
     }): Promise<LibraryFilesOperationResult> {
-      const trimmedName = optionsForRename.name.trim();
+      const { fileLink } = optionsForRename;
+      const isSheetMusic = fileLink.entityKind === 'sheet-music';
+      // A score's name is kept in its record's form, so that form is what the
+      // folders are checked for and what the user is told.
+      const trimmedName = isSheetMusic
+        ? normalizeSheetMusicLabel(optionsForRename.name)
+        : optionsForRename.name.trim();
 
       if (!trimmedName) {
         const issue = {
@@ -132,32 +163,19 @@ export const createLibraryFilesRenameOperations = ({
 
       try {
         // Saving the name on the link refuses one the folder already has.
-        let nextTree = await practiceRepository.saveLibraryFileLink(
-          LOCAL_REHEARSAL_LIBRARY_OWNER_ID,
-          {
-            ...optionsForRename.fileLink,
-            visibleName: trimmedName,
-          },
-        );
-
-        // Saved sheet music has one name everywhere, so the record takes it
-        // and the link goes back to following the record.
-        if (optionsForRename.fileLink.entityKind === 'sheet-music') {
-          await getSavedSheetMusicStore().change(
-            optionsForRename.fileLink.entityId,
-            { label: trimmedName },
-          );
-          nextTree = await practiceRepository.saveLibraryFileLink(
-            LOCAL_REHEARSAL_LIBRARY_OWNER_ID,
-            omit(optionsForRename.fileLink, ['visibleName']),
-          );
-        }
+        const nextTree = isSheetMusic
+          ? await renameSheetMusic(fileLink, trimmedName)
+          : await practiceRepository.saveLibraryFileLink(
+              LOCAL_REHEARSAL_LIBRARY_OWNER_ID,
+              { ...fileLink, visibleName: trimmedName },
+            );
 
         setTree(nextTree);
         setIssue(null);
         return {
           didComplete: true,
           issue: null,
+          name: trimmedName,
         };
       } catch (error) {
         const issue = createLibraryFilesIssue({
@@ -166,7 +184,7 @@ export const createLibraryFilesRenameOperations = ({
           fallbackTitle: 'Could not rename item',
           recovery(conflictingName) {
             return buildSuggestedNameRecovery({
-              parentFolderId: optionsForRename.fileLink.parentFolderId,
+              parentFolderId: fileLink.parentFolderId,
               targetName: conflictingName,
             });
           },

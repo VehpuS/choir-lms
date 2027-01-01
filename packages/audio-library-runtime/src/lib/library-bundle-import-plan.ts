@@ -318,10 +318,7 @@ export const planLibraryBundleImport = (
       loop: bundle.loops,
       playlist: bundle.playlists,
       composite: bundle.composites,
-      'sheet-music': (bundle.sheetMusic ?? []).map(({ id, source }) => ({
-        id,
-        name: source.label,
-      })),
+      'sheet-music': [...sheetMusic.labels].map(([id, name]) => ({ id, name })),
     };
 
     return lookups[kind].find((item) => item.id === id)?.name ?? id;

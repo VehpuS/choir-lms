@@ -19,6 +19,7 @@ const sheetMusic: LibrarySheetMusic = {
 
 const run = async (options: {
   accessToken?: string;
+  isSaved?: () => boolean;
   keep?: () => Promise<boolean>;
   kind?: 'keep-offline' | 'remove-offline';
 }) => {
@@ -33,6 +34,7 @@ const run = async (options: {
     },
     options.accessToken,
     {
+      isSaved: options.isSaved ?? (() => true),
       keep: options.keep ?? (async () => true),
       remove: async (id) => void removed.push(id),
     },
@@ -43,7 +45,25 @@ const run = async (options: {
 
 describe('runSheetMusicOfflineRequest', () => {
   it('says nothing when the score is kept', async () => {
-    assert.deepEqual((await run({ accessToken: 'token' })).notes, []);
+    assert.deepEqual(await run({ accessToken: 'token' }), {
+      notes: [],
+      removed: [],
+    });
+  });
+
+  it('lets go of a score that was removed while it downloaded', async () => {
+    let isSaved = true;
+    const { removed } = await run({
+      accessToken: 'token',
+      isSaved: () => isSaved,
+      keep: async () => {
+        isSaved = false;
+
+        return true;
+      },
+    });
+
+    assert.deepEqual(removed, ['sm-1']);
   });
 
   it('says why a score could not be kept', async () => {
