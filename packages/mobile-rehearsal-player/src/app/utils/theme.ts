@@ -266,6 +266,27 @@ const type = {
   },
 } as const;
 
+/**
+ * Inks for marks on sheet music. They lie on white paper whatever the app's
+ * theme, and are saved with the mark, so they are plain hex values.
+ */
+export const markInks = {
+  highlight: {
+    blue: '#74c8ff',
+    green: '#7be07b',
+    orange: '#ffb35c',
+    pink: '#ff8cc0',
+    yellow: '#ffd21f',
+  },
+  pen: {
+    black: '#111111',
+    blue: '#1f5fd6',
+    green: '#1e8e3e',
+    orange: '#e06c00',
+    red: '#d92d20',
+  },
+} as const;
+
 export const appTheme = {
   colors: { ...nocturneColors, ...legacyColorAliases },
   elevation,

@@ -16,6 +16,8 @@ const ALLOWED_FILES = new Set([
   'components/app-icon/model.ts',
   'library/selection/select-entry-button.tsx',
   'library/selection/selection-copy.ts',
+  // The tool that picks a mark on a score, not the way into selecting rows.
+  'library/sheet-music/marks/components/marks-controls.tsx',
 ]);
 /** The entry icon or copy used outside the shared button. */
 const OWN_ENTRY_CONTROL_PATTERN =

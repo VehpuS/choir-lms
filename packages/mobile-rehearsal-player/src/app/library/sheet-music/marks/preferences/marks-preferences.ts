@@ -5,6 +5,8 @@ import {
   type SheetMusicMarkKind,
 } from '@org/audio-library-models';
 
+import { markInks } from '../../../../utils/theme';
+
 export type MarkStyle = {
   color: string;
   /** Width of a stroke or height of a text; a comment pin has one size. */
@@ -26,18 +28,18 @@ export type MarksPreferences = {
 export type ColorPreset = { color: string; label: string };
 
 const PEN_COLORS: readonly ColorPreset[] = [
-  { color: '#d92d20', label: 'Red' },
-  { color: '#1f5fd6', label: 'Blue' },
-  { color: '#1e8e3e', label: 'Green' },
-  { color: '#e06c00', label: 'Orange' },
-  { color: '#111111', label: 'Black' },
+  { color: markInks.pen.red, label: 'Red' },
+  { color: markInks.pen.blue, label: 'Blue' },
+  { color: markInks.pen.green, label: 'Green' },
+  { color: markInks.pen.orange, label: 'Orange' },
+  { color: markInks.pen.black, label: 'Black' },
 ];
 const HIGHLIGHT_COLORS: readonly ColorPreset[] = [
-  { color: '#ffd21f', label: 'Yellow' },
-  { color: '#7be07b', label: 'Green' },
-  { color: '#ff8cc0', label: 'Pink' },
-  { color: '#74c8ff', label: 'Blue' },
-  { color: '#ffb35c', label: 'Orange' },
+  { color: markInks.highlight.yellow, label: 'Yellow' },
+  { color: markInks.highlight.green, label: 'Green' },
+  { color: markInks.highlight.pink, label: 'Pink' },
+  { color: markInks.highlight.blue, label: 'Blue' },
+  { color: markInks.highlight.orange, label: 'Orange' },
 ];
 
 export const colorPresetsOf = (
@@ -48,10 +50,10 @@ export const colorPresetsOf = (
 export const DEFAULT_MARKS_PREFERENCES: MarksPreferences = {
   isHidden: false,
   tools: {
-    comment: { color: '#1f5fd6' },
-    highlight: { color: '#ffd21f', size: 18 },
-    pen: { color: '#d92d20', size: 2.6 },
-    text: { color: '#d92d20', size: 15 },
+    comment: { color: markInks.pen.blue },
+    highlight: { color: markInks.highlight.yellow, size: 18 },
+    pen: { color: markInks.pen.red, size: 2.6 },
+    text: { color: markInks.pen.red, size: 15 },
   },
 };
 

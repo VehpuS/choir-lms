@@ -4,6 +4,8 @@ import type {
   TextMark,
 } from '@org/audio-library-models';
 
+import { markInks } from '../../../utils/theme';
+
 const MARKED_AT = '2027-01-02T00:00:00.000Z';
 
 export const buildStrokeMark = (
@@ -11,7 +13,7 @@ export const buildStrokeMark = (
 ): StrokeMark => ({
   id: 'mark-stroke',
   anchor: { kind: 'staff', partId: 'P2', staff: 0 },
-  color: '#d92d20',
+  color: markInks.pen.red,
   createdAt: MARKED_AT,
   kind: 'pen',
   points: [
@@ -26,7 +28,7 @@ export const buildTextMark = (overrides: Partial<TextMark> = {}): TextMark => ({
   id: 'mark-text',
   anchor: { kind: 'page', page: 1 },
   at: [0.25, 0.5],
-  color: '#1f5fd6',
+  color: markInks.pen.blue,
   createdAt: MARKED_AT,
   kind: 'text',
   size: 15,
@@ -40,7 +42,7 @@ export const buildCommentMark = (
   id: 'mark-comment',
   anchor: { kind: 'page', page: 0 },
   at: [0.5, 0.1],
-  color: '#111111',
+  color: markInks.pen.black,
   createdAt: MARKED_AT,
   kind: 'comment',
   text: 'Keep the vowel tall',
