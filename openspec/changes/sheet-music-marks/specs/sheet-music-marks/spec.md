@@ -31,8 +31,32 @@ The system SHALL let a user draw, highlight, add text, add comments and erase on
 
 #### Scenario: Scrolling while annotating
 
-- **WHEN** a tool is chosen and the user drags with two fingers, or taps the tool again and drags with one
+- **WHEN** a tool is chosen and the user drags with two fingers, or chooses `Select` and drags with one outside the selected mark
 - **THEN** the score scrolls and nothing is drawn
+
+### Requirement: A mark can be changed after it is made
+
+The system SHALL let a user select a mark and move it, resize it where it has a size, change its color and width or text size, edit its text, duplicate it and delete it, each as one undo step. It SHALL NOT move a mark that was not selected first.
+
+#### Scenario: Move and resize
+
+- **WHEN** a user selects a drawing, drags it, and then drags its corner
+- **THEN** it is at the new place at the new size, and two `Undo` steps bring it back
+
+#### Scenario: Recolor
+
+- **WHEN** a user selects a highlight and picks another color
+- **THEN** that highlight changes color, and the highlighter keeps its own
+
+#### Scenario: Moved to another staff
+
+- **WHEN** a user moves a mark from the alto staff to the tenor staff and hides the alto
+- **THEN** the mark still shows, and it hides with the tenor
+
+#### Scenario: Scrolling over a mark
+
+- **WHEN** `Select` is chosen and a user drags from a mark that is not selected
+- **THEN** the score scrolls and the mark stays where it was
 
 ### Requirement: A mark stays with the music or the page
 

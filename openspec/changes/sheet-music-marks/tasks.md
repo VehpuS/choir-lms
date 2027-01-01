@@ -8,7 +8,7 @@ Each section is a batch: validated and committed on its own. Nothing starts befo
 
 ## 1. The marks themselves
 
-- [ ] 1.1 Models: mark types, tolerant parser with limits, add, edit, erase and clear, the undo history, stroke thinning; with specs
+- [ ] 1.1 Models: mark types, tolerant parser with limits, add, edit, move, scale, duplicate, erase and clear, the undo history, stroke thinning; with specs
 - [ ] 1.2 The marks store: IndexedDB, one record per file, a memory store for specs, a failed save reported; with specs
 
 ## 2. Where a mark sits
@@ -22,8 +22,9 @@ Each section is a batch: validated and committed on its own. Nothing starts befo
 - [ ] 3.1 The `Annotate` button, the tools, preset colors, the color picker and the width slider, each remembered per tool; upright, on its side and desktop
 - [ ] 3.2 Pen and highlighter: one finger draws, two scroll, stylus rule
 - [ ] 3.3 Text and comments: add, edit, remove
-- [ ] 3.4 Eraser, undo and redo, hide while reading, remove all
-- [ ] 3.5 Browser scenarios: mark a MusicXML score, zoom, hide and show its part, reopen; mark a PDF, change the layout; same marks from a track and from the library
+- [ ] 3.4 `Select`: frame and handle, move with re-anchoring to a staff or page, resize, color and size of the selected mark, edit, duplicate, delete, keyboard; with specs
+- [ ] 3.5 Eraser, undo and redo, hide while reading, remove all
+- [ ] 3.6 Browser scenarios: mark a MusicXML score, zoom, hide and show its part, reopen; move a mark to another staff, resize and recolor it, undo; mark a PDF, change the layout; same marks from a track and from the library
 
 ## 4. Library and tracks
 
@@ -40,6 +41,6 @@ Each section is a batch: validated and committed on its own. Nothing starts befo
 
 - [ ] 6.1 README, `docs/design-context.md`, the agent-facing pages from `content.ts`; the privacy page pointed out to Moshe
 - [ ] 6.2 Lint, tests, typechecks, browser tests
-- [ ] 6.3 Moshe tries it on his phone after the deploy: finger drawing, two-finger scrolling, a stylus if he has one
+- [ ] 6.3 Moshe tries it on his phone after the deploy: finger drawing, two-finger scrolling, moving and resizing a mark, a stylus if he has one
 
 ## Follow-ups

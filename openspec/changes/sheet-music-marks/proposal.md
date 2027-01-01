@@ -8,7 +8,7 @@ The second half is partly there: `Copy to library` (`sheet-music-library`) turns
 
 ## What Changes
 
-- `Annotate` in the viewer opens a pen, a highlighter, text, comments and an eraser, with preset colors and a color picker, a width slider, undo and redo.
+- `Annotate` in the viewer opens a pen, a highlighter, text, comments and an eraser, and `Select` to move, resize, recolor, edit, duplicate or delete a mark, with preset colors and a color picker, a width slider, undo and redo.
 - Marks show whenever the file is open, from the library, a track or a composite. They can be hidden while reading and removed all at once.
 - Marks belong to the file, so every link to it shows the same ones.
 - Backups include marks. A folder share leaves them out unless the user ticks them.
