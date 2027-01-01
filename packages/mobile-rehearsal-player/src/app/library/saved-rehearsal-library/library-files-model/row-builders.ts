@@ -7,6 +7,7 @@ import {
   resolveCompositePlayableItem,
   getSourceDisplayDurationMs,
   type CompositeTrack,
+  type LibrarySheetMusic,
   type NamedLoop,
   type Playlist,
   type RehearsalLibraryFileLinkNode,
@@ -21,6 +22,7 @@ import {
 } from '../../drive/utils/drive-library-view-model';
 import { ROW_META_SEPARATOR } from '../../../components/row-meta-line/model';
 import { formatSavedLoopBracketLabel } from '../../loops/utils/saved-loop-view-model';
+import { describeSheetMusicRow } from '../../sheet-music/manager/model';
 
 import {
   formatPluralizedCount,
@@ -33,6 +35,7 @@ import type {
   LibraryFilesFolderRow,
   LibraryFilesLoopRow,
   LibraryFilesPlaylistRow,
+  LibraryFilesSheetMusicRow,
   LibraryFilesTrackRow,
 } from './types';
 
@@ -46,6 +49,7 @@ const MISSING_LOOP_SOURCE_MESSAGE =
   'Restore the parent track before playing this saved loop.';
 
 const PLAYLIST_KIND_LABEL = 'Playlist';
+const SHEET_MUSIC_KIND_LABEL = 'Sheet music';
 
 export { formatPluralizedCount, formatTrackMetaLabel };
 
@@ -75,6 +79,9 @@ const formatFolderSupportingLabel = (counts: LibraryFilesFolderChildCounts) => {
     counts.compositeCount > 0
       ? formatPluralizedCount(counts.compositeCount, 'composite')
       : undefined,
+    counts.sheetMusicCount > 0
+      ? formatPluralizedCount(counts.sheetMusicCount, 'sheet music file')
+      : undefined,
   ]);
   const folderSegment =
     counts.folderCount > 0
@@ -103,6 +110,7 @@ export const buildEntityNameByKey = (options: {
   savedComposites?: readonly Pick<CompositeTrack, 'id' | 'name'>[];
   savedLoops: NamedLoop[];
   savedPlaylists: Playlist[];
+  savedSheetMusic?: readonly LibrarySheetMusic[];
   savedSources: DriveLibrarySource[];
 }): LibraryFilesEntityNameByKey => {
   const names = new Map<string, string>();
@@ -123,6 +131,13 @@ export const buildEntityNameByKey = (options: {
     names.set(
       createEntityReferenceKey('composite', composite.id),
       composite.name,
+    );
+  }
+
+  for (const sheetMusic of options.savedSheetMusic ?? []) {
+    names.set(
+      createEntityReferenceKey('sheet-music', sheetMusic.id),
+      sheetMusic.source.label,
     );
   }
 
@@ -174,6 +189,7 @@ export const buildFolderChildCounts = (options: {
     folderCount: 0,
     loopCount: 0,
     playlistCount: 0,
+    sheetMusicCount: 0,
     totalCount: 0,
     trackCount: 0,
     unknownCount: 0,
@@ -204,6 +220,9 @@ export const buildFolderChildCounts = (options: {
         break;
       case 'composite':
         counts.compositeCount += 1;
+        break;
+      case 'sheet-music':
+        counts.sheetMusicCount += 1;
         break;
       case 'track':
         counts.trackCount += 1;
@@ -392,3 +411,18 @@ export const buildCompositeRow = (options: {
     ),
   };
 };
+
+export const buildSheetMusicRow = (options: {
+  entityNameByKey: LibraryFilesEntityNameByKey;
+  fileLink: RehearsalLibraryFileLinkNode;
+  sheetMusic: LibrarySheetMusic;
+}): LibraryFilesSheetMusicRow => ({
+  fileLink: options.fileLink,
+  kind: 'sheet-music',
+  label: resolveFileLinkLabel(options),
+  sheetMusic: options.sheetMusic,
+  supportingLabel: [
+    SHEET_MUSIC_KIND_LABEL,
+    describeSheetMusicRow(options.sheetMusic.source).detail,
+  ].join(ROW_META_SEPARATOR),
+});

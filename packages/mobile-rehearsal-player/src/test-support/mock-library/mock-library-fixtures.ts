@@ -1,6 +1,7 @@
 import type {
   CompositeTrack,
   DriveAudioSource,
+  LibrarySheetMusic,
   NamedLoop,
   SheetMusicSource,
   Playlist,
@@ -36,6 +37,8 @@ export type MockLibrary = {
   /** Files folders beneath the root. */
   folders?: RehearsalLibraryFolderNode[];
   playlists: Playlist[];
+  /** Sheet music saved as library files, apart from what tracks link to. */
+  sheetMusic?: LibrarySheetMusic[];
   sources: DriveAudioSource[];
 };
 
@@ -142,6 +145,13 @@ export const buildMockLibraryStorageEntries = (
         ),
       }
     : {}),
+  ...(library.sheetMusic
+    ? {
+        [`${STORAGE_KEY_PREFIX}:sheet-music:${ownerId}`]: JSON.stringify(
+          library.sheetMusic,
+        ),
+      }
+    : {}),
   ...buildMockLibraryTreeEntries(library, ownerId),
 });
 
@@ -161,6 +171,9 @@ export const buildMockLibraryTree = (
     ...library.playlists.map((playlist) => ['playlist', playlist.id] as const),
     ...(library.composites ?? []).map(
       (composite) => ['composite', composite.id] as const,
+    ),
+    ...(library.sheetMusic ?? []).map(
+      (sheetMusic) => ['sheet-music', sheetMusic.id] as const,
     ),
   ].filter(([, id]) => !linked.has(id)) as [
     RehearsalLibraryFileLinkNode['entityKind'],
@@ -255,4 +268,13 @@ export const buildMockPdfSheetMusic = (
   format: 'pdf',
   addedAt: MOCK_TIMESTAMP,
   ...overrides,
+});
+
+/** Sheet music saved as a library file, from a score built like a track's. */
+export const buildMockSavedSheetMusic = (
+  source: SheetMusicSource,
+): LibrarySheetMusic => ({
+  id: `saved-${source.id}`,
+  source: { ...source, id: `saved-${source.id}` },
+  createdAt: MOCK_TIMESTAMP,
 });

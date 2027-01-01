@@ -2,6 +2,6 @@
   "name": "choir-lms",
   "type": "skill-md",
   "description": "Organise and practise choir repertoire with Choir LMS (https://vehpus.github.io/choir-lms/), a web app that plays a choir's tracks from Google Drive and YouTube with loops, markers, playlists, lyrics and sheet music. Use this skill whenever a singer, section leader or conductor wants practice tracks sorted into folders and playlists, hard bars saved as loops, markers or lyrics added to tracks, one track per voice combined into a mix, or help with the app, even if they don't name it. Connecting Google Drive is invite-only for now.",
-  "url": "https://vehpus.github.io/choir-lms/skills/choir-lms/1.1.0/SKILL.md",
-  "digest": "sha256:e314ae9e417aaa525b31d4d29f8d6e58e35d748e74dabe84f51eeaf7aaaaf014"
+  "url": "https://vehpus.github.io/choir-lms/skills/choir-lms/1.2.0/SKILL.md",
+  "digest": "sha256:701748e0eef3b3b6b4983225363387a6615dadd4d72944b603fd397be008478a"
 }

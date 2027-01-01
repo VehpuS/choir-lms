@@ -61,6 +61,7 @@ const replacement = (sources: DriveAudioSource[]): ReplacementLibraryState => ({
   loops: [],
   playlists: [],
   composites: [],
+  sheetMusic: [],
   tree: {
     version: 1,
     rootFolderId: ROOT,

@@ -7,6 +7,7 @@ export type SavedRehearsalLibraryDetailMode =
 export type SavedRehearsalLibraryView =
   | 'files'
   | 'tracks'
+  | 'sheet-music'
   | 'loops'
   | 'playlists'
   | 'composites'
@@ -43,6 +44,7 @@ export const SAVED_REHEARSAL_LIBRARY_VIEW_OPTIONS: readonly SavedRehearsalLibrar
   [
     { label: 'Files', value: 'files' },
     { label: 'Tracks', value: 'tracks' },
+    { label: 'Sheet music', value: 'sheet-music' },
     { label: 'Loops', value: 'loops' },
     { label: 'Playlists', value: 'playlists' },
     { label: 'Composites', value: 'composites' },
@@ -79,6 +81,11 @@ const SAVED_REHEARSAL_LIBRARY_VIEW_COPY: Record<
     body: 'YouTube videos saved to the library, played in YouTube’s own player.',
     eyebrow: 'Library',
     title: 'YouTube',
+  },
+  'sheet-music': {
+    body: 'Scores saved in the library or linked on tracks, opened with the piano and pitch detection.',
+    eyebrow: 'Library',
+    title: 'Sheet music',
   },
   recordings: {
     body: 'Every recording on this device, with search, filters, and sorting.',
@@ -142,6 +149,14 @@ const SAVED_REHEARSAL_LIBRARY_VISIBLE_SECTIONS: Record<
     showPlaylistCards: false,
     showPlaylistSection: false,
     showSourceGroup: true,
+  },
+  'sheet-music': {
+    // The Sheet music view renders its own list (sheet-music-library 3.2).
+    showLoopBrowseList: false,
+    showLoopSection: false,
+    showPlaylistCards: false,
+    showPlaylistSection: false,
+    showSourceGroup: false,
   },
   recordings: {
     // The Recordings view renders its own list (rehearsal-recording 8.2), so

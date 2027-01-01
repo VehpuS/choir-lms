@@ -123,6 +123,22 @@ describe('offline storage snapshot', () => {
       assert.equal(snapshot.summary.keptBytes, 60);
     });
 
+    it('gives a score also kept by itself a row of its own, counting it once', () => {
+      const snapshot = snapshotOf([
+        track,
+        score({ ownerIds: ['track', 'library-sheet-music:sm-1'] }),
+      ]);
+
+      assert.deepEqual(
+        snapshot.kept.map(({ driveFileId }) => driveFileId).sort(),
+        ['score', 'track'],
+      );
+      assert.equal(
+        snapshot.summary.keptBytes,
+        snapshotOf([track, score()]).summary.keptBytes,
+      );
+    });
+
     it('gives a score whose track is gone a row of its own', () => {
       const snapshot = snapshotOf([score({ ownerIds: ['gone'] })]);
 

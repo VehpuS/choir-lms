@@ -122,6 +122,7 @@ describe('playlist entries that play a recording', () => {
           loops: [],
           playlists: [],
           composites: [],
+          sheetMusic: [],
         },
         tree: {
           version: 1,

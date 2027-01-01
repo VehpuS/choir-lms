@@ -12,9 +12,15 @@ import {
   findDuplicateSheetMusic,
 } from '../manager/model';
 import { createDriveSheetMusicClient } from './drive-sheet-music-client';
-import { DRIVE_EMPTY_FOLDER_MESSAGE, DRIVE_PICKER_NOTE } from './model';
+import {
+  DRIVE_EMPTY_FOLDER_MESSAGE,
+  DRIVE_PICK_FAILED_MESSAGE,
+  DRIVE_PICKER_NOTE,
+} from './model';
 
 type DriveSheetMusicPickerSheetProps = {
+  /** Words the refusal of a file already in `existingSources`. */
+  describeDuplicate?: (existing: SheetMusicSource) => string;
   /** The track's sources, so a file it already has is refused. */
   existingSources: readonly SheetMusicSource[];
   /** The current Drive token, or undefined when Drive is not connected. */
@@ -22,7 +28,8 @@ type DriveSheetMusicPickerSheetProps = {
   /** Specs swap the Drive calls; the app uses the real ones. */
   client?: DriveFolderSourceClient<DriveSheetMusicFile>;
   onClose: () => void;
-  onPick: (file: DriveSheetMusicFile) => void;
+  /** Adds the file; false when it could not be saved, which the sheet says. */
+  onPick: (file: DriveSheetMusicFile) => Promise<boolean>;
   onReconnectDrive: () => void;
 };
 
@@ -35,6 +42,7 @@ const LIST_EVERY_FILE = () => true;
  * cannot read are hidden, and the sheet says so.
  */
 export const DriveSheetMusicPickerSheet = ({
+  describeDuplicate = describeAlreadyAdded,
   existingSources,
   accessToken,
   client,
@@ -60,7 +68,7 @@ export const DriveSheetMusicPickerSheet = ({
           name: file.name,
         });
 
-        return duplicate ? { reason: describeAlreadyAdded(duplicate) } : true;
+        return duplicate ? { reason: describeDuplicate(duplicate) } : true;
       }}
       emptyMessage={DRIVE_EMPTY_FOLDER_MESSAGE}
       eyebrow="Sheet music"
@@ -69,7 +77,11 @@ export const DriveSheetMusicPickerSheet = ({
       isVisible
       itemIcon="sheet-music-outline"
       onClose={onClose}
-      onPick={onPick}
+      onPick={async (file) =>
+        (await onPick(file).catch(() => false))
+          ? undefined
+          : { reason: DRIVE_PICK_FAILED_MESSAGE }
+      }
       onReconnect={onReconnectDrive}
       rootEyebrow="Google Drive"
       searchEverywhereLabel="all of Drive"

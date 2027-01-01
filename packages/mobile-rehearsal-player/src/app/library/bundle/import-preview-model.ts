@@ -5,6 +5,10 @@ import { pluralize } from './bundle-flow-model';
 /** What the import preview says; the sheet only renders it. */
 export type CountTile = { label: string; value: number; tone?: 'ok' | 'warn' };
 
+/** Shown only when there is some: most bundles hold no saved sheet music. */
+export const sheetMusicTile = (count: number): CountTile[] =>
+  count > 0 ? [{ label: 'sheet music', value: count }] : [];
+
 /** What an import preview adds, reuses and warns about. */
 export const buildImportPreviewTiles = (
   plan: Pick<LibraryBundleImportPlan, 'summary'>,
@@ -17,6 +21,7 @@ export const buildImportPreviewTiles = (
     { label: 'loops', value: summary.loops },
     { label: 'playlists', value: summary.playlists },
     { label: 'composites', value: summary.composites },
+    ...sheetMusicTile(summary.sheetMusic),
     ...(summary.needsAccessTracks > 0
       ? [
           {

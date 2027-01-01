@@ -1,4 +1,7 @@
-import type { SheetMusicSource } from '@org/audio-library-models';
+import {
+  sheetMusicLocationKey,
+  type SheetMusicSource,
+} from '@org/audio-library-models';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text } from 'react-native';
 
@@ -30,6 +33,12 @@ type SheetMusicManagerSheetProps = {
     ownCount: number;
     useLines: ReadonlyMap<string, string>;
   };
+  /** `Copy to library`, offered for a file the library does not have yet. */
+  libraryCopies: {
+    /** The files already saved, by `sheetMusicLocationKey`. */
+    keys: ReadonlySet<string>;
+    onCopy: (source: SheetMusicSource) => void;
+  };
   onAddLink: (addition: LinkAddition) => Promise<boolean>;
   onChooseDevice?: () => void;
   onChooseDrive?: () => void;
@@ -49,6 +58,7 @@ type SheetMusicManagerSheetProps = {
 export const SheetMusicManagerSheet = ({
   canMutate,
   combined,
+  libraryCopies,
   onAddLink,
   onChooseDevice,
   onChooseDrive,
@@ -140,8 +150,12 @@ export const SheetMusicManagerSheet = ({
             <SheetMusicRow
               canEdit={combined ? combined.editableIds.has(source.id) : true}
               disabled={!canMutate}
+              isInLibrary={libraryCopies.keys.has(
+                sheetMusicLocationKey(source.location),
+              )}
               key={source.id}
               onAction={onOpenSource}
+              onCopyToLibrary={libraryCopies.onCopy}
               onRemove={requestRemove}
               onRename={(row, label) => {
                 void onRename(row, label);

@@ -4,14 +4,17 @@ import {
   withResolvedTagAddedAt,
   type CompositeTrack,
   type DriveAudioSource,
+  type LibrarySheetMusic,
   type NamedLoop,
   type Playlist,
+  type RehearsalLibraryEntityKind,
   type RehearsalLibraryFileLinkNode,
   type RehearsalLibraryFileTree,
   type RehearsalLibraryFolderNode,
 } from '@org/audio-library-models';
 
 import { updateStoredComposites } from './composites-storage';
+import { updateStoredSheetMusic } from './sheet-music-storage';
 import {
   applyRehearsalLibraryFileLinkMutation,
   applyRehearsalLibraryFolderMutation,
@@ -34,6 +37,7 @@ type BatchRepository = {
   listComposites(ownerId: string): Promise<CompositeTrack[]>;
   listLoops(ownerId: string): Promise<NamedLoop[]>;
   listPlaylists(ownerId: string): Promise<Playlist[]>;
+  listSheetMusic(ownerId: string): Promise<LibrarySheetMusic[]>;
   listSources(ownerId: string): Promise<DriveAudioSource[]>;
   savePlaylist(playlist: Playlist): Promise<Playlist[]>;
 };
@@ -42,6 +46,7 @@ export type RemovedEntityIds = {
   compositeIds?: readonly string[];
   loopIds?: readonly string[];
   playlistIds?: readonly string[];
+  sheetMusicIds?: readonly string[];
   sourceIds?: readonly string[];
 };
 
@@ -126,7 +131,12 @@ const removeEntities = async (
   const removedLoopIds = new Set(options.entities.loopIds ?? []);
   const removedPlaylistIds = new Set(options.entities.playlistIds ?? []);
   const removedCompositeIds = new Set(options.entities.compositeIds ?? []);
+  const removedSheetMusicIds = new Set(options.entities.sheetMusicIds ?? []);
   const next: RehearsalLibraryEntityCollections = {
+    // Only the saved record goes; the file and the links on tracks stay.
+    sheetMusic: before.sheetMusic.filter(
+      ({ id }) => !removedSheetMusicIds.has(id),
+    ),
     // The stems stay as tracks; only the composite record goes.
     composites: before.composites.filter(
       ({ id }) => !removedCompositeIds.has(id),
@@ -159,6 +169,12 @@ const removeEntities = async (
   if (removedCompositeIds.size > 0) {
     await updateStoredComposites(ownerId, (composites) =>
       composites.filter(({ id }) => !removedCompositeIds.has(id)),
+    );
+  }
+
+  if (removedSheetMusicIds.size > 0) {
+    await updateStoredSheetMusic(ownerId, (saved) =>
+      saved.filter(({ id }) => !removedSheetMusicIds.has(id)),
     );
   }
 
@@ -210,7 +226,7 @@ export const removeLibraryFileLinksFromRepository = async (
       !remainingEntityKeys.has(`${fileLink.entityKind}:${fileLink.entityId}`)
     );
   });
-  const idsOfKind = (kind: 'track' | 'loop' | 'playlist' | 'composite') => [
+  const idsOfKind = (kind: RehearsalLibraryEntityKind) => [
     ...new Set(
       lastLinkEntities
         .filter((fileLink) => fileLink.entityKind === kind)
@@ -223,6 +239,7 @@ export const removeLibraryFileLinksFromRepository = async (
       compositeIds: idsOfKind('composite'),
       loopIds: idsOfKind('loop'),
       playlistIds: idsOfKind('playlist'),
+      sheetMusicIds: idsOfKind('sheet-music'),
       sourceIds: idsOfKind('track'),
     },
     removedFileLinkIds,
@@ -293,8 +310,9 @@ export const updateLibraryTagsInRepository = async (
     return targetKeys.has(`${kind}:${id}`);
   };
   const next: RehearsalLibraryEntityCollections = {
-    // Composites carry no tags.
+    // Composites and saved sheet music carry no tags.
     composites: before.composites,
+    sheetMusic: before.sheetMusic,
     loops: before.loops.map((loop) => {
       return isTarget('loop', loop.id)
         ? applyTagChange(loop, change, now)

@@ -122,6 +122,7 @@ export type BulkRemoveFromLibraryPlan = {
   excludedFolderCount: number;
   loopIds: string[];
   playlistIds: string[];
+  sheetMusicIds: string[];
   sourceIds: string[];
 };
 
@@ -129,7 +130,7 @@ export type BulkRemoveFromLibraryPlan = {
 export const planBulkRemoveFromLibrary = (
   items: readonly FilesSelectionItem[],
 ): BulkRemoveFromLibraryPlan => {
-  const idsOfKind = (kind: 'loop' | 'playlist' | 'track') => [
+  const idsOfKind = (kind: 'loop' | 'playlist' | 'sheet-music' | 'track') => [
     ...new Set(
       items.flatMap((item) =>
         item.kind === 'link' && item.entityKind === kind ? [item.entityId] : [],
@@ -141,6 +142,7 @@ export const planBulkRemoveFromLibrary = (
     excludedFolderCount: items.filter(({ kind }) => kind === 'folder').length,
     loopIds: idsOfKind('loop'),
     playlistIds: idsOfKind('playlist'),
+    sheetMusicIds: idsOfKind('sheet-music'),
     sourceIds: idsOfKind('track'),
   };
 };

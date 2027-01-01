@@ -84,6 +84,7 @@ afterEach(() => {
 
 const CANONICAL_COLLECTION_READER = {
   listComposites: () => Promise.resolve([]),
+  listSheetMusic: () => Promise.resolve([]),
   async listLoops() {
     return [];
   },

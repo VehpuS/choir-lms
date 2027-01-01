@@ -6,6 +6,7 @@ import {
 import {
   type CompositeTrack,
   type DriveAudioSource,
+  type LibrarySheetMusic,
   type NamedLoop,
   type Playlist,
   type RehearsalLibraryFileLinkNode,
@@ -20,6 +21,10 @@ import {
 } from './async-storage-practice-repository-helpers';
 
 import { listStoredComposites } from './composites-storage';
+import {
+  deleteSheetMusicFromRepository,
+  listStoredSheetMusic,
+} from './sheet-music-storage';
 import {
   importLibraryEntities,
   importLibraryTreeNodes,
@@ -146,6 +151,17 @@ export class AsyncStoragePracticeRepository implements PracticeRepository {
     compositeId: string,
   ): Promise<CompositeTrack[]> {
     return deleteCompositeFromRepository(this, ownerId, compositeId);
+  }
+
+  async listSheetMusic(ownerId: string): Promise<LibrarySheetMusic[]> {
+    return listStoredSheetMusic(ownerId);
+  }
+
+  async deleteSheetMusic(
+    ownerId: string,
+    sheetMusicId: string,
+  ): Promise<LibrarySheetMusic[]> {
+    return deleteSheetMusicFromRepository(this, ownerId, sheetMusicId);
   }
 
   async listPlaylists(ownerId: string) {

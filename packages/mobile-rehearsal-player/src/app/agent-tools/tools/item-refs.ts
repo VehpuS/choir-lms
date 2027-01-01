@@ -1,6 +1,7 @@
 import type { RehearsalLibraryEntityKind } from '@org/audio-library-models';
 
-export type AgentItemKind = RehearsalLibraryEntityKind;
+/** Saved sheet music is not offered to agents yet (sheet-music-library F.4). */
+export type AgentItemKind = Exclude<RehearsalLibraryEntityKind, 'sheet-music'>;
 
 /**
  * Short names for library items, such as `track-3`, that an agent can hand

@@ -6,6 +6,7 @@ import {
   createMemoryAudioStore,
 } from '../playback/audio-cache/audio-cache-test-helpers.js';
 import { createPersistentAudioCache } from '../playback/audio-cache/persistent-audio-cache.js';
+import { toLibraryScoreOwnerId } from '../playback/audio-cache/library-score-owner.js';
 import { createOfflineStorageService } from './offline-storage-service.js';
 
 const setup = async () => {
@@ -80,5 +81,29 @@ describe('offline storage service', () => {
 
     assert.equal(memory.records.size, 0);
     assert.equal(calls.cleared, 1);
+  });
+
+  it('ends only a score’s own keep while a track still needs it', async () => {
+    const { memory, service } = await setup();
+    const owner = toLibraryScoreOwnerId('sm-1');
+
+    await memory.store.write(
+      {
+        driveFileId: 'score',
+        kind: 'score',
+        ownerIds: ['kept', owner],
+        pinned: true,
+        sizeBytes: 3,
+        sourceVersion: 'score',
+        touchedAt: 1,
+      },
+      blobOf(3),
+    );
+
+    await service.removeMany(['score']);
+    assert.deepEqual(memory.records.get('score')?.entry.ownerIds, ['kept']);
+
+    await service.removeMany(['kept']);
+    assert.equal(memory.records.has('score'), false);
   });
 });

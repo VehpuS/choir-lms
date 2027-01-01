@@ -3,6 +3,7 @@ import {
   type DriveAudioSource,
   type ImportedFrom,
   type LibraryBundle,
+  type LibrarySheetMusic,
   type NamedLoop,
   type Playlist,
   type RehearsalLibraryEntityKind,
@@ -16,6 +17,7 @@ import {
   resolveSiblingNodeNames,
 } from './rehearsal-library-file-guards.ts';
 import type { RehearsalLibraryEntityCollections } from './rehearsal-library-files.ts';
+import { planImportedSheetMusic } from './library-bundle-import-sheet-music.ts';
 import { planImportedSources } from './library-bundle-import-sources.ts';
 
 /**
@@ -51,6 +53,8 @@ export type LibraryBundleImportSummary = {
   loops: number;
   playlists: number;
   composites: number;
+  /** Saved sheet music added; a score already saved is reused and not counted. */
+  sheetMusic: number;
   folders: number;
   /** Entities a previous attempt already wrote. */
   alreadyImported: number;
@@ -75,6 +79,7 @@ export type LibraryBundleImportPlan = {
   loops: NamedLoop[];
   playlists: Playlist[];
   composites: CompositeTrack[];
+  sheetMusic: LibrarySheetMusic[];
   fileLinks: RehearsalLibraryFileLinkNode[];
   summary: LibraryBundleImportSummary;
   /** Bundle-local id to library id, for what refers back into the bundle (recordings). */
@@ -151,6 +156,7 @@ export const planLibraryBundleImport = (
   const loopExists = hasId(entityCollections.loops);
   const playlistExists = hasId(entityCollections.playlists);
   const compositeExists = hasId(entityCollections.composites);
+  const sheetMusicExists = hasId(entityCollections.sheetMusic);
   const folderExists = hasId(tree.folders);
   const linkExists = hasId(tree.fileLinks);
   let alreadyImported = 0;
@@ -196,6 +202,12 @@ export const planLibraryBundleImport = (
       `playlist:${key}:${playlist.id}`,
     ]),
   );
+  const sheetMusic = planImportedSheetMusic({
+    bundleSheetMusic: bundle.sheetMusic ?? [],
+    existing: entityCollections.sheetMusic,
+    importedFrom,
+    importKey: key,
+  });
   const mapped = (ids: ReadonlyMap<string, string>, id: string) =>
     ids.get(id) ?? id;
 
@@ -297,37 +309,49 @@ export const planLibraryBundleImport = (
     }),
   );
 
-  const nameOf = (kind: string, id: string) => {
-    const lookups: Record<string, readonly { id: string; name: string }[]> = {
+  const nameOf = (kind: RehearsalLibraryEntityKind, id: string) => {
+    const lookups: Record<
+      RehearsalLibraryEntityKind,
+      readonly { id: string; name: string }[]
+    > = {
       track: bundle.sources,
       loop: bundle.loops,
       playlist: bundle.playlists,
       composite: bundle.composites,
+      'sheet-music': [...sheetMusic.labels].map(([id, name]) => ({ id, name })),
     };
 
-    return lookups[kind]?.find((item) => item.id === id)?.name ?? id;
+    return lookups[kind].find((item) => item.id === id)?.name ?? id;
   };
-  const entityIdsByKind: Record<string, ReadonlyMap<string, string>> = {
+  const entityIdsByKind: Record<
+    RehearsalLibraryEntityKind,
+    ReadonlyMap<string, string>
+  > = {
     track: sourceIds,
     loop: loopIds,
     playlist: playlistIds,
     composite: compositeIds,
+    'sheet-music': sheetMusic.ids,
   };
   const fileLinks: RehearsalLibraryFileLinkNode[] = bundle.fileLinks.map(
     (link) => {
       const parent = parentFolderId(link.parentFolderId);
-      const wanted = link.visibleName ?? nameOf(link.entityKind, link.entityId);
+      const entityName = nameOf(link.entityKind, link.entityId);
+      // A reused score that was renamed here goes by that name, not by one the
+      // bundle's link had for the old one.
+      const isRenamedScore =
+        link.entityKind === 'sheet-music' &&
+        sheetMusic.renamedIds.has(link.entityId);
+      const ownName = isRenamedScore ? undefined : link.visibleName;
+      const wanted = ownName ?? entityName;
       const name = allocateName(parent, wanted);
 
       return {
         id: `file-link:${key}:${link.id}`,
         parentFolderId: parent,
         entityKind: link.entityKind,
-        entityId: mapped(
-          entityIdsByKind[link.entityKind] ?? new Map(),
-          link.entityId,
-        ),
-        ...(name !== wanted || link.visibleName ? { visibleName: name } : {}),
+        entityId: mapped(entityIdsByKind[link.entityKind], link.entityId),
+        ...(name !== wanted || ownName ? { visibleName: name } : {}),
       };
     },
   );
@@ -345,6 +369,10 @@ export const planLibraryBundleImport = (
       ...loops.map(({ id }) => ({ kind: 'loop' as const, id })),
       ...playlists.map(({ id }) => ({ kind: 'playlist' as const, id })),
       ...composites.map(({ id }) => ({ kind: 'composite' as const, id })),
+      ...sheetMusic.owned.map(({ id }) => ({
+        kind: 'sheet-music' as const,
+        id,
+      })),
     ],
     updatedSources,
     idMaps: {
@@ -355,6 +383,7 @@ export const planLibraryBundleImport = (
     loops: skipIfPresent(loops, loopExists),
     playlists: skipIfPresent(playlists, playlistExists),
     composites: skipIfPresent(composites, compositeExists),
+    sheetMusic: skipIfPresent(sheetMusic.owned, sheetMusicExists),
     fileLinks: skipIfPresent(fileLinks, linkExists),
     summary: {
       newTracks: newSources.length,
@@ -363,6 +392,7 @@ export const planLibraryBundleImport = (
       loops: loops.length,
       playlists: playlists.length,
       composites: composites.length,
+      sheetMusic: sheetMusic.owned.length,
       folders: folders.length + 1,
       alreadyImported: 0,
     },

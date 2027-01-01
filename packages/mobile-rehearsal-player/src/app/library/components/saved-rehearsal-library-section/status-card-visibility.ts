@@ -7,6 +7,8 @@ const isActionableStatusTone = (tone: StatusTone) => {
 };
 
 export const shouldShowSavedLibraryStatusCard = (options: {
+  /** The view lists something other than tracks and says itself when it is empty. */
+  hasOwnEmptyState?: boolean;
   isLoading: boolean;
   isSearchPanelVisible: boolean;
   savedSourceCount: number;
@@ -20,7 +22,11 @@ export const shouldShowSavedLibraryStatusCard = (options: {
     return true;
   }
 
-  return options.savedSourceCount === 0 && !options.isLoading;
+  return (
+    options.savedSourceCount === 0 &&
+    !options.isLoading &&
+    !options.hasOwnEmptyState
+  );
 };
 
 export const shouldShowPlaybackStatusCard = (options: {

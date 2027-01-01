@@ -1,5 +1,6 @@
 import type {
   CompositeTrack,
+  LibrarySheetMusic,
   NamedLoop,
   PlayableItem,
 } from '@org/audio-library-models';
@@ -15,6 +16,7 @@ export type FileLinkLibraryFilesRow = Extract<
   | { kind: 'composite' }
   | { kind: 'loop' }
   | { kind: 'playlist' }
+  | { kind: 'sheet-music' }
   | { kind: 'track' }
 >;
 
@@ -25,6 +27,10 @@ export type ResolveFilesRowMenuActionsBaseOptions = {
   canQueueAsNext: boolean;
   canReconnectLibrarySource: boolean;
   /** The composite menu's `Keep all stems offline` rows; none where unsupported. */
+  /** `Keep offline` for a saved score; empty where it cannot be kept. */
+  getSheetMusicOfflineActions: (
+    sheetMusic: LibrarySheetMusic,
+  ) => OptionsMenuAction[];
   getCompositeOfflineActions: (
     composite: Pick<CompositeTrack, 'stems'>,
   ) => OptionsMenuAction[];
@@ -57,6 +63,7 @@ export type ResolveFilesRowMenuActionsBaseOptions = {
   onRemoveLibrarySource: (sourceId: string) => void;
   onRemoveLoop: (loop: NamedLoop) => void;
   onRemovePlaylist: (playlistId: string) => void;
+  onRemoveSheetMusic: (sheetMusic: LibrarySheetMusic) => void;
   onShowSourceInAdd: (sourceId: string) => void;
   onViewTrackLoops: (sourceId: string) => void;
   pendingSourceLocationAction: PendingSourceLocationAction | null;

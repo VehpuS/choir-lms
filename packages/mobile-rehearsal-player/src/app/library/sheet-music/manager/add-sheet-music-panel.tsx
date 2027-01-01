@@ -10,6 +10,9 @@ import type { SheetMusicSearchSuggestion } from '../sheet-music-search-terms';
 import { resolveLinkAddition, type LinkAddition } from './model';
 
 type AddSheetMusicPanelProps = {
+  /** The button that leaves the choices; `Back` where a list is behind them. */
+  backLabel?: string;
+  describeDuplicate?: (existing: SheetMusicSource) => string;
   /** The track's sources, so a link it already has is refused. */
   existingSources: readonly SheetMusicSource[];
   /** Saves a file from this device to Drive; offered on the web only. */
@@ -27,6 +30,8 @@ type Mode = 'choices' | 'link';
 
 /** The `Add sheet music` choices: a Drive file, a web link, or a MuseScore search. */
 export const AddSheetMusicPanel = ({
+  backLabel = 'Back',
+  describeDuplicate,
   existingSources,
   onAddLink,
   onBack,
@@ -46,6 +51,7 @@ export const AddSheetMusicPanel = ({
   if (mode === 'link') {
     const submit = async () => {
       const result = resolveLinkAddition({
+        describeDuplicate,
         existing: existingSources,
         label,
         url,
@@ -180,7 +186,7 @@ export const AddSheetMusicPanel = ({
           app never downloads from these sites.
         </Text>
       </ScrollView>
-      <OutlinedActionButton label="Back" onPress={onBack} />
+      <OutlinedActionButton label={backLabel} onPress={onBack} />
     </>
   );
 };

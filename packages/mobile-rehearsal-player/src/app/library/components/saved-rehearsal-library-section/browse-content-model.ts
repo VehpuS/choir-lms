@@ -53,6 +53,13 @@ export const shouldRenderCompositesView = (
   return selectedView === 'composites';
 };
 
+// The Sheet music view renders its own list from the library and the tracks.
+export const shouldRenderSheetMusicView = (
+  selectedView: SavedRehearsalLibraryView,
+) => {
+  return selectedView === 'sheet-music';
+};
+
 /**
  * The saved sources a view's list shows: YouTube videos are their own type,
  * so `YouTube` shows only them and `Tracks` everything else
@@ -150,8 +157,9 @@ export const resolveSearchNoResultsMessage = (options: {
   const resultCount =
     options.view === 'tags' ||
     options.view === 'recordings' ||
-    // The Composites view words its own no-results message.
-    options.view === 'composites'
+    // The Composites and Sheet music views word their own no-results message.
+    options.view === 'composites' ||
+    options.view === 'sheet-music'
       ? 0
       : (options.resultCounts[options.view] ?? 0);
 

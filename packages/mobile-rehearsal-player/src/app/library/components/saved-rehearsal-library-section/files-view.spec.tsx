@@ -165,6 +165,7 @@ describe('SavedRehearsalLibraryFilesView', () => {
           activePlayableItem: null,
           files,
           onOpenPlaylist: () => undefined,
+          onOpenSheetMusic: () => undefined,
           onTogglePlayableItemPlayback: async () => undefined,
           onToggleSourcePlayback: async () => undefined,
           pendingLoopBuilderSourceId: null,
@@ -180,6 +181,7 @@ describe('SavedRehearsalLibraryFilesView', () => {
     const viewModel = buildSavedRehearsalLibraryFilesViewModel({
       activePlayableItem: null,
       files,
+      onOpenSheetMusic: () => undefined,
       onOpenPlaylist: (playlistId) => {
         openedPlaylists.push(playlistId);
       },
@@ -237,6 +239,7 @@ describe('SavedRehearsalLibraryFilesView', () => {
     const viewModel = buildSavedRehearsalLibraryFilesViewModel({
       activePlayableItem: null,
       files,
+      onOpenSheetMusic: () => undefined,
       onOpenPlaylist: () => undefined,
       onTogglePlayableItemPlayback: async () => undefined,
       onToggleSourcePlayback: async () => undefined,
@@ -331,6 +334,7 @@ describe('SavedRehearsalLibraryFilesView', () => {
     const viewModel = buildSavedRehearsalLibraryFilesViewModel({
       activePlayableItem: null,
       files,
+      onOpenSheetMusic: () => undefined,
       onOpenPlaylist: () => undefined,
       onTogglePlayableItemPlayback: async () => undefined,
       onToggleSourcePlayback: async () => undefined,

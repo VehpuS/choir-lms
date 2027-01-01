@@ -23,6 +23,7 @@ import {
   offlineStateStore,
   useOfflineRevision,
 } from '../../offline/offline-state';
+import { getSheetMusicOfflineState } from '../../sheet-music/saved/sheet-music-offline-menu';
 import { resolveFilesRowMenuTitle } from './files-row-actions';
 import type { SavedRehearsalLibraryFilesViewModel } from './files-view-model';
 
@@ -124,11 +125,13 @@ export const FilesExplorerList = (options: {
               metadata={
                 <RowMetaLine
                   leading={resolveOfflineRowLeading(
-                    offlineStateStore.getState(
-                      (row.kind === 'track' || row.kind === 'loop'
-                        ? row.source?.driveFileId
-                        : undefined) ?? '',
-                    ),
+                    row.kind === 'sheet-music'
+                      ? getSheetMusicOfflineState(row.sheetMusic)
+                      : offlineStateStore.getState(
+                          (row.kind === 'track' || row.kind === 'loop'
+                            ? row.source?.driveFileId
+                            : undefined) ?? '',
+                        ),
                   )}
                   text={viewModelRow.metaLabel}
                 />

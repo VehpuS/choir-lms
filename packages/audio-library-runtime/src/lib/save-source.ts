@@ -22,6 +22,7 @@ type SourceSaveRepository = Pick<
   | 'listLibraryFileTree'
   | 'listLoops'
   | 'listPlaylists'
+  | 'listSheetMusic'
   | 'listSources'
 >;
 
@@ -49,6 +50,7 @@ export const saveSource = async (options: {
     composites: await options.repository.listComposites(options.ownerId),
     loops: await options.repository.listLoops(options.ownerId),
     playlists: await options.repository.listPlaylists(options.ownerId),
+    sheetMusic: await options.repository.listSheetMusic(options.ownerId),
     sources: nextSources,
   };
 

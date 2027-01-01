@@ -1,6 +1,7 @@
 import type {
   CompositeTrack,
   DriveAudioSource,
+  LibrarySheetMusic,
   NamedLoop,
   Playlist,
   RehearsalLibraryEntityKind,
@@ -24,6 +25,7 @@ export type LibraryBundleInput = {
   loops: readonly NamedLoop[];
   playlists: readonly Playlist[];
   composites: readonly CompositeTrack[];
+  sheetMusic: readonly LibrarySheetMusic[];
   tree: RehearsalLibraryFileTree;
 };
 
@@ -41,6 +43,8 @@ export type LibraryBundleSelection = {
   playlists: Playlist[];
   /** Composites with only their in-scope stems. */
   composites: CompositeTrack[];
+  /** Saved sheet music; it refers to nothing, so only its own links bring it in. */
+  sheetMusic: LibrarySheetMusic[];
   /** Links whose entity is selected; `parentFolderId` is a library id. */
   fileLinks: RehearsalLibraryFileLinkNode[];
   /** Selected entities with no link in the subtree; the builder links them at the top. */
@@ -123,7 +127,10 @@ const isLoopOwnerIn = (
     loop.sourceId,
   );
 
-type LinkedEntityIds = Record<RehearsalLibraryEntityKind, ReadonlySet<string>>;
+type LinkedEntityIds = Record<
+  Exclude<RehearsalLibraryEntityKind, 'sheet-music'>,
+  ReadonlySet<string>
+>;
 
 /**
  * What a folder's playlists, composites and loops point at outside it, found
@@ -303,11 +310,17 @@ export const selectLibraryBundleContents = (
     );
   });
 
+  const linkedSheetMusicIds = linkedIds('sheet-music');
+  const sheetMusic = input.sheetMusic.filter(
+    ({ id }) => scope.kind === 'library' || linkedSheetMusicIds.has(id),
+  );
+
   const selectedIds: Record<RehearsalLibraryEntityKind, Set<string>> = {
     track: sourceIds,
     loop: loopIds,
     composite: compositeIds,
     playlist: new Set(playlists.map((playlist) => playlist.id)),
+    'sheet-music': new Set(sheetMusic.map(({ id }) => id)),
   };
   const fileLinks = scopedLinks.filter((link) => {
     const kept = selectedIds[link.entityKind].has(link.entityId);
@@ -335,6 +348,7 @@ export const selectLibraryBundleContents = (
     loops,
     playlists,
     composites,
+    sheetMusic,
     fileLinks,
     // Library scope mirrors the library: it never invents links for strays.
     unlinked: scope.kind === 'library' ? [] : unlinked,

@@ -6,6 +6,7 @@ import { requestFolderOffline } from '../../offline/folder-offline-request';
 import { isOfflineStorageSupported } from '../../offline/offline-actions';
 import { resolveSavedPlaylistMenu } from '../saved-item-menu/saved-item-menus';
 import { resolveCompositeFileMenuActions } from './files-composite-row-actions';
+import { resolveSheetMusicFileMenuActions } from './files-sheet-music-row-actions';
 import {
   resolveFileLinkViewActions,
   resolveLoopMenuActions,
@@ -127,6 +128,8 @@ export const resolveFilesRowMenuActions = (
       return resolveLoopMenuActions(options, options.row);
     case 'playlist':
       return resolvePlaylistMenuActions(options, options.row);
+    case 'sheet-music':
+      return resolveSheetMusicFileMenuActions(options, options.row);
     case 'track':
       return resolveTrackMenuActions(options, options.row);
   }

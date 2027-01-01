@@ -1,17 +1,23 @@
 import type { PdfLayout } from '@org/audio-library-models';
 import type { ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 import { CompactPlaybackAction } from '../../../components/compact-playback-action';
 import { SurfaceIconButton } from '../../../components/surface-icon-button';
 import { PracticeToolsControl } from '../../practice-tools/practice-tools-control';
 import type { PracticeTools } from '../../practice-tools/use-practice-tools';
+import {
+  isNarrowToolbar,
+  listDirectPracticeTools,
+} from './viewer-toolbar-model';
 import { PDF_LAYOUT_ICONS } from '../pdf-layout/pdf-layout-sheet-model';
 import { appTheme } from '../../../utils/theme';
 import { useOtherOctaveToggle } from './use-other-octave-toggle';
 import { VIEWER_MAX_ZOOM, VIEWER_MIN_ZOOM, formatViewerZoom } from './model';
 
 type ViewerToolbarProps = {
+  /** Something is loaded to play: play and the Practice tools menu show, else the tools themselves. */
+  hasLoadedItem: boolean;
   /** Auto-fit is on, so the zoom follows the available height. */
   isFitted: boolean;
   isPlaybackToggleDisabled: boolean;
@@ -38,8 +44,12 @@ type ViewerToolbarProps = {
   zoom: number;
 };
 
-/** Zoom, and a play/pause control so playback stays reachable while reading. */
+/**
+ * Zoom, and a play/pause control so playback stays reachable while reading, or
+ * the practice tools when nothing is loaded.
+ */
 export const ViewerToolbar = ({
+  hasLoadedItem,
   isFitted,
   isPlaybackToggleDisabled,
   isPlaying,
@@ -57,6 +67,7 @@ export const ViewerToolbar = ({
   zoom,
 }: ViewerToolbarProps) => {
   const isColumn = orientation === 'column';
+  const { width } = useWindowDimensions();
   const otherOctave = useOtherOctaveToggle(isScore);
   const zoomOut = (
     <SurfaceIconButton
@@ -115,7 +126,7 @@ export const ViewerToolbar = ({
   ) : null;
   // In the side rail the Practice tools menu opens sideways, toward the
   // score; along the bottom it opens upward.
-  const practiceToolsButton = (
+  const practiceToolsButton = hasLoadedItem ? (
     <PracticeToolsControl
       anchorStyle={styles.menuAnchor}
       key="practice-tools"
@@ -137,12 +148,33 @@ export const ViewerToolbar = ({
         />
       )}
     />
-  );
+  ) : null;
+  // With nothing to play there is no play button, and the tools stand in its
+  // place: the score is there to practise from (sheet-music-library design 8).
+  const directTools = hasLoadedItem
+    ? null
+    : listDirectPracticeTools(practiceTools.model).map((tool) => (
+        <SurfaceIconButton
+          accessibilityLabel={tool.accessibilityLabel}
+          icon={tool.icon}
+          key={tool.id}
+          onPress={() => practiceTools.toggleTool(tool.id)}
+          selected={tool.checked}
+          style={tool.checked ? styles.toolOn : undefined}
+        />
+      ));
   const zoomValue = (
     <Text
       accessibilityLiveRegion="polite"
       key="value"
-      style={[styles.zoomValue, isColumn ? styles.zoomValueColumn : undefined]}
+      style={[
+        styles.zoomValue,
+        isColumn ? styles.zoomValueColumn : undefined,
+        // Still read out when it changes; only its room goes to the buttons.
+        !isColumn && isNarrowToolbar(width)
+          ? styles.zoomValueUnseen
+          : undefined,
+      ]}
     >
       {formatViewerZoom(zoom)}
     </Text>
@@ -178,13 +210,19 @@ export const ViewerToolbar = ({
               practiceToolsButton,
             ]}
       </View>
-      <CompactPlaybackAction
-        accessibilityLabel={isPlaying ? 'Pause' : 'Play'}
-        disabled={isPlaybackToggleDisabled}
-        iconName={isPlaying ? 'pause' : 'play'}
-        onPress={onTogglePlayback}
-        variant="card"
-      />
+      {directTools ? (
+        <View style={[styles.zoom, isColumn ? styles.zoomColumn : undefined]}>
+          {directTools}
+        </View>
+      ) : (
+        <CompactPlaybackAction
+          accessibilityLabel={isPlaying ? 'Pause' : 'Play'}
+          disabled={isPlaybackToggleDisabled}
+          iconName={isPlaying ? 'pause' : 'play'}
+          onPress={onTogglePlayback}
+          variant="card"
+        />
+      )}
     </View>
   );
 };
@@ -230,5 +268,16 @@ const styles = StyleSheet.create({
   },
   zoomValueColumn: {
     minWidth: 0,
+  },
+  toolOn: {
+    borderColor: appTheme.colors.accent,
+    backgroundColor: appTheme.colors.surfaceAccent,
+  },
+  zoomValueUnseen: {
+    position: 'absolute',
+    width: 1,
+    height: 1,
+    minWidth: 0,
+    overflow: 'hidden',
   },
 });

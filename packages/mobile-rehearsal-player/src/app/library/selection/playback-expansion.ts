@@ -8,6 +8,8 @@ export type BulkSelectionItem =
   | { folderId: string; key: string; kind: 'folder' }
   | { entityId: string; key: string; kind: 'track' | 'loop' | 'composite' }
   | { key: string; kind: 'playlist'; playlistId: string }
+  // Saved sheet music: moved and removed with the rest, never played.
+  | { entityId: string; key: string; kind: 'sheet-music' }
   // A playlist-detail entry: the occurrence itself, not the track or loop.
   | {
       entityId: string;
@@ -24,7 +26,10 @@ export type PlaybackRef = {
 /** A folder's child in the Files view's current display order. */
 export type FolderChild =
   | { folderId: string; kind: 'folder' }
-  | { entityId: string; kind: 'track' | 'loop' | 'composite' | 'playlist' };
+  | {
+      entityId: string;
+      kind: 'track' | 'loop' | 'composite' | 'playlist' | 'sheet-music';
+    };
 
 export type PlaybackExpansionContext = {
   /** The folder's children in the order the Files view currently sorts them. */
@@ -100,7 +105,7 @@ const collectFolderExpansion = (
       if (options.playlists === 'include') {
         refs.push(...context.getPlaylistRefs(child.entityId));
       }
-    } else {
+    } else if (child.kind !== 'sheet-music') {
       refs.push({ entityId: child.entityId, kind: child.kind });
     }
   }
@@ -131,6 +136,8 @@ const expandItem = (
         playlistLinkCount: 0,
         refs: [{ entityId: item.entityId, kind: item.entityKind }],
       };
+    case 'sheet-music':
+      return { isContainer: false, playlistLinkCount: 0, refs: [] };
     case 'track':
     case 'loop':
     case 'composite':

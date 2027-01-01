@@ -8,10 +8,15 @@ import { appTheme } from '../../../utils/theme';
 import { OptionsMenuSheet } from '../../components/options-menu-sheet';
 import { describeSheetMusicRow } from './model';
 
+const IN_LIBRARY_LABEL = 'Also in your library';
+
 type SheetMusicRowProps = {
   /** A composite's file that a stem links: renamed and removed on that track, not here. */
   canEdit?: boolean;
   disabled: boolean;
+  /** The library has this file as sheet music of its own. */
+  isInLibrary: boolean;
+  onCopyToLibrary: (source: SheetMusicSource) => void;
   onAction: (source: SheetMusicSource) => void;
   onRemove: (source: SheetMusicSource) => void;
   onRename: (source: SheetMusicSource, label: string) => void;
@@ -26,7 +31,9 @@ type SheetMusicRowProps = {
 export const SheetMusicRow = ({
   canEdit = true,
   disabled,
+  isInLibrary,
   onAction,
+  onCopyToLibrary,
   onRemove,
   onRename,
   onSaveToDrive,
@@ -74,6 +81,18 @@ export const SheetMusicRow = ({
     setIsMenuOpen(false);
   };
   const menuActions = [
+    ...(isInLibrary
+      ? []
+      : [
+          {
+            id: 'copy-to-library',
+            label: 'Copy to library',
+            onPress: () => {
+              closeMenu();
+              onCopyToLibrary(source);
+            },
+          },
+        ]),
     ...(onSaveToDrive && source.location.kind === 'url'
       ? [
           {
@@ -116,7 +135,9 @@ export const SheetMusicRow = ({
           <Text numberOfLines={2} style={styles.label}>
             {source.label}
           </Text>
-          <Text style={styles.detail}>{row.detail}</Text>
+          <Text style={styles.detail}>
+            {isInLibrary ? `${row.detail} · ${IN_LIBRARY_LABEL}` : row.detail}
+          </Text>
           {useLine ? <Text style={styles.detail}>{useLine}</Text> : null}
           {row.hint ? <Text style={styles.detail}>{row.hint}</Text> : null}
         </View>

@@ -22,6 +22,8 @@ export const formatFolderDeleteImpactMessage = (
     formatImpactCount(impact.trackLinkCount, 'track link'),
     formatImpactCount(impact.loopLinkCount, 'loop link'),
     formatImpactCount(impact.playlistLinkCount, 'playlist link'),
+    formatImpactCount(impact.compositeLinkCount, 'composite link'),
+    formatImpactCount(impact.sheetMusicLinkCount, 'sheet music link'),
   ].filter(Boolean);
 
   if (counts.length === 0) {

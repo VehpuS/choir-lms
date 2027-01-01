@@ -139,7 +139,7 @@ export const useLibraryFilesPlacementFlow = ({
       setIsFileActionMutating(false);
 
       if (result.didComplete) {
-        const nextName = nextDraftName.trim();
+        const nextName = result.name ?? nextDraftName.trim();
 
         setPendingRenameRow(null);
         setRenameDraftName('');

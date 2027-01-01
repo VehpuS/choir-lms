@@ -115,6 +115,16 @@ describe('persistent audio cache', () => {
     assert.equal(memory.records.size, 0);
   });
 
+  it('clears a file whose write was asked for just before', async () => {
+    const { cache, memory } = setup();
+    const write = cache.write('file-a', 'v1', blobOf(10), { keep: true });
+
+    await cache.clear();
+    await write;
+
+    assert.equal(memory.records.size, 0);
+  });
+
   it('skips a kept file when evicting, taking the next oldest instead', async () => {
     const { cache, clock, memory } = setup(15);
 

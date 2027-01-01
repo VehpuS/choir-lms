@@ -40,6 +40,7 @@ const ROW_ACTION_SECTION_BY_LABEL = new Map<string, RowActionSection>([
   ['Rename', 'organize'],
   ['Rename playlist', 'organize'],
   ['Move to folder', 'organize'],
+  ['Copy to library', 'organize'],
   ['Delete from folder', 'destructive'],
   ['Remove from library', 'destructive'],
   ['Remove', 'destructive'],

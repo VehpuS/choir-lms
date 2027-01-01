@@ -51,6 +51,10 @@ const KEEP_AWAKE_TAG = 'sheet-music-viewer';
 type SheetMusicViewerProps = {
   /** The current Drive access token, or undefined when Drive is not connected. */
   getDriveAccessToken: () => string | undefined;
+  /** Something is loaded to play, whether or not it can be toggled right now. */
+  hasLoadedItem: boolean;
+  /** The score belongs to the track being played, so it follows its pitch shift. */
+  followsPlayback?: boolean;
   initialSourceId: string;
   isPlaybackToggleDisabled: boolean;
   isPlaying: boolean;
@@ -68,6 +72,8 @@ type SheetMusicViewerProps = {
   /** The owning track's name. */
   ownerName: string;
   sources: readonly SheetMusicSource[];
+  /** Said under the title in place of the source's label. */
+  subtitle?: string;
 };
 
 /**
@@ -80,7 +86,9 @@ type SheetMusicViewerProps = {
  * slim rail beside the score and the chips share one row.
  */
 export const SheetMusicViewer = ({
+  followsPlayback = true,
   getDriveAccessToken,
+  hasLoadedItem,
   initialSourceId,
   isPlaybackToggleDisabled,
   isPlaying,
@@ -93,6 +101,7 @@ export const SheetMusicViewer = ({
   onTogglePlayback,
   ownerName,
   sources,
+  subtitle,
 }: SheetMusicViewerProps) => {
   useBestEffortKeepAwake(KEEP_AWAKE_TAG);
   // The viewer is a Modal above the shell, so it carries its own docked piano
@@ -156,7 +165,10 @@ export const SheetMusicViewer = ({
   const canGoTo = info !== null && info.bars.barCount > 0;
   const hasParts = info !== null && hasPartChoice(info.parts);
   // The score follows the playing track's pitch shift while it is marked.
-  const follow = usePitchFollow(info !== null, !isPlaybackToggleDisabled);
+  const follow = usePitchFollow(
+    info !== null,
+    followsPlayback && !isPlaybackToggleDisabled,
+  );
   const hasSwitcher = viewable.length > 1 && source !== undefined;
 
   const handleFailureAction = (action: ViewerFailureAction) => {
@@ -256,6 +268,7 @@ export const SheetMusicViewer = ({
   const drawer = <ViewerGoToDrawer goTo={goTo} info={info} />;
   const toolbar = (orientation: 'column' | 'row') => (
     <ViewerToolbar
+      hasLoadedItem={hasLoadedItem}
       isPlaybackToggleDisabled={isPlaybackToggleDisabled}
       isPlaying={isPlaying}
       onTogglePlayback={onTogglePlayback}
@@ -307,7 +320,9 @@ export const SheetMusicViewer = ({
         />
       }
       onClose={onClose}
-      overlay={(placement) => practiceToolsOverlay(practiceTools, placement)}
+      overlay={(placement) =>
+        hasLoadedItem ? practiceToolsOverlay(practiceTools, placement) : null
+      }
       ownerName={ownerName}
       partChips={partChips}
       piano={
@@ -317,7 +332,7 @@ export const SheetMusicViewer = ({
         />
       }
       sourceChips={sourceChips}
-      sourceLabel={source?.label}
+      sourceLabel={subtitle ?? source?.label}
       toolbar={toolbar}
     />
   );

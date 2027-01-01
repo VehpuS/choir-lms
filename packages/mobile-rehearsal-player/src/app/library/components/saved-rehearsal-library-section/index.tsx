@@ -7,9 +7,11 @@ import { RecordingsLibraryView } from '../../recording/components/recordings-lib
 import { SavedRehearsalLibraryBrowseContent } from './browse-content';
 import {
   shouldRenderCompositesView,
+  shouldRenderSheetMusicView,
   shouldRenderRecordingsView,
 } from './browse-content-model';
 import { CompositesLibraryView } from '../../composite/list/composites-library-view';
+import { SheetMusicLibraryView } from '../../sheet-music/library-view/sheet-music-library-view';
 import { buildSavedRehearsalLibraryDetailSectionElements } from './detail-section-elements';
 import { useSavedItemRequestHandler } from '../saved-item-menu/use-saved-item-request-handler';
 import { SavedRehearsalLibrarySearchShell } from './search-shell';
@@ -217,6 +219,7 @@ export const SavedRehearsalLibrarySection = (
         />
         <SavedRehearsalLibraryStatusCards
           authorization={props.authorization}
+          hasOwnEmptyState={shouldRenderSheetMusicView(selectedView)}
           isPlaybackIssueShownOnRow={
             shouldRenderFilesExplorer(selectedView) &&
             isPlaybackIssueShownOnFilesRow(
@@ -255,6 +258,15 @@ export const SavedRehearsalLibrarySection = (
             sources={savedLibrarySources}
             togglePlayableItemPlayback={props.togglePlayableItemPlayback}
             updatePlaylist={updatePlaylist}
+          />
+        ) : null}
+        {shouldRenderBrowseContent &&
+        shouldRenderSheetMusicView(selectedView) ? (
+          <SheetMusicLibraryView
+            canMutateLibrary={props.canMutateLibrary}
+            searchQuery={searchState.activeLibrarySearchQuery}
+            sort={searchState.sourcesSortState}
+            sources={savedLibrarySources}
           />
         ) : null}
         {shouldRenderBrowseContent ? (

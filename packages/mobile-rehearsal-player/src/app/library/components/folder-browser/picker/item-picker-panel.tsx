@@ -12,10 +12,12 @@ import type { FolderBrowserSource } from '../model/types';
 import { useFolderBrowser } from '../use-folder-browser';
 import { FolderPickerFooter } from './folder-picker-footer';
 
+export type FolderItemPickerRefusal = { reason: string };
+
 /** Whether a listed item can be picked; a refusal says why (`Already added`). */
 export type FolderItemPickerAccept<Item> = (
   item: Item,
-) => true | { reason: string };
+) => true | FolderItemPickerRefusal;
 
 export type FolderItemPickerPanelProps<Item> = {
   accept?: FolderItemPickerAccept<Item>;
@@ -28,7 +30,8 @@ export type FolderItemPickerPanelProps<Item> = {
   isListed: (item: Item) => boolean;
   itemIcon?: AppIconName;
   onCancel: () => void;
-  onPick: (item: Item) => void;
+  /** A pick that could not be used resolves to why, shown like a refusal. */
+  onPick: (item: Item) => void | Promise<FolderItemPickerRefusal | undefined>;
   onReconnect?: () => void;
   rootEyebrow: string;
   searchEverywhereLabel: string;
@@ -67,6 +70,15 @@ export const FolderItemPickerPanel = <Item,>({
     setRefusal(null);
   }, [location.id, location.rootId, browser.query]);
 
+  const pick = async (item: Item) => {
+    setRefusal(null);
+    const failure = await onPick(item);
+
+    if (failure) {
+      setRefusal(failure.reason);
+    }
+  };
+
   return (
     <View style={styles.panel}>
       <FolderBrowserHeader
@@ -94,7 +106,7 @@ export const FolderItemPickerPanel = <Item,>({
             const verdict = accept?.(item) ?? true;
 
             if (verdict === true) {
-              onPick(item);
+              void pick(item);
               return;
             }
 

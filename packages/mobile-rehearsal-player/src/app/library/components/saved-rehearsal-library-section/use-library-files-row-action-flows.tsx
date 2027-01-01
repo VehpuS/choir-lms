@@ -12,6 +12,8 @@ import type { useRehearsalLibraryController } from '../../saved-rehearsal-librar
 import type { UseLibraryFilesResult } from '../../saved-rehearsal-library/use-library-files';
 import { CompositePlaylistPicker } from '../../composite/list/composite-playlist-picker';
 import { resolveCompositeOfflineMenuActions } from '../../composite/list/composite-offline-menu';
+import { buildRemoveSheetMusicConfirmation } from '../../sheet-music/saved/remove-sheet-music-copy';
+import { resolveSheetMusicOfflineActions } from '../../sheet-music/saved/sheet-music-offline-menu';
 import { useLibrarySelectionServices } from '../../selection/library-selection-services';
 import {
   useHasLyricsFor,
@@ -145,6 +147,8 @@ export const useLibraryFilesRowActionFlows = ({
         canMutateLoops,
         canMutatePlaylists,
         canQueueAsNext,
+        getSheetMusicOfflineActions: (sheetMusic) =>
+          resolveSheetMusicOfflineActions(sheetMusic, acknowledge),
         getCompositeOfflineActions: (composite) =>
           resolveCompositeOfflineMenuActions({
             acknowledge,
@@ -232,6 +236,16 @@ export const useLibraryFilesRowActionFlows = ({
         },
         onRemoveLoop,
         onRemovePlaylist,
+        onRemoveSheetMusic(sheetMusic) {
+          confirmationFlow.requestConfirmation({
+            content: buildRemoveSheetMusicConfirmation(sheetMusic),
+            onConfirm: async () => {
+              await files.bulk.removeFromLibrary({
+                sheetMusicIds: [sheetMusic.id],
+              });
+            },
+          });
+        },
         onViewTrackLoops,
         onShowSourceInAdd(sourceId) {
           showTrackRowSourceInAdd({

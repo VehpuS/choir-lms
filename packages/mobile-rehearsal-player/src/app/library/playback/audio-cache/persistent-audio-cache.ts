@@ -128,10 +128,12 @@ export const createPersistentAudioCache = ({
   };
 
   return {
-    async clear() {
-      await store.clear().catch(() => undefined);
-      notify();
-    },
+    // In the same queue as writes, so one asked for earlier can't land after it.
+    clear: () =>
+      enqueue(async () => {
+        await store.clear().catch(() => undefined);
+        notify();
+      }),
     detachOwner: (ownerId) =>
       enqueue(async () => {
         try {

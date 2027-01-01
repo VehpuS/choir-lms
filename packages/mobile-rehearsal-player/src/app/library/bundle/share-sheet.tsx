@@ -10,7 +10,7 @@ import {
   pluralize,
   SHARE_OUTSIDE_COPY,
 } from './bundle-flow-model';
-import type { CountTile } from './import-preview-model';
+import { sheetMusicTile, type CountTile } from './import-preview-model';
 import {
   ChoiceRow,
   CountTiles,
@@ -73,6 +73,7 @@ export const ShareSheet = ({ flow }: ShareSheetProps) => {
       { label: 'loops', value: preview.counts.loops },
       { label: 'playlists', value: preview.counts.playlists },
       { label: 'composites', value: preview.counts.composites },
+      ...sheetMusicTile(preview.counts.sheetMusic),
       ...(state.includeOutside
         ? []
         : preview.leftOutReferenceCount > 0
@@ -104,8 +105,8 @@ export const ShareSheet = ({ flow }: ShareSheetProps) => {
         title={`Share “${state.folderName}”`}
       >
         <SheetText>
-          A file with the folder’s tracks, loops, playlists and composites. No
-          audio is copied.
+          A file with the folder’s tracks, loops, playlists, composites and
+          saved sheet music. No audio or score is copied.
         </SheetText>
         <CountTiles tiles={tiles} />
         {leftOut ? (

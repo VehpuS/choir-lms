@@ -77,6 +77,21 @@ describe('repairing the audio cache at launch', () => {
     assert.equal(records.has('score-legacy'), true);
   });
 
+  it('leaves a score the library keeps by itself', async () => {
+    const { records, store } = setUp([]);
+
+    await write(store, 'score', {
+      kind: 'score',
+      ownerIds: ['track-gone', 'library-sheet-music:sm-1'],
+      pinned: true,
+    });
+    await repairAudioCache(store);
+
+    assert.deepEqual(records.get('score')?.entry.ownerIds, [
+      'library-sheet-music:sm-1',
+    ]);
+  });
+
   it('never throws when the store fails', async () => {
     const { store } = setUp([]);
 

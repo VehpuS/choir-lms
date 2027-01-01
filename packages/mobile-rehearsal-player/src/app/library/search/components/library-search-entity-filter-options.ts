@@ -9,5 +9,6 @@ export const ENTITY_FILTER_OPTIONS: {
   { label: 'Loops', value: 'loops' },
   { label: 'Playlists', value: 'playlists' },
   { label: 'Composites', value: 'composites' },
+  { label: 'Sheet music', value: 'sheet-music' },
   { label: 'YouTube', value: 'youtube' },
 ];

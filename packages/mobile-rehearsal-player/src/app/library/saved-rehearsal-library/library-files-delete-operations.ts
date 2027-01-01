@@ -31,7 +31,11 @@ const refreshSavedEntityCollectionAfterLastLinkDelete = async (
     return;
   }
 
-  await options.refreshSavedPlaylists();
+  // Composites and saved sheet music have stores of their own, which read
+  // again when the tree changes.
+  if (entityKind === 'playlist') {
+    await options.refreshSavedPlaylists();
+  }
 };
 
 type LibraryFilesDeleteOperationsOptions = {

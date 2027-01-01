@@ -44,6 +44,7 @@ const PLAYABLE_KINDS: readonly PlayableItemKind[] = [
 const ENTITY_KINDS: readonly RehearsalLibraryEntityKind[] = [
   ...PLAYABLE_KINDS,
   'playlist',
+  'sheet-music',
 ];
 
 export const isRawRecord = (value: unknown): value is RawRecord => {

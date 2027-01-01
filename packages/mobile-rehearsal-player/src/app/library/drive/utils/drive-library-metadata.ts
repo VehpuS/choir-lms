@@ -126,6 +126,7 @@ const LIBRARY_SEARCH_PLACEHOLDERS: Record<string, string> = {
   files: 'Search files',
   loops: 'Search loops',
   playlists: 'Search playlists',
+  'sheet-music': 'Search sheet music',
   tags: 'Search tags',
   tracks: 'Search tracks',
 };

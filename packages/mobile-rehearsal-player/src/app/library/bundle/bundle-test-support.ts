@@ -46,6 +46,7 @@ export const libraryInput = (): LibraryBundleInput => ({
   ],
   playlists: [],
   composites: [],
+  sheetMusic: [],
   tree: {
     version: 1,
     rootFolderId: ROOT,

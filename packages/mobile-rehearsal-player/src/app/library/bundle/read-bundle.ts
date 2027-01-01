@@ -118,5 +118,6 @@ export const countBundleContents = (bundle: LibraryBundle) => ({
   loops: bundle.loops.length,
   playlists: bundle.playlists.length,
   composites: bundle.composites.length,
+  sheetMusic: bundle.sheetMusic?.length ?? 0,
   recordings: bundle.recordings?.length ?? 0,
 });

@@ -1,5 +1,6 @@
 import { persistentAudioCache } from '../playback/audio-cache';
 import { savedTrackAudioCache } from '../playback/utils/saved-track-audio-cache';
+import { stopKeepingSheetMusic } from './offline-actions';
 import { createOfflineStorageService } from './offline-storage-service';
 import { offlineSaveSession } from './save-queue/offline-save-session';
 
@@ -9,5 +10,6 @@ export const offlineStorageService = createOfflineStorageService({
   memory: savedTrackAudioCache,
   stopSaving: () => {
     offlineSaveSession.discard();
+    stopKeepingSheetMusic();
   },
 });

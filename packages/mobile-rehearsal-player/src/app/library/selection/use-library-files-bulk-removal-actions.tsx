@@ -7,6 +7,7 @@ import {
 import type { FilesSelectionItem } from '../saved-rehearsal-library/files-selection';
 import { aggregateTrackRemoveImpacts } from '../saved-rehearsal-library/library-files-bulk-operations';
 import type { UseLibraryFilesResult } from '../saved-rehearsal-library/use-library-files';
+import { getSavedSheetMusicSnapshot } from '../sheet-music/saved/saved-sheet-music-store-instance';
 import { useLibrarySelectionServices } from './library-selection-services';
 import {
   getBulkDeleteAcknowledgment,
@@ -60,6 +61,12 @@ export const useLibraryFilesBulkRemovalActions = ({
         names: {
           loops: plan.loopIds.map((id) => nameOf(loops, id)),
           playlists: plan.playlistIds.map((id) => nameOf(playlists, id)),
+          sheetMusic: plan.sheetMusicIds.map((id) => {
+            return (
+              getSavedSheetMusicSnapshot().find((saved) => saved.id === id)
+                ?.source.label ?? id
+            );
+          }),
           tracks: plan.sourceIds.map((id) => nameOf(sources, id)),
         },
         plan,

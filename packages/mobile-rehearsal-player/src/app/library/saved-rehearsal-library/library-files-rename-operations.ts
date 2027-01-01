@@ -1,14 +1,17 @@
-import type {
-  RehearsalLibraryFileLinkNode,
-  RehearsalLibraryFileTree,
-  RehearsalLibraryFolderNode,
+import {
+  normalizeSheetMusicLabel,
+  type RehearsalLibraryFileLinkNode,
+  type RehearsalLibraryFileTree,
+  type RehearsalLibraryFolderNode,
 } from '@org/audio-library-models';
-import type {
-  AsyncStoragePracticeRepository,
-  TrackRenameCopies,
+import {
+  renameSheetMusicInRepository,
+  type AsyncStoragePracticeRepository,
+  type TrackRenameCopies,
 } from '@org/audio-library-runtime';
 import type { Dispatch, SetStateAction } from 'react';
 
+import { getSavedSheetMusicStore } from '../sheet-music/saved/saved-sheet-music-store-instance';
 import { LOCAL_REHEARSAL_LIBRARY_OWNER_ID } from '../storage/local-library-storage';
 import {
   createLibraryFilesIssue,
@@ -16,11 +19,12 @@ import {
   type LibraryFilesEntityRefreshCallbacks,
   type LibraryFilesIssue,
   type LibraryFilesOperationResult,
-  type UseLibraryFilesOptions,
+  type LibraryFilesNamedEntities,
 } from './library-files-operation-helpers';
 
 type LibraryFilesRenameOperationsOptions = {
-  options: UseLibraryFilesOptions & Partial<LibraryFilesEntityRefreshCallbacks>;
+  entityCollections: LibraryFilesNamedEntities;
+  options: Partial<LibraryFilesEntityRefreshCallbacks>;
   practiceRepository: AsyncStoragePracticeRepository;
   setIssue: Dispatch<SetStateAction<LibraryFilesIssue | null>>;
   setTree: Dispatch<SetStateAction<RehearsalLibraryFileTree | null>>;
@@ -28,6 +32,7 @@ type LibraryFilesRenameOperationsOptions = {
 };
 
 export const createLibraryFilesRenameOperations = ({
+  entityCollections,
   options,
   practiceRepository,
   setIssue,
@@ -43,7 +48,7 @@ export const createLibraryFilesRenameOperations = ({
     }
 
     const suggestedName = resolveLibraryFilesSuggestedName({
-      entityCollections: options,
+      entityCollections,
       parentFolderId: optionsForRecovery.parentFolderId,
       targetName: optionsForRecovery.targetName,
       tree,
@@ -111,7 +116,13 @@ export const createLibraryFilesRenameOperations = ({
       fileLink: RehearsalLibraryFileLinkNode;
       name: string;
     }): Promise<LibraryFilesOperationResult> {
-      const trimmedName = optionsForRename.name.trim();
+      const { fileLink } = optionsForRename;
+      const isSheetMusic = fileLink.entityKind === 'sheet-music';
+      // A score's name is kept in its record's form, so that form is what the
+      // folders are checked for and what the user is told.
+      const trimmedName = isSheetMusic
+        ? normalizeSheetMusicLabel(optionsForRename.name)
+        : optionsForRename.name.trim();
 
       if (!trimmedName) {
         const issue = {
@@ -127,19 +138,31 @@ export const createLibraryFilesRenameOperations = ({
       }
 
       try {
-        const nextTree = await practiceRepository.saveLibraryFileLink(
-          LOCAL_REHEARSAL_LIBRARY_OWNER_ID,
-          {
-            ...optionsForRename.fileLink,
-            visibleName: trimmedName,
-          },
-        );
+        // Saving the name on the link refuses one the folder already has.
+        const nextTree = isSheetMusic
+          ? await renameSheetMusicInRepository(
+              practiceRepository,
+              LOCAL_REHEARSAL_LIBRARY_OWNER_ID,
+              {
+                changeRecord: () =>
+                  getSavedSheetMusicStore().change(fileLink.entityId, {
+                    label: trimmedName,
+                  }),
+                fileLink,
+                label: trimmedName,
+              },
+            )
+          : await practiceRepository.saveLibraryFileLink(
+              LOCAL_REHEARSAL_LIBRARY_OWNER_ID,
+              { ...fileLink, visibleName: trimmedName },
+            );
 
         setTree(nextTree);
         setIssue(null);
         return {
           didComplete: true,
           issue: null,
+          name: trimmedName,
         };
       } catch (error) {
         const issue = createLibraryFilesIssue({
@@ -148,7 +171,7 @@ export const createLibraryFilesRenameOperations = ({
           fallbackTitle: 'Could not rename item',
           recovery(conflictingName) {
             return buildSuggestedNameRecovery({
-              parentFolderId: optionsForRename.fileLink.parentFolderId,
+              parentFolderId: fileLink.parentFolderId,
               targetName: conflictingName,
             });
           },

@@ -255,7 +255,8 @@ const parsePartSelection = (
   return include.length === 0 ? undefined : { include };
 };
 
-const parseSheetMusicSource = (
+/** Reads one stored source; `undefined` when it cannot be used. */
+export const parseSheetMusicSource = (
   value: unknown,
 ): SheetMusicSource | undefined => {
   if (!isRecord(value) || !isFormat(value.format)) {

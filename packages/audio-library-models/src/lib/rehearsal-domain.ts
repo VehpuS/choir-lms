@@ -169,8 +169,14 @@ export type Playlist = {
   updatedAt: string;
 };
 
-/** A composite is a file like a track, loop or playlist (composite-tracks 7.4). */
-export type RehearsalLibraryEntityKind = PlayableItemKind | 'playlist';
+/**
+ * A composite is a file like a track, loop or playlist (composite-tracks 7.4),
+ * and so is saved sheet music (sheet-music-library), which is not playable.
+ */
+export type RehearsalLibraryEntityKind =
+  | PlayableItemKind
+  | 'playlist'
+  | 'sheet-music';
 
 export type RehearsalLibraryFolderNode = {
   id: string;

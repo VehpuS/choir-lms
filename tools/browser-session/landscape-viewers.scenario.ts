@@ -120,10 +120,9 @@ void runScenario({
     await page.getByText('Sheet music', { exact: true }).last().click();
     await page.getByText('View', { exact: true }).first().click();
     await page.getByLabel('Close sheet music').waitFor({ timeout: WAIT_MS });
-    await page.getByLabel('Practice tools', { exact: true }).last().click();
+    // Nothing is loaded after the reload, so the tools are buttons of their own.
     await page.getByLabel('Piano, off').click();
     await page.getByLabel('Pitch detection, off').click();
-    await page.getByLabel('Close practice tools').first().click();
     await page.getByLabel('Pitch monitor').waitFor({ timeout: WAIT_MS });
     await shot('2-score-with-tools');
 

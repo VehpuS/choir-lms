@@ -115,6 +115,7 @@ describe('planBulkRemoveFromLibrary', () => {
       excludedFolderCount: 1,
       loopIds: ['l1'],
       playlistIds: ['p1'],
+      sheetMusicIds: [],
       sourceIds: ['a'],
     });
   });

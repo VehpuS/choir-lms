@@ -13,6 +13,7 @@ export type LibrarySearchEntityFilter =
   | 'loops'
   | 'playlists'
   | 'composites'
+  | 'sheet-music'
   | 'youtube';
 
 export type TagFilterMatchMode = 'all' | 'any';

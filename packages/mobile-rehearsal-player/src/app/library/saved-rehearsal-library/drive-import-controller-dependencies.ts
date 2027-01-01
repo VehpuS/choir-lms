@@ -62,16 +62,20 @@ export const createDriveImportControllerDependencies = (
     );
   },
   async loadLibraryState() {
-    const [sources, loops, playlists, composites, tree] = await Promise.all([
-      practiceRepository.listSources(LOCAL_REHEARSAL_LIBRARY_OWNER_ID),
-      practiceRepository.listLoops(LOCAL_REHEARSAL_LIBRARY_OWNER_ID),
-      practiceRepository.listPlaylists(LOCAL_REHEARSAL_LIBRARY_OWNER_ID),
-      practiceRepository.listComposites(LOCAL_REHEARSAL_LIBRARY_OWNER_ID),
-      practiceRepository.listLibraryFileTree(LOCAL_REHEARSAL_LIBRARY_OWNER_ID),
-    ]);
+    const [sources, loops, playlists, composites, sheetMusic, tree] =
+      await Promise.all([
+        practiceRepository.listSources(LOCAL_REHEARSAL_LIBRARY_OWNER_ID),
+        practiceRepository.listLoops(LOCAL_REHEARSAL_LIBRARY_OWNER_ID),
+        practiceRepository.listPlaylists(LOCAL_REHEARSAL_LIBRARY_OWNER_ID),
+        practiceRepository.listComposites(LOCAL_REHEARSAL_LIBRARY_OWNER_ID),
+        practiceRepository.listSheetMusic(LOCAL_REHEARSAL_LIBRARY_OWNER_ID),
+        practiceRepository.listLibraryFileTree(
+          LOCAL_REHEARSAL_LIBRARY_OWNER_ID,
+        ),
+      ]);
 
     return {
-      entityCollections: { composites, loops, playlists, sources },
+      entityCollections: { composites, loops, playlists, sheetMusic, sources },
       tree,
     };
   },

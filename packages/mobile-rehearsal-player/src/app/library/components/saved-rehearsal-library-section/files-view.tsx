@@ -6,6 +6,7 @@ import { AsyncActionStatusCard } from '../async-action-status-card';
 import { ExplorerBreadcrumbBar, ExplorerNavigationBar } from '../explorer';
 import { OutlinedActionButton } from '../../../components/outlined-action-button';
 import { StickyHeaderSlot } from '../../../components/sticky-header';
+import { requestSavedItemAction } from '../saved-item-menu/saved-item-requests';
 import { FeedbackCard } from '../feedback-card';
 import { FilesExplorerList } from './files-explorer-list';
 import { SearchNoResults } from './search-no-results';
@@ -155,6 +156,13 @@ export const SavedRehearsalLibraryFilesView = ({
     explorer,
     files,
     onOpenPlaylist,
+    onOpenSheetMusic: ({ id }) => {
+      requestSavedItemAction({
+        action: 'library-sheet-music-view',
+        id,
+        kind: 'track',
+      });
+    },
     pendingLoopBuilderSourceId,
     onOpenRow: (row) => {
       searchState.recordFilesEntryOpened(getLibraryFilesRowNodeKey(row));

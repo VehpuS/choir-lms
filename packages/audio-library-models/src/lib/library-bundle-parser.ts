@@ -1,6 +1,7 @@
-import { uniqBy } from 'es-toolkit';
+import { omit, uniqBy } from 'es-toolkit';
 
 import { parseCompositeTrack } from './composite-track.ts';
+import { parseLibrarySheetMusicList } from './library-sheet-music.ts';
 import {
   CURRENT_LIBRARY_BUNDLE_FORMAT_VERSION,
   type LibraryBundle,
@@ -214,6 +215,7 @@ const resolveBundle = (
   const rawPlaylists = asArray(record.playlists);
   const rawComposites = asArray(record.composites);
   const rawRecordings = asArray(record.recordings);
+  const rawSheetMusic = asArray(record.sheetMusic);
 
   const parsedSources = parseWithRaw(rawSources, parseBundleSource);
   const sources = keepResolvableSources(
@@ -294,6 +296,10 @@ const resolveBundle = (
   });
   const playlistIds = new Set(playlists.map((playlist) => playlist.id));
 
+  const sheetMusic = parseLibrarySheetMusicList(rawSheetMusic).map((saved) =>
+    omit(saved, ['importedFrom']),
+  );
+
   const entityIdsByKind: Record<
     LibraryBundleFileLink['entityKind'],
     Set<string>
@@ -302,6 +308,7 @@ const resolveBundle = (
     loop: new Set(loopById.keys()),
     composite: compositeIds,
     playlist: playlistIds,
+    'sheet-music': new Set(sheetMusic.map((saved) => saved.id)),
   };
   const fileLinks = uniqBy(
     rawLinks.flatMap((entry) => parseBundleFileLink(entry) ?? []),
@@ -333,6 +340,7 @@ const resolveBundle = (
     playlistEntries: droppedPlaylistEntries,
     composites: countDropped(rawComposites.length, composites.length),
     recordings: countDropped(rawRecordings.length, recordings.length),
+    sheetMusic: countDropped(rawSheetMusic.length, sheetMusic.length),
   };
   const bundle: LibraryBundle = {
     formatVersion,
@@ -346,6 +354,7 @@ const resolveBundle = (
     playlists: playlistsWithRecordings,
     composites,
     ...(recordings.length > 0 ? { recordings } : {}),
+    ...(sheetMusic.length > 0 ? { sheetMusic } : {}),
   };
 
   return {

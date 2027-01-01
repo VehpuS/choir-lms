@@ -1,5 +1,6 @@
 import type {
   CompositeTrack,
+  LibrarySheetMusic,
   NamedLoop,
   Playlist,
   RehearsalLibraryFileTree,
@@ -30,6 +31,7 @@ export const buildLibraryFilesExplorerState = (options: {
   savedComposites?: readonly CompositeTrack[];
   savedLoops: NamedLoop[];
   savedPlaylists: Playlist[];
+  savedSheetMusic?: readonly LibrarySheetMusic[];
   savedSources: DriveLibrarySource[];
   searchOptions?: LibraryFilesSearchOptions;
   tree: RehearsalLibraryFileTree;
@@ -53,6 +55,7 @@ export const buildLibraryFilesExplorerState = (options: {
         savedComposites: options.savedComposites,
         savedLoops: options.savedLoops,
         savedPlaylists: options.savedPlaylists,
+        savedSheetMusic: options.savedSheetMusic,
         savedSources: options.savedSources,
         searchOptions: options.searchOptions,
         tree: options.tree,
@@ -65,6 +68,7 @@ export const buildLibraryFilesExplorerState = (options: {
         savedComposites: options.savedComposites,
         savedLoops: options.savedLoops,
         savedPlaylists: options.savedPlaylists,
+        savedSheetMusic: options.savedSheetMusic,
         savedSources: options.savedSources,
         selectedTagFilters: options.searchOptions?.selectedTagFilters,
         sortDirection: options.searchOptions?.sortDirection,
@@ -93,6 +97,7 @@ export type {
   LibraryFilesRow,
   LibraryFilesSearchOptions,
   LibraryFilesSearchScope,
+  LibraryFilesSheetMusicRow,
   LibraryFilesSortDirection,
   LibraryFilesSortMode,
   LibraryFilesTrackRow,

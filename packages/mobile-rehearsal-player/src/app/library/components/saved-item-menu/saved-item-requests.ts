@@ -21,6 +21,7 @@ export type SavedItemRequestAction =
   | 'edit-lyrics'
   | 'edit-tags'
   | 'keep-offline'
+  | 'library-sheet-music-view'
   | 'make-loop'
   | 'markers'
   | 'original-recording'
@@ -49,7 +50,8 @@ export type SavedItemRequest = {
   /**
    * The loop's id for a loop, the track's source id for a track, the composite's
    * id for a `composite-*` action (its `kind` is then unused); for
-   * `add-recording-to-playlist`, the recording's id (with kind `track`).
+   * `add-recording-to-playlist`, the recording's id (with kind `track`); for
+   * `library-sheet-music-view`, the saved sheet music's id (`kind` unused).
    */
   id: string;
   kind: 'loop' | 'track';
@@ -58,8 +60,9 @@ export type SavedItemRequest = {
   /** `markers` only: the flag whose row actions to open straight away. */
   markerKey?: string;
   /**
-   * `sheet-music-view` only: the sheet music source of the track (`id`) to open
-   * in the full-screen viewer, skipping the manager (stem-sheet-music-shortcut).
+   * `sheet-music-view`, and `composite-sheet-music` for one of the composite's
+   * own files: the source of the track or composite (`id`) to open in the
+   * full-screen viewer, skipping the manager (stem-sheet-music-shortcut).
    */
   sheetMusicId?: string;
 };

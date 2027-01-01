@@ -70,6 +70,7 @@ const planFor = async (repository: AsyncStoragePracticeRepository) => {
         loops: await repository.listLoops(OWNER_ID),
         playlists: await repository.listPlaylists(OWNER_ID),
         composites: await repository.listComposites(OWNER_ID),
+        sheetMusic: await repository.listSheetMusic(OWNER_ID),
       },
       tree: await repository.listLibraryFileTree(OWNER_ID),
     },
@@ -113,11 +114,12 @@ describe('executeLibraryBundleImport', () => {
 
     assert.equal(result.status, 'completed');
     assert.deepEqual(phases, [
-      'tracks/5',
-      'composites/5',
-      'loops/5',
-      'playlists/5',
-      'tree/5',
+      'tracks/6',
+      'composites/6',
+      'loops/6',
+      'playlists/6',
+      'sheet-music/6',
+      'tree/6',
     ]);
     assert.equal((await repository.listSources(OWNER_ID)).length, 4);
     assert.equal((await repository.listLoops(OWNER_ID)).length, 2);
@@ -165,6 +167,7 @@ describe('executeLibraryBundleImport', () => {
         'composites:done',
         'loops:failed',
         'playlists:skipped',
+        'sheet-music:skipped',
         'tree:skipped',
       ],
     );
@@ -230,7 +233,7 @@ describe('executeLibraryBundleImport', () => {
     assert.equal(result.status, 'cancelled');
     assert.deepEqual(
       result.outcomes.map(({ status }) => status),
-      ['done', 'done', 'cancelled', 'cancelled', 'cancelled'],
+      ['done', 'done', 'cancelled', 'cancelled', 'cancelled', 'cancelled'],
     );
   });
 });

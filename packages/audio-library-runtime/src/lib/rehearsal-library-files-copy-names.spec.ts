@@ -60,6 +60,7 @@ describe('resolveRehearsalLibraryCopyVisibleName', () => {
       },
       entityCollections: {
         composites: [],
+        sheetMusic: [],
         loops: [],
         playlists: [],
         sources: [AVAILABLE_SOURCE],
@@ -109,6 +110,7 @@ describe('resolveRehearsalLibraryCopyVisibleName', () => {
       },
       entityCollections: {
         composites: [],
+        sheetMusic: [],
         loops: [],
         playlists: [],
         sources: [AVAILABLE_SOURCE],

@@ -58,6 +58,7 @@ describe('imported provenance in storage', () => {
           loops: [],
           playlists: [],
           composites: [],
+          sheetMusic: [],
         },
         tree,
       },

@@ -16,7 +16,10 @@ import {
   TEST_TALL_WINDOW,
 } from '../../../../../test-support/window-size';
 import type { FolderBrowserSource } from '../model/types';
-import { FolderItemPickerPanel } from './item-picker-panel';
+import {
+  FolderItemPickerPanel,
+  type FolderItemPickerPanelProps,
+} from './item-picker-panel';
 
 type File = { format: 'pdf' | 'docx'; id: string };
 
@@ -70,7 +73,11 @@ const createMemoryStorage = () => {
   };
 };
 
-const Harness = ({ onPick }: { onPick: (file: File) => void }) => {
+const Harness = ({
+  onPick,
+}: {
+  onPick: FolderItemPickerPanelProps<File>['onPick'];
+}) => {
   const [storage] = useState(createMemoryStorage);
 
   return (
@@ -108,16 +115,23 @@ describe('FolderItemPickerPanel', () => {
   it('picks an accepted item with one tap', async () => {
     const picked: string[] = [];
 
-    render(<Harness onPick={(file) => picked.push(file.id)} />);
+    render(<Harness onPick={(file) => void picked.push(file.id)} />);
     fireEvent.press(await waitFor(() => screen.getByLabelText('Kyrie.pdf')));
 
     assert.deepEqual(picked, ['kyrie']);
   });
 
+  it('says why a picked item could not be used', async () => {
+    render(<Harness onPick={async () => ({ reason: 'Not added' })} />);
+    fireEvent.press(await waitFor(() => screen.getByLabelText('Kyrie.pdf')));
+
+    await waitFor(() => assert.ok(hasRenderedText('Not added')));
+  });
+
   it('refuses an item with its reason, and drops it on leaving the folder', async () => {
     const picked: string[] = [];
 
-    render(<Harness onPick={(file) => picked.push(file.id)} />);
+    render(<Harness onPick={(file) => void picked.push(file.id)} />);
     fireEvent.press(await waitFor(() => screen.getByLabelText('Gloria.pdf')));
 
     assert.deepEqual(picked, []);

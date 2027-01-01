@@ -14,7 +14,10 @@ export type AudioStoreEntry = {
    * Scores are only ever stored kept, so the audio cache size never sees them.
    */
   kind?: 'score';
-  /** For a score: the Drive file ids of the kept tracks that use it. */
+  /**
+   * For a score: the Drive file ids of the kept tracks that use it, and the
+   * library's own sheet music kept by itself (`toLibraryScoreOwnerId`).
+   */
   ownerIds?: string[];
 };
 

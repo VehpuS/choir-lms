@@ -1,5 +1,6 @@
 import {
   createDriveAudioSource,
+  type LibrarySheetMusic,
   type NamedLoop,
   type Playlist,
 } from '@org/audio-library-models';
@@ -58,6 +59,7 @@ export const createBaseOptions = () => {
     loopBuilders: [] as string[],
     loopEdits: [] as string[],
     compositePlaylists: [] as string[],
+    sheetMusicRemovals: [] as string[],
     loopPlaylists: [] as string[],
     loopTags: [] as string[],
     moves: [] as string[],
@@ -86,6 +88,7 @@ export const createBaseOptions = () => {
       canQueueAsNext: true,
       canReconnectLibrarySource: true,
       getCompositeOfflineActions: () => [],
+      getSheetMusicOfflineActions: () => [],
       hasLyricsFor: () => false,
       recordingCountFor: () => 0,
       isLoopBuilderPreparing: false,
@@ -159,6 +162,9 @@ export const createBaseOptions = () => {
       },
       onRemoveLoop(loop: { id: string }) {
         calls.loopRemovals.push(loop.id);
+      },
+      onRemoveSheetMusic(sheetMusic: LibrarySheetMusic) {
+        calls.sheetMusicRemovals.push(sheetMusic.id);
       },
       onRemovePlaylist(playlistId: string) {
         calls.playlistRemovals.push(playlistId);

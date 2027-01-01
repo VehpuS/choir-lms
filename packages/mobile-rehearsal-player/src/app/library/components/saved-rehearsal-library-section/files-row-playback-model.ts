@@ -43,6 +43,7 @@ const KIND_ICONS: Record<LibraryFilesRow['kind'], AppIconName> = {
   composite: 'tune-variant',
   loop: 'repeat',
   playlist: 'playlist-music-outline',
+  'sheet-music': 'sheet-music-outline',
   track: 'music-note-outline',
 };
 

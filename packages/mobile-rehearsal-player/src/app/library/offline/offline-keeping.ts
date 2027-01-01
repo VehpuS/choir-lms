@@ -46,14 +46,17 @@ export type KeepOfflineOptions = {
 export type OfflineKeepingDependencies = {
   cache: Pick<
     PersistentAudioCache,
-    'detachOwner' | 'pin' | 'read' | 'remove' | 'write'
+    'detachOwner' | 'list' | 'pin' | 'read' | 'remove' | 'write'
   >;
   download: (
     request: KeepOfflineRequest,
     options?: KeepOfflineOptions,
   ) => Promise<Blob>;
   /** Fetches one score file; a failure leaves that score out. */
-  downloadScore?: (request: KeepScoreRequest) => Promise<Blob>;
+  downloadScore?: (
+    request: KeepScoreRequest,
+    signal?: AbortSignalLike,
+  ) => Promise<Blob>;
   /** The in-memory copy, dropped with the stored one so nothing lingers. */
   memory: { delete: (driveFileId: string) => void };
   state: Pick<OfflineStateStore, 'markDownloading'>;
@@ -80,6 +83,33 @@ export const createOfflineKeeping = ({
   memory,
   state,
 }: OfflineKeepingDependencies) => {
+  /** Stores a score for one owner; false when its bytes could not be fetched. */
+  const storeScore = async (
+    score: KeepScoreRequest,
+    owner: string,
+    signal?: AbortSignalLike,
+  ) => {
+    const version = score.version ?? SCORE_SOURCE_VERSION;
+    const blob =
+      (await cache.read(score.driveFileId, version)) ??
+      (await downloadScore?.(score, signal));
+
+    if (!blob) {
+      return false;
+    }
+
+    // Stopped meanwhile (`Clear all`): storing it now would bring it back.
+    if (signal?.aborted) {
+      throw createKeepAbortError();
+    }
+
+    await cache.write(score.driveFileId, version, blob, {
+      name: score.name,
+      score: { owner },
+    });
+
+    return true;
+  };
   // Best effort: a score that cannot be fetched is skipped so the audio the
   // user asked for is still kept, and the count is returned so the caller can
   // say so; a later Keep offline tries it again. A score already stored at
@@ -88,22 +118,10 @@ export const createOfflineKeeping = ({
     let skipped = 0;
 
     for (const score of request.scores ?? []) {
-      const version = score.version ?? SCORE_SOURCE_VERSION;
-
       try {
-        const blob =
-          (await cache.read(score.driveFileId, version)) ??
-          (await downloadScore?.(score));
-
-        if (!blob) {
+        if (!(await storeScore(score, request.driveFileId))) {
           skipped += 1;
-          continue;
         }
-
-        await cache.write(score.driveFileId, version, blob, {
-          name: score.name,
-          score: { owner: request.driveFileId },
-        });
       } catch {
         skipped += 1;
       }
@@ -155,6 +173,32 @@ export const createOfflineKeeping = ({
         finish();
       }
     },
+    /**
+     * Keeps one score by itself, for sheet music saved in the library. Throws
+     * when it cannot be downloaded or `signal` stops it; false when the device
+     * refused the file.
+     */
+    async keepScore(
+      score: KeepScoreRequest,
+      ownerId: string,
+      signal?: AbortSignalLike,
+    ): Promise<boolean> {
+      const finish = state.markDownloading(score.driveFileId);
+
+      try {
+        await storeScore(score, ownerId, signal);
+
+        return (await cache.list()).some(
+          ({ driveFileId, ownerIds }) =>
+            driveFileId === score.driveFileId && ownerIds?.includes(ownerId),
+        );
+      } finally {
+        finish();
+      }
+    },
+    /** Lets go of an owner's scores; a file another owner needs stays. */
+    releaseScores: (ownerId: string): Promise<void> =>
+      cache.detachOwner(ownerId),
     async removeFromOffline(driveFileId: string): Promise<void> {
       memory.delete(driveFileId);
       await cache.remove(driveFileId);

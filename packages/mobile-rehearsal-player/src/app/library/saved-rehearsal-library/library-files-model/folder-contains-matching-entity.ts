@@ -22,6 +22,7 @@ export const folderContainsMatchingEntity = (options: {
   savedCompositesById?: ReadonlyMap<string, unknown>;
   savedLoopsById: ReadonlyMap<string, NamedLoop>;
   savedPlaylistsById: ReadonlyMap<string, Playlist>;
+  savedSheetMusicById?: ReadonlyMap<string, unknown>;
   savedSourcesById: ReadonlyMap<string, DriveLibrarySource>;
   selectedTags: string[];
   tree: RehearsalLibraryFileTree;
@@ -75,6 +76,14 @@ export const folderContainsMatchingEntity = (options: {
         matchesEntityFilter(options.entityFilter, 'composites') &&
         options.selectedTags.length === 0 &&
         !!options.savedCompositesById?.has(fileLink.entityId)
+      );
+    }
+
+    if (fileLink.entityKind === 'sheet-music') {
+      return (
+        matchesEntityFilter(options.entityFilter, 'sheet-music') &&
+        options.selectedTags.length === 0 &&
+        !!options.savedSheetMusicById?.has(fileLink.entityId)
       );
     }
 
