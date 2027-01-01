@@ -38,6 +38,7 @@ const getOfflineRecoveryActions = (sourceId: string | undefined) =>
 
 type SavedRehearsalLibraryStatusCardsProps = {
   authorization?: SavedRehearsalLibrarySectionProps['authorization'];
+  hasOwnEmptyState?: boolean;
   isPlaybackIssueShownOnRow: boolean;
   isSavedLibraryLoading: boolean;
   isSearchPanelVisible: boolean;
@@ -48,6 +49,7 @@ type SavedRehearsalLibraryStatusCardsProps = {
 
 export const SavedRehearsalLibraryStatusCards = ({
   authorization,
+  hasOwnEmptyState,
   isPlaybackIssueShownOnRow,
   isSavedLibraryLoading,
   isSearchPanelVisible,
@@ -56,6 +58,7 @@ export const SavedRehearsalLibraryStatusCards = ({
   savedTrackPlaybackStatusCopy,
 }: SavedRehearsalLibraryStatusCardsProps) => {
   const shouldShowSavedLibraryStatus = shouldShowSavedLibraryStatusCard({
+    hasOwnEmptyState,
     isLoading: isSavedLibraryLoading,
     isSearchPanelVisible,
     savedSourceCount,

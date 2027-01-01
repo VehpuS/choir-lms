@@ -219,6 +219,7 @@ export const SavedRehearsalLibrarySection = (
         />
         <SavedRehearsalLibraryStatusCards
           authorization={props.authorization}
+          hasOwnEmptyState={shouldRenderSheetMusicView(selectedView)}
           isPlaybackIssueShownOnRow={
             shouldRenderFilesExplorer(selectedView) &&
             isPlaybackIssueShownOnFilesRow(

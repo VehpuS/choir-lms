@@ -28,6 +28,24 @@ describe('Library status card visibility', () => {
     );
   });
 
+  it('leaves an empty view that is not about tracks to speak for itself', () => {
+    const options = {
+      hasOwnEmptyState: true,
+      isLoading: false,
+      isSearchPanelVisible: false,
+      savedSourceCount: 0,
+    };
+
+    assert.equal(
+      shouldShowSavedLibraryStatusCard({ ...options, statusTone: 'neutral' }),
+      false,
+    );
+    assert.equal(
+      shouldShowSavedLibraryStatusCard({ ...options, statusTone: 'error' }),
+      true,
+    );
+  });
+
   it('preserves settled empty-library guidance', () => {
     assert.equal(
       shouldShowSavedLibraryStatusCard({
