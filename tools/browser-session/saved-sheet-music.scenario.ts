@@ -24,6 +24,7 @@ const WAIT_MS = 20_000;
 const PHONE = { height: 844, width: 390 };
 const DESKTOP = { height: 800, width: 1280 };
 const TOLERANCE = 1;
+const ZOOM_VALUE = /^\d+%$/;
 const MARK_STYLE = 'style[data-score-pitch-marks]';
 const XML_URL = 'https://mock-scores.test/arrangement.musicxml';
 const PDF_URL = 'https://mock-scores.test/soprano.pdf';
@@ -138,7 +139,8 @@ void runScenario({
     await shot('3-phone-sideways');
     await page.setViewportSize(DESKTOP);
     await toolButton(page, 'Piano, on').waitFor({ timeout: WAIT_MS });
-    await page.getByText('100%', { exact: true }).waitFor({ timeout: WAIT_MS });
+    // The score fits itself to the height, so the value is not always 100%.
+    await page.getByText(ZOOM_VALUE).waitFor({ timeout: WAIT_MS });
     await shot('4-desktop');
     await page.setViewportSize(PHONE);
 
