@@ -172,7 +172,7 @@ export const createSheetMusicSource = (options: {
   pdfLayout?: PdfLayout;
 }): SheetMusicSource | undefined => {
   const label = normalizeSheetMusicLabel(options.label);
-  const location = parseLocation(options.location);
+  const location = parseSheetMusicLocation(options.location);
 
   if (!label || !location || !isNonEmptyString(options.id)) {
     return undefined;
@@ -189,7 +189,10 @@ export const createSheetMusicSource = (options: {
   };
 };
 
-const parseLocation = (value: unknown): SheetMusicLocation | undefined => {
+/** Reads where a file is; `undefined` when it names neither a Drive file nor a web link. */
+export const parseSheetMusicLocation = (
+  value: unknown,
+): SheetMusicLocation | undefined => {
   if (!isRecord(value)) {
     return undefined;
   }
