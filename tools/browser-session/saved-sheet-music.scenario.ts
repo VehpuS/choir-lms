@@ -38,6 +38,22 @@ const pdf = buildMockSavedSheetMusic(
   buildMockPdfSheetMusic('Soprano score', PDF_URL),
 );
 
+const NOTE_HOLD_MS = 1200;
+/** The middle of a mid-range notehead the pointer can reach, or null. */
+const VISIBLE_NOTEHEAD = `(() => {
+  for (const head of document.querySelectorAll('svg [data-midi]')) {
+    const midi = Number(head.getAttribute('data-midi'));
+    const box = head.getBoundingClientRect();
+    const x = (box.left + box.right) / 2;
+    const y = (box.top + box.bottom) / 2;
+    if (midi >= 57 && midi <= 76 && document.elementFromPoint(x, y)?.closest('svg')?.contains(head)) {
+      return { midi, x, y };
+    }
+  }
+  return null;
+})()`;
+const midiToHz = (midi: number) => 440 * 2 ** ((midi - 69) / 12);
+
 const hasMarks = `(document.querySelector('${MARK_STYLE}')?.textContent ?? '').includes('data-midi')`;
 
 const openSaved = async (page: Page, name: string) => {
@@ -120,6 +136,23 @@ void runScenario({
     await holdKey(page, session, 'C4', async () => undefined);
     await expectTone(session, C4_HZ, 'the C4 key over a saved score');
     pass('A piano key sounds with no track loaded');
+
+    const notehead = (await page.evaluate(VISIBLE_NOTEHEAD)) as {
+      midi: number;
+      x: number;
+      y: number;
+    } | null;
+
+    if (!notehead) {
+      throw new Error('no notehead is in view on the saved score');
+    }
+    await session.resetAudioOutput();
+    await page.mouse.move(notehead.x, notehead.y);
+    await page.mouse.down();
+    await page.waitForTimeout(NOTE_HOLD_MS);
+    await page.mouse.up();
+    await expectTone(session, midiToHz(notehead.midi), 'the tapped notehead');
+    pass('Tapping a note of the saved score sounds it');
 
     await toolButton(page, 'Pitch detection, off').click();
     await page
