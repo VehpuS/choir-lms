@@ -51,6 +51,18 @@ describe('runSheetMusicOfflineRequest', () => {
     });
   });
 
+  it('says nothing when clearing the offline files stopped it', async () => {
+    const { notes } = await run({
+      accessToken: 'token',
+      keep: () =>
+        Promise.reject(
+          Object.assign(new Error('stop'), { name: 'AbortError' }),
+        ),
+    });
+
+    assert.deepEqual(notes, []);
+  });
+
   it('lets go of a score that was removed while it downloaded', async () => {
     let isSaved = true;
     const { removed } = await run({

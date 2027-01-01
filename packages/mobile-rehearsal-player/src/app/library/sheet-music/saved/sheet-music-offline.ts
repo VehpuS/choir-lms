@@ -2,6 +2,7 @@ import {
   keepSheetMusicOffline,
   removeSheetMusicOffline,
 } from '../../offline/offline-actions';
+import { isSavedTrackDownloadAbortError } from '../../playback/utils/saved-track-blob-download';
 import type {
   LibrarySheetMusicNote,
   LibrarySheetMusicRequest,
@@ -49,8 +50,11 @@ export const runSheetMusicOfflineRequest = async (
     if (!(await actions.keep(sheetMusic, accessToken))) {
       onNote?.(notKept(`This device has no room to keep ${label}.`));
     }
-  } catch {
-    onNote?.(notKept(`${label} could not be downloaded. Try again.`));
+  } catch (error) {
+    // Stopped by `Clear all`, which is what the user asked for.
+    if (!isSavedTrackDownloadAbortError(error)) {
+      onNote?.(notKept(`${label} could not be downloaded. Try again.`));
+    }
   }
 
   // Removed while it downloaded: the library's own clean-up ran too early.

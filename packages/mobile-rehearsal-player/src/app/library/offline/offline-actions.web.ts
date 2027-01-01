@@ -79,8 +79,11 @@ const keeping = createOfflineKeeping({
       unsubscribe?.();
     }
   },
-  downloadScore: async ({ headers, url }) => {
-    const response = await fetch(url, { headers });
+  downloadScore: async ({ headers, url }, signal) => {
+    const response = await fetch(url, {
+      headers,
+      signal: signal as AbortSignal | undefined,
+    });
 
     if (!response.ok) {
       throw new Error(`Score download failed (${response.status}).`);
@@ -163,17 +166,28 @@ export const removeSourceOffline = (driveFileId: string): Promise<void> => {
   return keeping.removeFromOffline(driveFileId);
 };
 
+let sheetMusicKeeps = new AbortController();
+
+/** Stops the scores being kept right now, so a clear is not undone by one. */
+export const stopKeepingSheetMusic = (): void => {
+  sheetMusicKeeps.abort();
+  sheetMusicKeeps = new AbortController();
+};
+
 /** Keeps a saved score by itself; false when the device refused the file. */
 export const keepSheetMusicOffline = async (
   { id, source }: LibrarySheetMusic,
   accessToken: string,
 ): Promise<boolean> => {
   const file = getKeepableScoreFile(source);
+  // Taken before the first wait, so a clear at any point stops this keep.
+  const { signal } = sheetMusicKeeps;
 
   return file
     ? keeping.keepScore(
         await toKeepScoreRequest(file, accessToken),
         toLibraryScoreOwnerId(id),
+        signal,
       )
     : false;
 };

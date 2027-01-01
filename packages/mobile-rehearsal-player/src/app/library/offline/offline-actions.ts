@@ -37,3 +37,5 @@ export const removeSheetMusicOffline: (
 export const releaseUnsavedSheetMusic: (
   savedIds: readonly string[],
 ) => Promise<void> = async () => undefined;
+
+export const stopKeepingSheetMusic: () => void = () => undefined;

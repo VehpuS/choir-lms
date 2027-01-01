@@ -44,3 +44,4 @@ Each section is a batch: validated and committed on its own. Nothing starts befo
 - [x] F.3 Bug: `Save to Drive` in a sheet music row's options has no icon, so it is centred while the other rows are left-aligned (`sheet-music-row.tsx`); verify in the options sheet
 - [ ] F.4 The agent tools find and open saved sheet music
 - [ ] F.5 The library file page and the Agent Skill say how to write a score on its own (`sheetMusic`); the skill is at its 500-line limit, so the example needs a shorter form first
+- [ ] F.6 `Clear all` stops a single track's `Keep offline` too: a saved score's download is stopped, but a track's own (not a folder save) still finishes and stores the file, as before this change

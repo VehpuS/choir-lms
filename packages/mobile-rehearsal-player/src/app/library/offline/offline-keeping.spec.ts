@@ -299,6 +299,23 @@ describe('keeping a file offline', () => {
     assert.equal(memory.records.has('score-1'), false);
   });
 
+  it('does not store a score whose keep was stopped while it downloaded', async () => {
+    const stopped = new AbortController();
+    const { keeping, memory } = setup({
+      downloadScore: () => {
+        stopped.abort();
+
+        return blobOf(3);
+      },
+    });
+
+    await assert.rejects(
+      keeping.keepScore(SCORE, toLibraryScoreOwnerId('sm-1'), stopped.signal),
+      { name: 'AbortError' },
+    );
+    assert.equal(memory.records.size, 0);
+  });
+
   it('fails a score that cannot be downloaded and stores nothing', async () => {
     const { keeping, memory } = setup({});
 

@@ -53,7 +53,10 @@ export type OfflineKeepingDependencies = {
     options?: KeepOfflineOptions,
   ) => Promise<Blob>;
   /** Fetches one score file; a failure leaves that score out. */
-  downloadScore?: (request: KeepScoreRequest) => Promise<Blob>;
+  downloadScore?: (
+    request: KeepScoreRequest,
+    signal?: AbortSignalLike,
+  ) => Promise<Blob>;
   /** The in-memory copy, dropped with the stored one so nothing lingers. */
   memory: { delete: (driveFileId: string) => void };
   state: Pick<OfflineStateStore, 'markDownloading'>;
@@ -81,14 +84,23 @@ export const createOfflineKeeping = ({
   state,
 }: OfflineKeepingDependencies) => {
   /** Stores a score for one owner; false when its bytes could not be fetched. */
-  const storeScore = async (score: KeepScoreRequest, owner: string) => {
+  const storeScore = async (
+    score: KeepScoreRequest,
+    owner: string,
+    signal?: AbortSignalLike,
+  ) => {
     const version = score.version ?? SCORE_SOURCE_VERSION;
     const blob =
       (await cache.read(score.driveFileId, version)) ??
-      (await downloadScore?.(score));
+      (await downloadScore?.(score, signal));
 
     if (!blob) {
       return false;
+    }
+
+    // Stopped meanwhile (`Clear all`): storing it now would bring it back.
+    if (signal?.aborted) {
+      throw createKeepAbortError();
     }
 
     await cache.write(score.driveFileId, version, blob, {
@@ -163,16 +175,18 @@ export const createOfflineKeeping = ({
     },
     /**
      * Keeps one score by itself, for sheet music saved in the library. Throws
-     * when it cannot be downloaded; false when the device refused the file.
+     * when it cannot be downloaded or `signal` stops it; false when the device
+     * refused the file.
      */
     async keepScore(
       score: KeepScoreRequest,
       ownerId: string,
+      signal?: AbortSignalLike,
     ): Promise<boolean> {
       const finish = state.markDownloading(score.driveFileId);
 
       try {
-        await storeScore(score, ownerId);
+        await storeScore(score, ownerId, signal);
 
         return (await cache.list()).some(
           ({ driveFileId, ownerIds }) =>
