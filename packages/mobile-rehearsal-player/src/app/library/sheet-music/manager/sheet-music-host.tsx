@@ -14,6 +14,7 @@ import {
   type useSourceSheetMusic,
 } from '../hooks/use-source-sheet-music';
 import { suggestSheetMusicQuery } from '../sheet-music-search-terms';
+import { getMarksStore } from '../marks/store/marks-store-instance';
 import { SheetMusicViewer } from '../viewer';
 import { isViewableSource, resolveExternalUrl } from '../viewer/model';
 import {
@@ -284,7 +285,9 @@ export const SheetMusicHost = ({
     if (saveTarget?.kind === 'link') {
       const { sourceId } = saveTarget;
 
-      if (!sourcesRef.current?.some(({ id }) => id === sourceId)) {
+      const replaced = sourcesRef.current?.find(({ id }) => id === sourceId);
+
+      if (!replaced) {
         return 'source-removed';
       }
 
@@ -292,6 +295,14 @@ export const SheetMusicHost = ({
         return 'failed';
       }
 
+      // The link now opens another file; the marks made on the first go along.
+      await getMarksStore()
+        .copy(replaced.location, {
+          fileId: file.fileId,
+          kind: 'drive',
+          name: file.name,
+        })
+        .catch(() => undefined);
       setSaveTarget(null);
       setViewerSourceId(sourceId);
 

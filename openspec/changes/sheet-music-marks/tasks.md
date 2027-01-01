@@ -8,22 +8,22 @@ Each section is a batch: validated and committed on its own. Nothing starts befo
 
 ## 1. The marks themselves
 
-- [ ] 1.1 Models: mark types, tolerant parser with limits, add, edit, move, scale, duplicate, erase and clear, the undo history, stroke thinning; with specs
-- [ ] 1.2 The marks store: IndexedDB, one record per file, a memory store for specs, a failed save reported; with specs
+- [x] 1.1 Models: mark types, tolerant parser with limits, add, edit, move, scale, duplicate, erase and clear, the undo history, stroke thinning; with specs
+- [x] 1.2 The marks store: IndexedDB, one record per file, a memory store for specs, a failed save reported; with specs
 
 ## 2. Where a mark sits
 
-- [ ] 2.1 Score position map: bar and fraction, staff bands, hidden parts, runs of a long score; with specs
-- [ ] 2.2 PDF position map in every layout and zoom; with specs
-- [ ] 2.3 The marks layer over both renderers, redrawn when the layout changes; comment pins open while reading
+- [x] 2.1 Score position map: bar and fraction, staff bands, hidden parts, runs of a long score; with specs
+- [x] 2.2 PDF position map in every layout and zoom; with specs
+- [x] 2.3 The marks layer over both renderers, redrawn when the layout changes; comment pins open while reading
 
 ## 3. Annotating
 
-- [ ] 3.1 The `Annotate` button, the tools, preset colors, the color picker and the width slider, each remembered per tool; upright, on its side and desktop
-- [ ] 3.2 Pen and highlighter: one finger draws, two scroll, stylus rule
-- [ ] 3.3 Text and comments: add, edit, remove
-- [ ] 3.4 `Select`: frame and handle, move with re-anchoring to a staff or page, resize, color and size of the selected mark, edit, duplicate, delete, keyboard; with specs
-- [ ] 3.5 Eraser, undo and redo, hide while reading, remove all
+- [x] 3.1 The `Annotate` button, the tools, preset colors, the color picker and the width slider, each remembered per tool; upright, on its side and desktop
+- [x] 3.2 Pen and highlighter: one finger draws, two scroll, stylus rule
+- [x] 3.3 Text and comments: add, edit, remove
+- [x] 3.4 `Select`: frame and handle, move with re-anchoring to a staff or page, resize, color and size of the selected mark, edit, duplicate, delete, keyboard; with specs
+- [x] 3.5 Eraser, undo and redo, hide while reading, remove all
 - [ ] 3.6 Browser scenarios: mark a MusicXML score, zoom, hide and show its part, reopen; move a mark to another staff, resize and recolor it, undo; mark a PDF, change the layout; same marks from a track and from the library
 
 ## 4. Library and tracks

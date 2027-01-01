@@ -281,6 +281,21 @@ export const pointOnPage = (
     : undefined;
 };
 
+/**
+ * Each page's box as the browser places it. A column narrower than the viewer
+ * (zoomed out) is centered by its style, which the layout's boxes leave out.
+ */
+export const drawnPageBoxes = (layout: PdfLayoutResult): PdfPageBox[] => {
+  const columnWidth = Math.max(layout.container.width, layout.contentWidth);
+
+  return layout.axis === 'vertical'
+    ? layout.boxes.map((box) => ({
+        ...box,
+        left: (columnWidth - box.width) / 2,
+      }))
+    : layout.boxes;
+};
+
 const clampScroll = (offset: number, content: number, view: number): number =>
   clamp(offset, 0, Math.max(0, content - view));
 

@@ -19,6 +19,7 @@ import type {
   ViewerFailureReason,
 } from './model';
 import { SheetMusicSurface } from './sheet-music-surface';
+import type { MarksSurface } from '../marks/drawing/marks-surface-types';
 import type { GoToJump } from './go-to/use-go-to';
 import type {
   ScoreInfo,
@@ -39,6 +40,8 @@ type ViewerBodyProps = {
   /** The compact landscape layout keeps the page step buttons in its rail; the `Page N of M` chip still floats over the page. */
   isCompact: boolean;
   jump: GoToJump | undefined;
+  /** The marks over the document, once they were read. */
+  marks: MarksSurface | undefined;
   onFailed: (reason: ViewerFailureReason) => void;
   onFailureAction: (action: ViewerFailureAction) => void;
   onFitZoom: (zoom: number) => void;
@@ -72,6 +75,7 @@ export const ViewerBody = ({
   initialPage,
   isCompact,
   jump,
+  marks,
   onFailed,
   onFailureAction,
   onFitZoom,
@@ -116,6 +120,7 @@ export const ViewerBody = ({
           focusRequest={focusRequest}
           initialPage={initialPage}
           jump={jump}
+          marks={marks}
           key={`${source.id}:${source.format}`}
           onFailed={onFailed}
           onFitZoom={onFitZoom}

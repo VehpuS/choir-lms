@@ -12,6 +12,7 @@ import type {
   PdfPageState,
 } from '../pdf-layout/pdf-page-controls-model';
 import type { GoToJump } from './go-to/use-go-to';
+import type { MarksSurface } from '../marks/drawing/marks-surface-types';
 import type { PdfRendering } from '../renderers/sheet-music-renderer';
 import type { ViewerFailureReason } from './model';
 import type { LoadedSheetMusic } from './use-sheet-music-document';
@@ -37,6 +38,8 @@ export type SheetMusicSurfaceProps = {
    * closed or a toolbar button was used), unless a text field has it.
    */
   focusRequest?: number;
+  /** The marks drawn over the document, and what annotating does; none until they were read. */
+  marks?: MarksSurface;
   /** The latest request to scroll to a bar; each new one scrolls again. */
   jump: GoToJump | undefined;
   onFailed: (reason: ViewerFailureReason) => void;

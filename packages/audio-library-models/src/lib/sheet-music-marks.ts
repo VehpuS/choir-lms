@@ -84,10 +84,15 @@ export const MARK_SIZE_RANGES = {
 } as const satisfies Record<string, MarkSizeRange>;
 
 const COLOR_PATTERN = /^#[0-9a-f]{6}$/i;
+const WHITESPACE_RUN = /\s+/g;
 const COORDINATE_DECIMALS = 10_000;
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** A color as marks store it; the browser's color picker gives the same. */
+export const isMarkColor = (value: unknown): value is string =>
+  typeof value === 'string' && COLOR_PATTERN.test(value);
 
 const isFiniteNumber = (value: unknown): value is number =>
   typeof value === 'number' && Number.isFinite(value);
@@ -120,7 +125,9 @@ export const normalizeMarkText = (
 ): string | undefined => {
   const limit =
     kind === 'comment' ? MAX_MARK_COMMENT_LENGTH : MAX_MARK_TEXT_LENGTH;
-  const text = value.trim().slice(0, limit).trim();
+  // A text on the score is one line; a comment keeps its line breaks.
+  const line = kind === 'text' ? value.replace(WHITESPACE_RUN, ' ') : value;
+  const text = line.trim().slice(0, limit).trim();
 
   return text.length > 0 ? text : undefined;
 };

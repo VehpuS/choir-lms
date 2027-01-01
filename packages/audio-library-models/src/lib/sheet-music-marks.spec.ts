@@ -158,4 +158,9 @@ describe('normalizeMarkText', () => {
     assert.equal(normalizeMarkText('text', '  ppp '), 'ppp');
     assert.equal(normalizeMarkText('comment', ' \n '), undefined);
   });
+
+  it('keeps a text on one line and a comment’s line breaks', () => {
+    assert.equal(normalizeMarkText('text', 'soft\nhere'), 'soft here');
+    assert.equal(normalizeMarkText('comment', 'soft\nhere'), 'soft\nhere');
+  });
 });

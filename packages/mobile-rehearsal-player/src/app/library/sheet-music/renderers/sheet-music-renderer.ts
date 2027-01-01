@@ -1,3 +1,4 @@
+import type { MarksMap } from '../marks/placing/marks-map';
 import type { PdfPageRange } from './pdf-layout-model';
 import type {
   PdfLayout,
@@ -14,8 +15,19 @@ export type ScoreRenderFailureReason =
   /** No renderer exists for this platform yet (native, see native-playback-follow-ups 1.6). */
   | 'unsupported-platform';
 
+/** What the marks drawn over a document need from its renderer. */
+type MarksHost = {
+  /**
+   * Where marks sit in what is drawn now, in pixels of the scrolled content.
+   * Ask again after each `onLayoutChange`.
+   */
+  marksMap(): MarksMap;
+  /** Called after each new layout (a zoom, other parts, a run measured); returns the way to stop. */
+  onLayoutChange(listener: () => void): () => void;
+};
+
 /** A score on screen: it can be re-filtered, zoomed, and torn down. */
-export type ScoreRendering = {
+export type ScoreRendering = MarksHost & {
   /** The bars of the score: how many, the number printed on each, its rehearsal marks. */
   readonly bars: ScoreBars;
   /** Every part the score declares, whether or not it is shown. */
@@ -86,7 +98,7 @@ export type PdfThumbnailTask = {
 };
 
 /** A PDF on screen as a column of pages. */
-export type PdfRendering = {
+export type PdfRendering = MarksHost & {
   readonly pageCount: number;
   /** The layout the pages are in now. */
   currentLayout(): PdfLayout;

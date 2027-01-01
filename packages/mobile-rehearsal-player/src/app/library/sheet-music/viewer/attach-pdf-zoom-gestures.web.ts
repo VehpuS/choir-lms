@@ -60,6 +60,8 @@ export type PdfZoomTarget = {
 };
 
 export type PdfZoomGestureOptions = {
+  /** Whether a double tap zooms now; two quick marks would otherwise zoom the page. */
+  canDoubleTap?: () => boolean;
   host: GestureHost;
   max: number;
   now?: () => number;
@@ -104,6 +106,7 @@ const toPoint = (touch: TouchPoint): Point => ({
  * that removes everything it added.
  */
 export const attachPdfZoomGestures = ({
+  canDoubleTap = () => true,
   host,
   max,
   now = () => Date.now(),
@@ -272,7 +275,13 @@ export const attachPdfZoomGestures = ({
 
     // A tap is one finger that went down and up in place, not the end of a
     // pinch or a scroll.
-    if (wasPinch || remaining > 0 || didTouchMove || !touch) {
+    if (
+      wasPinch ||
+      remaining > 0 ||
+      didTouchMove ||
+      !touch ||
+      !canDoubleTap()
+    ) {
       return;
     }
 
@@ -291,7 +300,10 @@ export const attachPdfZoomGestures = ({
   };
 
   const onDoubleClick = (event: DomEvent) => {
-    if (now() - lastTouchDoubleTapAt < TOUCH_DBLCLICK_GUARD_MS) {
+    if (
+      !canDoubleTap() ||
+      now() - lastTouchDoubleTapAt < TOUCH_DBLCLICK_GUARD_MS
+    ) {
       return;
     }
 

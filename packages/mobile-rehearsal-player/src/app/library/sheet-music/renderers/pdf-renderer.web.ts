@@ -1,8 +1,11 @@
+import { createPageMarksMap } from '../marks/placing/page-marks-map';
+import { createLayoutListeners } from './layout-listeners';
 import type { PdfContainer } from './pdf-renderer';
 import type { PdfLayout } from '@org/audio-library-models';
 
 import {
   computePdfLayout,
+  drawnPageBoxes,
   nearestPage,
   pointOnPage,
   scrollOffsetForPage,
@@ -97,6 +100,7 @@ export const createPdfRenderer = (): PdfRenderer<PdfContainer> => ({
         zoom: currentZoom,
       });
     let layout = computeLayout();
+    const { notify, onLayoutChange } = createLayoutListeners();
 
     const { draw, release } = createPageDrawer({
       boxOf: (index) => layout.boxes[index],
@@ -140,7 +144,11 @@ export const createPdfRenderer = (): PdfRenderer<PdfContainer> => ({
           host.clientHeight !== measured.height)
       ) {
         applyLayout(false);
+
+        return;
       }
+
+      notify();
     };
 
     const startObserving = () =>
@@ -263,6 +271,13 @@ export const createPdfRenderer = (): PdfRenderer<PdfContainer> => ({
         turner.turn({ animate: options?.animate ?? false, index, ...target });
         tracker.check();
       },
+      marksMap: () =>
+        createPageMarksMap({
+          boxes: drawnPageBoxes(layout),
+          height: layout.contentHeight,
+          width: layout.contentWidth,
+        }),
+      onLayoutChange,
       pendingPage: turner.pendingPage,
       pageCount: pages.length,
       setLayout(next) {

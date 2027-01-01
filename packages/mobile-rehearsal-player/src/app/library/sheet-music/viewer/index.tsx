@@ -19,6 +19,11 @@ import {
   resolveExternalUrl,
   type ViewerFailureAction,
 } from './model';
+import { useMarksSession } from '../marks/session/use-marks-session';
+import { buildViewerAnnotation } from '../marks/components/viewer-annotation';
+import { MarksNotices } from '../marks/components/marks-notices';
+import { MarksSheets } from '../marks/components/marks-sheets';
+import { useBackDismiss } from '../../../components/back-stack/use-back-dismiss';
 import { PartChips } from './part-chips';
 import { buildMyPartChip, learnPartName } from '../my-parts/my-parts-model';
 import { useRequestedSelection } from '../my-parts/use-requested-selection';
@@ -169,6 +174,13 @@ export const SheetMusicViewer = ({
     info !== null,
     followsPlayback && !isPlaybackToggleDisabled,
   );
+  const marks = useMarksSession(source?.location);
+  const canAnnotate = outcome?.kind === 'ready' && marks.isReady;
+  // Back and Escape leave the annotating mode before the viewer.
+  const close = marks.isAnnotating ? marks.finish : onClose;
+
+  useBackDismiss(marks.isAnnotating, marks.finish);
+
   const hasSwitcher = viewable.length > 1 && source !== undefined;
 
   const handleFailureAction = (action: ViewerFailureAction) => {
@@ -232,6 +244,7 @@ export const SheetMusicViewer = ({
       failure={failure}
       focusRequest={focusRequest}
       jump={goTo.jump}
+      marks={marks.surface}
       onFailed={(reason) =>
         setDrawn({
           document: state.status === 'loaded' ? state.document : undefined,
@@ -293,6 +306,13 @@ export const SheetMusicViewer = ({
       zoom={viewerZoom.zoom}
     />
   );
+  const annotateButton = canAnnotate ? (
+    <SurfaceIconButton
+      accessibilityLabel="Annotate"
+      icon="pencil-line"
+      onPress={marks.start}
+    />
+  ) : null;
   const closeButton = (
     <SurfaceIconButton
       accessibilityLabel="Close sheet music"
@@ -303,23 +323,37 @@ export const SheetMusicViewer = ({
 
   return (
     <ViewerLayout
+      annotateButton={annotateButton}
+      annotation={buildViewerAnnotation({
+        isCompact,
+        playback: hasLoadedItem
+          ? {
+              isDisabled: isPlaybackToggleDisabled,
+              isPlaying,
+              onToggle: onTogglePlayback,
+            }
+          : undefined,
+        session: marks,
+      })}
       body={
         <>
           {body}
           {drawer}
           {pdfLayout.sheet}
           {goToPage.sheet}
+          <MarksSheets session={marks} />
         </>
       }
       closeButton={closeButton}
       isCompact={isCompact}
       notices={
         <ViewerNotices
+          marks={<MarksNotices session={marks} />}
           partInfo={hasParts ? info : null}
           pitchOffsetLabel={follow.offsetLabel}
         />
       }
-      onClose={onClose}
+      onClose={close}
       overlay={(placement) =>
         hasLoadedItem ? practiceToolsOverlay(practiceTools, placement) : null
       }
