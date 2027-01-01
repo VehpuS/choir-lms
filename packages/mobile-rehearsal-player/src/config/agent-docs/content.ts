@@ -66,6 +66,7 @@ export const FEATURES: readonly string[] = [
   'Plays tracks and loops in playlists and a queue, with repeat and shuffle.',
   'Changes speed without changing pitch, and pitch without changing speed (Drive audio).',
   'Shows lyrics and sheet music (PDF, MusicXML, MIDI) while a track plays.',
+  'Takes marks on sheet music: highlights, drawing, text notes and comments, kept on the device beside the score.',
   'Keeps scores in the library on their own, and opens them with the piano and pitch detection and no track.',
   'Combines one track per voice into a mix where each voice can be muted or made louder.',
   'Has a piano, pitch detection and recording over a track, for practising.',
@@ -82,7 +83,7 @@ export const STEPS: readonly string[] = [
   'Press a track to play it. Speed, pitch, repeat and shuffle are on the playback screen.',
   'Choose `Make loop` in the menu of a track to save the part you want to repeat.',
   'Choose `Create playlist` in the add menu of `Files`, then `Add to playlist` in the menu of a track or a loop.',
-  '`Lyrics`, `Sheet music` and `Markers` are in the menu of every track. For a score with no track, open `Library`, then `Sheet music`, and press `Add sheet music`; `Copy to library` there copies one that is only on a track.',
+  '`Lyrics`, `Sheet music` and `Markers` are in the menu of every track. For a score with no track, open `Library`, then `Sheet music`, and press `Add sheet music`; `Copy to library` there copies one that is only on a track, and `Add to tracks` puts a library score on tracks. To write on a score, open it and press `Annotate`; the marks show on that score wherever it is opened.',
   'The piano, pitch detection and recording are under `Practice tools`. With a score open and nothing playing, the piano and pitch detection are buttons beside it.',
   'To move a library to another device or share it, open `Back up and import` in the account menu and use `Back up library` and `Import shared library`. A backup is saved in Google Drive. An import comes from Drive, or with `From this device` from a library file you saved, which needs no account.',
 ];
@@ -92,7 +93,7 @@ export const LIMITS: readonly string[] = [
   'There is no server, no API and no account of its own: everything happens in the browser tab.',
   'The library lives in one browser. Another browser, or an agent in a browser of its own, sees an empty one.',
   'Speed works for YouTube videos in the steps YouTube offers. Pitch, the waveform, recording and offline use do not work for them.',
-  'PDF scores are shown as pages. Parts can be chosen only in MusicXML and MIDI files.',
+  'PDF scores are shown as pages. Parts can be chosen only in MusicXML and MIDI files. Marks on sheet music are not written into the score file, and do not sync between devices except through a backup.',
   'Nothing is downloaded from YouTube or Spotify.',
   'The iOS and Android apps are not published. The web app can be added to the home screen.',
 ];
@@ -111,6 +112,7 @@ export const PRIVACY_SECTIONS: readonly PrivacySection[] = [
     title: 'What stays on your device',
     items: [
       "Your library: tracks, loops, markers, playlists, tags, lyrics and settings, in the browser's own storage.",
+      'Your marks on sheet music: drawings, highlights, text notes and comments. They are never written into the score file.',
       'Audio you keep offline, and your recordings. The microphone is used only while you detect pitch or record, and the sound is processed on the device.',
       'The key Google gives the app when you sign in. It works for about an hour. `Forget session` in the account menu deletes it.',
       'A debug log, if you turn it on. It holds no audio and no track names, and leaves the device only when you copy or download it.',
@@ -124,7 +126,7 @@ export const PRIVACY_SECTIONS: readonly PrivacySection[] = [
       'The first covers all of your Drive, because browsing folders and files shared with you needs it. The app uses it to list and search the folders you browse, to load the audio, scores and library files you choose, and to check that the files in your library can still be opened.',
       'Requests go straight from your browser to Google. Nothing passes through a server of this app.',
       'It writes to your Drive only for things you start or turn on: backups, shares, exported recordings and mixes, sheet music you save, and tracks you add from the device.',
-      'A backup or a share file holds the names, loops, markers, playlists, lyrics and links in it, and your Google name and email address, so that whoever imports it knows who it is from. Recordings are added only if you choose them. You decide in Drive who can open the file.',
+      'A backup or a share file holds the names, loops, markers, playlists, lyrics and links in it, and your Google name and email address, so that whoever imports it knows who it is from. A backup also holds your marks on sheet music; a share holds them only if you choose that. Recordings are added only if you choose them. You decide in Drive who can open the file.',
       'You can take the permissions back at any time at https://myaccount.google.com/permissions.',
     ],
   },
@@ -189,7 +191,7 @@ export const LIBRARY_FILE_GUIDANCE = `To prepare tracks, loops, mixes and playli
  * digest in the host's index stays true: raise `version` when any text in it
  * changes (`skill.spec.ts` fails until then) and generate again.
  */
-export const SKILL = { name: 'choir-lms', version: '1.2.0' } as const;
+export const SKILL = { name: 'choir-lms', version: '1.3.0' } as const;
 export const SKILL_INSTALL_COMMAND =
   'npx skills add VehpuS/choir-lms --skill choir-lms';
 

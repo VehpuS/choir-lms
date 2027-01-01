@@ -1,31 +1,53 @@
 import type { Locator, Page } from 'playwright';
 
-import type { SheetMusicMark } from '@org/audio-library-models';
+import {
+  sheetMusicLocationKey,
+  type SheetMusicFileMarks,
+  type SheetMusicMark,
+} from '@org/audio-library-models';
 
 import { waitUntil } from './page-helpers';
 
 const WAIT_MS = 15_000;
 
-/** The page-side reader, as a plain string (see `audio-output-tap.ts`). */
-const READ_SCRIPT = `(async () => {
+/** Runs `use(db)` on the marks database, as a plain string (see `audio-output-tap.ts`). */
+const onMarksDatabase = (use: string) => `(async () => {
   const open = indexedDB.open('choirlms-sheet-music-marks', 1);
   const db = await new Promise((resolve) => {
     open.onupgradeneeded = () => open.result.createObjectStore('file-marks', { keyPath: 'key' });
     open.onsuccess = () => resolve(open.result);
   });
-  const records = await new Promise((resolve) => {
-    const request = db.transaction('file-marks').objectStore('file-marks').getAll();
-    request.onsuccess = () => resolve(request.result);
-  });
+  const result = await new Promise((resolve) => { ${use} });
   db.close();
-  return records;
+  return result;
 })()`;
+
+const READ_SCRIPT = onMarksDatabase(`
+  const request = db.transaction('file-marks').objectStore('file-marks').getAll();
+  request.onsuccess = () => resolve(request.result);
+`);
 
 /** Every marked file, as the app stored it. */
 export const readStoredMarks = (
   page: Page,
 ): Promise<{ key: string; marks: SheetMusicMark[] }[]> =>
   page.evaluate(READ_SCRIPT);
+
+/** Puts marks on this device, as if they were drawn in an earlier visit. */
+export const storeMarks = (page: Page, files: readonly SheetMusicFileMarks[]) =>
+  page.evaluate(
+    onMarksDatabase(`
+      const transaction = db.transaction('file-marks', 'readwrite');
+      const records = ${JSON.stringify(
+        files.map((file) => ({
+          ...file,
+          key: sheetMusicLocationKey(file.location),
+        })),
+      )};
+      records.forEach((record) => transaction.objectStore('file-marks').put(record));
+      transaction.oncomplete = () => resolve(undefined);
+    `),
+  );
 
 /** Waits until the one marked file has marks that pass `check`. */
 export const waitForMarks = async (

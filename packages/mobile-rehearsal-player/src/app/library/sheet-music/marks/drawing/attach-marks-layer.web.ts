@@ -34,6 +34,8 @@ export type MarkedDocument = {
 
 export type MarksLayer = {
   dispose(): void;
+  /** Fits the marks to the viewer again, after it changed size. */
+  refit(): void;
   update(next: MarksSurface): void;
 };
 
@@ -302,10 +304,11 @@ export const attachMarksLayer = (options: {
   host.appendChild(layer);
   page.addEventListener('keydown', onKeyDown, { capture: true });
 
-  const stopListening = document.onLayoutChange(() => {
+  const refit = () => {
     map = undefined;
     draw();
-  });
+  };
+  const stopListening = document.onLayoutChange(refit);
 
   applyMode();
   draw();
@@ -318,6 +321,7 @@ export const attachMarksLayer = (options: {
       page.removeEventListener('keydown', onKeyDown, { capture: true });
       host.removeChild(layer);
     },
+    refit,
     update(next) {
       const before = state;
 

@@ -34,12 +34,12 @@ Each section is a batch: validated and committed on its own. Nothing starts befo
 
 ## 5. Backup and sharing
 
-- [ ] 5.1 Bundle: `sheetMusicMarks`, parser with drop counts, builder, import and replace; with specs, one with a bundle that has no such list
-- [ ] 5.2 The share choice with its counts, and marks in the import preview; browser scenario
+- [x] 5.1 Bundle: `sheetMusicMarks`, parser with drop counts, builder, import and replace; with specs, one with a bundle that has no such list
+- [x] 5.2 The share choice with its counts, and marks in the import preview; browser scenario
 
 ## 6. Finish
 
-- [ ] 6.1 README, `docs/design-context.md`, the agent-facing pages from `content.ts`; the privacy page pointed out to Moshe
+- [x] 6.1 README, `docs/design-context.md`, the agent-facing pages from `content.ts`; the privacy page pointed out to Moshe
 - [ ] 6.2 Lint, tests, typechecks, browser tests
 - [ ] 6.3 Moshe tries it on his phone after the deploy: finger drawing, two-finger scrolling, moving and resizing a mark, a stylus if he has one
 

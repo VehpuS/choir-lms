@@ -36,6 +36,7 @@ Platform conventions: Apple HIG on iOS (`apple-hig`). Accessibility target: WCAG
   - Every library folder picker offers `New folder`, right above the footer. A picker that is a screen (`EmbeddedFolderPicker`) fills it; what else the screen has to say goes in a fixed bar above `New folder` that opens in place of the folders, not in a scroll under them.
   - Recent destinations are shared by purpose: `library-move` (Move, Copy, quick move, Save to…), `library-import`, `drive-save`, `drive-export`. Reuse a purpose before adding one.
   - Tapping the mini-player expands the full playback surface, a resizable sheet with a grabber that swipes down to close.
+  - Marks on sheet music are drawn over the score in the viewer's own scrolling element (`library/sheet-music/marks/`). Save a position in the music or on the page, never in pixels, and go through `MarksMap` to draw it.
   - Nothing covers a playing YouTube video (YouTube's terms). Build sheets, dialogs and viewers on `BottomSheetSurface`, `CenteredDialogCard` or `MotionModal`, which leave room for the small player; a popover drawn any other way uses `useVideoPopover`, and a full-screen `Modal` uses `useVideoSurface`.
   - Marquee text only for titles that overflow.
   - Loop state is shown by an icon or label change, not color alone.

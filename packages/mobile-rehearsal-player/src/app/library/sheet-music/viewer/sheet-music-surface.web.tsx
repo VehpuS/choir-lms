@@ -374,6 +374,8 @@ export const SheetMusicSurface = ({
     }
 
     live.current.pdf?.setZoom(latest.current.zoom);
+    // A score zoomed by hand keeps its layout, so nothing else tells the marks.
+    live.current.marks?.refit();
 
     if (host && live.current.pdf) {
       latest.current.onViewerWidth?.(host.clientWidth);
