@@ -14,6 +14,7 @@ export const resolveSheetMusicFileMenuActions = (
     | 'canMutateLibrary'
     | 'getSheetMusicOfflineActions'
     | 'isSavedLibraryMutating'
+    | 'onAddSheetMusicToTracks'
     | 'onMoveFileNode'
     | 'onRemoveSheetMusic'
     | 'onRenameFileNode'
@@ -50,6 +51,15 @@ export const resolveSheetMusicFileMenuActions = (
         label: 'Move to folder',
         onPress: () => {
           options.onMoveFileNode(row);
+        },
+        tone: 'secondary',
+      },
+      {
+        disabled,
+        id: `${idPrefix}:add-to-tracks`,
+        label: 'Add to tracks',
+        onPress: () => {
+          options.onAddSheetMusicToTracks(row.sheetMusic);
         },
         tone: 'secondary',
       },

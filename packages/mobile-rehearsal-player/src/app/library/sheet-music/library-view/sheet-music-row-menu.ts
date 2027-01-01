@@ -9,6 +9,7 @@ type SheetMusicRowMenuOptions = {
   canMutateLibrary: boolean;
   /** `Keep offline` for a saved score; empty where it cannot be kept. */
   getOfflineActions: (saved: LibrarySheetMusic) => OptionsMenuAction[];
+  onAddToTracks: (row: SheetMusicLibraryRow) => void;
   onCopyToLibrary: (row: SheetMusicLibraryRow) => void;
   onMove: (saved: LibrarySheetMusic) => void;
   onRemove: (saved: LibrarySheetMusic) => void;
@@ -40,6 +41,12 @@ export const resolveSheetMusicRowMenu = (
           label: 'Move to folder',
           onPress: () => options.onMove(saved),
         },
+        {
+          disabled,
+          id: 'add-to-tracks',
+          label: 'Add to tracks',
+          onPress: () => options.onAddToTracks(row),
+        },
       ]),
       ...options.getOfflineActions(saved),
       ...attachRowActionSections([
@@ -61,6 +68,12 @@ export const resolveSheetMusicRowMenu = (
         id: 'copy-to-library',
         label: 'Copy to library',
         onPress: () => options.onCopyToLibrary(row),
+      },
+      {
+        disabled,
+        id: 'add-to-tracks',
+        label: 'Add to other tracks',
+        onPress: () => options.onAddToTracks(row),
       },
     ]),
     // A track's name is its own, so these carry the icon the label map can't give.

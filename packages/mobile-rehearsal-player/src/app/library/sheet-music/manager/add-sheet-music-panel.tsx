@@ -19,6 +19,8 @@ type AddSheetMusicPanelProps = {
   onChooseDevice?: () => void;
   /** Offered once the Drive picker exists; hidden while it is absent. */
   onChooseDrive?: () => void;
+  /** Takes a score the library has; hidden while it has none, and in the library itself. */
+  onChooseLibrary?: () => void;
   onAddLink: (addition: LinkAddition) => Promise<boolean>;
   onBack: () => void;
   onOpenExternal: (url: string) => void;
@@ -28,7 +30,7 @@ type AddSheetMusicPanelProps = {
 
 type Mode = 'choices' | 'link';
 
-/** The `Add sheet music` choices: a Drive file, a web link, or a MuseScore search. */
+/** The `Add sheet music` choices: a library score, a Drive file, a web link, or a MuseScore search. */
 export const AddSheetMusicPanel = ({
   backLabel = 'Back',
   describeDuplicate,
@@ -37,6 +39,7 @@ export const AddSheetMusicPanel = ({
   onBack,
   onChooseDevice,
   onChooseDrive,
+  onChooseLibrary,
   onOpenExternal,
   suggestedQuery,
 }: AddSheetMusicPanelProps) => {
@@ -134,6 +137,13 @@ export const AddSheetMusicPanel = ({
         keyboardShouldPersistTaps="handled"
         style={[darkScrollbarStyle, styles.scroll]}
       >
+        {onChooseLibrary ? (
+          <OutlinedActionButton
+            icon="sheet-music-outline"
+            label="From your library"
+            onPress={onChooseLibrary}
+          />
+        ) : null}
         {onChooseDrive ? (
           <OutlinedActionButton
             icon="folder-outline"

@@ -42,6 +42,7 @@ type SheetMusicManagerSheetProps = {
   onAddLink: (addition: LinkAddition) => Promise<boolean>;
   onChooseDevice?: () => void;
   onChooseDrive?: () => void;
+  onChooseLibrary?: () => void;
   onClose: () => void;
   onOpenExternal: (url: string) => void;
   onOpenSource: (source: SheetMusicSource) => void;
@@ -62,6 +63,7 @@ export const SheetMusicManagerSheet = ({
   onAddLink,
   onChooseDevice,
   onChooseDrive,
+  onChooseLibrary,
   onClose,
   onOpenExternal,
   onOpenSource,
@@ -132,6 +134,7 @@ export const SheetMusicManagerSheet = ({
           }}
           onChooseDevice={onChooseDevice}
           onChooseDrive={onChooseDrive}
+          onChooseLibrary={onChooseLibrary}
           onOpenExternal={onOpenExternal}
           suggestedQuery={suggestedQuery}
         />

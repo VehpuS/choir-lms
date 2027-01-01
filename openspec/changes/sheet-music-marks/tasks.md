@@ -24,13 +24,13 @@ Each section is a batch: validated and committed on its own. Nothing starts befo
 - [x] 3.3 Text and comments: add, edit, remove
 - [x] 3.4 `Select`: frame and handle, move with re-anchoring to a staff or page, resize, color and size of the selected mark, edit, duplicate, delete, keyboard; with specs
 - [x] 3.5 Eraser, undo and redo, hide while reading, remove all
-- [ ] 3.6 Browser scenarios: mark a MusicXML score, zoom, hide and show its part, reopen; move a mark to another staff, resize and recolor it, undo; mark a PDF, change the layout; same marks from a track and from the library
+- [x] 3.6 Browser scenarios: mark a MusicXML score, zoom, hide and show its part, reopen; move a mark to another staff, resize and recolor it, undo; mark a PDF, change the layout; same marks from a track and from the library
 
 ## 4. Library and tracks
 
-- [ ] 4.1 `From your library` when adding sheet music to a track or composite (`sheet-music-library` F.1)
-- [ ] 4.2 `Add to tracks` and `Add to other tracks`, several at once, with the limit and the ones that have it; with specs
-- [ ] 4.3 Browser scenario: add a library score to two tracks, open it from one
+- [x] 4.1 `From your library` when adding sheet music to a track or composite (`sheet-music-library` F.1)
+- [x] 4.2 `Add to tracks` and `Add to other tracks`, several at once, with the limit and the ones that have it; with specs
+- [x] 4.3 Browser scenario: add a library score to two tracks, open it from one
 
 ## 5. Backup and sharing
 

@@ -18,6 +18,8 @@ export const MENU_ACTION_ICONS: Readonly<Record<string, AppIconName>> = {
   'Add from this device': 'plus',
   'Add from YouTube': 'play-circle-outline',
   'Add sheet music': 'sheet-music-outline',
+  'Add to other tracks': 'music-note-outline',
+  'Add to tracks': 'music-note-outline',
   'Add tracks from Drive': 'plus',
   'Checking Drive…': 'progress-clock',
   'Copy to folder': 'content-copy',

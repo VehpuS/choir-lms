@@ -30,19 +30,20 @@ const ROW: LibraryFilesRow = {
 };
 
 describe('resolveFilesRowMenuActions for saved sheet music', () => {
-  it('offers rename, move and remove, and nothing that plays', () => {
+  it('offers rename, move, adding to tracks and remove, and nothing that plays', () => {
     const { calls, options } = createBaseOptions();
     const actions = resolveFilesRowMenuActions({ ...options, row: ROW });
 
     assert.deepEqual(
       actions.map(({ label }) => label),
-      ['Rename', 'Move to folder', 'Remove from library'],
+      ['Rename', 'Move to folder', 'Add to tracks', 'Remove from library'],
     );
 
     actions.forEach(({ onPress }) => onPress());
 
     assert.deepEqual(calls.renames, ['sheet-music']);
     assert.deepEqual(calls.moves, ['sheet-music']);
+    assert.deepEqual(calls.sheetMusicAttachments, ['sm-1']);
     assert.deepEqual(calls.sheetMusicRemovals, ['sm-1']);
   });
 

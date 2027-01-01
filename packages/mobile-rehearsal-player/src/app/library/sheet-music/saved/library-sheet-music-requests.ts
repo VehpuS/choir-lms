@@ -10,7 +10,15 @@ export type LibrarySheetMusicNote = {
   title: string;
 };
 
+export type AddToTracksRequest = {
+  kind: 'add-to-tracks';
+  onNote?: (note: LibrarySheetMusicNote) => void;
+  /** The file, with the name, parts and layout each track's link starts with. */
+  source: SheetMusicSource;
+};
+
 export type LibrarySheetMusicRequest =
+  | AddToTracksRequest
   | {
       kind: 'add';
       /** Where the score is filed; the top of the library without one. */
