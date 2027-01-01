@@ -19,7 +19,13 @@ const IMPORTED_AT = '2026-12-01T09:00:00.000Z';
 const stateWith = (
   sources: DriveAudioSource[],
 ): LibraryBundleImportOptions['state'] => ({
-  entityCollections: { sources, loops: [], playlists: [], composites: [] },
+  entityCollections: {
+    sources,
+    loops: [],
+    playlists: [],
+    composites: [],
+    sheetMusic: [],
+  },
   tree: {
     version: 1,
     rootFolderId: ROOT,

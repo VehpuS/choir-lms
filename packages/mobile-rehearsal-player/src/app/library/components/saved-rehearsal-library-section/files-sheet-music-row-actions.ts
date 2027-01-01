@@ -1,0 +1,54 @@
+import type { LibraryFilesRow } from '../../saved-rehearsal-library/library-files-model';
+import type { OptionsMenuAction } from '../options-menu-sheet/model';
+import { attachRowActionSections } from '../options-menu-sheet/row-action-sections';
+import type { ResolveFilesRowMenuActionsBaseOptions } from './files-row-actions-model';
+
+/**
+ * A saved score's menu in Files, the same one the Sheet music view offers. It
+ * has no playback rows, and `Remove from library` takes the record with every
+ * link to it: the file itself and the links on tracks stay.
+ */
+export const resolveSheetMusicFileMenuActions = (
+  options: Pick<
+    ResolveFilesRowMenuActionsBaseOptions,
+    | 'canMutateLibrary'
+    | 'isSavedLibraryMutating'
+    | 'onMoveFileNode'
+    | 'onRemoveSheetMusic'
+    | 'onRenameFileNode'
+  >,
+  row: Extract<LibraryFilesRow, { kind: 'sheet-music' }>,
+): OptionsMenuAction[] => {
+  const disabled = !options.canMutateLibrary || options.isSavedLibraryMutating;
+  const idPrefix = `sheet-music:${row.fileLink.id}`;
+
+  return attachRowActionSections([
+    {
+      disabled,
+      id: `${idPrefix}:rename`,
+      label: 'Rename',
+      onPress: () => {
+        options.onRenameFileNode(row);
+      },
+      tone: 'secondary',
+    },
+    {
+      disabled,
+      id: `${idPrefix}:move-to-folder`,
+      label: 'Move to folder',
+      onPress: () => {
+        options.onMoveFileNode(row);
+      },
+      tone: 'secondary',
+    },
+    {
+      disabled,
+      id: `${idPrefix}:remove-from-library`,
+      label: 'Remove from library',
+      onPress: () => {
+        options.onRemoveSheetMusic(row.sheetMusic);
+      },
+      tone: 'destructive',
+    },
+  ]);
+};

@@ -1,5 +1,6 @@
 import type { CompositeTrack } from './composite-track.ts';
 import type { DriveSourceLocation } from './drive-source-location.ts';
+import type { LibrarySheetMusic } from './library-sheet-music.ts';
 import type { ItemIntro } from './item-intro.ts';
 import type { OriginalRecordingLink } from './original-recording-link.ts';
 import type { PlaybackShaping } from './playback-shaping.ts';
@@ -183,6 +184,9 @@ export type LibraryBundleRecording = {
 /** A composite whose stems name bundle-local source ids. */
 export type LibraryBundleComposite = CompositeTrack;
 
+/** Sheet music saved as a library file, with a bundle-local id. */
+export type LibraryBundleSheetMusic = Omit<LibrarySheetMusic, 'importedFrom'>;
+
 export type LibraryBundle = {
   formatVersion: number;
   createdAt: string;
@@ -196,6 +200,8 @@ export type LibraryBundle = {
   composites: LibraryBundleComposite[];
   /** Present only when the writer chose to include recordings. */
   recordings?: LibraryBundleRecording[];
+  /** Absent in bundles without saved sheet music, older ones included. */
+  sheetMusic?: LibraryBundleSheetMusic[];
 };
 
 /** What the parser dropped, so a preview can say how much of a bundle was damaged. */
@@ -208,6 +214,7 @@ export type LibraryBundleDropCounts = {
   playlistEntries: number;
   composites: number;
   recordings: number;
+  sheetMusic: number;
 };
 
 export type LibraryBundleRefusal =

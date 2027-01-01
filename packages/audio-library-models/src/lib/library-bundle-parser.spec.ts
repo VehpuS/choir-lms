@@ -429,3 +429,56 @@ describe('parseLibraryBundle', () => {
     assert.equal(result.status === 'refused' && result.reason, 'not-a-bundle');
   });
 });
+
+describe('parseLibraryBundle saved sheet music', () => {
+  const sheetMusic = {
+    id: 'm1',
+    source: {
+      id: 'm1',
+      label: 'Kyrie',
+      location: { kind: 'drive', fileId: 'score-1', name: 'Kyrie.pdf' },
+      format: 'pdf',
+      addedAt: '2026-11-09T10:00:00.000Z',
+    },
+    createdAt: '2026-11-09T10:00:00.000Z',
+  };
+  const link = {
+    id: 'k-m1',
+    parentFolderId: null,
+    entityKind: 'sheet-music',
+    entityId: 'm1',
+  };
+
+  const parse = (extra: Record<string, unknown>) => {
+    const fixture = createLibraryBundleFixture();
+    const result = parseLibraryBundle(
+      JSON.stringify({
+        ...fixture,
+        fileLinks: [...fixture.fileLinks, link],
+        ...extra,
+      }),
+    );
+
+    assert.equal(result.status, 'ok');
+
+    return result.status === 'ok' ? result : assert.fail();
+  };
+
+  it('reads saved sheet music and the link that places it', () => {
+    const { bundle, droppedTotal } = parse({ sheetMusic: [sheetMusic] });
+
+    assert.deepEqual(bundle.sheetMusic, [sheetMusic]);
+    assert.ok(bundle.fileLinks.some(({ id }) => id === 'k-m1'));
+    assert.equal(droppedTotal, 0);
+  });
+
+  it('counts a broken entry and drops its link', () => {
+    const { bundle, dropped } = parse({
+      sheetMusic: [{ ...sheetMusic, source: { label: 'Kyrie' } }],
+    });
+
+    assert.equal(bundle.sheetMusic, undefined);
+    assert.equal(dropped.sheetMusic, 1);
+    assert.equal(dropped.fileLinks, 1);
+  });
+});

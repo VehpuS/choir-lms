@@ -50,6 +50,7 @@ export async function saveLoopToRepository(
     composites: await repository.listComposites(loop.ownerId),
     loops: nextLoops,
     playlists: await repository.listPlaylists(loop.ownerId),
+    sheetMusic: await repository.listSheetMusic(loop.ownerId),
     sources: await repository.listSources(loop.ownerId),
   });
 
@@ -69,6 +70,7 @@ export async function deleteLoopFromRepository(
     composites: await repository.listComposites(ownerId),
     loops: nextLoops,
     playlists: await repository.listPlaylists(ownerId),
+    sheetMusic: await repository.listSheetMusic(ownerId),
     sources: await repository.listSources(ownerId),
   });
 
@@ -98,6 +100,7 @@ export async function savePlaylistToRepository(
 
   await writeStoredCollection('playlists', ownerId, nextPlaylists);
   await persistSynchronizedLibraryFileTree(repository, ownerId, {
+    sheetMusic: await repository.listSheetMusic(ownerId),
     composites: await repository.listComposites(ownerId),
     loops: await repository.listLoops(ownerId),
     playlists: nextPlaylists,
@@ -120,6 +123,7 @@ export async function deletePlaylistFromRepository(
 
   await writeStoredCollection('playlists', ownerId, nextPlaylists);
   await persistSynchronizedLibraryFileTree(repository, ownerId, {
+    sheetMusic: await repository.listSheetMusic(ownerId),
     composites: await repository.listComposites(ownerId),
     loops: await repository.listLoops(ownerId),
     playlists: nextPlaylists,

@@ -1,4 +1,5 @@
 import type {
+  LibrarySheetMusic,
   NamedLoop,
   Playlist,
   RehearsalLibraryEntityKind,
@@ -23,8 +24,10 @@ type NamedEntity = { id: string; name: string };
 
 /** What naming a node needs of the saved items: a file link shows its item's name. */
 export type LibraryFilesNamedEntities = {
+  savedComposites?: readonly NamedEntity[];
   savedLoops: readonly NamedEntity[];
   savedPlaylists: readonly NamedEntity[];
+  savedSheetMusic?: readonly LibrarySheetMusic[];
   savedSources: readonly NamedEntity[];
 };
 
@@ -80,6 +83,16 @@ const resolveLibraryFilesEntityName = (
   if (entityKind === 'loop') {
     return entityCollections.savedLoops.find((loop) => loop.id === entityId)
       ?.name;
+  }
+
+  if (entityKind === 'composite') {
+    return entityCollections.savedComposites?.find(({ id }) => id === entityId)
+      ?.name;
+  }
+
+  if (entityKind === 'sheet-music') {
+    return entityCollections.savedSheetMusic?.find(({ id }) => id === entityId)
+      ?.source.label;
   }
 
   return entityCollections.savedPlaylists.find(
@@ -311,6 +324,12 @@ export const createLibraryFilesImpactReaders = (
         lastLinkCount,
         loopLinkCount: removedFileLinks.filter((fileLink) => {
           return fileLink.entityKind === 'loop';
+        }).length,
+        compositeLinkCount: removedFileLinks.filter((fileLink) => {
+          return fileLink.entityKind === 'composite';
+        }).length,
+        sheetMusicLinkCount: removedFileLinks.filter((fileLink) => {
+          return fileLink.entityKind === 'sheet-music';
         }).length,
         playlistLinkCount: removedFileLinks.filter((fileLink) => {
           return fileLink.entityKind === 'playlist';

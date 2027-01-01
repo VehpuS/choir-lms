@@ -48,7 +48,12 @@ const formatAffectedSectionTitle = (label: string, count: number) =>
 
 export const getBulkRemoveFromLibraryConfirmation = (options: {
   impact: BulkRemoveFromLibraryImpact;
-  names: { loops: string[]; playlists: string[]; tracks: string[] };
+  names: {
+    loops: string[];
+    playlists: string[];
+    sheetMusic: string[];
+    tracks: string[];
+  };
   plan: BulkRemoveFromLibraryPlan;
 }): LibraryFilesConfirmationDialogContent => {
   const { impact, names, plan } = options;
@@ -56,6 +61,7 @@ export const getBulkRemoveFromLibraryConfirmation = (options: {
     countOrNull(plan.sourceIds.length, 'track'),
     countOrNull(plan.loopIds.length, 'loop'),
     countOrNull(plan.playlistIds.length, 'playlist'),
+    countOrNull(plan.sheetMusicIds.length, 'sheet music file'),
   ]);
   const leftOut =
     plan.excludedFolderCount > 0
@@ -65,6 +71,7 @@ export const getBulkRemoveFromLibraryConfirmation = (options: {
     { items: names.tracks, label: 'Tracks' },
     { items: names.loops, label: 'Loops' },
     { items: names.playlists, label: 'Playlists' },
+    { items: names.sheetMusic, label: 'Sheet music' },
     { items: impact.adjustedTrackNames, label: 'Adjusted tracks' },
     { items: impact.compositeNames, label: 'Composites' },
     { items: impact.loopNames, label: 'Saved loops' },
@@ -133,6 +140,7 @@ export const getBulkRemoveAcknowledgment = (
     countOrNull(plan.sourceIds.length, 'track'),
     countOrNull(plan.loopIds.length, 'loop'),
     countOrNull(plan.playlistIds.length, 'playlist'),
+    countOrNull(plan.sheetMusicIds.length, 'sheet music file'),
   ])} removed from your library.`,
   title: 'Removed from library',
 });

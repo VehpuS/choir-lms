@@ -1,5 +1,6 @@
 import type {
   CompositeTrack,
+  LibrarySheetMusic,
   NamedLoop,
   Playlist,
   RehearsalLibraryEntityKind,
@@ -196,6 +197,7 @@ export const createFilesPlaybackExpansionContext = (options: {
   savedComposites?: readonly CompositeTrack[];
   savedLoops: NamedLoop[];
   savedPlaylists: Playlist[];
+  savedSheetMusic?: readonly LibrarySheetMusic[];
   savedSources: DriveLibrarySource[];
   searchOptions?: LibraryFilesSearchOptions;
   tree: RehearsalLibraryFileTree;
@@ -213,6 +215,7 @@ export const createFilesPlaybackExpansionContext = (options: {
         savedComposites: options.savedComposites,
         savedLoops: options.savedLoops,
         savedPlaylists: options.savedPlaylists,
+        savedSheetMusic: options.savedSheetMusic,
         savedSources: options.savedSources,
         searchOptions: browseOptions,
         tree: options.tree,
@@ -273,8 +276,9 @@ export const toFilesTagTargets = (
       continue;
     }
 
-    // Composites carry no tags, so a tag change leaves them out.
-    if (item.entityKind === 'composite') {
+    // Composites and saved sheet music carry no tags, so a tag change leaves
+    // them out.
+    if (item.entityKind === 'composite' || item.entityKind === 'sheet-music') {
       continue;
     }
 

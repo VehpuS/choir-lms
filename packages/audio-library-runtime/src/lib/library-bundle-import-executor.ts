@@ -17,6 +17,7 @@ export const IMPORT_PHASES = [
   'composites',
   'loops',
   'playlists',
+  'sheet-music',
   'tree',
 ] as const;
 
@@ -93,6 +94,13 @@ export const executeLibraryBundleImport = async (
       run: () =>
         repository.importLibraryEntities(ownerId, {
           playlists: plan.playlists,
+        }),
+    },
+    'sheet-music': {
+      count: plan.sheetMusic.length,
+      run: () =>
+        repository.importLibraryEntities(ownerId, {
+          sheetMusic: plan.sheetMusic,
         }),
     },
     tree: {

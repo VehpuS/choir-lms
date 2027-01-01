@@ -90,6 +90,7 @@ describe('rehearsal-library file-tree helpers', () => {
       },
       entityCollections: {
         composites: [],
+        sheetMusic: [],
         loops: [SAVED_LOOP],
         playlists: [PLAYLIST],
         sources: [AVAILABLE_SOURCE],

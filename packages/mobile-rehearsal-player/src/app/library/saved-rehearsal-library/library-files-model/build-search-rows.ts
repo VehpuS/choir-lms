@@ -1,5 +1,6 @@
 import type {
   CompositeTrack,
+  LibrarySheetMusic,
   NamedLoop,
   Playlist,
   RehearsalLibraryFileTree,
@@ -24,6 +25,7 @@ import {
   buildFolderRow,
   buildLoopRow,
   buildPlaylistRow,
+  buildSheetMusicRow,
   buildTrackRow,
   countLoopsBySourceId,
   sumPlaylistDurationMs,
@@ -55,6 +57,7 @@ export const buildSearchRows = (options: {
   savedComposites?: readonly CompositeTrack[];
   savedLoops: NamedLoop[];
   savedPlaylists: Playlist[];
+  savedSheetMusic?: readonly LibrarySheetMusic[];
   savedSources: DriveLibrarySource[];
   searchOptions: LibraryFilesSearchOptions;
   tree: RehearsalLibraryFileTree;
@@ -92,6 +95,11 @@ export const buildSearchRows = (options: {
   const savedCompositesById = new Map(
     (options.savedComposites ?? []).map((composite) => {
       return [composite.id, composite] as const;
+    }),
+  );
+  const savedSheetMusicById = new Map(
+    (options.savedSheetMusic ?? []).map((sheetMusic) => {
+      return [sheetMusic.id, sheetMusic] as const;
     }),
   );
   const loopCountBySourceId = countLoopsBySourceId(options.savedLoops);
@@ -255,6 +263,46 @@ export const buildSearchRows = (options: {
       });
 
       if (!compositeMatchesQuery(composite, normalizedQuery)) {
+        return [] as LibraryFilesRow[];
+      }
+
+      return [
+        {
+          ...row,
+          supportingLabel: prefixContainingPath({
+            currentFolderId: options.currentFolder.id,
+            foldersById: options.foldersById,
+            parentFolderId: fileLink.parentFolderId,
+            supportingLabel: row.supportingLabel,
+          }),
+        },
+      ];
+    }
+
+    if (fileLink.entityKind === 'sheet-music') {
+      const sheetMusic = savedSheetMusicById.get(fileLink.entityId);
+
+      // Saved sheet music carries no tags either, so a tag filter hides it.
+      if (
+        !sheetMusic ||
+        selectedTags.length > 0 ||
+        !matchesEntityFilter(options.searchOptions.entityFilter, 'sheet-music')
+      ) {
+        return [] as LibraryFilesRow[];
+      }
+
+      const row = buildSheetMusicRow({
+        entityNameByKey: options.entityNameByKey,
+        fileLink,
+        sheetMusic,
+      });
+
+      if (
+        !matchesSearchText(normalizedQuery, [
+          row.label,
+          sheetMusic.source.label,
+        ])
+      ) {
         return [] as LibraryFilesRow[];
       }
 

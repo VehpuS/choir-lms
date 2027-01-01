@@ -48,6 +48,7 @@ const toImportState = (
     loops: [...input.loops],
     playlists: [...input.playlists],
     composites: [...input.composites],
+    sheetMusic: [...input.sheetMusic],
   },
   tree: input.tree,
 });

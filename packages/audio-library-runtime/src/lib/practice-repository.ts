@@ -1,6 +1,7 @@
 import type {
   CompositeTrack,
   DriveAudioSource,
+  LibrarySheetMusic,
   NamedLoop,
   Playlist,
   RehearsalLibraryFileLinkNode,
@@ -28,6 +29,13 @@ export type PracticeRepository = {
   listPlaylists(ownerId: string): Promise<Playlist[]>;
   savePlaylist(playlist: Playlist): Promise<Playlist[]>;
   deletePlaylist(ownerId: string, playlistId: string): Promise<Playlist[]>;
+  /** Sheet music saved as library files, apart from what tracks link to. */
+  listSheetMusic(ownerId: string): Promise<LibrarySheetMusic[]>;
+  /** Removes the saved record; the file and any links on tracks stay. */
+  deleteSheetMusic(
+    ownerId: string,
+    sheetMusicId: string,
+  ): Promise<LibrarySheetMusic[]>;
   listLibraryFileTree(ownerId: string): Promise<RehearsalLibraryFileTree>;
   saveLibraryFolderNode(
     ownerId: string,

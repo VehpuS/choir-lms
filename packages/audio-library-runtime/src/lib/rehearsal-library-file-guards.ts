@@ -35,6 +35,11 @@ const resolveRehearsalLibraryEntityName = (
     )?.name;
   }
 
+  if (entityKind === 'sheet-music') {
+    return entityCollections.sheetMusic.find(({ id }) => id === entityId)
+      ?.source.label;
+  }
+
   return entityCollections.playlists.find(
     (playlist) => playlist.id === entityId,
   )?.name;

@@ -26,6 +26,7 @@ const chorus = source('Chorus.mp3');
 const otherVerse = { ...source('Other.mp3'), name: 'verse.mp3' };
 const entityCollections = {
   composites: [],
+  sheetMusic: [],
   loops: [],
   playlists: [],
   sources: [verse, chorus, otherVerse],

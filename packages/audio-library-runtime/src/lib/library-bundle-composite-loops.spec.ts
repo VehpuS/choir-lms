@@ -92,6 +92,7 @@ const restore = (bundle: LibraryBundle) => {
         loops: [],
         playlists: [],
         composites: [],
+        sheetMusic: [],
       },
       tree: { version: 1, rootFolderId: ROOT, folders: [], fileLinks: [] },
     },

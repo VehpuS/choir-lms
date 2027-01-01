@@ -17,6 +17,7 @@ describe('import preview lines', () => {
           loops: 1,
           playlists: 1,
           composites: 0,
+          sheetMusic: 0,
           folders: 1,
           alreadyImported: 0,
         },

@@ -17,6 +17,7 @@ import {
   buildComposite,
   buildLoop,
   buildRecording,
+  buildSheetMusic,
   buildSource,
 } from './library-bundle-entity-builders.ts';
 import {
@@ -127,6 +128,7 @@ export const buildLibraryBundle = (
   const loopIds = createIdMap('l');
   const playlistIds = createIdMap('p');
   const compositeIds = createIdMap('c');
+  const sheetMusicIds = createIdMap('m');
   const folderIds = createIdMap('f');
   const linkIds = createIdMap('k');
 
@@ -135,6 +137,7 @@ export const buildLibraryBundle = (
   for (const playlist of selection.playlists) playlistIds.assign(playlist.id);
   for (const composite of selection.composites)
     compositeIds.assign(composite.id);
+  for (const saved of selection.sheetMusic) sheetMusicIds.assign(saved.id);
   for (const folder of selection.folders) folderIds.assign(folder.id);
 
   const toBundleFolderId = (libraryFolderId: string): string | null => {
@@ -148,6 +151,7 @@ export const buildLibraryBundle = (
       loop: loopIds,
       playlist: playlistIds,
       composite: compositeIds,
+      'sheet-music': sheetMusicIds,
     };
 
     return maps[kind].get(id) ?? '';
@@ -267,6 +271,10 @@ export const buildLibraryBundle = (
     })),
   ];
 
+  const sheetMusic = selection.sheetMusic.map((saved) =>
+    buildSheetMusic(saved, sheetMusicIds.get(saved.id) ?? ''),
+  );
+
   const includedRecordingEntryCount = playlists
     .flatMap((playlist) => playlist.items)
     .filter((entry) => entry.recordingId !== undefined).length;
@@ -313,6 +321,7 @@ export const buildLibraryBundle = (
       ),
     ),
     ...(recordings.length > 0 ? { recordings } : {}),
+    ...(sheetMusic.length > 0 ? { sheetMusic } : {}),
   };
 
   return {

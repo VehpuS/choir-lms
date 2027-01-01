@@ -6,7 +6,9 @@ import type {
   LibraryBundleLoop,
   LibraryBundleOwner,
   LibraryBundleRecording,
+  LibraryBundleSheetMusic,
   LibraryBundleSource,
+  LibrarySheetMusic,
   NamedLoop,
   Recording,
 } from '@org/audio-library-models';
@@ -199,3 +201,13 @@ export const buildRecording = (
       : { kind: 'not-uploaded' },
   };
 };
+
+/** Saved sheet music is a link with settings; only its id is the device's own. */
+export const buildSheetMusic = (
+  saved: LibrarySheetMusic,
+  id: string,
+): LibraryBundleSheetMusic => ({
+  id,
+  source: { ...saved.source, id },
+  createdAt: saved.createdAt,
+});

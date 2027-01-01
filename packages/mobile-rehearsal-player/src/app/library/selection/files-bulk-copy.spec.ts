@@ -62,22 +62,34 @@ describe('getBulkRemoveFromLibraryConfirmation', () => {
   it('lists the selection, the cascade, and the folders it leaves out', () => {
     const content = getBulkRemoveFromLibraryConfirmation({
       impact,
-      names: { loops: ['Verse'], playlists: [], tracks: ['A'] },
+      names: {
+        loops: ['Verse'],
+        playlists: [],
+        sheetMusic: ['Kyrie'],
+        tracks: ['A'],
+      },
       plan: {
         excludedFolderCount: 1,
         loopIds: ['l'],
         playlistIds: [],
+        sheetMusicIds: ['m'],
         sourceIds: ['a'],
       },
     });
 
     assert.equal(
       content.message,
-      '1 track, 1 loop will be removed from your saved rehearsal library. Review affected items before confirming. 1 selected folder will be left out; use "Delete from folder" to remove a folder.',
+      '1 track, 1 loop, 1 sheet music file will be removed from your saved rehearsal library. Review affected items before confirming. 1 selected folder will be left out; use "Delete from folder" to remove a folder.',
     );
     assert.deepEqual(
       content.affectedSections?.map(({ title }) => title),
-      ['Tracks (1)', 'Loops (1)', 'Adjusted tracks (1)', 'Folder links (2)'],
+      [
+        'Tracks (1)',
+        'Loops (1)',
+        'Sheet music (1)',
+        'Adjusted tracks (1)',
+        'Folder links (2)',
+      ],
     );
     assert.equal(content.confirmLabel, 'Remove from library');
   });

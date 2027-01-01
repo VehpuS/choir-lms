@@ -21,6 +21,7 @@ export type SavedItemRequestAction =
   | 'edit-lyrics'
   | 'edit-tags'
   | 'keep-offline'
+  | 'library-sheet-music-view'
   | 'make-loop'
   | 'markers'
   | 'original-recording'
@@ -49,7 +50,8 @@ export type SavedItemRequest = {
   /**
    * The loop's id for a loop, the track's source id for a track, the composite's
    * id for a `composite-*` action (its `kind` is then unused); for
-   * `add-recording-to-playlist`, the recording's id (with kind `track`).
+   * `add-recording-to-playlist`, the recording's id (with kind `track`); for
+   * `library-sheet-music-view`, the saved sheet music's id (`kind` unused).
    */
   id: string;
   kind: 'loop' | 'track';

@@ -4,11 +4,12 @@ A track or composite holds up to 10 `SheetMusicSource` links (`track-sheet-music
 
 Mock: [sheet-music-library.html](mockups/sheet-music-library.html).
 
-Status: the plan and the mock wait for Moshe's approval. Nothing is built.
+Status: Moshe approved the mock and the plan on 2027-01-01 ("The mock looks great. Proceed").
 
 ## Decisions
 
 1. **A saved score is a library entity.** `LibrarySheetMusic` is `{ id, source: SheetMusicSource, createdAt }`, in its own stored collection `sheet-music`, read through a tolerant parser like composites. The tree gets the entity kind `sheet-music`, so folders, move, rename and delete come from the existing Files operations. It is not a `PlayableItemKind`: it stays out of the queue, playlists, `Select` play actions and loops.
+   A score has one name: renaming it in Files renames the record. When its folder already holds that name (a track is often called what its score is), it shows there as `<name> (sheet music)`.
 2. **It stores a link, never the file.** The same rule as on tracks: Drive files and web links. `From this device` uploads to a Drive folder the user picks, through the existing Save to Drive flow. A local-only store would vanish with the browser's storage and could not be shared (`external-music-sources` design 1).
 3. **`Copy to library` copies the link and its settings.** Label, format, part selection and PDF layout are copied into a new record with a new id. Afterwards the two are separate: an edit, a rename or a removal of one leaves the other alone. The Drive file is the same one.
 4. **One record per file.** A file already in the library is not added twice: the add flow says `Already in your library as …`, and `Copy to library` is not offered for it. Matching is by Drive file id or by URL (`findDuplicateSheetMusic`).

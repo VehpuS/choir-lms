@@ -23,6 +23,7 @@ export const createLibraryState = (options?: {
 }): DriveImportLibraryState => ({
   entityCollections: {
     composites: [],
+    sheetMusic: [],
     loops: [],
     playlists: [],
     sources: options?.sources ?? [],

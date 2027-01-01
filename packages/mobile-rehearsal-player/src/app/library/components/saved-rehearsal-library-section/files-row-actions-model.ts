@@ -1,5 +1,6 @@
 import type {
   CompositeTrack,
+  LibrarySheetMusic,
   NamedLoop,
   PlayableItem,
 } from '@org/audio-library-models';
@@ -15,6 +16,7 @@ export type FileLinkLibraryFilesRow = Extract<
   | { kind: 'composite' }
   | { kind: 'loop' }
   | { kind: 'playlist' }
+  | { kind: 'sheet-music' }
   | { kind: 'track' }
 >;
 
@@ -57,6 +59,7 @@ export type ResolveFilesRowMenuActionsBaseOptions = {
   onRemoveLibrarySource: (sourceId: string) => void;
   onRemoveLoop: (loop: NamedLoop) => void;
   onRemovePlaylist: (playlistId: string) => void;
+  onRemoveSheetMusic: (sheetMusic: LibrarySheetMusic) => void;
   onShowSourceInAdd: (sourceId: string) => void;
   onViewTrackLoops: (sourceId: string) => void;
   pendingSourceLocationAction: PendingSourceLocationAction | null;

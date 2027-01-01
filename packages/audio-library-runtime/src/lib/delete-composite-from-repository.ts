@@ -20,7 +20,11 @@ import {
 export const deleteCompositeFromRepository = async (
   repository: Pick<
     PracticeRepository,
-    'listComposites' | 'listLoops' | 'listPlaylists' | 'listSources'
+    | 'listComposites'
+    | 'listLoops'
+    | 'listPlaylists'
+    | 'listSheetMusic'
+    | 'listSources'
   >,
   ownerId: string,
   compositeId: string,
@@ -42,6 +46,7 @@ export const deleteCompositeFromRepository = async (
     composites: nextComposites,
     loops: nextLoops,
     playlists: await repository.listPlaylists(ownerId),
+    sheetMusic: await repository.listSheetMusic(ownerId),
     sources: await repository.listSources(ownerId),
   });
 

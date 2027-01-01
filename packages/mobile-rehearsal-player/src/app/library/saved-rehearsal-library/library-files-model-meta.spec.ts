@@ -180,6 +180,7 @@ describe('folder rows from an import', () => {
     folderCount: 0,
     loopCount: 3,
     playlistCount: 0,
+    sheetMusicCount: 0,
     totalCount: 3,
     trackCount: 14,
     unknownCount: 0,

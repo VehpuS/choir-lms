@@ -4,14 +4,14 @@ Each section is a batch: validated and committed on its own. Nothing starts befo
 
 ## 0. Agree
 
-- [ ] 0.1 Moshe approves the mock and the plan
+- [x] 0.1 Moshe approves the mock and the plan (2027-01-01: "The mock looks great. Proceed")
 
 ## 1. Saved sheet music as a library file
 
-- [ ] 1.1 Models: `LibrarySheetMusic`, its parser and edits, the `sheet-music` entity kind; with specs
-- [ ] 1.2 Runtime: the stored collection, tree sync, file guards, delete and rename; replace and its recovery cover the new collection; with specs
-- [ ] 1.3 Bundle: builder, parser with drop counts, import plan and executor, folder shares; with specs, one with a bundle that has no such list
-- [ ] 1.4 Files: rows, folder counts, row menu, move, rename, remove; left out of play, queue and playlist actions; with specs
+- [x] 1.1 Models: `LibrarySheetMusic`, its parser and edits, the `sheet-music` entity kind; with specs
+- [x] 1.2 Runtime: the stored collection, tree sync, file guards, delete and rename; replace and its recovery cover the new collection; with specs
+- [x] 1.3 Bundle: builder, parser with drop counts, import plan and executor, folder shares; with specs, one with a bundle that has no such list
+- [x] 1.4 Files: rows, folder counts, row menu, move, rename, remove; left out of play, queue and playlist actions; with specs
 
 ## 2. Opening without a track
 
@@ -42,3 +42,4 @@ Each section is a batch: validated and committed on its own. Nothing starts befo
 - [ ] F.1 `From your library` when adding sheet music to a track or composite
 - [ ] F.2 Tags on saved sheet music, and sheet music in Recents
 - [ ] F.3 Bug: `Save to Drive` in a sheet music row's options has no icon, so it is centred while the other rows are left-aligned (`sheet-music-row.tsx`); verify in the options sheet
+- [ ] F.4 The agent tools find and open saved sheet music

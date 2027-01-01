@@ -9,17 +9,20 @@ export const loadCanonicalLibraryState = async (
     | 'listLibraryFileTree'
     | 'listLoops'
     | 'listPlaylists'
+    | 'listSheetMusic'
     | 'listSources'
   >,
   ownerId: string,
 ): Promise<LibraryBundleInput> => {
-  const [sources, loops, playlists, composites, tree] = await Promise.all([
-    repository.listSources(ownerId),
-    repository.listLoops(ownerId),
-    repository.listPlaylists(ownerId),
-    repository.listComposites(ownerId),
-    repository.listLibraryFileTree(ownerId),
-  ]);
+  const [sources, loops, playlists, composites, sheetMusic, tree] =
+    await Promise.all([
+      repository.listSources(ownerId),
+      repository.listLoops(ownerId),
+      repository.listPlaylists(ownerId),
+      repository.listComposites(ownerId),
+      repository.listSheetMusic(ownerId),
+      repository.listLibraryFileTree(ownerId),
+    ]);
 
-  return { sources, loops, playlists, composites, tree };
+  return { sources, loops, playlists, composites, sheetMusic, tree };
 };

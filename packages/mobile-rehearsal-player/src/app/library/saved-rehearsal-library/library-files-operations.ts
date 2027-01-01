@@ -9,6 +9,7 @@ import {
 import type { Dispatch, SetStateAction } from 'react';
 
 import { getCompositesSnapshot } from '../composite/store/composite-store-instance';
+import { getSavedSheetMusicSnapshot } from '../sheet-music/saved/saved-sheet-music-store-instance';
 import { LOCAL_REHEARSAL_LIBRARY_OWNER_ID } from '../storage/local-library-storage';
 import { createLibraryFolder } from './create-library-folder';
 import type { LibraryFilesExplorerState } from './library-files-model';
@@ -18,6 +19,7 @@ import {
   createUniqueNodeId,
   type LibraryFilesEntityRefreshCallbacks,
   type LibraryFilesIssue,
+  type LibraryFilesNamedEntities,
   type LibraryFilesOperationResult,
   resolveLibraryFilesSuggestedName,
   type UseLibraryFilesOptions,
@@ -48,9 +50,11 @@ export const createLibraryFilesOperations = ({
 }: LibraryFilesOperationsOptions) => {
   const entityCollections = {
     savedLoops: options.savedLoops,
+    savedComposites: getCompositesSnapshot(),
     savedPlaylists: options.savedPlaylists,
+    savedSheetMusic: getSavedSheetMusicSnapshot(),
     savedSources: options.savedSources,
-  } satisfies UseLibraryFilesOptions;
+  } satisfies LibraryFilesNamedEntities;
 
   const buildSuggestedName = (parentFolderId: string, targetName: string) => {
     if (!tree) {
@@ -82,6 +86,7 @@ export const createLibraryFilesOperations = ({
   return {
     ...createLibraryFilesImpactReaders(tree),
     ...createLibraryFilesRenameOperations({
+      entityCollections,
       options,
       practiceRepository,
       setIssue,
@@ -157,6 +162,7 @@ export const createLibraryFilesOperations = ({
               composites: [...getCompositesSnapshot()],
               loops: options.savedLoops,
               playlists: options.savedPlaylists,
+              sheetMusic: [...getSavedSheetMusicSnapshot()],
               sources: options.savedSources,
             },
             parentFolderId: optionsForCopy.destinationFolderId,

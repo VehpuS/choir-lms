@@ -61,6 +61,7 @@ export {
 } from './library-files-bulk-impact';
 
 import { getCompositesSnapshot } from '../composite/store/composite-store-instance';
+import { getSavedSheetMusicSnapshot } from '../sheet-music/saved/saved-sheet-music-store-instance';
 
 export const createLibraryFilesBulkOperations = ({
   options,
@@ -69,11 +70,13 @@ export const createLibraryFilesBulkOperations = ({
   setTree,
   tree,
 }: LibraryFilesBulkOperationsOptions) => {
-  // Composites are files too, so placement conflicts count their names.
+  // Composites and saved sheet music are files too, so placement conflicts
+  // count their names.
   const entityCollections = {
     composites: [...getCompositesSnapshot()],
     loops: options.savedLoops,
     playlists: options.savedPlaylists,
+    sheetMusic: [...getSavedSheetMusicSnapshot()],
     sources: options.savedSources,
   };
 
@@ -255,6 +258,7 @@ export const createLibraryFilesBulkOperations = ({
     async removeFromLibrary(entities: {
       loopIds?: readonly string[];
       playlistIds?: readonly string[];
+      sheetMusicIds?: readonly string[];
       sourceIds?: readonly string[];
     }) {
       try {
@@ -267,7 +271,8 @@ export const createLibraryFilesBulkOperations = ({
           nextTree,
           (entities.sourceIds?.length ?? 0) +
             (entities.loopIds?.length ?? 0) +
-            (entities.playlistIds?.length ?? 0),
+            (entities.playlistIds?.length ?? 0) +
+            (entities.sheetMusicIds?.length ?? 0),
         );
 
         await refreshAllEntities();

@@ -46,6 +46,7 @@ export const buildMockBundleFile = (
       composites: options.library.composites ?? [],
       loops: options.library.loops ?? [],
       playlists: options.library.playlists,
+      sheetMusic: options.library.sheetMusic ?? [],
       sources: options.library.sources,
       tree: buildMockLibraryTree(options.library),
     },

@@ -16,6 +16,7 @@ const NON_FOLDER_TYPE_ORDER: Record<
   loop: 1,
   playlist: 2,
   composite: 3,
+  'sheet-music': 4,
 };
 
 const normalizeName = (value: string) => {
@@ -52,6 +53,8 @@ const resolveRowDateAddedTimestamp = (row: LibraryFilesRow) => {
       return parseTimestamp(row.playlist.createdAt);
     case 'composite':
       return parseTimestamp(row.composite.createdAt);
+    case 'sheet-music':
+      return parseTimestamp(row.sheetMusic.createdAt);
   }
 };
 

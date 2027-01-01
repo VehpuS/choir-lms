@@ -1,6 +1,7 @@
 import type {
   CompositeTrack,
   DriveAudioSource,
+  LibrarySheetMusic,
   NamedLoop,
   Playlist,
   RehearsalLibraryFileTree,
@@ -26,6 +27,7 @@ export type ReplacementLibraryState = {
   loops: NamedLoop[];
   playlists: Playlist[];
   composites: CompositeTrack[];
+  sheetMusic: LibrarySheetMusic[];
   tree: RehearsalLibraryFileTree;
 };
 
@@ -39,6 +41,7 @@ const SWAP_ORDER = [
   'loops',
   'playlists',
   'composites',
+  'sheet-music',
   'library-tree',
 ] as const;
 
@@ -121,6 +124,7 @@ export const replaceLibraryStorage = async (
     loops: state.loops,
     playlists: state.playlists,
     composites: state.composites,
+    'sheet-music': state.sheetMusic,
     'library-tree': state.tree,
   };
 

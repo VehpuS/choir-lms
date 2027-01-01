@@ -20,7 +20,13 @@ const ROOT = 'folder:library-root';
 const IMPORTED_AT = '2026-12-01T09:00:00.000Z';
 
 const emptyState = (): LibraryBundleImportOptions['state'] => ({
-  entityCollections: { sources: [], loops: [], playlists: [], composites: [] },
+  entityCollections: {
+    sources: [],
+    loops: [],
+    playlists: [],
+    composites: [],
+    sheetMusic: [],
+  },
   tree: {
     version: 1,
     rootFolderId: ROOT,
@@ -155,6 +161,7 @@ describe('planLibraryBundleImport into an empty library', () => {
       loops: 2,
       playlists: 1,
       composites: 2,
+      sheetMusic: 0,
       folders: 4,
       alreadyImported: 0,
     });

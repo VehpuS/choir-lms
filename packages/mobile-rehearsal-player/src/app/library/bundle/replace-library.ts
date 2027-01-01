@@ -59,6 +59,7 @@ export const buildReplacement = (options: {
         loops: [],
         playlists: [],
         composites: [],
+        sheetMusic: [],
       },
       tree: {
         version: REHEARSAL_LIBRARY_FILE_TREE_VERSION,
@@ -79,6 +80,7 @@ export const buildReplacement = (options: {
     loops: plan.loops.map(clean),
     playlists: plan.playlists.map(clean),
     composites: plan.composites.map(clean),
+    sheetMusic: plan.sheetMusic.map(clean),
     tree: {
       version: REHEARSAL_LIBRARY_FILE_TREE_VERSION,
       rootFolderId: rootId,

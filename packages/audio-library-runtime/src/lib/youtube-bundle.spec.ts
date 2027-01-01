@@ -51,7 +51,13 @@ const bundleWithVideo = (): LibraryBundle => {
 const state = (
   sources: DriveAudioSource[],
 ): LibraryBundleImportOptions['state'] => ({
-  entityCollections: { sources, loops: [], playlists: [], composites: [] },
+  entityCollections: {
+    sources,
+    loops: [],
+    playlists: [],
+    composites: [],
+    sheetMusic: [],
+  },
   tree: {
     version: 1,
     rootFolderId: ROOT,

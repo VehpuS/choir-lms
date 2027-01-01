@@ -1,5 +1,6 @@
 import type {
   CompositeTrack,
+  LibrarySheetMusic,
   NamedLoop,
   Playlist,
   RehearsalLibraryFileTree,
@@ -24,6 +25,7 @@ import {
   buildFolderRow,
   buildLoopRow,
   buildPlaylistRow,
+  buildSheetMusicRow,
   buildTrackRow,
   countLoopsBySourceId,
   sumPlaylistDurationMs,
@@ -43,6 +45,7 @@ export const buildDefaultRows = (options: {
   savedComposites?: readonly CompositeTrack[];
   savedLoops: NamedLoop[];
   savedPlaylists: Playlist[];
+  savedSheetMusic?: readonly LibrarySheetMusic[];
   savedSources: DriveLibrarySource[];
   selectedTagFilters?: string[];
   sortDirection?: LibraryFilesSortDirection;
@@ -78,6 +81,11 @@ export const buildDefaultRows = (options: {
       return [composite.id, composite] as const;
     }),
   );
+  const savedSheetMusicById = new Map(
+    (options.savedSheetMusic ?? []).map((sheetMusic) => {
+      return [sheetMusic.id, sheetMusic] as const;
+    }),
+  );
   const loopCountBySourceId = countLoopsBySourceId(options.savedLoops);
   const childFolders = options.tree.folders
     .filter((folder) => {
@@ -106,6 +114,7 @@ export const buildDefaultRows = (options: {
         savedCompositesById,
         savedLoopsById,
         savedPlaylistsById,
+        savedSheetMusicById,
         savedSourcesById,
         selectedTags,
         tree: options.tree,
@@ -204,6 +213,27 @@ export const buildDefaultRows = (options: {
           entityNameByKey: options.entityNameByKey,
           fileLink,
           savedSources: options.savedSources,
+        }),
+      ];
+    }
+
+    if (fileLink.entityKind === 'sheet-music') {
+      const sheetMusic = savedSheetMusicById.get(fileLink.entityId);
+
+      // Saved sheet music carries no tags either, so a tag filter hides it.
+      if (
+        !sheetMusic ||
+        selectedTags.length > 0 ||
+        !matchesEntityFilter(entityFilter, 'sheet-music')
+      ) {
+        return [] as LibraryFilesRow[];
+      }
+
+      return [
+        buildSheetMusicRow({
+          entityNameByKey: options.entityNameByKey,
+          fileLink,
+          sheetMusic,
         }),
       ];
     }

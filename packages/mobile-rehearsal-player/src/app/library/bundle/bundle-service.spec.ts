@@ -269,6 +269,7 @@ describe('share', () => {
       playlists: 0,
       composites: 0,
       recordings: 0,
+      sheetMusic: 0,
     });
     assert.equal(preview.folderName, 'Messiah');
     assert.equal(preview.outsideItemCount, 0);

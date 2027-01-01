@@ -1,8 +1,10 @@
 import type {
   CompositeTrack,
   DriveAudioSource,
+  LibrarySheetMusic,
   NamedLoop,
   Playlist,
+  RehearsalLibraryEntityKind,
   RehearsalLibraryFileLinkNode,
   RehearsalLibraryFileTree,
 } from '@org/audio-library-models';
@@ -21,12 +23,14 @@ export type StoredCollectionKind =
   | 'sources'
   | 'loops'
   | 'playlists'
-  | 'composites';
+  | 'composites'
+  | 'sheet-music';
 
 type CanonicalCollectionReader = {
   listComposites(ownerId: string): Promise<CompositeTrack[]>;
   listLoops(ownerId: string): Promise<NamedLoop[]>;
   listPlaylists(ownerId: string): Promise<Playlist[]>;
+  listSheetMusic(ownerId: string): Promise<LibrarySheetMusic[]>;
   listSources(ownerId: string): Promise<DriveAudioSource[]>;
 };
 
@@ -139,6 +143,7 @@ export const loadCanonicalCollections = async (
     composites: await repository.listComposites(ownerId),
     loops: await repository.listLoops(ownerId),
     playlists: await repository.listPlaylists(ownerId),
+    sheetMusic: await repository.listSheetMusic(ownerId),
     sources: await repository.listSources(ownerId),
   };
 };
@@ -147,26 +152,19 @@ export const hasCanonicalEntity = (
   entityCollections: RehearsalLibraryEntityCollections,
   fileLink: RehearsalLibraryFileLinkNode,
 ) => {
-  if (fileLink.entityKind === 'track') {
-    return entityCollections.sources.some(
-      (source) => source.id === fileLink.entityId,
-    );
-  }
+  const entitiesByKind: Record<
+    RehearsalLibraryEntityKind,
+    readonly { id: string }[]
+  > = {
+    track: entityCollections.sources,
+    loop: entityCollections.loops,
+    playlist: entityCollections.playlists,
+    composite: entityCollections.composites,
+    'sheet-music': entityCollections.sheetMusic,
+  };
 
-  if (fileLink.entityKind === 'composite') {
-    return entityCollections.composites.some(
-      (composite) => composite.id === fileLink.entityId,
-    );
-  }
-
-  if (fileLink.entityKind === 'loop') {
-    return entityCollections.loops.some(
-      (loop) => loop.id === fileLink.entityId,
-    );
-  }
-
-  return entityCollections.playlists.some(
-    (playlist) => playlist.id === fileLink.entityId,
+  return entitiesByKind[fileLink.entityKind].some(
+    (entity) => entity.id === fileLink.entityId,
   );
 };
 

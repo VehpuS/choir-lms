@@ -52,6 +52,7 @@ export const deleteSourceFromRepository = async (
     composites: await repository.listComposites(ownerId),
     loops: nextLoops,
     playlists: nextPlaylists,
+    sheetMusic: await repository.listSheetMusic(ownerId),
     sources: nextSources,
   });
 

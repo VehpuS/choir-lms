@@ -2,6 +2,7 @@ import {
   withResolvedTagAddedAt,
   type CompositeTrack,
   type DriveAudioSource,
+  type LibrarySheetMusic,
   type NamedLoop,
   type Playlist,
   type RehearsalLibraryEntityKind,
@@ -14,6 +15,7 @@ export type RehearsalLibraryEntityCollections = {
   composites: CompositeTrack[];
   loops: NamedLoop[];
   playlists: Playlist[];
+  sheetMusic: LibrarySheetMusic[];
   sources: DriveAudioSource[];
 };
 
@@ -54,7 +56,8 @@ const isRehearsalLibraryEntityKind = (
     value === 'track' ||
     value === 'loop' ||
     value === 'playlist' ||
-    value === 'composite'
+    value === 'composite' ||
+    value === 'sheet-music'
   );
 };
 
@@ -194,6 +197,10 @@ const buildExpectedEntityReferences = (
     ...entityCollections.composites.map((composite) => ({
       entityId: composite.id,
       entityKind: 'composite' as const,
+    })),
+    ...entityCollections.sheetMusic.map((sheetMusic) => ({
+      entityId: sheetMusic.id,
+      entityKind: 'sheet-music' as const,
     })),
   ];
 };

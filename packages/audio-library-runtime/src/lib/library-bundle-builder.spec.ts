@@ -141,6 +141,7 @@ describe('buildLibraryBundle for a folder', () => {
       input: {
         ...input(),
         composites: [composite('comp-mixed', [SOPRANO.id, OUTSIDE.id])],
+        sheetMusic: [],
       },
       scope: { kind: 'folder', folderId: 'folder:parts' },
       author: AUTHOR,

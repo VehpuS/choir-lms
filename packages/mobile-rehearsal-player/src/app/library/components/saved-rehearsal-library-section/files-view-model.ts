@@ -1,4 +1,7 @@
-import type { PlayableItem } from '@org/audio-library-models';
+import type {
+  LibrarySheetMusic,
+  PlayableItem,
+} from '@org/audio-library-models';
 
 import type { DriveLibrarySource } from '../../drive/utils/drive-library-view-model';
 import {
@@ -215,6 +218,7 @@ export const buildSavedRehearsalLibraryFilesViewModel = (options: {
   explorer?: LibraryFilesExplorerState;
   files: LibraryFilesControllerLike;
   onOpenPlaylist: (playlistId: string) => void;
+  onOpenSheetMusic: (sheetMusic: LibrarySheetMusic) => void;
   onOpenRow?: (row: LibraryFilesExplorerState['rows'][number]) => void;
   onTogglePlayableItemPlayback: (playableItem: PlayableItem) => Promise<void>;
   onToggleSourcePlayback: (source: DriveLibrarySource) => Promise<void>;
@@ -257,6 +261,11 @@ export const buildSavedRehearsalLibraryFilesViewModel = (options: {
         void options.onTogglePlayableItemPlayback(row.playableItem);
       }
 
+      return;
+    }
+
+    if (row.kind === 'sheet-music') {
+      options.onOpenSheetMusic(row.sheetMusic);
       return;
     }
 

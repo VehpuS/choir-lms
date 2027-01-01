@@ -5,10 +5,10 @@ import {
 
 import type { RehearsalLibraryEntityCollections as FileEntityCollections } from './rehearsal-library-files';
 
-/** Composites carry no tags, so tag views take the collections without them. */
+/** Composites and saved sheet music carry no tags, so tag views take the collections without them. */
 export type RehearsalLibraryTagCollections = Omit<
   FileEntityCollections,
-  'composites'
+  'composites' | 'sheetMusic'
 >;
 type RehearsalLibraryEntityCollections = RehearsalLibraryTagCollections;
 

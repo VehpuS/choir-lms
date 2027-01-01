@@ -1,6 +1,7 @@
 import type {
   CompositeTrack,
   DriveAudioSource,
+  LibrarySheetMusic,
   NamedLoop,
   Playlist,
   RehearsalLibraryEntityKind,
@@ -18,6 +19,7 @@ import {
   writeStoredLibraryFileTree,
 } from './practice-repository-storage';
 import { createRehearsalLibraryDefaultFileLinkNode } from './rehearsal-library-files';
+import { updateStoredSheetMusic } from './sheet-music-storage';
 
 /**
  * Bulk writes for an import (library-share-import spec). Saving entities one
@@ -31,6 +33,7 @@ export type ImportedEntities = {
   loops?: NamedLoop[];
   playlists?: Playlist[];
   composites?: CompositeTrack[];
+  sheetMusic?: LibrarySheetMusic[];
 };
 
 export type ImportedTreeNodes = {
@@ -95,12 +98,24 @@ export const importLibraryEntities = async (
       upsertById(stored, incoming),
     );
   }
+
+  if (entities.sheetMusic?.length) {
+    const incoming = entities.sheetMusic;
+
+    await updateStoredSheetMusic(ownerId, (stored) =>
+      upsertById(stored, incoming),
+    );
+  }
 };
 
 export const importLibraryTreeNodes = async (
   repository: Pick<
     PracticeRepository,
-    'listComposites' | 'listLoops' | 'listPlaylists' | 'listSources'
+    | 'listComposites'
+    | 'listLoops'
+    | 'listPlaylists'
+    | 'listSheetMusic'
+    | 'listSources'
   >,
   ownerId: string,
   nodes: ImportedTreeNodes,

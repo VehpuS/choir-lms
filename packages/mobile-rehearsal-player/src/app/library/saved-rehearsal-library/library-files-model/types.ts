@@ -1,5 +1,6 @@
 import type {
   CompositeTrack,
+  LibrarySheetMusic,
   NamedLoop,
   PlayableItem,
   Playlist,
@@ -90,12 +91,22 @@ export type LibraryFilesCompositeRow = {
   supportingLabel: string;
 };
 
+/** Saved sheet music: opens in the viewer, never plays. */
+export type LibraryFilesSheetMusicRow = {
+  fileLink: RehearsalLibraryFileLinkNode;
+  kind: 'sheet-music';
+  label: string;
+  sheetMusic: LibrarySheetMusic;
+  supportingLabel: string;
+};
+
 export type LibraryFilesRow =
   | LibraryFilesFolderRow
   | LibraryFilesTrackRow
   | LibraryFilesLoopRow
   | LibraryFilesPlaylistRow
-  | LibraryFilesCompositeRow;
+  | LibraryFilesCompositeRow
+  | LibraryFilesSheetMusicRow;
 
 export type LibraryFilesExplorerState = {
   breadcrumbs: LibraryFilesBreadcrumb[];
@@ -108,6 +119,7 @@ export type LibraryFilesFolderChildCounts = {
   folderCount: number;
   loopCount: number;
   playlistCount: number;
+  sheetMusicCount: number;
   totalCount: number;
   trackCount: number;
   unknownCount: number;

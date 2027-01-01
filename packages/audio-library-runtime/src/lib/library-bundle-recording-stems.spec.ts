@@ -117,6 +117,7 @@ describe('composite stems that play a recording', () => {
           loops: [],
           playlists: [],
           composites: [],
+          sheetMusic: [],
         },
         tree: {
           version: 1,

@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import type { useGoogleDriveAuthorization } from '../../auth/google-drive/hooks/use-authorization';
 import { getPreparedStemStore } from '../composite/prepared/prepared-stem-instance';
 import { pruneOrphanPreparedStems } from '../composite/prepared/prune-orphan-prepared-stems';
+import { getSavedSheetMusicStore } from '../sheet-music/saved/saved-sheet-music-store-instance';
 import { getCompositeStore } from '../composite/store/composite-store-instance';
 import { AccessGuideSheet } from './access-guide-sheet';
 import { BackupSheet } from './backup-sheet';
@@ -48,11 +49,16 @@ export const LibraryBundleHost = ({
   const library = useMemo(
     () =>
       createBundleLibraryAccess({
-        // Composites live in their own store, which keeps a copy.
+        // Composites and saved sheet music live in stores of their own, which
+        // keep a copy.
         onLibraryChanged: async () => {
           const composites = getCompositeStore();
 
-          await Promise.all([latestRefresh.current(), composites.refresh()]);
+          await Promise.all([
+            latestRefresh.current(),
+            composites.refresh(),
+            getSavedSheetMusicStore().refresh(),
+          ]);
           // A replace can remove composites; their prepared stems are a
           // cache of them and go too (only after a read that worked).
           await pruneOrphanPreparedStems(

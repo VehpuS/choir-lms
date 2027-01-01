@@ -148,6 +148,7 @@ export const input = (): LibraryBundleInput => ({
       updatedAt: AT,
     },
   ],
+  sheetMusic: [],
   composites: [
     composite('comp-in', [SOPRANO.id, ALTO.id]),
     composite('comp-mixed', [SOPRANO.id, OUTSIDE.id]),

@@ -7,8 +7,10 @@ import type {
   AsyncStoragePracticeRepository,
   TrackRenameCopies,
 } from '@org/audio-library-runtime';
+import { omit } from 'es-toolkit';
 import type { Dispatch, SetStateAction } from 'react';
 
+import { getSavedSheetMusicStore } from '../sheet-music/saved/saved-sheet-music-store-instance';
 import { LOCAL_REHEARSAL_LIBRARY_OWNER_ID } from '../storage/local-library-storage';
 import {
   createLibraryFilesIssue,
@@ -16,11 +18,12 @@ import {
   type LibraryFilesEntityRefreshCallbacks,
   type LibraryFilesIssue,
   type LibraryFilesOperationResult,
-  type UseLibraryFilesOptions,
+  type LibraryFilesNamedEntities,
 } from './library-files-operation-helpers';
 
 type LibraryFilesRenameOperationsOptions = {
-  options: UseLibraryFilesOptions & Partial<LibraryFilesEntityRefreshCallbacks>;
+  entityCollections: LibraryFilesNamedEntities;
+  options: Partial<LibraryFilesEntityRefreshCallbacks>;
   practiceRepository: AsyncStoragePracticeRepository;
   setIssue: Dispatch<SetStateAction<LibraryFilesIssue | null>>;
   setTree: Dispatch<SetStateAction<RehearsalLibraryFileTree | null>>;
@@ -28,6 +31,7 @@ type LibraryFilesRenameOperationsOptions = {
 };
 
 export const createLibraryFilesRenameOperations = ({
+  entityCollections,
   options,
   practiceRepository,
   setIssue,
@@ -43,7 +47,7 @@ export const createLibraryFilesRenameOperations = ({
     }
 
     const suggestedName = resolveLibraryFilesSuggestedName({
-      entityCollections: options,
+      entityCollections,
       parentFolderId: optionsForRecovery.parentFolderId,
       targetName: optionsForRecovery.targetName,
       tree,
@@ -127,13 +131,27 @@ export const createLibraryFilesRenameOperations = ({
       }
 
       try {
-        const nextTree = await practiceRepository.saveLibraryFileLink(
+        // Saving the name on the link refuses one the folder already has.
+        let nextTree = await practiceRepository.saveLibraryFileLink(
           LOCAL_REHEARSAL_LIBRARY_OWNER_ID,
           {
             ...optionsForRename.fileLink,
             visibleName: trimmedName,
           },
         );
+
+        // Saved sheet music has one name everywhere, so the record takes it
+        // and the link goes back to following the record.
+        if (optionsForRename.fileLink.entityKind === 'sheet-music') {
+          await getSavedSheetMusicStore().change(
+            optionsForRename.fileLink.entityId,
+            { label: trimmedName },
+          );
+          nextTree = await practiceRepository.saveLibraryFileLink(
+            LOCAL_REHEARSAL_LIBRARY_OWNER_ID,
+            omit(optionsForRename.fileLink, ['visibleName']),
+          );
+        }
 
         setTree(nextTree);
         setIssue(null);
