@@ -272,5 +272,5 @@ export const LIBRARY_FILE_RULES: readonly string[] = [
   'Do not invent a Drive file id, a video id, a time or a tempo. Take them from the person, their Drive or a page they gave you, and leave out what you do not know.',
   'Take lyrics and scores only from the person, or from a source they name and may use.',
   'Leave out email addresses, and anything about other people that the library does not need.',
-  'Backups the app wrote can also hold recordings and adjusted copies of tracks. Do not write those yourself.',
+  'Backups the app wrote can also hold recordings, adjusted copies of tracks and scores saved without a track. Do not write those yourself.',
 ];

@@ -15,6 +15,7 @@ Connecting Google Drive is invite-only for now: Google signs in only the account
 - Plays tracks and loops in playlists and a queue, with repeat and shuffle.
 - Changes speed without changing pitch, and pitch without changing speed (Drive audio).
 - Shows lyrics and sheet music (PDF, MusicXML, MIDI) while a track plays.
+- Keeps scores in the library on their own, and opens them with the piano and pitch detection and no track.
 - Combines one track per voice into a mix where each voice can be muted or made louder.
 - Has a piano, pitch detection and recording over a track, for practising.
 - Keeps Drive audio offline on the device, and backs up or shares a library as a file on Drive.

@@ -4,7 +4,7 @@ description: >-
   Organise and practise choir repertoire with Choir LMS (https://vehpus.github.io/choir-lms/), a web app that plays a choir's tracks from Google Drive and YouTube with loops, markers, playlists, lyrics and sheet music. Use this skill whenever a singer, section leader or conductor wants practice tracks sorted into folders and playlists, hard bars saved as loops, markers or lyrics added to tracks, one track per voice combined into a mix, or help with the app, even if they don't name it. Connecting Google Drive is invite-only for now.
 license: MIT
 metadata:
-  version: '1.1.0'
+  version: '1.2.0'
   homepage: https://vehpus.github.io/choir-lms/
   source: https://github.com/VehpuS/choir-lms
 ---
@@ -40,7 +40,7 @@ Name it `choir-lms-share-<name>.json`, such as `choir-lms-share-Spring concert.j
 - Do not invent a Drive file id, a video id, a time or a tempo. Take them from the person, their Drive or a page they gave you, and leave out what you do not know.
 - Take lyrics and scores only from the person, or from a source they name and may use.
 - Leave out email addresses, and anything about other people that the library does not need.
-- Backups the app wrote can also hold recordings and adjusted copies of tracks. Do not write those yourself.
+- Backups the app wrote can also hold recordings, adjusted copies of tracks and scores saved without a track. Do not write those yourself.
 
 This example has one of each kind of entry. Replace the ids of the Drive files and the videos with real ones, and leave out what you don't need.
 
@@ -472,8 +472,8 @@ Before you hand the file over, check that it parses as JSON, that every `id` is 
 4. Press a track to play it. Speed, pitch, repeat and shuffle are on the playback screen.
 5. Choose `Make loop` in the menu of a track to save the part you want to repeat.
 6. Choose `Create playlist` in the add menu of `Files`, then `Add to playlist` in the menu of a track or a loop.
-7. `Lyrics`, `Sheet music` and `Markers` are in the menu of every track.
-8. The piano, pitch detection and recording are under `Practice tools`.
+7. `Lyrics`, `Sheet music` and `Markers` are in the menu of every track. For a score with no track, open `Library`, then `Sheet music`, and press `Add sheet music`; `Copy to library` there copies one that is only on a track.
+8. The piano, pitch detection and recording are under `Practice tools`. With a score open and nothing playing, the piano and pitch detection are buttons beside it.
 9. To move a library to another device or share it, open `Back up and import` in the account menu and use `Back up library` and `Import shared library`. A backup is saved in Google Drive. An import comes from Drive, or with `From this device` from a library file you saved, which needs no account.
 
 ## Keep to these

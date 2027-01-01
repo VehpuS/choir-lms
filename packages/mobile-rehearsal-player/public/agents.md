@@ -37,8 +37,8 @@ In a browser whose agent can use a page's tools (WebMCP), the open app offers th
 4. Press a track to play it. Speed, pitch, repeat and shuffle are on the playback screen.
 5. Choose `Make loop` in the menu of a track to save the part you want to repeat.
 6. Choose `Create playlist` in the add menu of `Files`, then `Add to playlist` in the menu of a track or a loop.
-7. `Lyrics`, `Sheet music` and `Markers` are in the menu of every track.
-8. The piano, pitch detection and recording are under `Practice tools`.
+7. `Lyrics`, `Sheet music` and `Markers` are in the menu of every track. For a score with no track, open `Library`, then `Sheet music`, and press `Add sheet music`; `Copy to library` there copies one that is only on a track.
+8. The piano, pitch detection and recording are under `Practice tools`. With a score open and nothing playing, the piano and pitch detection are buttons beside it.
 9. To move a library to another device or share it, open `Back up and import` in the account menu and use `Back up library` and `Import shared library`. A backup is saved in Google Drive. An import comes from Drive, or with `From this device` from a library file you saved, which needs no account.
 
 ## What it can't do
@@ -52,7 +52,7 @@ In a browser whose agent can use a page's tools (WebMCP), the open app offers th
 
 ## Skill
 
-An assistant that reads Agent Skills can install one for this app: `npx skills add VehpuS/choir-lms --skill choir-lms`. It is the same text as [this file](https://vehpus.github.io/choir-lms/skills/choir-lms/1.1.0/SKILL.md).
+An assistant that reads Agent Skills can install one for this app: `npx skills add VehpuS/choir-lms --skill choir-lms`. It is the same text as [this file](https://vehpus.github.io/choir-lms/skills/choir-lms/1.2.0/SKILL.md).
 
 ## Read more
 

@@ -33,7 +33,7 @@ Each section is a batch: validated and committed on its own. Nothing starts befo
 
 ## 5. Finish
 
-- [ ] 5.1 README, `docs/design-context.md`, and the agent-facing pages from `content.ts`, after pull requests 192 and 193
+- [x] 5.1 README, `docs/design-context.md`, and the agent-facing pages from `content.ts`, after pull requests 192 and 193
 - [ ] 5.2 Lint, tests, typechecks, browser tests
 - [ ] 5.3 Moshe tries it on his phone after the deploy
 
@@ -43,3 +43,4 @@ Each section is a batch: validated and committed on its own. Nothing starts befo
 - [ ] F.2 Tags on saved sheet music, and sheet music in Recents
 - [x] F.3 Bug: `Save to Drive` in a sheet music row's options has no icon, so it is centred while the other rows are left-aligned (`sheet-music-row.tsx`); verify in the options sheet
 - [ ] F.4 The agent tools find and open saved sheet music
+- [ ] F.5 The library file page and the Agent Skill say how to write a score on its own (`sheetMusic`); the skill is at its 500-line limit, so the example needs a shorter form first

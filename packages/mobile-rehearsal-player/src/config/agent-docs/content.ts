@@ -66,6 +66,7 @@ export const FEATURES: readonly string[] = [
   'Plays tracks and loops in playlists and a queue, with repeat and shuffle.',
   'Changes speed without changing pitch, and pitch without changing speed (Drive audio).',
   'Shows lyrics and sheet music (PDF, MusicXML, MIDI) while a track plays.',
+  'Keeps scores in the library on their own, and opens them with the piano and pitch detection and no track.',
   'Combines one track per voice into a mix where each voice can be muted or made louder.',
   'Has a piano, pitch detection and recording over a track, for practising.',
   'Keeps Drive audio offline on the device, and backs up or shares a library as a file on Drive.',
@@ -81,8 +82,8 @@ export const STEPS: readonly string[] = [
   'Press a track to play it. Speed, pitch, repeat and shuffle are on the playback screen.',
   'Choose `Make loop` in the menu of a track to save the part you want to repeat.',
   'Choose `Create playlist` in the add menu of `Files`, then `Add to playlist` in the menu of a track or a loop.',
-  '`Lyrics`, `Sheet music` and `Markers` are in the menu of every track.',
-  'The piano, pitch detection and recording are under `Practice tools`.',
+  '`Lyrics`, `Sheet music` and `Markers` are in the menu of every track. For a score with no track, open `Library`, then `Sheet music`, and press `Add sheet music`; `Copy to library` there copies one that is only on a track.',
+  'The piano, pitch detection and recording are under `Practice tools`. With a score open and nothing playing, the piano and pitch detection are buttons beside it.',
   'To move a library to another device or share it, open `Back up and import` in the account menu and use `Back up library` and `Import shared library`. A backup is saved in Google Drive. An import comes from Drive, or with `From this device` from a library file you saved, which needs no account.',
 ];
 
@@ -188,7 +189,7 @@ export const LIBRARY_FILE_GUIDANCE = `To prepare tracks, loops, mixes and playli
  * digest in the host's index stays true: raise `version` when any text in it
  * changes (`skill.spec.ts` fails until then) and generate again.
  */
-export const SKILL = { name: 'choir-lms', version: '1.1.0' } as const;
+export const SKILL = { name: 'choir-lms', version: '1.2.0' } as const;
 export const SKILL_INSTALL_COMMAND =
   'npx skills add VehpuS/choir-lms --skill choir-lms';
 

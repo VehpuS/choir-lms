@@ -5,8 +5,8 @@
       "identifier": "urn:air:vehpus.github.io:choir-lms:skill",
       "displayName": "Choir LMS skill",
       "type": "application/agent-skills+md",
-      "url": "https://vehpus.github.io/choir-lms/skills/choir-lms/1.1.0/SKILL.md",
-      "version": "1.1.0",
+      "url": "https://vehpus.github.io/choir-lms/skills/choir-lms/1.2.0/SKILL.md",
+      "version": "1.2.0",
       "description": "How to prepare a choir's practice tracks as a file for Choir LMS, and use the app with someone. Connecting Google Drive is invite-only for now.",
       "tags": ["music", "choir", "rehearsal", "playlists"],
       "representativeQueries": [
