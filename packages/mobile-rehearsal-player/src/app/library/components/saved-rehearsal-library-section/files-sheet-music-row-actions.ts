@@ -12,6 +12,7 @@ export const resolveSheetMusicFileMenuActions = (
   options: Pick<
     ResolveFilesRowMenuActionsBaseOptions,
     | 'canMutateLibrary'
+    | 'getSheetMusicOfflineActions'
     | 'isSavedLibraryMutating'
     | 'onMoveFileNode'
     | 'onRemoveSheetMusic'
@@ -22,33 +23,38 @@ export const resolveSheetMusicFileMenuActions = (
   const disabled = !options.canMutateLibrary || options.isSavedLibraryMutating;
   const idPrefix = `sheet-music:${row.fileLink.id}`;
 
-  return attachRowActionSections([
-    {
-      disabled,
-      id: `${idPrefix}:rename`,
-      label: 'Rename',
-      onPress: () => {
-        options.onRenameFileNode(row);
-      },
-      tone: 'secondary',
+  const removeAction: OptionsMenuAction = {
+    disabled,
+    id: `${idPrefix}:remove-from-library`,
+    label: 'Remove from library',
+    onPress: () => {
+      options.onRemoveSheetMusic(row.sheetMusic);
     },
-    {
-      disabled,
-      id: `${idPrefix}:move-to-folder`,
-      label: 'Move to folder',
-      onPress: () => {
-        options.onMoveFileNode(row);
+    tone: 'destructive',
+  };
+
+  return [
+    ...attachRowActionSections([
+      {
+        disabled,
+        id: `${idPrefix}:rename`,
+        label: 'Rename',
+        onPress: () => {
+          options.onRenameFileNode(row);
+        },
+        tone: 'secondary',
       },
-      tone: 'secondary',
-    },
-    {
-      disabled,
-      id: `${idPrefix}:remove-from-library`,
-      label: 'Remove from library',
-      onPress: () => {
-        options.onRemoveSheetMusic(row.sheetMusic);
+      {
+        disabled,
+        id: `${idPrefix}:move-to-folder`,
+        label: 'Move to folder',
+        onPress: () => {
+          options.onMoveFileNode(row);
+        },
+        tone: 'secondary',
       },
-      tone: 'destructive',
-    },
-  ]);
+    ]),
+    ...options.getSheetMusicOfflineActions(row.sheetMusic),
+    ...attachRowActionSections([removeAction]),
+  ];
 };

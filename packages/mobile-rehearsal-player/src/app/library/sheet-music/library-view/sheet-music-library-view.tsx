@@ -20,6 +20,12 @@ import type { SavedSourceSortState } from '../../components/saved-rehearsal-libr
 import { useComposites } from '../../composite/store/composite-store-instance';
 import { SearchHighlightedText } from '../../search/components/search-highlighted-text';
 import { useLibrarySelectionServices } from '../../selection/library-selection-services';
+import { resolveOfflineRowLeading } from '../../offline/offline-row-mark';
+import { useOfflineRevision } from '../../offline/offline-state';
+import {
+  getSheetMusicOfflineState,
+  resolveSheetMusicOfflineActions,
+} from '../saved/sheet-music-offline-menu';
 import { requestLibrarySheetMusic } from '../saved/library-sheet-music-requests';
 import { useSavedSheetMusic } from '../saved/saved-sheet-music-store-instance';
 import { openSheetMusicRow } from './open-sheet-music-row';
@@ -57,6 +63,8 @@ export const SheetMusicLibraryView = ({
   const { acknowledge, files } = useLibrarySelectionServices();
   const composites = useComposites();
   const saved = useSavedSheetMusic();
+  // Re-render when a kept file's state changes.
+  useOfflineRevision();
   const actions = useSavedSheetMusicActions({ acknowledge, files });
   const [menuKey, setMenuKey] = useState<string | null>(null);
   const { fileLinks, folders } = files;
@@ -82,7 +90,7 @@ export const SheetMusicLibraryView = ({
 
     requestLibrarySheetMusic({
       kind: 'copy',
-      onSaved: acknowledge,
+      onNote: acknowledge,
       ownerName: row.owners.length === 1 && owner ? owner.name : 'Each track',
       source: row.source,
     });
@@ -119,7 +127,16 @@ export const SheetMusicLibraryView = ({
             size={18}
           />
         }
-        metadata={<RowMetaLine text={row.meta} />}
+        metadata={
+          <RowMetaLine
+            leading={
+              row.saved
+                ? resolveOfflineRowLeading(getSheetMusicOfflineState(row.saved))
+                : undefined
+            }
+            text={row.meta}
+          />
+        }
         onPress={() => openSheetMusicRow(row)}
         overflowTrigger={
           <OverflowMenuTrigger
@@ -140,6 +157,8 @@ export const SheetMusicLibraryView = ({
       <OptionsMenuSheet
         actions={resolveSheetMusicRowMenu(row, {
           canMutateLibrary,
+          getOfflineActions: (score) =>
+            resolveSheetMusicOfflineActions(score, acknowledge),
           onCopyToLibrary: copyToLibrary,
           onMove: actions.move,
           onRemove: actions.remove,

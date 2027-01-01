@@ -49,6 +49,13 @@ const menuFor = (target: SheetMusicLibraryRow, canMutateLibrary = true) => {
   const calls: string[] = [];
   const actions = resolveSheetMusicRowMenu(target, {
     canMutateLibrary,
+    getOfflineActions: ({ id }) => [
+      {
+        id: 'keep',
+        label: 'Keep offline',
+        onPress: () => calls.push(`keep ${id}`),
+      },
+    ],
     onCopyToLibrary: ({ key }) => calls.push(`copy ${key}`),
     onMove: ({ id }) => calls.push(`move ${id}`),
     onRemove: ({ id }) => calls.push(`remove ${id}`),
@@ -75,10 +82,15 @@ describe('resolveSheetMusicRowMenu', () => {
 
     assert.deepEqual(
       actions.map(({ label }) => label),
-      ['Rename', 'Move to folder', 'Remove from library'],
+      ['Rename', 'Move to folder', 'Keep offline', 'Remove from library'],
     );
     actions.forEach(({ onPress }) => onPress());
-    assert.deepEqual(calls, ['rename sm-1', 'move sm-1', 'remove sm-1']);
+    assert.deepEqual(calls, [
+      'rename sm-1',
+      'move sm-1',
+      'keep sm-1',
+      'remove sm-1',
+    ]);
   });
 
   it('offers a score only on a track the copy, and its track', () => {
@@ -110,7 +122,7 @@ describe('resolveSheetMusicRowMenu', () => {
   it('keeps writes off while the library cannot be changed', () => {
     assert.deepEqual(
       menuFor(savedRow, false).actions.map(({ disabled }) => disabled),
-      [true, true, true],
+      [true, true, undefined, true],
     );
   });
 });

@@ -29,7 +29,7 @@ Each section is a batch: validated and committed on its own. Nothing starts befo
 
 ## 4. Offline
 
-- [ ] 4.1 `Keep offline` for saved sheet music, the offline files list, and release only when no track needs the file; with specs
+- [x] 4.1 `Keep offline` for saved sheet music, the offline files list, and release only when no track needs the file; with specs
 
 ## 5. Finish
 

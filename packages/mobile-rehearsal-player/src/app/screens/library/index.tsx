@@ -116,7 +116,7 @@ export const LibraryScreen = ({
       folderId: libraryController.savedLibrary.files.rootFolderId ?? undefined,
       folderName: 'Library',
       kind: 'add',
-      onSaved: (note) =>
+      onNote: (note) =>
         librarySuccessFeedback.show(createLibraryFilesSuccessFeedback(note)),
     });
   };

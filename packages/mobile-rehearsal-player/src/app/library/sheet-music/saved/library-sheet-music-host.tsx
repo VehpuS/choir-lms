@@ -2,7 +2,7 @@ import type {
   SheetMusicAddition,
   SheetMusicSource,
 } from '@org/audio-library-models';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Linking, Platform, StyleSheet, Text } from 'react-native';
 
 import type { useGoogleDriveAuthorization } from '../../../auth/google-drive/hooks/use-authorization';
@@ -19,6 +19,8 @@ import {
 import { AddSheetMusicPanel } from '../manager/add-sheet-music-panel';
 import { describeAlreadyInLibrary } from '../manager/model';
 import { SaveToDriveSheet } from '../save-to-drive/save-to-drive-sheet';
+import { releaseUnsavedSheetMusic } from '../../offline/offline-actions';
+import { runSheetMusicOfflineRequest } from './sheet-music-offline';
 import {
   describeCopyNote,
   describeSaveDestination,
@@ -32,6 +34,9 @@ import {
   getSavedSheetMusicStore,
   useSavedSheetMusic,
 } from './saved-sheet-music-store-instance';
+
+/** The requests that open a sheet; keeping a score offline opens none. */
+type SaveRequest = Extract<LibrarySheetMusicRequest, { kind: 'add' | 'copy' }>;
 
 type LibrarySheetMusicHostProps = {
   authorization: Pick<
@@ -59,19 +64,37 @@ export const LibrarySheetMusicHost = ({
   authorization,
   files,
 }: LibrarySheetMusicHostProps) => {
-  const [request, setRequest] = useState<LibrarySheetMusicRequest | null>(null);
+  const [request, setRequest] = useState<SaveRequest | null>(null);
   const [step, setStep] = useState<'choices' | 'device' | 'drive'>('choices');
   const { foldersById, source: folders } = useLibraryFolderPickerSource(files);
-  const savedSources = useSavedSheetMusic().map(({ source }) => source);
+  const savedSheetMusic = useSavedSheetMusic();
+  const savedSources = savedSheetMusic.map(({ source }) => source);
+  const getAccessToken = useRef(() => authorization.authState.accessToken);
+
+  getAccessToken.current = () => authorization.authState.accessToken;
 
   useEffect(
     () =>
       subscribeToLibrarySheetMusicRequests((next) => {
-        setStep('choices');
-        setRequest(next);
+        if (next.kind === 'add' || next.kind === 'copy') {
+          setStep('choices');
+          setRequest(next);
+          return;
+        }
+
+        void runSheetMusicOfflineRequest(next, getAccessToken.current());
       }),
     [],
   );
+
+  // A kept file goes with the saved score it was kept for, however that left.
+  useEffect(() => {
+    if (getSavedSheetMusicStore().hasLoaded()) {
+      void releaseUnsavedSheetMusic(savedSheetMusic.map(({ id }) => id)).catch(
+        () => undefined,
+      );
+    }
+  }, [savedSheetMusic]);
 
   const close = () => setRequest(null);
 
@@ -83,7 +106,7 @@ export const LibrarySheetMusicHost = ({
       const result = await getSavedSheetMusicStore().copy(source, folder.id);
 
       if (result.status !== 'failed') {
-        request.onSaved?.(toSavedNote(result, folder));
+        request.onNote?.(toSavedNote(result, folder));
       }
 
       return result.status !== 'failed';
@@ -125,7 +148,7 @@ export const LibrarySheetMusicHost = ({
       return false;
     }
 
-    request.onSaved?.(
+    request.onNote?.(
       toSavedNote(result, { id: request.folderId, name: request.folderName }),
     );
     close();

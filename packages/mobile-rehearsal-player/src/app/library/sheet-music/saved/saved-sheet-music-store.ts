@@ -39,6 +39,8 @@ export type SaveSheetMusicResult =
 export type SavedSheetMusicStore = {
   /** The saved scores as of the last change, readable synchronously. */
   getSnapshot: () => readonly LibrarySheetMusic[];
+  /** False until the stored list was read, while the snapshot is empty. */
+  hasLoaded: () => boolean;
   subscribe: (listener: () => void) => () => void;
   refresh: () => Promise<void>;
   add: (
@@ -65,9 +67,11 @@ export const createSavedSheetMusicStore = (
   const { place, storage } = options;
   const listeners = new Set<() => void>();
   let snapshot: readonly LibrarySheetMusic[] = [];
+  let isLoaded = false;
 
   const publish = (next: readonly LibrarySheetMusic[]) => {
     snapshot = next;
+    isLoaded = true;
     listeners.forEach((listener) => listener());
   };
 
@@ -116,6 +120,7 @@ export const createSavedSheetMusicStore = (
 
   return {
     getSnapshot: () => snapshot,
+    hasLoaded: () => isLoaded,
     subscribe: (listener) => {
       listeners.add(listener);
 

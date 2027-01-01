@@ -19,6 +19,8 @@ type OfflineStateSource = {
 export type OfflineStateStore = {
   getRevision: () => number;
   getState: (driveFileId: string) => OfflineState;
+  /** Whether a stored score is kept for this owner, whoever else it is kept for. */
+  isKeptFor: (driveFileId: string, ownerId: string) => boolean;
   /** Marks a file as downloading until the returned function is called. */
   markDownloading: (driveFileId: string) => () => void;
   /** Marks a file as waiting to download until the returned function is called. */
@@ -101,6 +103,8 @@ export const createOfflineStateStore = (
 
       return entry.pinned ? 'kept' : 'available';
     },
+    isKeptFor: (driveFileId, ownerId) =>
+      stored.get(driveFileId)?.ownerIds?.includes(ownerId) ?? false,
     markDownloading: (driveFileId) => mark(downloading, driveFileId),
     markQueued: (driveFileId) => mark(queued, driveFileId),
     refresh,

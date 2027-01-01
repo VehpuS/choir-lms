@@ -88,6 +88,7 @@ export const createBaseOptions = () => {
       canQueueAsNext: true,
       canReconnectLibrarySource: true,
       getCompositeOfflineActions: () => [],
+      getSheetMusicOfflineActions: () => [],
       hasLyricsFor: () => false,
       recordingCountFor: () => 0,
       isLoopBuilderPreparing: false,

@@ -6,6 +6,7 @@ import {
   createMemoryAudioStore,
 } from '../playback/audio-cache/audio-cache-test-helpers.js';
 import { createPersistentAudioCache } from '../playback/audio-cache/persistent-audio-cache.js';
+import { toLibraryScoreOwnerId } from '../playback/audio-cache/library-score-owner.js';
 import {
   createOfflineKeeping,
   type KeepOfflineOptions,
@@ -276,5 +277,34 @@ describe('keeping a file offline', () => {
 
     await keeping.removeFromOffline('file-b');
     assert.equal((await cache.list()).length, 0);
+  });
+
+  it('keeps a saved score by itself, and a track’s keep apart from it', async () => {
+    const { keeping, memory } = setup({
+      download: () => blobOf(10),
+      downloadScore: () => blobOf(3),
+    });
+    const owner = toLibraryScoreOwnerId('sm-1');
+
+    assert.equal(await keeping.keepScore(SCORE, owner), true);
+    await keeping.keepOffline({ ...REQUEST, scores: [SCORE] });
+    await keeping.releaseScores(owner);
+    assert.deepEqual(memory.records.get('score-1')?.entry.ownerIds, ['file-a']);
+
+    await keeping.keepScore(SCORE, owner);
+    await keeping.removeFromOffline('file-a');
+    assert.deepEqual(memory.records.get('score-1')?.entry.ownerIds, [owner]);
+
+    await keeping.releaseScores(owner);
+    assert.equal(memory.records.has('score-1'), false);
+  });
+
+  it('fails a score that cannot be downloaded and stores nothing', async () => {
+    const { keeping, memory } = setup({});
+
+    await assert.rejects(
+      keeping.keepScore(SCORE, toLibraryScoreOwnerId('sm-1')),
+    );
+    assert.equal(memory.records.size, 0);
   });
 });

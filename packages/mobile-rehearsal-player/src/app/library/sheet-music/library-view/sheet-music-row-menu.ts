@@ -7,6 +7,8 @@ import type { SheetMusicLibraryRow } from './sheet-music-library-model';
 
 type SheetMusicRowMenuOptions = {
   canMutateLibrary: boolean;
+  /** `Keep offline` for a saved score; empty where it cannot be kept. */
+  getOfflineActions: (saved: LibrarySheetMusic) => OptionsMenuAction[];
   onCopyToLibrary: (row: SheetMusicLibraryRow) => void;
   onMove: (saved: LibrarySheetMusic) => void;
   onRemove: (saved: LibrarySheetMusic) => void;
@@ -24,27 +26,32 @@ export const resolveSheetMusicRowMenu = (
   const { saved } = row;
 
   if (saved) {
-    return attachRowActionSections([
-      {
-        disabled,
-        id: 'rename',
-        label: 'Rename',
-        onPress: () => options.onRename(saved),
-      },
-      {
-        disabled,
-        id: 'move-to-folder',
-        label: 'Move to folder',
-        onPress: () => options.onMove(saved),
-      },
-      {
-        disabled,
-        id: 'remove-from-library',
-        label: 'Remove from library',
-        onPress: () => options.onRemove(saved),
-        tone: 'destructive',
-      },
-    ]);
+    return [
+      ...attachRowActionSections([
+        {
+          disabled,
+          id: 'rename',
+          label: 'Rename',
+          onPress: () => options.onRename(saved),
+        },
+        {
+          disabled,
+          id: 'move-to-folder',
+          label: 'Move to folder',
+          onPress: () => options.onMove(saved),
+        },
+      ]),
+      ...options.getOfflineActions(saved),
+      ...attachRowActionSections([
+        {
+          disabled,
+          id: 'remove-from-library',
+          label: 'Remove from library',
+          onPress: () => options.onRemove(saved),
+          tone: 'destructive',
+        },
+      ]),
+    ];
   }
 
   return [

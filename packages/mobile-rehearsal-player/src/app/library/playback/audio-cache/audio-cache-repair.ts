@@ -1,4 +1,5 @@
 import type { AudioStore } from './audio-store-types';
+import { isLibraryScoreOwnerId } from './library-score-owner';
 
 export type AudioCacheRepairResult = {
   /** Kept tracks whose bytes were missing, so they can be kept again. */
@@ -48,7 +49,11 @@ export const repairAudioCache = async (
         continue;
       }
 
-      const ownerIds = entry.ownerIds.filter((id) => keptTracks.has(id));
+      // The library's own kept scores are checked against its records, which
+      // this store does not hold (`releaseUnsavedSheetMusic`).
+      const ownerIds = entry.ownerIds.filter(
+        (id) => keptTracks.has(id) || isLibraryScoreOwnerId(id),
+      );
 
       if (ownerIds.length === 0) {
         await store.remove(entry.driveFileId);

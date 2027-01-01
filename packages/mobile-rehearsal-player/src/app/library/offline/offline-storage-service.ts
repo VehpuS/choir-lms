@@ -1,4 +1,5 @@
 import type { PersistentAudioCache } from '../playback/audio-cache';
+import { isLibraryScoreOwnerId } from '../playback/audio-cache/library-score-owner';
 
 export type OfflineStorageServiceDependencies = {
   cache: Pick<
@@ -41,6 +42,20 @@ export const createOfflineStorageService = ({
     list: () => cache.list(),
     async removeMany(driveFileIds: readonly string[]): Promise<void> {
       for (const driveFileId of driveFileIds) {
+        const entry = (await cache.list()).find(
+          (stored) => stored.driveFileId === driveFileId,
+        );
+        const owners = entry?.ownerIds ?? [];
+        const libraryOwners = owners.filter(isLibraryScoreOwnerId);
+
+        // A score kept by itself and with a track: only its own keep ends here.
+        if (libraryOwners.length > 0 && libraryOwners.length < owners.length) {
+          for (const owner of libraryOwners) {
+            await cache.detachOwner(owner);
+          }
+          continue;
+        }
+
         memory.delete(driveFileId);
         await cache.remove(driveFileId);
         // A removed track takes its score files with it.

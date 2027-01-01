@@ -1,4 +1,4 @@
-import type { LibrarySheetMusicSavedNote } from './library-sheet-music-requests';
+import type { LibrarySheetMusicNote } from './library-sheet-music-requests';
 import type { SaveSheetMusicResult } from './saved-sheet-music-store';
 
 /** Over the folder picker's actions: what a copy is, and what it never touches. */
@@ -12,7 +12,7 @@ export const describeSaveDestination = (folderName: string): string =>
 export const toSavedNote = (
   result: Extract<SaveSheetMusicResult, { status: 'exists' | 'saved' }>,
   folder: { id?: string; name: string },
-): LibrarySheetMusicSavedNote => {
+): LibrarySheetMusicNote => {
   const { label } = result.saved.source;
 
   return result.status === 'exists'

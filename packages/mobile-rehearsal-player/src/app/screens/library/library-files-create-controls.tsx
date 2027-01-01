@@ -184,7 +184,7 @@ export const LibraryFilesCreateControls = ({
             files.explorer?.currentFolder.id ?? files.rootFolderId ?? undefined,
           folderName: filesFolderLabel,
           kind: 'add',
-          onSaved: (note) =>
+          onNote: (note) =>
             onShowSuccessFeedback(createLibraryFilesSuccessFeedback(note)),
         });
       },

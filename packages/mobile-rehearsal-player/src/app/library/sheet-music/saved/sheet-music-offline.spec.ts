@@ -1,0 +1,73 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+
+import type { LibrarySheetMusic } from '@org/audio-library-models';
+
+import { runSheetMusicOfflineRequest } from './sheet-music-offline';
+
+const sheetMusic: LibrarySheetMusic = {
+  id: 'sm-1',
+  source: {
+    id: 'sm-1',
+    label: 'Kyrie',
+    location: { kind: 'drive', fileId: 'f-1', name: 'Kyrie.pdf' },
+    format: 'pdf',
+    addedAt: '2027-01-01T10:00:00.000Z',
+  },
+  createdAt: '2027-01-01T10:00:00.000Z',
+};
+
+const run = async (options: {
+  accessToken?: string;
+  keep?: () => Promise<boolean>;
+  kind?: 'keep-offline' | 'remove-offline';
+}) => {
+  const notes: string[] = [];
+  const removed: string[] = [];
+
+  await runSheetMusicOfflineRequest(
+    {
+      kind: options.kind ?? 'keep-offline',
+      onNote: ({ message }) => notes.push(message),
+      sheetMusic,
+    },
+    options.accessToken,
+    {
+      keep: options.keep ?? (async () => true),
+      remove: async (id) => void removed.push(id),
+    },
+  );
+
+  return { notes, removed };
+};
+
+describe('runSheetMusicOfflineRequest', () => {
+  it('says nothing when the score is kept', async () => {
+    assert.deepEqual((await run({ accessToken: 'token' })).notes, []);
+  });
+
+  it('says why a score could not be kept', async () => {
+    assert.deepEqual((await run({})).notes, [
+      'Reconnect Google Drive and try again.',
+    ]);
+    assert.deepEqual(
+      (await run({ accessToken: 't', keep: async () => false })).notes,
+      ['This device has no room to keep Kyrie.'],
+    );
+    assert.deepEqual(
+      (
+        await run({
+          accessToken: 't',
+          keep: async () => {
+            throw new Error('network');
+          },
+        })
+      ).notes,
+      ['Kyrie could not be downloaded. Try again.'],
+    );
+  });
+
+  it('removes without a Drive session', async () => {
+    assert.deepEqual((await run({ kind: 'remove-offline' })).removed, ['sm-1']);
+  });
+});

@@ -27,6 +27,10 @@ export type ResolveFilesRowMenuActionsBaseOptions = {
   canQueueAsNext: boolean;
   canReconnectLibrarySource: boolean;
   /** The composite menu's `Keep all stems offline` rows; none where unsupported. */
+  /** `Keep offline` for a saved score; empty where it cannot be kept. */
+  getSheetMusicOfflineActions: (
+    sheetMusic: LibrarySheetMusic,
+  ) => OptionsMenuAction[];
   getCompositeOfflineActions: (
     composite: Pick<CompositeTrack, 'stems'>,
   ) => OptionsMenuAction[];

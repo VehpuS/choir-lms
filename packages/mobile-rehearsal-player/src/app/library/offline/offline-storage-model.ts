@@ -1,4 +1,5 @@
 import type { AudioStoreEntry } from '../playback/audio-cache/audio-store-types';
+import { isLibraryScoreOwnerId } from '../playback/audio-cache/library-score-owner';
 
 export const UNKNOWN_OFFLINE_FILE_NAME = 'Unknown file';
 
@@ -92,13 +93,16 @@ export const buildOfflineStorageSnapshot = ({
       return;
     }
 
-    nestedScoreIds.add(entry.driveFileId);
+    // One also kept by itself keeps its own row, where that keep can be ended.
+    if (!entry.ownerIds?.some(isLibraryScoreOwnerId)) {
+      nestedScoreIds.add(entry.driveFileId);
+    }
     owners.forEach((owner) => {
       owner.scores = [...(owner.scores ?? []), scoreRow].sort(bySizeDescending);
     });
   });
 
-  // A score whose track is gone still takes space, so it keeps a row of its own.
+  // A score kept from the library, or whose track is gone, still takes space, so it keeps a row of its own.
   const orphanScores = [...scoreRows.values()].filter(
     (row) => !nestedScoreIds.has(row.driveFileId),
   );

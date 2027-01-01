@@ -2,10 +2,16 @@ import { createTrackPlayableItem } from '@org/audio-library-models';
 
 import type {
   DriveAudioSource,
+  LibrarySheetMusic,
   SheetMusicFormat,
+  SheetMusicSource,
 } from '@org/audio-library-models';
 import { buildDriveMediaUrl } from '@org/google-drive';
 import { persistentAudioCache } from '../playback/audio-cache';
+import {
+  isLibraryScoreOwnerId,
+  toLibraryScoreOwnerId,
+} from '../playback/audio-cache/library-score-owner';
 import { createSavedTrackDownloadProgressStore } from '../playback/utils/saved-track-download-progress';
 import { savedTrackAudioCache } from '../playback/utils/saved-track-audio-cache';
 import { createSavedTrackPlaybackRequest } from '../playback/utils/saved-track-playback-view-model';
@@ -93,25 +99,36 @@ const KEEPABLE_SCORE_FORMATS: readonly SheetMusicFormat[] = [
   'midi',
 ];
 
+const toKeepScoreRequest = async (
+  location: { fileId: string; name: string },
+  accessToken: string,
+): Promise<KeepScoreRequest> => ({
+  driveFileId: location.fileId,
+  headers: { Authorization: `Bearer ${accessToken}` },
+  name: location.name,
+  url: buildDriveMediaUrl(location.fileId),
+  version: (await fetchScoreVersion(location.fileId, accessToken)) ?? undefined,
+});
+
+/** The Drive file of a score worth keeping, or null for a page or a link. */
+export const getKeepableScoreFile = ({
+  format,
+  location,
+}: Pick<SheetMusicSource, 'format' | 'location'>) =>
+  location.kind === 'drive' && KEEPABLE_SCORE_FORMATS.includes(format)
+    ? location
+    : null;
+
 const collectDriveScores = async (
   source: DriveAudioSource,
   accessToken: string,
 ): Promise<KeepScoreRequest[]> => {
-  const scores = (source.sheetMusic ?? []).flatMap(({ format, location }) => {
-    return location.kind === 'drive' && KEEPABLE_SCORE_FORMATS.includes(format)
-      ? [location]
-      : [];
-  });
+  const scores = (source.sheetMusic ?? []).flatMap(
+    (entry) => getKeepableScoreFile(entry) ?? [],
+  );
 
   return Promise.all(
-    scores.map(async (location) => ({
-      driveFileId: location.fileId,
-      headers: { Authorization: `Bearer ${accessToken}` },
-      name: location.name,
-      url: buildDriveMediaUrl(location.fileId),
-      version:
-        (await fetchScoreVersion(location.fileId, accessToken)) ?? undefined,
-    })),
+    scores.map((location) => toKeepScoreRequest(location, accessToken)),
   );
 };
 
@@ -144,4 +161,43 @@ export const keepSourceOffline = async (
 
 export const removeSourceOffline = (driveFileId: string): Promise<void> => {
   return keeping.removeFromOffline(driveFileId);
+};
+
+/** Keeps a saved score by itself; false when the device refused the file. */
+export const keepSheetMusicOffline = async (
+  { id, source }: LibrarySheetMusic,
+  accessToken: string,
+): Promise<boolean> => {
+  const file = getKeepableScoreFile(source);
+
+  return file
+    ? keeping.keepScore(
+        await toKeepScoreRequest(file, accessToken),
+        toLibraryScoreOwnerId(id),
+      )
+    : false;
+};
+
+export const removeSheetMusicOffline = (sheetMusicId: string): Promise<void> =>
+  keeping.releaseScores(toLibraryScoreOwnerId(sheetMusicId));
+
+/**
+ * Lets go of scores kept for sheet music the library no longer has, however it
+ * left (removed, or the library replaced by a backup).
+ */
+export const releaseUnsavedSheetMusic = async (
+  savedIds: readonly string[],
+): Promise<void> => {
+  const needed = new Set(savedIds.map(toLibraryScoreOwnerId));
+  const owners = new Set(
+    (await persistentAudioCache.list()).flatMap(({ ownerIds }) =>
+      (ownerIds ?? []).filter(isLibraryScoreOwnerId),
+    ),
+  );
+
+  for (const owner of owners) {
+    if (!needed.has(owner)) {
+      await keeping.releaseScores(owner);
+    }
+  }
 };
