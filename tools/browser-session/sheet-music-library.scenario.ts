@@ -142,18 +142,32 @@ void runScenario({
     await page.getByText('Cancel', { exact: true }).last().click();
     pass('A web link is added once, and named when it is added again');
 
-    await openMenu('My part');
-    await page.getByText('Remove from library', { exact: true }).last().click();
-    await page
-      .getByRole('button', { name: 'Remove from library' })
-      .last()
-      .click();
+    const removeMyPart = async () => {
+      await openMenu('My part');
+      await page
+        .getByText('Remove from library', { exact: true })
+        .last()
+        .click();
+      await page
+        .getByRole('button', { name: 'Remove from library' })
+        .last()
+        .click();
+    };
+
+    await page.evaluate(FAIL_NEXT_SAVE);
+    await removeMyPart();
+    await see('Could not remove from library');
+    await see('In your library (3)');
+    await shot('5-remove-failed');
+    pass('A removal that could not be saved says so and keeps the score');
+
+    await removeMyPart();
     await see('In your library (2)');
     await see('Only on tracks (1)');
     if ((await trackLabels())?.join() !== 'Soprano score') {
       throw new Error('removing the copy took the track’s sheet music');
     }
-    await shot('5-removed');
+    await shot('6-removed');
     pass('Removing the copy leaves the score on its track');
 
     await page.getByLabel('Add sheet music', { exact: true }).last().click();
@@ -163,14 +177,14 @@ void runScenario({
     await page.evaluate(FAIL_NEXT_SAVE);
     await driveFile.click();
     await see('The sheet music could not be added. Try again.');
-    await shot('6-drive-save-failed');
+    await shot('7-drive-save-failed');
     await driveFile.click();
     await see('In your library (3)');
     pass('A Drive file that could not be saved says so and can be tried again');
 
     await page.getByText('Soprano score', { exact: true }).first().click();
     await page.getByLabel('Close sheet music').waitFor({ timeout: WAIT_MS });
-    await shot('7-open-from-track');
+    await shot('8-open-from-track');
     pass('A score only on a track opens from the view');
   },
   webFiles: {

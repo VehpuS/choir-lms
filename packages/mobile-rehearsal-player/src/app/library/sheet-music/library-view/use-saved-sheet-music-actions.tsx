@@ -93,9 +93,15 @@ export const useSavedSheetMusicActions = ({
       confirmation.requestConfirmation({
         content: buildRemoveSheetMusicConfirmation(sheetMusic),
         onConfirm: async () => {
-          await files.bulk.removeFromLibrary({
+          const { issue } = await files.bulk.removeFromLibrary({
             sheetMusicIds: [sheetMusic.id],
           });
+
+          // Files shows its issue itself; this view says it here.
+          if (issue) {
+            files.clearIssue();
+            acknowledge({ message: issue.message, title: issue.title });
+          }
         },
       });
     },
