@@ -82,8 +82,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:1px}
 .over{position:absolute;left:0;top:0;width:100%;height:auto;aspect-ratio:1;overflow:visible!important;pointer-events:none}.pdf{position:relative}.over .hit{pointer-events:auto}
 .hl{mix-blend-mode:multiply}.tx{font:600 15px Inter,system-ui,sans-serif}.mk{cursor:pointer}.hit{pointer-events:all}.an .nt{pointer-events:none}
 .an.draw{touch-action:none;cursor:crosshair;box-shadow:0 0 0 2px #9184d9}.an{box-shadow:0 0 0 2px #423a6a}.an.draw.nopick .mk{pointer-events:none}
-.cols{display:flex;align-items:center;gap:2px;min-height:44px;flex:none}#dev .sw,#dev .sz{width:44px;height:44px;border-radius:99px;display:flex;align-items:center;justify-content:center;flex:none}.sw i{width:26px;height:26px;border-radius:99px;box-shadow:0 0 0 1px #e9e9ed55}#dev .sw.on i{box-shadow:0 0 0 3px #161826,0 0 0 5px #b5abfc}
-.sz i{width:22px;border-radius:9px;background:#b2b6ca}#dev .sz.on{background:#2b2741;box-shadow:inset 0 0 0 1px #9184d9}.sz.on i{background:#b5abfc}
+.cols{display:flex;align-items:center;gap:2px;min-height:44px;flex:none}#dev .sw{width:44px;height:44px;border-radius:99px;display:flex;align-items:center;justify-content:center;flex:none}.sw i{width:26px;height:26px;border-radius:99px;box-shadow:0 0 0 1px #e9e9ed55}#dev .sw.on i{box-shadow:0 0 0 3px #161826,0 0 0 5px #b5abfc}
+
 .note2{display:flex;align-items:center;gap:9px;color:#b2b6ca;flex:none}
 #dev textarea{font:16px/1.4 Inter,system-ui,sans-serif;color:#e9e9ed;background:#232532;border:1px solid #e9e9ed24;border-radius:8px;padding:10px 11px;width:100%;resize:none;flex:none;user-select:text}
 #dev textarea:focus{outline:2px solid #9184d9}#dev .cm{font-size:16px;line-height:1.45;margin:0;display:flex;gap:11px}.cm i{width:12px;height:12px;border-radius:99px;flex:none;margin-top:6px}
@@ -91,6 +91,9 @@ button:focus-visible{outline:3px solid #fff;outline-offset:1px}
 .tiles{display:flex;gap:8px;flex:none}.tiles div{flex:1;background:#232532;border-radius:8px;padding:9px;font-size:12px;color:#9397ab}.tiles b{display:block;font-size:19px;font-weight:500;color:#e9e9ed}
 #dev .pick1{display:flex;gap:11px;align-items:flex-start;border:1px solid #e9e9ed24;border-radius:8px;background:#232532;padding:12px;flex:none}.pick1 b{display:block;font-weight:500;font-size:15px}.pick1 small{display:block;color:#9397ab;font-size:12.5px;margin-top:2px}#dev .pick1[aria-pressed=true]{border-color:#9184d9}.pick1[aria-pressed=true] svg{color:#b5abfc}
 #dev .rail .pair{width:94px}
+.inks{flex:none}.inks.one{display:flex;gap:14px;align-items:center}.inks .cols{justify-content:space-between}.inks.one .cols{justify-content:flex-start;flex:none}
+.sw.any{position:relative;cursor:pointer}.sw.any i{display:flex;align-items:center;justify-content:center;color:#fff;background:conic-gradient(#e5484d,#f5d90a,#30a46c,#0091ff,#8e4ec6,#e5484d)}.sw.any svg{filter:drop-shadow(0 0 1.5px #000)}.sw.any input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;padding:0;border:0}.sw.any:focus-within{outline:3px solid #fff}
+.wid{display:flex;align-items:center;gap:10px;height:44px;flex:1}.dot{width:44px;height:44px;display:flex;align-items:center;justify-content:center;background:#fff;border-radius:8px;overflow:hidden;flex:none}.dot i{border-radius:99px;display:block;font-style:normal;font-weight:600;line-height:1}.wid input{flex:1;height:44px;accent-color:#b5abfc;margin:0;touch-action:pan-y}
 </style>
 </head>
 <body>
@@ -145,11 +148,15 @@ const LIB = [
   { id: 'dona', t: 'Dona nobis pacem', f: 'MusicXML', on: ['Dona nobis pacem'] },
   { id: 'sicut', t: 'Sicut cervus', f: 'MuseScore', on: ['Sicut cervus, live'], out: true },
 ];
-const fresh = () => ({ dev: 'phone', view: 'lib', menu: null, plus: false, sheet: null, place: 'Library', score: null, piano: false, pitch: false, loaded: false, playing: false, parts: [1, 1, 1, 1], zoom: 100, sung: null, down: [], toast: '', items: LIB.map((x) => ({ ...x })), ann: false, tool: 'pen', col: { pen: 0, hl: 0, text: 0, com: 1 }, wide: false, hide: false, edit: null, read: null, more: false, mk: seed(), past: [], next: [], picked: [], q: '', marks: false });
+const fresh = () => ({ dev: 'phone', view: 'lib', menu: null, plus: false, sheet: null, place: 'Library', score: null, piano: false, pitch: false, loaded: false, playing: false, parts: [1, 1, 1, 1], zoom: 100, sung: null, down: [], toast: '', items: LIB.map((x) => ({ ...x })), ann: false, tool: 'pen', col: { pen: 0, hl: 0, text: 0, com: 1 }, own: {}, size: { pen: 2.6, hl: 18, text: 15 }, hide: false, edit: null, read: null, more: false, mk: seed(), past: [], next: [], picked: [], q: '', marks: false });
 // Marks. On a score a mark is held by a part's staff (p, and y from that staff's top line); on a PDF by the page.
 const PENS = ['#d92d20', '#1f5fd6', '#1e8e3e', '#e06c00', '#111111'];
 const INKS = ['#ffd21f', '#7be07b', '#ff8cc0', '#74c8ff', '#ffb35c'];
 const PNAMES = ['Red', 'Blue', 'Green', 'Orange', 'Black'], INAMES = ['Yellow', 'Green', 'Pink', 'Blue', 'Orange'];
+const SIZES = { pen: [1, 12, 0.2], hl: [6, 40, 1], text: [10, 32, 1] };
+const inkOf = (s) => (s.col[s.tool] === 'own' ? s.own[s.tool] : (s.tool === 'hl' ? INKS : PENS)[s.col[s.tool] ?? 0]);
+// The slider's preview: a dot as wide as the stroke, or a letter at the text's size.
+const dotOf = (s) => (s.tool === 'text' ? `width:auto;height:auto;background:none;color:${inkOf(s)};font-size:${s.size.text}px` : `width:${s.size[s.tool]}px;height:${s.size[s.tool]}px;background:${inkOf(s)}`);
 const STAFF = 118, TOP = 56;
 const loop = (x, y, a, b) => Array.from({ length: 25 }, (_, i) => [x + a * Math.cos(i / 3.9 - 1.5) * (1 + i / 400), y + b * Math.sin(i / 3.9 - 1.5)]);
 const seed = () => ({
@@ -171,7 +178,7 @@ const path = (pts) => (pts.length < 2 ? `M${pts[0][0]} ${pts[0][1]}h.1` : pts.le
 const strokeOf = (m) => `<path d="${path(m.pts)}" fill="none" stroke="${m.c}" stroke-width="${m.w}" stroke-linecap="${m.t === 'hl' ? 'butt' : 'round'}" stroke-linejoin="round"${m.t === 'hl' ? ' class="hl" stroke-opacity=".55"' : ''}/>`;
 const markSvg = (m, k) => `<g class="mk" data-k="${k}">${m.t === 'pen' || m.t === 'hl'
   ? `${strokeOf(m)}<path d="${path(m.pts)}" fill="none" stroke="#fff" stroke-opacity="0" stroke-width="${Math.max(22, m.w)}" class="hit"/>`
-  : m.t === 'text' ? `<rect x="${m.x - 5}" y="${m.y - 18}" width="${m.text.length * 8.6 + 10}" height="26" fill="#fff" fill-opacity="0" class="hit"/><text x="${m.x}" y="${m.y}" fill="${m.c}" class="tx">${esc(m.text)}</text>`
+  : m.t === 'text' ? `<rect x="${m.x - 5}" y="${m.y - (m.w ?? 15) - 4}" width="${m.text.length * (m.w ?? 15) * 0.58 + 10}" height="${(m.w ?? 15) + 12}" fill="#fff" fill-opacity="0" class="hit"/><text x="${m.x}" y="${m.y}" fill="${m.c}" class="tx" style="font-size:${m.w ?? 15}px">${esc(m.text)}</text>`
     : `<rect x="${m.x - 22}" y="${m.y - 22}" width="44" height="44" fill="#fff" fill-opacity="0" class="hit"/><circle cx="${m.x}" cy="${m.y}" r="13" fill="${m.c}"/><g transform="translate(${m.x - 9} ${m.y - 9}) scale(.0703)" fill="#fff">${ICONS['chat-circle-text'].map((d) => `<path d="${d}"/>`).join('')}</g>`}</g>`;
 const shownParts = (s) => PARTS.map((_, i) => i).filter((i) => s.parts[i]);
 const marksOf = (s, pdf) => {
@@ -294,8 +301,9 @@ const TOOLS = [['pen', 'pencil-line', 'Pen'], ['hl', 'highlighter', 'Highlighter
 const HINTS = { pen: 'Draw on the score. Two fingers still scroll.', hl: 'Drag to highlight. Two fingers still scroll.', text: 'Tap where the text should go.', com: 'Tap where the comment belongs.', rub: 'Tap or rub a mark to remove it.', '': 'One finger scrolls. Tap a text or a comment to change it.' };
 const annotating = (s, d, { chips, paper, side, x }) => {
   const line = s.tool === 'hl', inks = line ? INKS : PENS, nm = line ? INAMES : PNAMES, drawn = ['pen', 'hl', 'text', 'com'].includes(s.tool);
-  const size = (w, l) => `<button type="button" class="sz ${s.wide === w ? 'on' : ''}" data-a="wide" data-w="${w ? 1 : ''}" aria-pressed="${s.wide === w}" aria-label="${l}"><i style="height:${w ? 9 : 3}px"></i></button>`;
-  const colours = drawn ? `<div class="cols" role="group" aria-label="Color">${inks.map((c, i) => `<button type="button" class="sw ${s.col[s.tool] === i ? 'on' : ''}" data-a="ink" data-i="${i}" aria-pressed="${s.col[s.tool] === i}" aria-label="${nm[i]}"><i style="background:${c}"></i></button>`).join('')}${['pen', 'hl'].includes(s.tool) ? `<span class="f"></span>${size(false, 'Thin')}${size(true, 'Thick')}` : ''}</div>` : `<div class="cols soft">${HINTS[s.tool]}</div>`;
+  const own = s.own[s.tool], custom = s.col[s.tool] === 'own', bound = SIZES[s.tool];
+  const slide = bound ? `<label class="wid"><span class="dot"><i style="${dotOf(s)}">${s.tool === 'text' ? 'A' : ''}</i></span><input type="range" id="wid" min="${bound[0]}" max="${bound[1]}" step="${bound[2]}" value="${s.size[s.tool]}" aria-label="${s.tool === 'text' ? 'Text size' : 'Width'}"></label>` : '';
+  const colours = drawn ? `<div class="inks ${side ? 'one' : ''}"><div class="cols" role="group" aria-label="Color">${inks.map((c, i) => `<button type="button" class="sw ${s.col[s.tool] === i ? 'on' : ''}" data-a="ink" data-i="${i}" aria-pressed="${s.col[s.tool] === i}" aria-label="${nm[i]}"><i style="background:${c}"></i></button>`).join('')}<label class="sw any ${custom ? 'on' : ''}"><i${own ? ` style="background:${own}"` : ''}>${ic('plus', 14)}</i><input type="color" id="any" value="${own ?? inks[0]}" aria-label="Choose any color"></label></div>${slide}</div>` : `<div class="cols soft">${HINTS[s.tool]}</div>`;
   const tool = ([k, i, l]) => icon('tool', i, l, s.tool === k ? 'on' : '', `data-t="${k}" aria-pressed="${s.tool === k}"`);
   const undo = icon('undo', 'arrow-u-up-left', 'Undo', '', s.past.length ? '' : 'disabled'), redo = icon('redo', 'arrow-u-up-right', 'Redo', '', s.next.length ? '' : 'disabled');
   const more = icon('more', 'dots-three-vertical', 'More for marks'), done = btn('Done', 'done', 'a');
@@ -323,7 +331,7 @@ const draw = (s) => {
   const $ = (i) => document.getElementById(i), dev = $('dev'), wrap = $('wrap'), cap = $('cap');
   let s = fresh(), at = 'ann', stroke = null, audio, singer, tune = 0, toastTimer;
   const VIEWS = {
-    ann: ['Annotate a score', 'Draw on it. The pencil beside Close opens these tools on any score, from the library or from a track. Turn Alto off and its marks go with it, turn it back on and they return.', { score: 'ubi', ann: true }],
+    ann: ['Annotate a score', 'Draw on it. The pencil beside Close opens these tools on any score, from the library or from a track. Pick a preset color or any other with the last circle, and set the width with the slider. Turn Alto off and its marks go with it, turn it back on and they return.', { score: 'ubi', ann: true }],
     read: ['Reading', 'Marks stay on the score while you practise, sing or play. Tap the comment to read it. Notes still sound when you tap them.', { score: 'ubi', piano: true }],
     pdf: ['Annotate a PDF', 'The same tools on a PDF. Marks stay on their page in every layout and at any zoom.', { score: 'sight', ann: true, tool: 'hl' }],
     totrack: ['Score to tracks', 'New in a score’s options: Add to tracks. Tick all the practice tracks of a piece and they get the score in one go.', { sheet: 'totrack', menuFor: 'ubi', picked: ['Ubi caritas, bass', 'Ubi caritas, soprano'] }],
@@ -381,10 +389,10 @@ const draw = (s) => {
   dev.addEventListener('pointerdown', (e) => {
     const paper = e.target.closest('.paper'); if (!paper || !s.ann || !s.tool || e.button) return;
     if (!e.isPrimary) { stroke = null; $('live').innerHTML = ''; return; }
-    e.preventDefault(); const at0 = spot(e), c = (s.tool === 'hl' ? INKS : PENS)[s.col[s.tool] ?? 0];
+    e.preventDefault(); const at0 = spot(e), c = inkOf(s);
     if (s.tool === 'rub') { stroke = { gone: new Set() }; rub(e); return; }
-    if (s.tool === 'text' || s.tool === 'com') { stroke = { place: { t: s.tool, ...at0, c, text: '' }, from: [e.clientX, e.clientY] }; return; }
-    stroke = { m: { t: s.tool, p: at0.p, c, w: s.tool === 'hl' ? (s.wide ? 30 : 18) : s.wide ? 6 : 2.6, pts: [[at0.x, at0.y]] }, row: at0.row };
+    if (s.tool === 'text' || s.tool === 'com') { stroke = { place: { t: s.tool, ...at0, c, w: s.size[s.tool], text: '' }, from: [e.clientX, e.clientY] }; return; }
+    stroke = { m: { t: s.tool, p: at0.p, c, w: s.size[s.tool], pts: [[at0.x, at0.y]] }, row: at0.row };
   });
   addEventListener('pointermove', (e) => {
     if (!stroke || !e.isPrimary) return;
@@ -407,7 +415,14 @@ const draw = (s) => {
   dev.addEventListener('touchmove', (e) => { const box = e.target.closest?.('.paper.draw'); if (!mid || !box || e.touches.length !== 2) return; const now = middle(e); box.scrollLeft -= now[0] - mid[0]; box.scrollTop -= now[1] - mid[1]; mid = now; }, { passive: true });
   addEventListener('pointercancel', () => { if (stroke) { stroke = null; paint(); } });
   dev.addEventListener('click', (e) => { const g = e.target.closest('.mk'); if (!g || (s.ann && s.tool)) return; const k = +g.dataset.k, m = marks()[k]; if (m.t === 'com' && !s.ann) s.read = k; else if (m.t === 'com' || (m.t === 'text' && s.ann)) openNote(k); else return; paint(); });
-  dev.addEventListener('input', (e) => { if (e.target.id === 'note') s.edit.text = e.target.value; });
+  // The picker and the slider update in place: drawing the page again would close the phone's color picker.
+  dev.addEventListener('input', (e) => {
+    const { id, value } = e.target;
+    if (id === 'note') s.edit.text = value;
+    if (id === 'wid') s.size[s.tool] = +value;
+    if (id === 'any') { s.own[s.tool] = value; s.col[s.tool] = 'own'; dev.querySelectorAll('.sw').forEach((b) => { b.classList.toggle('on', b.classList.contains('any')); if (b.dataset.i) b.setAttribute('aria-pressed', false); }); dev.querySelector('.any i').style.background = value; }
+    if (id === 'wid' || id === 'any') { const dot = dev.querySelector('.dot i'); if (dot) dot.style.cssText = dotOf(s); }
+  });
   const ACT = {
     view: (b) => { s.view = b.dataset.v; at = s.view === 'lib' ? 'lib' : ''; cap.textContent = at ? VIEWS.lib[1] : 'Saved sheet music sits in your folders, beside tracks.'; },
     open: (b) => { const x = item(s, b.dataset.id); if (x.out) { say('Opens MuseScore in your browser, as today.'); return; } s.score = x.id; s.sheet = null; s.menu = null; s.piano = true; at = x.f === 'PDF' ? '' : 'read'; cap.textContent = VIEWS.read[1]; listen(); return 'reset'; },
@@ -422,11 +437,11 @@ const draw = (s) => {
     close: () => { s.edit = null; s.read = null; s.more = false; s.menu = null; s.sheet = null; s.plus = false; }, soon: () => { s.menu = null; s.plus = false; say('Works as in the app today, so it isn’t in this mock.'); },
     ann: () => { s.ann = true; s.tool = 'pen'; s.piano = s.pitch = false; s.past = []; s.next = []; at = item(s, s.score).f === 'PDF' ? 'pdf' : 'ann'; cap.textContent = VIEWS[at][1]; listen(); },
     done: () => { s.ann = false; if (at === 'ann') { at = 'read'; cap.textContent = VIEWS.read[1]; } },
-    tool: (b) => { s.tool = s.tool === b.dataset.t ? '' : b.dataset.t; }, ink: (b) => { s.col[s.tool] = +b.dataset.i; }, wide: (b) => { s.wide = Boolean(b.dataset.w); },
+    tool: (b) => { s.tool = s.tool === b.dataset.t ? '' : b.dataset.t; }, ink: (b) => { s.col[s.tool] = +b.dataset.i; },
     undo: () => { s.next.push(marks()); s.mk[s.score] = s.past.pop(); }, redo: () => { s.past.push(marks()); s.mk[s.score] = s.next.pop(); },
     more: () => { s.more = true; }, hide: () => { s.hide = !s.hide; s.more = false; if (s.ann && s.hide) say('Marks are hidden while you read, and still here while you annotate.'); },
     wipe: () => { s.more = false; if (marks().length) { change([]); say('All marks removed. Undo brings them back.'); } },
-    savenote: () => { const e = s.edit, text = e.text.trim(); s.edit = null; if (!text) return; change(e.k === undefined ? [...marks(), { t: e.t, p: e.p, c: e.c, x: e.x, y: e.y, text }] : marks().map((m, k) => (k === e.k ? { ...m, text } : m))); },
+    savenote: () => { const e = s.edit, text = e.text.trim(); s.edit = null; if (!text) return; change(e.k === undefined ? [...marks(), { t: e.t, p: e.p, c: e.c, x: e.x, y: e.y, w: e.w, text }] : marks().map((m, k) => (k === e.k ? { ...m, text } : m))); },
     editmark: (b) => { openNote(+b.dataset.k); }, delmark: (b) => { s.edit = null; change(marks().filter((_, k) => k !== +b.dataset.k)); },
     trackadd: () => { s.sheet = 'trackadd'; }, totrackadd: () => { s.sheet = 'trackadd'; }, fromlib: () => { s.sheet = 'fromlib'; },
     attach: (b) => { const x = item(s, b.dataset.id), t = 'Shenandoah, tenor'; if (x.on.includes(t)) { say('This track already has it.'); return; } x.on = [...x.on, t]; s.sheet = null; at = s.view = 'lib'; cap.textContent = VIEWS.lib[1]; say(`${x.t} added to ${t}.`); },

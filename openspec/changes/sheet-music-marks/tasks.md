@@ -19,7 +19,7 @@ Each section is a batch: validated and committed on its own. Nothing starts befo
 
 ## 3. Annotating
 
-- [ ] 3.1 The `Annotate` button, the tools, colors and widths; upright, on its side and desktop
+- [ ] 3.1 The `Annotate` button, the tools, preset colors, the color picker and the width slider, each remembered per tool; upright, on its side and desktop
 - [ ] 3.2 Pen and highlighter: one finger draws, two scroll, stylus rule
 - [ ] 3.3 Text and comments: add, edit, remove
 - [ ] 3.4 Eraser, undo and redo, hide while reading, remove all

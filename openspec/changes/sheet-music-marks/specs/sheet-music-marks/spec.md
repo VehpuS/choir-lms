@@ -2,12 +2,17 @@
 
 ### Requirement: Sheet music can be marked
 
-The system SHALL let a user draw, highlight, add text, add comments and erase on any PDF, MusicXML or MIDI file open in the viewer, whether it was opened from the library, a track or a composite, with a choice of colors, and with undo and redo. It SHALL NOT change the score file.
+The system SHALL let a user draw, highlight, add text, add comments and erase on any PDF, MusicXML or MIDI file open in the viewer, whether it was opened from the library, a track or a composite, in a preset color or any color the user picks, at a width or text size set with a slider, and with undo and redo. It SHALL remember each tool's color and size on the device. It SHALL NOT change the score file.
 
 #### Scenario: Draw and highlight
 
 - **WHEN** a user chooses `Annotate`, draws with the pen and the highlighter, and closes the viewer
 - **THEN** both marks are there when the file is opened again, also after a restart
+
+#### Scenario: Own color and width
+
+- **WHEN** a user picks a color with the color picker, moves the width slider and draws with the highlighter
+- **THEN** the mark has that color, see-through, and that width, and the pen keeps its own
 
 #### Scenario: Text
 
