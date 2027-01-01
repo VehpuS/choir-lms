@@ -336,7 +336,14 @@ export const planLibraryBundleImport = (
   const fileLinks: RehearsalLibraryFileLinkNode[] = bundle.fileLinks.map(
     (link) => {
       const parent = parentFolderId(link.parentFolderId);
-      const wanted = link.visibleName ?? nameOf(link.entityKind, link.entityId);
+      const entityName = nameOf(link.entityKind, link.entityId);
+      // A reused score that was renamed here goes by that name, not by one the
+      // bundle's link had for the old one.
+      const isRenamedScore =
+        link.entityKind === 'sheet-music' &&
+        sheetMusic.renamedIds.has(link.entityId);
+      const ownName = isRenamedScore ? undefined : link.visibleName;
+      const wanted = ownName ?? entityName;
       const name = allocateName(parent, wanted);
 
       return {
@@ -344,7 +351,7 @@ export const planLibraryBundleImport = (
         parentFolderId: parent,
         entityKind: link.entityKind,
         entityId: mapped(entityIdsByKind[link.entityKind], link.entityId),
-        ...(name !== wanted || link.visibleName ? { visibleName: name } : {}),
+        ...(name !== wanted || ownName ? { visibleName: name } : {}),
       };
     },
   );

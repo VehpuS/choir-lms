@@ -350,12 +350,13 @@ describe('saved sheet music in a bundle', () => {
 
   const importBundle = async (
     bundle: Awaited<ReturnType<typeof buildBundle>>,
+    importId = 'imp1',
   ) => {
     const plan = planLibraryBundleImport({
       bundle,
       bundleName: 'backup.json',
       destinationFolderId: ROOT,
-      importId: 'imp1',
+      importId,
       importedAt: AT,
       ownerId: OWNER_ID,
       state: {
@@ -462,6 +463,31 @@ describe('saved sheet music in a bundle', () => {
       names.filter(([, visibleName]) => visibleName === 'Kyrie alto Copy')
         .length,
       1,
+    );
+  });
+
+  it('shows a reused score by its name here, whatever the share called it', async () => {
+    await saveInFolder();
+    await repository.saveLibraryFileLink(OWNER_ID, {
+      ...createSheetMusicFileLink(kyrie, FOLDER.id),
+      visibleName: 'Kyrie (sheet music)',
+    });
+    const bundle = await buildBundle(FOLDER.id);
+
+    assert.equal(
+      (await importBundle(bundle)).fileLinks[0]?.visibleName,
+      'Kyrie (sheet music)',
+    );
+
+    await updateStoredSheetMusic(OWNER_ID, (current) =>
+      current.map((saved) => ({
+        ...saved,
+        source: { ...saved.source, label: 'Gloria' },
+      })),
+    );
+    assert.equal(
+      (await importBundle(bundle, 'imp2')).fileLinks[0]?.visibleName,
+      undefined,
     );
   });
 

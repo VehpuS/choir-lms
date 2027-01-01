@@ -26,6 +26,8 @@ export const planImportedSheetMusic = (options: {
   const ids = new Map<string, string>();
   /** What each score is called once imported: a reused one keeps its own name. */
   const labels = new Map<string, string>();
+  /** The reused ones whose name here is not the bundle's. */
+  const renamedIds = new Set<string>();
   /** What this import owns; on a retry some of it is already written. */
   const owned: LibrarySheetMusic[] = [];
 
@@ -36,6 +38,10 @@ export const planImportedSheetMusic = (options: {
 
     ids.set(saved.id, known?.id ?? importedId);
     labels.set(saved.id, known?.label ?? saved.source.label);
+
+    if (known && known.label !== saved.source.label) {
+      renamedIds.add(saved.id);
+    }
 
     if (known === undefined || known.id === importedId) {
       knownByLocation.set(
@@ -51,5 +57,5 @@ export const planImportedSheetMusic = (options: {
     }
   }
 
-  return { ids, labels, owned };
+  return { ids, labels, owned, renamedIds };
 };
