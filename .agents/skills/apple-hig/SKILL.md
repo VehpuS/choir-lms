@@ -2,7 +2,7 @@
 name: apple-hig
 description: "Apply Apple's Human Interface Guidelines to iPhone and iPad UI, in a native app (Swift, React Native, Expo) or a web app opened in Safari or from the home screen. Use when designing or reviewing tab bars, navigation, lists, context menus, search, progress and loading, sheets and modals, buttons, safe areas, Dynamic Type, dark mode or VoiceOver, or when asked whether something follows Apple's guidelines or feels native on iOS."
 metadata:
-  version: "1.0.0"
+  version: "1.1.0"
   source: https://github.com/VehpuS/skills
 ---
 
@@ -45,7 +45,36 @@ A home-screen web app has no browser chrome: give it its own back paths, keep co
 
 - Large titles at the top of a section's root screen, collapsing to an inline title on scroll.
 - Back sits on the leading edge with the previous screen's title; do not hide it behind a custom gesture.
+- Keep the swipe from the leading edge working as a shortcut for Back. Nothing of your own (a drawer, a carousel, a scrubber that reaches the edge) should catch it.
 - Push for drilling into detail, present a sheet for a scoped task, and keep the two distinct.
+
+## Layout and window sizes
+
+[HIG: Layout](https://developer.apple.com/design/human-interface-guidelines/layout)
+
+- Keep controls and text inside the safe areas, clear of the Dynamic Island, the home indicator and the bars; let backgrounds run to the edges.
+- Lay out by the space available (size classes, or container and media queries on the web), not by device or orientation. An iPad window can be as narrow as a phone.
+- In wide windows, use the space: a sidebar instead of the tab bar, or list and detail side by side. Do not stretch the phone layout.
+- The same features exist at every size; only how much is visible changes.
+- The focused field stays visible above the software keyboard, and so does the button that submits it.
+- Check the smallest and largest windows first, then the largest text size in the smallest window.
+
+## Typography
+
+[HIG: Typography](https://developer.apple.com/design/human-interface-guidelines/typography)
+
+- Body text is 17 pt by default and nothing goes below 11 pt.
+- Use the system text styles (Large Title to Caption) so text follows the user's size setting; a custom typeface has to scale the same way.
+- At large sizes, stack what sat side by side, let rows grow, and keep truncation to a minimum. The most important content stays near the top.
+- Avoid light weights, above all in small text, and keep to few typefaces.
+
+## Color
+
+[HIG: Color](https://developer.apple.com/design/human-interface-guidelines/color)
+
+- Use the system's semantic colors (label, secondary label, system background, separator) for what they are named for; do not copy their values, which change between releases.
+- A custom color comes in light, dark and increased-contrast versions.
+- The accent color means "you can press this" or "this is selected". Text that does nothing does not wear it.
 
 ## Lists and tables
 
@@ -128,6 +157,13 @@ A home-screen web app has no browser chrome: give it its own back paths, keep co
 
 - Translucent materials (Liquid Glass on current iOS) belong to bars, sheets and floating controls, not to content. Keep a readable fallback when transparency is reduced or unsupported.
 
+## Checking it
+
+- The Simulator, or Safari's responsive mode for a web app, shows layout: each size, both themes, the largest text, landscape.
+- A real device shows what those cannot: reach, gestures, haptics, VoiceOver in use, the silent switch and smoothness. Say which one a result came from.
+
 ## Sources
 
 The HIG pages linked above, plus [Materials](https://developer.apple.com/design/human-interface-guidelines/materials) and [Playing audio](https://developer.apple.com/design/human-interface-guidelines/playing-audio).
+
+The choice of topics in Layout, Typography, Color and Checking it follows the iOS reference in [Impeccable](https://github.com/pbakaus/impeccable) by Paul Bakaus (Apache-2.0); the guidance is from Apple's pages.

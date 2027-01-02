@@ -22,8 +22,8 @@
       "sourceType": "github"
     },
     "apple-hig": {
-      "commit": "1ff1af9a2db9f986958dee4183ca98e6b8f872b4",
-      "computedHash": "58b256c5b0e2ec768b558da7ef8fd809e0d7c9d6f9f0f3ad79404a0651281a8a",
+      "commit": "15da2870ed85458929661edd7e0b6c995554dd6c",
+      "computedHash": "d526280d1dc12944240df16271efdbc90b3a9e62ba5f6f55603fb402f1dfa14e",
       "skillPath": "skills/apple-hig/SKILL.md",
       "source": "VehpuS/skills",
       "sourceType": "github"
@@ -64,15 +64,15 @@
       "sourceType": "github"
     },
     "design-audit": {
-      "commit": "1ff1af9a2db9f986958dee4183ca98e6b8f872b4",
-      "computedHash": "f1ae5bcc3663ecc8207e56ac8bce9016b0256fa7a7df949353da2bef2436c93f",
+      "commit": "15da2870ed85458929661edd7e0b6c995554dd6c",
+      "computedHash": "cf91ec2cad03f397a36bf005c280a56218ac26bcf73f6b887d813c0dddbd7880",
       "skillPath": "skills/design-audit/SKILL.md",
       "source": "VehpuS/skills",
       "sourceType": "github"
     },
     "design-context": {
-      "commit": "1ff1af9a2db9f986958dee4183ca98e6b8f872b4",
-      "computedHash": "7d2e9f66ed449af67b0bf0d557c7f4552c0bee7f80e872d48017d7fb8d38176a",
+      "commit": "15da2870ed85458929661edd7e0b6c995554dd6c",
+      "computedHash": "ec607c1e2440193abc82567f03186566ceef66fe8f5ef1ed49575f9c4d2d358d",
       "skillPath": "skills/design-context/SKILL.md",
       "source": "VehpuS/skills",
       "sourceType": "github"
@@ -92,8 +92,8 @@
       "sourceType": "github"
     },
     "laws-of-ux": {
-      "commit": "1ff1af9a2db9f986958dee4183ca98e6b8f872b4",
-      "computedHash": "11f3223b0102f660d7662ee3a5610ce46926f162210d9ecf5bf7ec7deca1aa83",
+      "commit": "15da2870ed85458929661edd7e0b6c995554dd6c",
+      "computedHash": "b275ea529f49e49111e11a4a5cbc48782bc2dc75dd384ec77ce6d371a7c52d80",
       "skillPath": "skills/laws-of-ux/SKILL.md",
       "source": "VehpuS/skills",
       "sourceType": "github"
@@ -112,8 +112,8 @@
       "sourceType": "github"
     },
     "music-app-ui": {
-      "commit": "1ff1af9a2db9f986958dee4183ca98e6b8f872b4",
-      "computedHash": "9febd84f9d0bf16af4949e134bd6f06e8d3210e53670ebe88ea7b108e7f959e3",
+      "commit": "15da2870ed85458929661edd7e0b6c995554dd6c",
+      "computedHash": "983448cfba88bf512fe423b8ee4e7f79a21ed039627731089fce1f47629ddb12",
       "skillPath": "skills/music-app-ui/SKILL.md",
       "source": "VehpuS/skills",
       "sourceType": "github"
@@ -147,8 +147,8 @@
       "sourceType": "github"
     },
     "ui-consistency": {
-      "commit": "1ff1af9a2db9f986958dee4183ca98e6b8f872b4",
-      "computedHash": "3a126137a18ac59c7312237422d20028b79c188b4f7c1e093acd2211208e20e0",
+      "commit": "15da2870ed85458929661edd7e0b6c995554dd6c",
+      "computedHash": "4c40fbc4ec130cb769838eda53c97e8c9b13297c234e3511c7e8e8f6662cfa79",
       "skillPath": "skills/ui-consistency/SKILL.md",
       "source": "VehpuS/skills",
       "sourceType": "github"
@@ -160,8 +160,8 @@
       "sourceType": "github"
     },
     "ui-mocks": {
-      "commit": "1ff1af9a2db9f986958dee4183ca98e6b8f872b4",
-      "computedHash": "4de7e4c04b981855d5766156d07c619f34676bff895786ee3c6673444c78f41f",
+      "commit": "15da2870ed85458929661edd7e0b6c995554dd6c",
+      "computedHash": "72c50501cceaff8a9821a2b53425ac3b9265f4d9e2ee14c88d6d834202a4ec6b",
       "skillPath": "skills/ui-mocks/SKILL.md",
       "source": "VehpuS/skills",
       "sourceType": "github"

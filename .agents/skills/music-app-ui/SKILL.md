@@ -2,7 +2,7 @@
 name: music-app-ui
 description: "Design music and audio app UI with the conventions people already know from music players, DAWs and practice apps: transport and now-playing controls, mini player, queue, library, mixer with mute and solo, scrubbers and loop ranges, tempo and pitch, recording, and a shared music icon vocabulary. Use when building or reviewing playback, rehearsal, practice or recording screens, choosing music icons or badges, or when asked whether a music UI feels standard."
 metadata:
-  version: "1.0.0"
+  version: "1.1.0"
   source: https://github.com/VehpuS/skills
 ---
 
@@ -34,6 +34,18 @@ Draw new or changed player, mixer and library screens with `ui-mocks` before bui
 - The position updates live while dragging, not only on release.
 - A loop or A-B range uses two distinct handles with in and out icons, a filled span between them, and a time label next to each handle when precision matters.
 - Do not use a plain slider for system volume on iOS; use the system volume view.
+
+## Dragging by touch
+
+Faders, scrubbers, loop handles and zoomable tracks often sit inside something that scrolls, where touch goes wrong without any error:
+
+- Decide the direction early. A drag along the control moves the control; a swipe across it scrolls the list and leaves the value alone. On the web that needs a `touch-action` value on the track.
+- A tap on a fader in a scrolling mixer should not jump the level. Move it relative to where the finger started, or only from the handle.
+- A second finger does not take over the drag. Two faders can be moved by two fingers if the mixer promises it; otherwise the first keeps control.
+- When the system interrupts (a call, a system gesture, leaving the app), the drag ends at its last value and the control is usable again. On the web, handle `pointercancel` and `lostpointercapture`, not only `pointerup`.
+- While scrubbing, playback updates do not pull the handle back. Seek on release, or often enough to hear it.
+- Offer a precise way too: arrow keys, a step button or a number, and a reset for faders (double tap, plus a visible or menu way).
+- Test with a finger on a real phone. Emulated touch in desktop Chromium does not show how Safari behaves.
 
 ## Queue and library
 
@@ -109,3 +121,7 @@ Rules:
 2. Map each to the sections and icon table above.
 3. Prefer the platform's or the app's existing symbols; add custom artwork only when nothing carries the meaning.
 4. Record any mapping that was a judgment call in the design context's rules, so later sessions stay consistent.
+
+## Credits
+
+Parts of the guidance on dragging by touch are adapted from [Impeccable](https://github.com/pbakaus/impeccable) by Paul Bakaus (Apache-2.0). Rewritten and changed.

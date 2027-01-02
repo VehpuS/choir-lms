@@ -2,7 +2,7 @@
 name: ui-consistency
 description: "Make equivalent controls look, read and behave the same across an app's screens and frames. Use when requests mention consistency, standardization or parity, unifying button order, labels or styles, overflow menus, icon meaning, disabled and selected states, or matching behavior between screens or between phone and desktop."
 metadata:
-  version: "1.0.0"
+  version: "1.1.0"
   source: https://github.com/VehpuS/skills
 ---
 
@@ -31,7 +31,7 @@ Do not change domain logic unless it is needed to make inconsistent controls equ
 
 ### 2. Action names
 
-- The same intent has the same label everywhere. Pick one of synonyms (`Upload file` or `Open score`, not both) and record it in the design context's rules.
+- The same intent has the same label everywhere. Pick one of synonyms (`Upload file` or `Open score`, not both) and record it in the design context's **Words** table (or its rules, when it has no such table).
 - Labels name the action and, where needed, its object (`Download audio`, `Mute Alto`).
 
 ### 3. Icons
@@ -47,6 +47,7 @@ Do not change domain logic unless it is needed to make inconsistent controls equ
 
 ### 5. States
 
+- Every control has the states that apply to it: default, hover (where there is a pointer), keyboard focus, pressed, disabled, loading, error and selected. A state that exists on one screen exists on its equivalents.
 - Disabled looks and behaves the same everywhere (visual treatment plus disabled semantics).
 - Pressed feedback is the same for similar controls.
 - Selected and toggled states are explicit and not shown by color alone.
@@ -58,7 +59,11 @@ Do not change domain logic unless it is needed to make inconsistent controls equ
 
 ## Protocol
 
-1. **Map the surfaces.** List comparable surfaces from the design context and search them for labels, icons, menus and state handling (`aria-label`, `aria-pressed`, `disabled`, menu components). Build a table of mismatches before editing.
+1. **Map the surfaces.** List comparable surfaces from the design context and search them for labels, icons, menus and state handling (`aria-label`, `aria-pressed`, `disabled`, menu components). Build a table of mismatches before editing, and say what kind of drift each one is, since the kind decides the fix:
+   - **missing token:** the same value typed by hand in several places. Add the token.
+   - **one-off copy:** a local version of something shared. Use the shared component.
+   - **different idea:** two screens solve the same task in different ways. Choose one with the user; this is a design decision, not a cleanup.
+   - **local defect:** one place is unfinished or wrong. Fix it there.
 2. **Pick the canonical pattern** from the majority or the shared component. When the choice is a matter of taste, or icon meaning is unclear, ask before broad changes, and show the options as an HTML mock with `ui-mocks`.
 3. **Apply minimal edits.** Change only what is inconsistent. Extract a shared component or constant when duplication caused the drift.
 4. **Validate** with `check-changes` and the browser tests for the touched screens.
@@ -70,3 +75,7 @@ Do not change domain logic unless it is needed to make inconsistent controls equ
 - Equivalent controls match in disabled, pressed, selected and accessibility behavior.
 - The canonical choices are written down in the design context.
 - Checks pass.
+
+## Credits
+
+The kinds of drift and the full list of states are adapted from [Impeccable](https://github.com/pbakaus/impeccable) by Paul Bakaus (Apache-2.0). Rewritten and changed.

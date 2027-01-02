@@ -2,7 +2,7 @@
 name: laws-of-ux
 description: "Turn broad UX feedback into concrete, testable UI changes with the Laws of UX (lawsofux.com). Use when requests mention usability, clarity, decision fatigue, hierarchy, grouping, touch targets, discoverability, flow friction, cognitive load or choice overload, name a law (Hick, Fitts, Jakob, Miller, Tesler, Doherty), or ask to make a screen easier or simpler."
 metadata:
-  version: "1.0.0"
+  version: "1.1.0"
   source: https://github.com/VehpuS/skills
 ---
 
@@ -65,6 +65,7 @@ Use these mappings as a practical checklist.
 - Limit competing primary actions per panel.
 - Move low-frequency actions into overflow menus.
 - Keep destructive actions separated and last.
+- Count the choices at each decision point. Past about four that compete, group them, recommend one or move some out of the way. This is a prompt to look, not a limit: a library, a mixer or a settings list is not one decision.
 
 ### Fitts's Law
 
@@ -80,6 +81,8 @@ Use these mappings as a practical checklist.
 
 - Break dense option sets into grouped sections.
 - Prefer progressive disclosure over long uninterrupted action lists.
+- Nobody should have to remember something from an earlier screen. Keep it visible or repeat it where it is needed.
+- Put what one decision needs in one place, instead of across tabs or dialogs.
 
 ### Law of Proximity + Similarity + Common Region + Uniform Connectedness
 
@@ -90,6 +93,11 @@ Use these mappings as a practical checklist.
 
 - Accept irreducible complexity, then move complexity behind defaults and good
   presets rather than exposing all controls up front.
+
+### Postel's Law
+
+- Accept input the way people write it (spaces, separators, letter case, pasted text) and tidy it for them.
+- Keep what they typed when something fails, and say what to change.
 
 ### Doherty Threshold
 
@@ -110,6 +118,14 @@ Use these mappings as a practical checklist.
 
 - Use consistent visual rhythm and intentional hierarchy to support confidence.
 - Avoid decorative noise that competes with task-critical information.
+
+## When mistakes are the friction
+
+Not one of the laws, but it often sits behind the same feedback (see Nielsen's [usability heuristics](https://www.nngroup.com/articles/ten-usability-heuristics/) on error prevention and user control):
+
+- Prevent the mistake first: good defaults, choices instead of free text, limits shown before submitting.
+- When an action can be undone, offer undo instead of asking "are you sure?". Keep confirmation for what cannot be undone, and name the action on its button.
+- Every state has a way out: cancel, back, clear the filter.
 
 ## Anti-Patterns
 
@@ -137,3 +153,7 @@ When presenting recommendations, use this compact structure:
 - https://lawsofux.com/
 
 Use the laws as principles and restate recommendations in the app's own terms.
+
+## Credits
+
+Counting choices, remembered information and the section on mistakes are adapted from [Impeccable](https://github.com/pbakaus/impeccable) by Paul Bakaus (Apache-2.0). Rewritten and changed.

@@ -8,6 +8,8 @@ Read by the design skills (`design-audit`, `ui-consistency`, `laws-of-ux`, `ui-m
 - Who uses it, and where (on a phone between rehearsals, at a desk, on a shared screen):
 - The main tasks, most frequent first:
 - The feel it should have (calm, dense, playful), in the owner's words:
+- What it should not feel like, or must not turn into:
+- Fixed already (brand colors, typeface, logo, names), which design work keeps:
 
 ## Platforms and frames
 
@@ -29,16 +31,40 @@ Change the table when the app ships on other frames (tablet, TV, watch, native i
 
 ## Surfaces
 
-The audit units, each with the files that own it.
+The audit units, each with the files that own it. **Kind** says what people come for, since it changes what good looks like:
 
-| Surface | Files | Notes |
-|---|---|---|
-| App shell (header, navigation, page frame) | `<path>` | |
-| <screen or area> | `<path>` | |
+- **task**: get something done (most app screens). Familiar controls, steady layout, fast to scan.
+- **read**: understand something (docs, help, articles). Comfortable line length, clear headings, easy to find your place.
+- **persuade**: decide something (landing page, store listing). One message and one action; stronger type and imagery are welcome.
+- **show**: look at the work itself (gallery, portfolio, player artwork). The content leads and the controls step back.
+
+| Surface | Kind | Files | Notes |
+|---|---|---|---|
+| App shell (header, navigation, page frame) | task | `<path>` | |
+| <screen or area> | | `<path>` | |
 
 ## States to check
 
 The states a walkthrough or mock should show, for each surface that has them: first load, empty, loading, full, error, offline, and the app's own (playing, recording, editing).
+
+## Content ranges
+
+What real content looks like at its smallest, usual and largest, so mocks and checks use it.
+
+| Content | Least | Usual | Most |
+|---|---|---|---|
+| <items in the main list> | 0 | | |
+| <longest title or name> | | | |
+
+Languages and writing directions the app shows, in its interface and in user content: (English interface, Hebrew and English titles)
+
+## Words
+
+Terms the interface uses, one per concept, with the synonyms it avoids.
+
+| Concept | Term | Not |
+|---|---|---|
+| | | |
 
 ## Mocks
 

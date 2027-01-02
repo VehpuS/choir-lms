@@ -2,7 +2,7 @@
 name: design-context
 description: Create, read or update the project's design context file, the one place that tells the design skills what this app is, who uses it, which screens and devices it has, where its design tokens live, how its mocks are made and which code design work must not touch. Use before any design audit, UI change, mock or consistency pass when the file is missing or stale, and whenever a design decision should outlast the conversation.
 metadata:
-  version: "1.0.0"
+  version: "1.1.0"
   source: https://github.com/VehpuS/skills
 ---
 
@@ -27,10 +27,17 @@ When it is missing, copy [`template.md`](template.md) to `docs/design-context.md
 
 Write only what the repo shows. Mark everything you could not find as `TODO`, and ask the user about the parts that are a matter of taste or product direction: who the users are, the feel the app should have, which platform conventions it follows. Do not invent those.
 
+Ask two or three questions at a time, the ones whose answers change the most. Where the repo suggests an answer, state it and ask for a correction ("This looks like a tool people use on a phone, one-handed. Is that right?") instead of asking an open question.
+
 Add one line to `CLAUDE.md` pointing to the file, so every session finds it.
 
 ## Keep it current
 
 - After a design decision is agreed, record the rule in the file (or in the owning OpenSpec spec, with a link from the file).
 - When a screen, token file or mocks folder moves, update the paths.
+- A file made from an older template may lack newer sections (surface kinds, what it should not feel like, content ranges, words). Add a section when a task needs it, not all at once.
 - Keep it short: facts and rules a design session needs, not a design history.
+
+## Credits
+
+Adapted in part from [Impeccable](https://github.com/pbakaus/impeccable) by Paul Bakaus (Apache-2.0): surface kinds, stated boundaries, content ranges and the short question rounds. Rewritten and changed.

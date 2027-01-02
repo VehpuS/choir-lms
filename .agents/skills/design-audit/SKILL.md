@@ -2,7 +2,7 @@
 name: design-audit
 description: Audit an app's UI and UX with an approval-gated plan, then implement the approved phases. Use when asked to audit or review the design, improve visual hierarchy, simplify an interface, fix phone portrait, phone landscape or desktop layout, polish empty, loading and error states, or make the app feel more intentional and accessible without changing what it does.
 metadata:
-  version: "1.0.0"
+  version: "1.1.0"
   source: https://github.com/VehpuS/skills
 ---
 
@@ -23,7 +23,12 @@ Adapted from the `design-audit` skills of choir-lms, singing-synthesis and the s
 
 ### Step 1: Full audit
 
-Review each surface in the context's **Surfaces** table against the 15 dimensions in [`references/audit-dimensions.md`](references/audit-dimensions.md). Start with the shell and the empty state, then follow the main task's path.
+Review each surface in the context's **Surfaces** table against the 18 dimensions in [`references/audit-dimensions.md`](references/audit-dimensions.md), reading each by its **Kind** in that table (treat it as task when none is given): a task screen is judged on speed and familiarity, a landing page on its message. Start with the shell and the empty state, then follow the main task's path.
+
+- Do the main task as two or three different people would, with [`references/walkthroughs.md`](references/walkthroughs.md).
+- Use [`references/craft-checks.md`](references/craft-checks.md) for what can be measured or has a clear answer.
+- Ask whether the screen could belong to any app, with [`references/generic-look.md`](references/generic-look.md).
+- Write each finding with its cost, severity and evidence, as in [`references/findings.md`](references/findings.md).
 
 ### Step 2: Jobs filter
 
@@ -31,7 +36,7 @@ For every finding, decide whether to remove, simplify or elevate the element, wi
 
 ### Step 3: Phased plan, with mocks
 
-Organize findings into:
+Organize findings into phases, the highest severity first within each. Every P0 and P1 belongs in Phase 1, whatever its dimension:
 
 - **Phase 1:** critical hierarchy, usability, consistency, accessibility or responsiveness problems
 - **Phase 2:** refinement of spacing, typography, color, alignment and iconography
@@ -69,3 +74,8 @@ Consult the ones the design context lists, and these when they apply:
 - `apple-hig` for iPhone and iPad conventions, native or web
 - `music-app-ui` for players, transports, mixers, libraries and music icons
 - `modern-web-guidance` (web frontend kit) for current HTML and CSS techniques
+- `accessibility` and `performance` (web frontend kit) to audit those two in depth, when a dimension here finds trouble
+
+## Credits
+
+Severity levels, evidence, walkthroughs, craft checks and the generic-look check are adapted from [Impeccable](https://github.com/pbakaus/impeccable) by Paul Bakaus (Apache-2.0). Rewritten and changed.

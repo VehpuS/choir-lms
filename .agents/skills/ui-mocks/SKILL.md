@@ -2,7 +2,7 @@
 name: ui-mocks
 description: Draw static HTML mocks of screens before building or changing UI, so the design can be seen and agreed before code. Use when proposing a new screen or flow, suggesting a UI fix from an audit, planning an OpenSpec change that touches UI, or when the user asks to see what something would look like. Mocks cover light and dark themes and phone portrait, phone landscape and desktop.
 metadata:
-  version: "1.0.0"
+  version: "1.1.0"
   source: https://github.com/VehpuS/skills
 ---
 
@@ -41,22 +41,43 @@ Copy `assets/` from this skill into the mocks folder, then:
 
 `mock.js` adds **Light / Dark / Auto** and **Portrait / Landscape** switches to the note bar, remembers the choice, accepts `?theme=dark&orient=landscape` in the address for links and screenshots, and scales device frames down to fit narrow windows instead of cropping them.
 
+## Settle the brief first
+
+Write five lines before drawing, in the change's `design.md` or in the reply, and ask about a line only when the design context and the request do not answer it:
+
+- **For:** who opens this screen, and in what situation
+- **Main action:** the one thing they came to do
+- **Content:** what it holds, at its least, usual and most
+- **States:** the ones this change touches
+- **Stays as it is:** what the mock must not change
+
 ## Drawing a screen
 
 - Start each file with a `.mock-note` bar: what the screen is for, what the mock changes, and what it leaves out.
 - Use the frames: `.phone` (390 × 844, landscape 844 × 390 via the switch) and `.desktop` (1200 wide). Show every frame the screen ships on.
 - Show the states that matter, side by side: empty, loading, error, full, and the edge case the change is about.
 - Use realistic sample data, made up. Never paste real people's data.
+- Draw the awkward content too: the longest title, a name in another script or direction, one item, and more items than fit. The design context's **Content ranges** has the sizes.
 - Build from the shared classes (lists, rows, buttons, chips, sheets, tab bar). Add a class to `mock.css` when a pattern repeats; keep one-off styles out.
 - Keep it static: no frameworks, no network, at most `mock.js`. Links between mocks are fine.
 - Follow the project's design rules and the companion skills it names (`apple-hig`, `music-app-ui`, `laws-of-ux`). Touch targets stay 44 px or more, text stays readable at 200% zoom, and both themes keep WCAG AA contrast.
 
+## When there are options
+
+Draw options only when the choice is real, two or three at most, with the one you recommend first. Make them differ in structure: what leads, how the screen is divided, how you move around. Two options that look the same at thumbnail size are one option. Keep color and type the same across them, unless color or type is the question, so the choice is about one thing. Say in each `.mock-note` what the option gains and what it costs.
+
 ## Checking a mock
 
 Open it in a browser at each frame and theme, or take screenshots with Playwright when a browser is available. Check that nothing is clipped at phone width, the landscape view's first screen holds the main action, and dark mode has no light-only colors left.
+
+Then shrink or blur the screenshot until the text is unreadable. The main action, the next most important thing and the main groups should still stand out, in that order. If they do not, fix size, space and grouping before adding color or borders.
 
 ## After agreement
 
 - Link the mocks from the change's `design.md`, or from the audit plan.
 - Build to the mock. When the build has to differ, update the mock in the same change so the two agree.
 - When a later change alters a screen, update its mock too.
+
+## Credits
+
+Adapted in part from [Impeccable](https://github.com/pbakaus/impeccable) by Paul Bakaus (Apache-2.0): the brief, options that differ in structure, awkward content and the blur check. Rewritten and changed.
