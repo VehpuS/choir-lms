@@ -1,0 +1,1218 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>A faster app</title>
+    <meta
+      name="claude:search"
+      content="Static mocks of planned screens for a choir rehearsal app: a faster app. Today and the proposal side by side, in phone frames."
+    />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap"
+    />
+    <style>
+      :root {
+        --bg: #161826;
+        --page: #0d0f1a;
+        --surface: #232532;
+        --raised: #1b1e2c;
+        --text: #e9e9ed;
+        --text2: #cfd3e5;
+        --muted: #9397ab;
+        --faint: #8e92a6;
+        --icon: #b2b6ca;
+        --accent: #9184d9;
+        --acc: #b5abfc;
+        --tint: #2b2741;
+        --line: rgba(233, 233, 237, 0.07);
+        --edge: rgba(233, 233, 237, 0.16);
+        --div: #3f424d;
+        --red: #f28b82;
+        --amb: #e6c17a;
+        --grn: #81c995;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      html {
+        scroll-padding-top: 16px;
+      }
+      body {
+        margin: 0;
+        background: var(--page);
+        color: var(--text);
+        color-scheme: dark;
+        font:
+          400 16px/1.55 Inter,
+          system-ui,
+          sans-serif;
+        overflow-x: clip;
+      }
+      .wrap {
+        max-width: 1240px;
+        margin: 0 auto;
+        padding-inline: max(18px, env(safe-area-inset-left, 0px));
+      }
+      header.wrap {
+        padding-block: 34px 6px;
+      }
+      h1 {
+        margin: 0 0 10px;
+        font-size: clamp(30px, 6vw, 44px);
+        line-height: 1.08;
+        font-weight: 500;
+        letter-spacing: -0.02em;
+      }
+      h2 {
+        margin: 0 0 6px;
+        font-size: clamp(23px, 4vw, 28px);
+        line-height: 1.18;
+        font-weight: 500;
+        letter-spacing: -0.01em;
+      }
+      h3 {
+        margin: 0 0 4px;
+        font-size: 20px;
+        line-height: 1.25;
+        font-weight: 500;
+      }
+      p {
+        margin: 0 0 10px;
+        max-width: 66ch;
+        color: var(--text2);
+      }
+      b,
+      strong {
+        font-weight: 500;
+        color: var(--text);
+      }
+      section {
+        padding-block: 30px 6px;
+        border-top: 1px solid var(--line);
+      }
+      section.group {
+        border-top: 0;
+        padding-block: 44px 8px;
+      }
+      .ask {
+        color: var(--acc);
+        font-weight: 500;
+      }
+      .def {
+        display: flex;
+        gap: 10px;
+        max-width: 66ch;
+        color: var(--text2);
+        margin: 0 0 8px;
+      }
+      .def b {
+        flex: none;
+        color: var(--acc);
+      }
+      .num {
+        display: inline-grid;
+        place-items: center;
+        min-width: 34px;
+        height: 34px;
+        border-radius: 99px;
+        border: 1.5px solid var(--accent);
+        color: var(--acc);
+        font-size: 16px;
+        font-weight: 500;
+        margin-right: 10px;
+        vertical-align: 4px;
+      }
+      ol.toc {
+        list-style: none;
+        margin: 18px 0 8px;
+        padding: 0;
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr));
+        column-gap: 28px;
+      }
+      .toc a {
+        display: flex;
+        align-items: center;
+        min-height: 50px;
+        gap: 12px;
+        color: var(--text);
+        text-decoration: none;
+        border-top: 1px solid var(--line);
+        padding-block: 8px;
+        line-height: 1.3;
+      }
+      .toc i {
+        font-style: normal;
+        color: var(--acc);
+        width: 1.6em;
+        flex: none;
+        font-weight: 500;
+      }
+      .frames {
+        display: flex;
+        gap: 22px;
+        overflow-x: auto;
+        padding: 16px 0 20px;
+        scroll-snap-type: x proximity;
+        align-items: flex-start;
+      }
+      figure {
+        margin: 0;
+        flex: none;
+        scroll-snap-align: start;
+      }
+      figcaption {
+        margin: 0 0 10px;
+        font-size: 15px;
+        font-weight: 500;
+        max-width: 390px;
+        line-height: 1.35;
+      }
+      figcaption span {
+        display: block;
+        color: var(--muted);
+        font-weight: 400;
+      }
+      .best figcaption {
+        color: var(--acc);
+      }
+      .words {
+        width: 100%;
+        max-width: 760px;
+        border-collapse: collapse;
+        margin: 8px 0 18px;
+        font-size: 15px;
+      }
+      .words td,
+      .words th {
+        text-align: left;
+        padding: 10px 12px 10px 0;
+        border-top: 1px solid var(--line);
+        vertical-align: top;
+        font-weight: 400;
+      }
+      .words th {
+        color: var(--muted);
+        font-size: 14px;
+      }
+      .words td:nth-child(2) {
+        color: var(--acc);
+      }
+      ul.plain {
+        margin: 0 0 14px;
+        padding: 0;
+        list-style: none;
+        max-width: 74ch;
+      }
+      .plain li {
+        padding: 11px 0;
+        border-top: 1px solid var(--line);
+        color: var(--text2);
+      }
+      :focus-visible {
+        outline: 2px solid #fff;
+        outline-offset: 2px;
+      }
+      /* the app */
+      .app {
+        position: relative;
+        overflow: hidden;
+        background: var(--bg);
+        border: 1px solid var(--div);
+        width: 390px;
+        height: 640px;
+        border-radius: 28px;
+        font-size: 14px;
+        line-height: 1.35;
+        display: flex;
+        flex-direction: column;
+      }
+      .app.wide {
+        width: 1100px;
+        height: 560px;
+        border-radius: 14px;
+      }
+      .app svg {
+        width: 20px;
+        height: 20px;
+        fill: currentColor;
+        flex: none;
+        display: block;
+      }
+      @media (max-width: 480px) {
+        .app,
+        figcaption {
+          zoom: 0.88;
+        }
+        .app.wide {
+          zoom: 0.62;
+        }
+      }
+      .hd {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 16px 20px 12px;
+      }
+      .hd h4 {
+        flex: 1;
+        margin: 0;
+        font-size: 28px;
+        font-weight: 500;
+        letter-spacing: -0.56px;
+        line-height: 31px;
+      }
+      .ib {
+        width: 44px;
+        height: 44px;
+        border-radius: 99px;
+        border: 1px solid var(--edge);
+        display: grid;
+        place-items: center;
+        color: var(--icon);
+        flex: none;
+      }
+      .ib.sq {
+        border-radius: 8px;
+      }
+      .ib.no {
+        border-color: transparent;
+      }
+      .ib.f {
+        background: var(--surface);
+      }
+      .ib.on {
+        border-color: var(--accent);
+        color: var(--acc);
+      }
+      .body {
+        flex: 1;
+        overflow: hidden;
+        padding: 0 20px;
+        position: relative;
+      }
+      .strip {
+        display: flex;
+        gap: 8px;
+        padding: 0 20px 12px;
+        overflow: hidden;
+        flex: none;
+      }
+      .chip {
+        height: 44px;
+        padding: 0 14px;
+        border-radius: 99px;
+        border: 1px solid var(--edge);
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 13px;
+        color: var(--text2);
+        white-space: nowrap;
+        flex: none;
+      }
+      .chip.on {
+        border-color: var(--accent);
+        color: var(--acc);
+      }
+      .chip svg {
+        width: 16px;
+        height: 16px;
+      }
+      .row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 60px;
+        border-bottom: 1px solid var(--line);
+        padding: 6px 0;
+        color: var(--text);
+      }
+      .row > svg {
+        color: var(--icon);
+      }
+      .row .t {
+        flex: 1;
+        overflow: hidden;
+      }
+      .row .t b {
+        display: block;
+        font-size: 15px;
+        font-weight: 500;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .row .t.two b {
+        white-space: normal;
+        line-height: 1.25;
+      }
+      .row .t small {
+        display: block;
+        font-size: 12px;
+        color: var(--muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .row .t small.bad {
+        color: var(--red);
+        white-space: normal;
+      }
+      .row.dim {
+        opacity: 0.55;
+      }
+      .row.quiet > svg,
+      .row.quiet .pl {
+        opacity: 0.5;
+      }
+      .row.quiet .t b {
+        color: var(--faint);
+      }
+      .row.hit {
+        background: rgba(145, 132, 217, 0.14);
+        box-shadow: 0 0 0 1px var(--accent);
+        border-radius: 8px;
+        padding-inline: 8px;
+        margin-inline: -8px;
+      }
+      .row.now .t b {
+        color: var(--acc);
+      }
+      mark {
+        background: #423a6a;
+        color: #f5f4ff;
+        border-radius: 3px;
+        padding: 0 1px;
+      }
+      .pl {
+        width: 34px;
+        height: 34px;
+        border-radius: 99px;
+        border: 1px solid rgba(145, 132, 217, 0.55);
+        display: grid;
+        place-items: center;
+        color: var(--accent);
+        flex: none;
+      }
+      .pl svg {
+        width: 15px !important;
+        height: 15px !important;
+      }
+      .more {
+        width: 36px;
+        height: 44px;
+        display: grid;
+        place-items: center;
+        color: var(--icon);
+        flex: none;
+        margin-right: -6px;
+      }
+      .hnd {
+        width: 40px;
+        height: 44px;
+        border-radius: 99px;
+        border: 1px solid var(--edge);
+        display: grid;
+        place-items: center;
+        color: var(--icon);
+        flex: none;
+      }
+      .ud {
+        display: flex;
+        gap: 4px;
+        flex: none;
+      }
+      .ud span {
+        width: 36px;
+        height: 44px;
+        border-radius: 8px;
+        border: 1px solid var(--edge);
+        display: grid;
+        place-items: center;
+        color: var(--icon);
+      }
+      .btn {
+        min-height: 44px;
+        padding: 0 16px;
+        border-radius: 8px;
+        border: 1px solid var(--edge);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        font-size: 13.5px;
+        font-weight: 500;
+        color: var(--text);
+        white-space: nowrap;
+      }
+      .btn.a {
+        border-color: var(--accent);
+        color: var(--acc);
+      }
+      .btn.r {
+        border-color: rgba(242, 139, 130, 0.4);
+        color: var(--red);
+      }
+      .btn.w {
+        width: 100%;
+      }
+      .btn.g {
+        opacity: 0.45;
+      }
+      .btns {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-top: 12px;
+      }
+      .ban {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 60px;
+        border: 1px solid var(--div);
+        border-radius: 8px;
+        background: var(--surface);
+        padding: 8px 10px 8px 12px;
+        margin: 0 20px 10px;
+        font-weight: 500;
+      }
+      .ban .s {
+        flex: 1;
+      }
+      .ban.am {
+        background: rgba(230, 193, 122, 0.12);
+        border-color: rgba(230, 193, 122, 0.4);
+        color: var(--amb);
+      }
+      .ban.am .btn {
+        border-color: rgba(230, 193, 122, 0.4);
+        color: var(--amb);
+      }
+      .card {
+        border: 1px solid var(--div);
+        border-radius: 8px;
+        background: var(--surface);
+        padding: 16px;
+      }
+      .card h5 {
+        margin: 0 0 5px;
+        font-size: 16px;
+        font-weight: 500;
+      }
+      .card p {
+        margin: 0;
+        font-size: 14px;
+        line-height: 1.45;
+        color: var(--text2);
+      }
+      .card.red {
+        background: #2e242c;
+        border-color: rgba(242, 139, 130, 0.4);
+      }
+      .card.ok {
+        background: #1f2b32;
+        border-color: rgba(129, 201, 149, 0.4);
+      }
+      .toast {
+        position: absolute;
+        left: 14px;
+        right: 14px;
+        bottom: 76px;
+        z-index: 4;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        border: 1px solid rgba(129, 201, 149, 0.4);
+        background: #1f2b32;
+        border-radius: 10px;
+        padding: 8px 6px 8px 14px;
+        box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5);
+      }
+      .toast.red {
+        background: #33262c;
+        border-color: rgba(242, 139, 130, 0.45);
+      }
+      .toast.inf {
+        background: #2b2741;
+        border-color: rgba(145, 132, 217, 0.55);
+      }
+      .toast .s {
+        flex: 1;
+        font-size: 14px;
+        font-weight: 500;
+      }
+      .toast small {
+        display: block;
+        font-weight: 400;
+        color: var(--text2);
+        font-size: 12.5px;
+      }
+      .toast.mp {
+        bottom: 136px;
+      }
+      .tabs {
+        display: flex;
+        border-top: 1px solid var(--div);
+        background: var(--raised);
+        height: 62px;
+        flex: none;
+      }
+      .tabs span {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+        font-size: 10px;
+        font-weight: 500;
+        color: var(--muted);
+        position: relative;
+      }
+      .tabs .on {
+        color: var(--acc);
+      }
+      .tabs .on::before {
+        content: '';
+        position: absolute;
+        top: 5px;
+        left: 50%;
+        margin-left: -8px;
+        width: 16px;
+        height: 2px;
+        border-radius: 2px;
+        background: var(--accent);
+      }
+      .mini {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        height: 62px;
+        border-top: 1px solid var(--div);
+        background: var(--raised);
+        padding: 0 14px;
+        flex: none;
+      }
+      .mini .t {
+        flex: 1;
+        overflow: hidden;
+      }
+      .mini b {
+        display: block;
+        font-size: 14px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .mini small {
+        font-size: 11.5px;
+        color: var(--muted);
+      }
+      .pb {
+        width: 44px;
+        height: 44px;
+        border-radius: 99px;
+        border: 1px solid var(--accent);
+        display: grid;
+        place-items: center;
+        color: var(--acc);
+        flex: none;
+      }
+      .pb.big {
+        width: 72px;
+        height: 72px;
+      }
+      .pb.big svg {
+        width: 28px;
+        height: 28px;
+      }
+      .sheet {
+        position: absolute;
+        inset: auto 0 0;
+        z-index: 5;
+        background: var(--bg);
+        border: 1px solid var(--div);
+        border-bottom: 0;
+        border-radius: 22px 22px 0 0;
+        padding: 8px 20px 20px;
+        box-shadow: 0 -18px 44px rgba(0, 0, 0, 0.6);
+      }
+      .sheet::before {
+        content: '';
+        display: block;
+        width: 52px;
+        height: 4px;
+        border-radius: 9px;
+        background: var(--div);
+        margin: 0 auto 12px;
+      }
+      .sheet h5 {
+        margin: 0 0 10px;
+        font-size: 20px;
+        font-weight: 500;
+        letter-spacing: -0.3px;
+        line-height: 1.25;
+      }
+      .scrim {
+        position: absolute;
+        inset: 0;
+        background: rgba(16, 18, 32, 0.72);
+        z-index: 3;
+      }
+      .mn {
+        border-radius: 12px;
+        background: var(--surface);
+        overflow: hidden;
+        margin-bottom: 8px;
+      }
+      .mn div {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-height: 46px;
+        padding: 5px 14px;
+        border-bottom: 1px solid var(--line);
+        font-size: 15px;
+      }
+      .mn div:last-child {
+        border: 0;
+      }
+      .mn svg {
+        color: var(--icon);
+      }
+      .mn .r {
+        color: var(--red);
+      }
+      .mn .r svg {
+        color: var(--red);
+      }
+      .mn small {
+        display: block;
+        color: var(--muted);
+        font-size: 12.5px;
+        line-height: 1.3;
+      }
+      .mn .e {
+        margin-left: auto;
+      }
+      .mn.sm div {
+        min-height: 36px;
+        font-size: 14px;
+        padding-block: 2px;
+      }
+      .pop {
+        position: absolute;
+        z-index: 5;
+        background: var(--surface);
+        border: 1px solid var(--div);
+        border-radius: 8px;
+        padding: 16px;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+        display: grid;
+        gap: 9px;
+      }
+      .dlg {
+        position: absolute;
+        z-index: 5;
+        left: 22px;
+        right: 22px;
+        top: 50%;
+        transform: translateY(-50%);
+        background: var(--surface);
+        border: 1px solid var(--div);
+        border-radius: 14px;
+        padding: 20px;
+      }
+      .dlg h5 {
+        margin: 0 0 8px;
+        font-size: 19px;
+        font-weight: 500;
+        line-height: 1.25;
+      }
+      .dlg p {
+        margin: 0 0 8px;
+        font-size: 14px;
+        line-height: 1.5;
+      }
+      .k {
+        font-size: 11px;
+        letter-spacing: 0.8px;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .fld {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        height: 46px;
+        border: 1px solid var(--edge);
+        border-radius: 8px;
+        background: var(--surface);
+        padding: 0 12px;
+        font-size: 16px;
+        margin: 0 20px 10px;
+      }
+      .fld svg {
+        color: var(--muted);
+      }
+      .cur {
+        display: inline-block;
+        width: 2px;
+        height: 20px;
+        background: var(--acc);
+        vertical-align: -4px;
+        margin-left: 1px;
+      }
+      .seg {
+        display: flex;
+        margin: 0 20px 10px;
+        border: 1px solid var(--edge);
+        border-radius: 8px;
+      }
+      .seg span {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 42px;
+        font-size: 13.5px;
+        color: var(--text2);
+      }
+      .seg .on {
+        box-shadow: inset 0 0 0 1px var(--accent);
+        color: var(--acc);
+        border-radius: 7px;
+      }
+      .st {
+        font-size: 12.5px;
+        color: var(--muted);
+        margin: 0 20px 6px;
+      }
+      .mid {
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        gap: 6px;
+        padding: 0 14px;
+      }
+      .mid h5 {
+        margin: 6px 0 0;
+        font-size: 19px;
+        font-weight: 500;
+      }
+      .mid p {
+        font-size: 14.5px;
+        line-height: 1.5;
+        margin: 0;
+        max-width: 32ch;
+      }
+      .mid > svg {
+        width: 34px;
+        height: 34px;
+        color: var(--faint);
+      }
+      .loop {
+        border: 1px solid var(--div);
+        border-radius: 8px;
+        background: var(--surface);
+        padding: 12px 14px;
+        margin-bottom: 10px;
+      }
+      .wv {
+        display: flex;
+        align-items: center;
+        gap: 2px;
+        height: 52px;
+      }
+      .wv i {
+        flex: 1;
+        background: var(--accent);
+        border-radius: 2px;
+        opacity: 0.9;
+      }
+      .wv i.o {
+        background: #4a4c5c;
+      }
+      .trk {
+        height: 4px;
+        border-radius: 9px;
+        background: #4a4c5c;
+        position: relative;
+      }
+      .trk i {
+        position: absolute;
+        inset: 0 auto 0 0;
+        background: var(--accent);
+        border-radius: 9px;
+      }
+      .paper {
+        background: #fff;
+        color: #111;
+        border-radius: 4px;
+        flex: 1;
+        margin: 0 20px;
+        padding: 20px 16px;
+        overflow: hidden;
+      }
+      .staff {
+        height: 28px;
+        margin: 16px 0 26px;
+        background: repeating-linear-gradient(#0000 0 6px, #777 6px 7px);
+        position: relative;
+      }
+      .staff i {
+        position: absolute;
+        width: 9px;
+        height: 7px;
+        background: #111;
+        border-radius: 50%;
+        transform: rotate(-18deg);
+      }
+      .staff i::after {
+        content: '';
+        position: absolute;
+        right: 0;
+        bottom: 3px;
+        width: 1.3px;
+        height: 24px;
+        background: #111;
+        transform: rotate(18deg);
+        transform-origin: bottom;
+      }
+      .tb {
+        display: flex;
+        gap: 6px;
+        justify-content: center;
+        padding: 10px 12px 14px;
+      }
+      .lb {
+        display: grid;
+        justify-items: center;
+        gap: 3px;
+        font-size: 11px;
+        color: var(--text2);
+        width: 52px;
+      }
+      .kb {
+        display: flex;
+        height: 120px;
+        gap: 2px;
+        padding: 0 6px 8px;
+      }
+      .kb i {
+        flex: 1;
+        background: #dfe0e8;
+        border-radius: 0 0 5px 5px;
+      }
+      .big200 {
+        font-size: 20px;
+      }
+      .foc {
+        outline: 2px solid #fff;
+        outline-offset: 3px;
+        border-radius: 6px;
+      }
+      .tag {
+        position: absolute;
+        background: #fff;
+        color: #111;
+        font-size: 12.5px;
+        font-weight: 500;
+        padding: 4px 9px;
+        border-radius: 6px;
+        white-space: nowrap;
+      }
+      .side {
+        width: 210px;
+        border-right: 1px solid var(--div);
+        padding: 16px 10px;
+      }
+      .tabs.T span {
+        font-size: 11px;
+      }
+      .strip.s4 {
+        gap: 6px;
+      }
+      .s4 .chip {
+        padding: 0 11px;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="wrap">
+      <h1>A faster app</h1>
+      <p>
+        Mocks for the OpenSpec change <b>faster-app</b>, with made-up songs.
+        They show layout and words on a phone held upright; nothing here is
+        built yet. Choices that wait for an answer come first.
+      </p>
+    </header>
+    <main class="wrap">
+      <section>
+        <h3>Starting offline, and the piano’s first opening</h3>
+        <div class="frames" tabindex="0">
+          <figure>
+            <figcaption>
+              Opening with no connection<span>today the app doesn’t start</span>
+            </figcaption>
+            <div class="app" style="height: 500px">
+              <div class="hd">
+                <h4>Library</h4>
+                <span class="ib f"
+                  ><svg aria-hidden="true"><use href="#i-sliders" /></svg></span
+                ><span class="ib f"
+                  ><svg aria-hidden="true"><use href="#i-search" /></svg></span
+                ><span class="ib"
+                  ><svg aria-hidden="true"><use href="#i-user" /></svg
+                ></span>
+              </div>
+              <div class="strip">
+                <span class="chip on">Files</span
+                ><span class="chip">Tracks</span
+                ><span class="chip">Sheet music</span
+                ><span class="chip">Loops</span
+                ><span class="chip">Playlists</span
+                ><span class="chip">Composites</span>
+              </div>
+              <div class="ban">
+                <svg aria-hidden="true"><use href="#i-cloudslash" /></svg
+                ><span class="s">No connection</span>
+              </div>
+              <div class="body">
+                <div class="row">
+                  <svg aria-hidden="true"><use href="#i-note" /></svg
+                  ><span class="t"
+                    ><b>Evening Hymn - Tenor</b
+                    ><small class="">4:02 · Kept offline</small></span
+                  ><span class="pl"
+                    ><svg aria-hidden="true"><use href="#i-play" /></svg></span
+                  ><span class="more"
+                    ><svg aria-hidden="true"><use href="#i-dots" /></svg
+                  ></span>
+                </div>
+                <div class="row">
+                  <svg aria-hidden="true"><use href="#i-note" /></svg
+                  ><span class="t"
+                    ><b>Ubi Caritas - Alto</b
+                    ><small class="">5:20 · Kept offline</small></span
+                  ><span class="pl"
+                    ><svg aria-hidden="true"><use href="#i-play" /></svg></span
+                  ><span class="more"
+                    ><svg aria-hidden="true"><use href="#i-dots" /></svg
+                  ></span>
+                </div>
+                <div class="row quiet">
+                  <svg aria-hidden="true"><use href="#i-note" /></svg
+                  ><span class="t"
+                    ><b>Ave Verum - Alto</b><small class="">3:10</small></span
+                  ><span style="color: var(--faint)"
+                    ><svg aria-hidden="true">
+                      <use href="#i-cloudslash" /></svg></span
+                  ><span class="more"
+                    ><svg aria-hidden="true"><use href="#i-dots" /></svg
+                  ></span>
+                </div>
+                <div class="row quiet">
+                  <svg aria-hidden="true"><use href="#i-note" /></svg
+                  ><span class="t"
+                    ><b>Ave Verum - Bass</b><small class="">3:10</small></span
+                  ><span style="color: var(--faint)"
+                    ><svg aria-hidden="true">
+                      <use href="#i-cloudslash" /></svg></span
+                  ><span class="more"
+                    ><svg aria-hidden="true"><use href="#i-dots" /></svg
+                  ></span>
+                </div>
+              </div>
+              <div class="tabs">
+                <span class="on"
+                  ><svg aria-hidden="true"><use href="#i-notes" /></svg
+                  >Library</span
+                ><span class=""
+                  ><svg aria-hidden="true"><use href="#i-folderplus" /></svg
+                  >Add</span
+                ><span class=""
+                  ><svg aria-hidden="true"><use href="#i-clock" /></svg
+                  >Recents</span
+                ><span class=""
+                  ><svg aria-hidden="true"><use href="#i-toolbox" /></svg
+                  >Practice tools</span
+                >
+              </div>
+            </div>
+          </figure>
+          <figure>
+            <figcaption>First time the piano opens</figcaption>
+            <div class="app" style="height: 500px">
+              <div class="hd">
+                <h4>Library</h4>
+                <span class="ib f"
+                  ><svg aria-hidden="true"><use href="#i-sliders" /></svg></span
+                ><span class="ib f"
+                  ><svg aria-hidden="true"><use href="#i-search" /></svg></span
+                ><span class="ib"
+                  ><svg aria-hidden="true"><use href="#i-user" /></svg
+                ></span>
+              </div>
+              <div class="strip">
+                <span class="chip on">Files</span
+                ><span class="chip">Tracks</span
+                ><span class="chip">Sheet music</span
+                ><span class="chip">Loops</span
+                ><span class="chip">Playlists</span
+                ><span class="chip">Composites</span>
+              </div>
+              <div class="body">
+                <div class="row">
+                  <svg aria-hidden="true"><use href="#i-note" /></svg
+                  ><span class="t"
+                    ><b>Ave Verum - Alto</b><small class="">3:10</small></span
+                  ><span class="pl"
+                    ><svg aria-hidden="true"><use href="#i-play" /></svg></span
+                  ><span class="more"
+                    ><svg aria-hidden="true"><use href="#i-dots" /></svg
+                  ></span>
+                </div>
+                <div class="row">
+                  <svg aria-hidden="true"><use href="#i-note" /></svg
+                  ><span class="t"
+                    ><b>Ave Verum - Bass</b><small class="">3:10</small></span
+                  ><span class="pl"
+                    ><svg aria-hidden="true"><use href="#i-play" /></svg></span
+                  ><span class="more"
+                    ><svg aria-hidden="true"><use href="#i-dots" /></svg
+                  ></span>
+                </div>
+                <div class="row">
+                  <svg aria-hidden="true"><use href="#i-note" /></svg
+                  ><span class="t"
+                    ><b>Evening Hymn - Alto</b
+                    ><small class="">4:02</small></span
+                  ><span class="pl"
+                    ><svg aria-hidden="true"><use href="#i-play" /></svg></span
+                  ><span class="more"
+                    ><svg aria-hidden="true"><use href="#i-dots" /></svg
+                  ></span>
+                </div>
+              </div>
+              <div
+                style="
+                  background: var(--raised);
+                  border-top: 1px solid var(--div);
+                  flex: none;
+                "
+              >
+                <div
+                  style="
+                    display: flex;
+                    align-items: center;
+                    gap: 10px;
+                    padding: 8px 14px;
+                  "
+                >
+                  <span style="flex: 1; font-size: 13px; color: var(--text2)"
+                    >Loading the piano’s sound…</span
+                  ><span class="ib"
+                    ><svg aria-hidden="true"><use href="#i-x" /></svg
+                  ></span>
+                </div>
+                <div class="trk" style="margin: 0 14px 10px">
+                  <i style="width: 60%"></i>
+                </div>
+                <div class="kb">
+                  <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i
+                  ><i></i><i></i><i></i><i></i><i></i>
+                </div>
+              </div>
+              <div class="tabs">
+                <span class="on"
+                  ><svg aria-hidden="true"><use href="#i-notes" /></svg
+                  >Library</span
+                ><span class=""
+                  ><svg aria-hidden="true"><use href="#i-folderplus" /></svg
+                  >Add</span
+                ><span class=""
+                  ><svg aria-hidden="true"><use href="#i-clock" /></svg
+                  >Recents</span
+                ><span class=""
+                  ><svg aria-hidden="true"><use href="#i-toolbox" /></svg
+                  >Practice tools</span
+                >
+              </div>
+            </div>
+          </figure>
+        </div>
+      </section>
+    </main>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <symbol id="i-note" viewBox="0 0 256 256">
+        <path
+          d="m210.3 56.34-80-24A8 8 0 0 0 120 40v108.26A48 48 0 1 0 136 184V98.75l69.7 20.91A8 8 0 0 0 216 112V64a8 8 0 0 0-5.7-7.66M88 216a32 32 0 1 1 32-32 32 32 0 0 1-32 32m112-114.75-64-19.2v-31.3L200 70Z"
+        />
+      </symbol>
+      <symbol id="i-notes" viewBox="0 0 256 256">
+        <path
+          d="M212.92 17.69a8 8 0 0 0-6.86-1.45l-128 32A8 8 0 0 0 72 56v110.08A36 36 0 1 0 88 196v-85.75l112-28v51.83A36 36 0 1 0 216 164V24a8 8 0 0 0-3.08-6.31M52 216a20 20 0 1 1 20-20 20 20 0 0 1-20 20M88 93.75v-31.5l112-28v31.5ZM180 184a20 20 0 1 1 20-20 20 20 0 0 1-20 20"
+        />
+      </symbol>
+      <symbol id="i-folderplus" viewBox="0 0 256 256">
+        <path
+          d="M216 72h-84.69L104 44.69A15.86 15.86 0 0 0 92.69 40H40a16 16 0 0 0-16 16v144.62A15.4 15.4 0 0 0 39.38 216h177.51A15.13 15.13 0 0 0 232 200.89V88a16 16 0 0 0-16-16M92.69 56l16 16H40V56ZM216 200H40V88h176Zm-88-88a8 8 0 0 1 8 8v16h16a8 8 0 0 1 0 16h-16v16a8 8 0 0 1-16 0v-16h-16a8 8 0 0 1 0-16h16v-16a8 8 0 0 1 8-8"
+        />
+      </symbol>
+      <symbol id="i-clock" viewBox="0 0 256 256">
+        <path
+          d="M136 80v43.47l36.12 21.67a8 8 0 0 1-8.24 13.72l-40-24A8 8 0 0 1 120 128V80a8 8 0 0 1 16 0m-8-48a95.44 95.44 0 0 0-67.92 28.15C52.81 67.51 46.35 74.59 40 82V64a8 8 0 0 0-16 0v40a8 8 0 0 0 8 8h40a8 8 0 0 0 0-16H49c7.15-8.42 14.27-16.35 22.39-24.57a80 80 0 1 1 1.66 114.75 8 8 0 1 0-11 11.64A96 96 0 1 0 128 32"
+        />
+      </symbol>
+      <symbol id="i-toolbox" viewBox="0 0 256 256">
+        <path
+          d="M224 64h-48v-8a24 24 0 0 0-24-24h-48a24 24 0 0 0-24 24v8H32a16 16 0 0 0-16 16v112a16 16 0 0 0 16 16h192a16 16 0 0 0 16-16V80a16 16 0 0 0-16-16M96 56a8 8 0 0 1 8-8h48a8 8 0 0 1 8 8v8H96Zm128 24v32h-32v-8a8 8 0 0 0-16 0v8H80v-8a8 8 0 0 0-16 0v8H32V80Zm0 112H32v-64h32v8a8 8 0 0 0 16 0v-8h96v8a8 8 0 0 0 16 0v-8h32z"
+        />
+      </symbol>
+      <symbol id="i-user" viewBox="0 0 256 256">
+        <path
+          d="M128 24a104 104 0 1 0 104 104A104.11 104.11 0 0 0 128 24M74.08 197.5a64 64 0 0 1 107.84 0 87.83 87.83 0 0 1-107.84 0M96 120a32 32 0 1 1 32 32 32 32 0 0 1-32-32m97.76 66.41a79.66 79.66 0 0 0-36.06-28.75 48 48 0 1 0-59.4 0 79.66 79.66 0 0 0-36.06 28.75 88 88 0 1 1 131.52 0"
+        />
+      </symbol>
+      <symbol id="i-search" viewBox="0 0 256 256">
+        <path
+          d="m229.66 218.34-50.07-50.06a88.11 88.11 0 1 0-11.31 11.31l50.06 50.07a8 8 0 0 0 11.32-11.32M40 112a72 72 0 1 1 72 72 72.08 72.08 0 0 1-72-72"
+        />
+      </symbol>
+      <symbol id="i-sliders" viewBox="0 0 256 256">
+        <path
+          d="M40 88h33a32 32 0 0 0 62 0h81a8 8 0 0 0 0-16h-81a32 32 0 0 0-62 0H40a8 8 0 0 0 0 16m64-24a16 16 0 1 1-16 16 16 16 0 0 1 16-16m112 104h-17a32 32 0 0 0-62 0H40a8 8 0 0 0 0 16h97a32 32 0 0 0 62 0h17a8 8 0 0 0 0-16m-48 24a16 16 0 1 1 16-16 16 16 0 0 1-16 16"
+        />
+      </symbol>
+      <symbol id="i-dots" viewBox="0 0 256 256">
+        <path
+          d="M140 128a12 12 0 1 1-12-12 12 12 0 0 1 12 12m-12-56a12 12 0 1 0-12-12 12 12 0 0 0 12 12m0 112a12 12 0 1 0 12 12 12 12 0 0 0-12-12"
+        />
+      </symbol>
+      <symbol id="i-x" viewBox="0 0 256 256">
+        <path
+          d="M205.66 194.34a8 8 0 0 1-11.32 11.32L128 139.31l-66.34 66.35a8 8 0 0 1-11.32-11.32L116.69 128 50.34 61.66a8 8 0 0 1 11.32-11.32L128 116.69l66.34-66.35a8 8 0 0 1 11.32 11.32L139.31 128Z"
+        />
+      </symbol>
+      <symbol id="i-cloudslash" viewBox="0 0 256 256">
+        <path
+          d="M53.92 34.62a8 8 0 1 0-11.84 10.76l39.24 43.17-.06.12A65 65 0 0 0 72 88a64 64 0 0 0 0 128h88a87.3 87.3 0 0 0 31.8-5.93l10.28 11.31a8 8 0 1 0 11.84-10.76ZM160 200H72a48 48 0 0 1 0-96c1.1 0 2.2 0 3.3.12A88.4 88.4 0 0 0 72 128a8 8 0 0 0 16 0 72.3 72.3 0 0 1 5.06-26.54l87 95.7A71.7 71.7 0 0 1 160 200m88-72a87.9 87.9 0 0 1-22.35 58.61A8 8 0 0 1 213.71 176a72 72 0 0 0-96.34-106 8 8 0 0 1-9.48-12.89A88 88 0 0 1 248 128"
+        />
+      </symbol>
+      <symbol id="i-play" viewBox="0 0 256 256">
+        <path
+          d="M240 128a15.74 15.74 0 0 1-7.6 13.51L88.32 229.65a16 16 0 0 1-16.2.3A15.86 15.86 0 0 1 64 216.13V39.87a15.86 15.86 0 0 1 8.12-13.82 16 16 0 0 1 16.2.3l144.08 88.14A15.74 15.74 0 0 1 240 128"
+        />
+      </symbol>
+    </svg>
+  </body>
+</html>

@@ -1,0 +1,2854 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Before you invite testers</title>
+    <meta
+      name="claude:search"
+      content="Static mocks of planned screens for a choir rehearsal app: before you invite testers. Today and the proposal side by side, in phone frames."
+    />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap"
+    />
+    <style>
+      :root {
+        --bg: #161826;
+        --page: #0d0f1a;
+        --surface: #232532;
+        --raised: #1b1e2c;
+        --text: #e9e9ed;
+        --text2: #cfd3e5;
+        --muted: #9397ab;
+        --faint: #8e92a6;
+        --icon: #b2b6ca;
+        --accent: #9184d9;
+        --acc: #b5abfc;
+        --tint: #2b2741;
+        --line: rgba(233, 233, 237, 0.07);
+        --edge: rgba(233, 233, 237, 0.16);
+        --div: #3f424d;
+        --red: #f28b82;
+        --amb: #e6c17a;
+        --grn: #81c995;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      html {
+        scroll-padding-top: 16px;
+      }
+      body {
+        margin: 0;
+        background: var(--page);
+        color: var(--text);
+        color-scheme: dark;
+        font:
+          400 16px/1.55 Inter,
+          system-ui,
+          sans-serif;
+        overflow-x: clip;
+      }
+      .wrap {
+        max-width: 1240px;
+        margin: 0 auto;
+        padding-inline: max(18px, env(safe-area-inset-left, 0px));
+      }
+      header.wrap {
+        padding-block: 34px 6px;
+      }
+      h1 {
+        margin: 0 0 10px;
+        font-size: clamp(30px, 6vw, 44px);
+        line-height: 1.08;
+        font-weight: 500;
+        letter-spacing: -0.02em;
+      }
+      h2 {
+        margin: 0 0 6px;
+        font-size: clamp(23px, 4vw, 28px);
+        line-height: 1.18;
+        font-weight: 500;
+        letter-spacing: -0.01em;
+      }
+      h3 {
+        margin: 0 0 4px;
+        font-size: 20px;
+        line-height: 1.25;
+        font-weight: 500;
+      }
+      p {
+        margin: 0 0 10px;
+        max-width: 66ch;
+        color: var(--text2);
+      }
+      b,
+      strong {
+        font-weight: 500;
+        color: var(--text);
+      }
+      section {
+        padding-block: 30px 6px;
+        border-top: 1px solid var(--line);
+      }
+      section.group {
+        border-top: 0;
+        padding-block: 44px 8px;
+      }
+      .ask {
+        color: var(--acc);
+        font-weight: 500;
+      }
+      .def {
+        display: flex;
+        gap: 10px;
+        max-width: 66ch;
+        color: var(--text2);
+        margin: 0 0 8px;
+      }
+      .def b {
+        flex: none;
+        color: var(--acc);
+      }
+      .num {
+        display: inline-grid;
+        place-items: center;
+        min-width: 34px;
+        height: 34px;
+        border-radius: 99px;
+        border: 1.5px solid var(--accent);
+        color: var(--acc);
+        font-size: 16px;
+        font-weight: 500;
+        margin-right: 10px;
+        vertical-align: 4px;
+      }
+      ol.toc {
+        list-style: none;
+        margin: 18px 0 8px;
+        padding: 0;
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr));
+        column-gap: 28px;
+      }
+      .toc a {
+        display: flex;
+        align-items: center;
+        min-height: 50px;
+        gap: 12px;
+        color: var(--text);
+        text-decoration: none;
+        border-top: 1px solid var(--line);
+        padding-block: 8px;
+        line-height: 1.3;
+      }
+      .toc i {
+        font-style: normal;
+        color: var(--acc);
+        width: 1.6em;
+        flex: none;
+        font-weight: 500;
+      }
+      .frames {
+        display: flex;
+        gap: 22px;
+        overflow-x: auto;
+        padding: 16px 0 20px;
+        scroll-snap-type: x proximity;
+        align-items: flex-start;
+      }
+      figure {
+        margin: 0;
+        flex: none;
+        scroll-snap-align: start;
+      }
+      figcaption {
+        margin: 0 0 10px;
+        font-size: 15px;
+        font-weight: 500;
+        max-width: 390px;
+        line-height: 1.35;
+      }
+      figcaption span {
+        display: block;
+        color: var(--muted);
+        font-weight: 400;
+      }
+      .best figcaption {
+        color: var(--acc);
+      }
+      .words {
+        width: 100%;
+        max-width: 760px;
+        border-collapse: collapse;
+        margin: 8px 0 18px;
+        font-size: 15px;
+      }
+      .words td,
+      .words th {
+        text-align: left;
+        padding: 10px 12px 10px 0;
+        border-top: 1px solid var(--line);
+        vertical-align: top;
+        font-weight: 400;
+      }
+      .words th {
+        color: var(--muted);
+        font-size: 14px;
+      }
+      .words td:nth-child(2) {
+        color: var(--acc);
+      }
+      ul.plain {
+        margin: 0 0 14px;
+        padding: 0;
+        list-style: none;
+        max-width: 74ch;
+      }
+      .plain li {
+        padding: 11px 0;
+        border-top: 1px solid var(--line);
+        color: var(--text2);
+      }
+      :focus-visible {
+        outline: 2px solid #fff;
+        outline-offset: 2px;
+      }
+      /* the app */
+      .app {
+        position: relative;
+        overflow: hidden;
+        background: var(--bg);
+        border: 1px solid var(--div);
+        width: 390px;
+        height: 640px;
+        border-radius: 28px;
+        font-size: 14px;
+        line-height: 1.35;
+        display: flex;
+        flex-direction: column;
+      }
+      .app.wide {
+        width: 1100px;
+        height: 560px;
+        border-radius: 14px;
+      }
+      .app svg {
+        width: 20px;
+        height: 20px;
+        fill: currentColor;
+        flex: none;
+        display: block;
+      }
+      @media (max-width: 480px) {
+        .app,
+        figcaption {
+          zoom: 0.88;
+        }
+        .app.wide {
+          zoom: 0.62;
+        }
+      }
+      .hd {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 16px 20px 12px;
+      }
+      .hd h4 {
+        flex: 1;
+        margin: 0;
+        font-size: 28px;
+        font-weight: 500;
+        letter-spacing: -0.56px;
+        line-height: 31px;
+      }
+      .ib {
+        width: 44px;
+        height: 44px;
+        border-radius: 99px;
+        border: 1px solid var(--edge);
+        display: grid;
+        place-items: center;
+        color: var(--icon);
+        flex: none;
+      }
+      .ib.sq {
+        border-radius: 8px;
+      }
+      .ib.no {
+        border-color: transparent;
+      }
+      .ib.f {
+        background: var(--surface);
+      }
+      .ib.on {
+        border-color: var(--accent);
+        color: var(--acc);
+      }
+      .body {
+        flex: 1;
+        overflow: hidden;
+        padding: 0 20px;
+        position: relative;
+      }
+      .strip {
+        display: flex;
+        gap: 8px;
+        padding: 0 20px 12px;
+        overflow: hidden;
+        flex: none;
+      }
+      .chip {
+        height: 44px;
+        padding: 0 14px;
+        border-radius: 99px;
+        border: 1px solid var(--edge);
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 13px;
+        color: var(--text2);
+        white-space: nowrap;
+        flex: none;
+      }
+      .chip.on {
+        border-color: var(--accent);
+        color: var(--acc);
+      }
+      .chip svg {
+        width: 16px;
+        height: 16px;
+      }
+      .row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 60px;
+        border-bottom: 1px solid var(--line);
+        padding: 6px 0;
+        color: var(--text);
+      }
+      .row > svg {
+        color: var(--icon);
+      }
+      .row .t {
+        flex: 1;
+        overflow: hidden;
+      }
+      .row .t b {
+        display: block;
+        font-size: 15px;
+        font-weight: 500;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .row .t.two b {
+        white-space: normal;
+        line-height: 1.25;
+      }
+      .row .t small {
+        display: block;
+        font-size: 12px;
+        color: var(--muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .row .t small.bad {
+        color: var(--red);
+        white-space: normal;
+      }
+      .row.dim {
+        opacity: 0.55;
+      }
+      .row.quiet > svg,
+      .row.quiet .pl {
+        opacity: 0.5;
+      }
+      .row.quiet .t b {
+        color: var(--faint);
+      }
+      .row.hit {
+        background: rgba(145, 132, 217, 0.14);
+        box-shadow: 0 0 0 1px var(--accent);
+        border-radius: 8px;
+        padding-inline: 8px;
+        margin-inline: -8px;
+      }
+      .row.now .t b {
+        color: var(--acc);
+      }
+      mark {
+        background: #423a6a;
+        color: #f5f4ff;
+        border-radius: 3px;
+        padding: 0 1px;
+      }
+      .pl {
+        width: 34px;
+        height: 34px;
+        border-radius: 99px;
+        border: 1px solid rgba(145, 132, 217, 0.55);
+        display: grid;
+        place-items: center;
+        color: var(--accent);
+        flex: none;
+      }
+      .pl svg {
+        width: 15px !important;
+        height: 15px !important;
+      }
+      .more {
+        width: 36px;
+        height: 44px;
+        display: grid;
+        place-items: center;
+        color: var(--icon);
+        flex: none;
+        margin-right: -6px;
+      }
+      .hnd {
+        width: 40px;
+        height: 44px;
+        border-radius: 99px;
+        border: 1px solid var(--edge);
+        display: grid;
+        place-items: center;
+        color: var(--icon);
+        flex: none;
+      }
+      .ud {
+        display: flex;
+        gap: 4px;
+        flex: none;
+      }
+      .ud span {
+        width: 36px;
+        height: 44px;
+        border-radius: 8px;
+        border: 1px solid var(--edge);
+        display: grid;
+        place-items: center;
+        color: var(--icon);
+      }
+      .btn {
+        min-height: 44px;
+        padding: 0 16px;
+        border-radius: 8px;
+        border: 1px solid var(--edge);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        font-size: 13.5px;
+        font-weight: 500;
+        color: var(--text);
+        white-space: nowrap;
+      }
+      .btn.a {
+        border-color: var(--accent);
+        color: var(--acc);
+      }
+      .btn.r {
+        border-color: rgba(242, 139, 130, 0.4);
+        color: var(--red);
+      }
+      .btn.w {
+        width: 100%;
+      }
+      .btn.g {
+        opacity: 0.45;
+      }
+      .btns {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-top: 12px;
+      }
+      .ban {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 60px;
+        border: 1px solid var(--div);
+        border-radius: 8px;
+        background: var(--surface);
+        padding: 8px 10px 8px 12px;
+        margin: 0 20px 10px;
+        font-weight: 500;
+      }
+      .ban .s {
+        flex: 1;
+      }
+      .ban.am {
+        background: rgba(230, 193, 122, 0.12);
+        border-color: rgba(230, 193, 122, 0.4);
+        color: var(--amb);
+      }
+      .ban.am .btn {
+        border-color: rgba(230, 193, 122, 0.4);
+        color: var(--amb);
+      }
+      .card {
+        border: 1px solid var(--div);
+        border-radius: 8px;
+        background: var(--surface);
+        padding: 16px;
+      }
+      .card h5 {
+        margin: 0 0 5px;
+        font-size: 16px;
+        font-weight: 500;
+      }
+      .card p {
+        margin: 0;
+        font-size: 14px;
+        line-height: 1.45;
+        color: var(--text2);
+      }
+      .card.red {
+        background: #2e242c;
+        border-color: rgba(242, 139, 130, 0.4);
+      }
+      .card.ok {
+        background: #1f2b32;
+        border-color: rgba(129, 201, 149, 0.4);
+      }
+      .toast {
+        position: absolute;
+        left: 14px;
+        right: 14px;
+        bottom: 76px;
+        z-index: 4;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        border: 1px solid rgba(129, 201, 149, 0.4);
+        background: #1f2b32;
+        border-radius: 10px;
+        padding: 8px 6px 8px 14px;
+        box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5);
+      }
+      .toast.red {
+        background: #33262c;
+        border-color: rgba(242, 139, 130, 0.45);
+      }
+      .toast.inf {
+        background: #2b2741;
+        border-color: rgba(145, 132, 217, 0.55);
+      }
+      .toast .s {
+        flex: 1;
+        font-size: 14px;
+        font-weight: 500;
+      }
+      .toast small {
+        display: block;
+        font-weight: 400;
+        color: var(--text2);
+        font-size: 12.5px;
+      }
+      .toast.mp {
+        bottom: 136px;
+      }
+      .tabs {
+        display: flex;
+        border-top: 1px solid var(--div);
+        background: var(--raised);
+        height: 62px;
+        flex: none;
+      }
+      .tabs span {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+        font-size: 10px;
+        font-weight: 500;
+        color: var(--muted);
+        position: relative;
+      }
+      .tabs .on {
+        color: var(--acc);
+      }
+      .tabs .on::before {
+        content: '';
+        position: absolute;
+        top: 5px;
+        left: 50%;
+        margin-left: -8px;
+        width: 16px;
+        height: 2px;
+        border-radius: 2px;
+        background: var(--accent);
+      }
+      .mini {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        height: 62px;
+        border-top: 1px solid var(--div);
+        background: var(--raised);
+        padding: 0 14px;
+        flex: none;
+      }
+      .mini .t {
+        flex: 1;
+        overflow: hidden;
+      }
+      .mini b {
+        display: block;
+        font-size: 14px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .mini small {
+        font-size: 11.5px;
+        color: var(--muted);
+      }
+      .pb {
+        width: 44px;
+        height: 44px;
+        border-radius: 99px;
+        border: 1px solid var(--accent);
+        display: grid;
+        place-items: center;
+        color: var(--acc);
+        flex: none;
+      }
+      .pb.big {
+        width: 72px;
+        height: 72px;
+      }
+      .pb.big svg {
+        width: 28px;
+        height: 28px;
+      }
+      .sheet {
+        position: absolute;
+        inset: auto 0 0;
+        z-index: 5;
+        background: var(--bg);
+        border: 1px solid var(--div);
+        border-bottom: 0;
+        border-radius: 22px 22px 0 0;
+        padding: 8px 20px 20px;
+        box-shadow: 0 -18px 44px rgba(0, 0, 0, 0.6);
+      }
+      .sheet::before {
+        content: '';
+        display: block;
+        width: 52px;
+        height: 4px;
+        border-radius: 9px;
+        background: var(--div);
+        margin: 0 auto 12px;
+      }
+      .sheet h5 {
+        margin: 0 0 10px;
+        font-size: 20px;
+        font-weight: 500;
+        letter-spacing: -0.3px;
+        line-height: 1.25;
+      }
+      .scrim {
+        position: absolute;
+        inset: 0;
+        background: rgba(16, 18, 32, 0.72);
+        z-index: 3;
+      }
+      .mn {
+        border-radius: 12px;
+        background: var(--surface);
+        overflow: hidden;
+        margin-bottom: 8px;
+      }
+      .mn div {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-height: 46px;
+        padding: 5px 14px;
+        border-bottom: 1px solid var(--line);
+        font-size: 15px;
+      }
+      .mn div:last-child {
+        border: 0;
+      }
+      .mn svg {
+        color: var(--icon);
+      }
+      .mn .r {
+        color: var(--red);
+      }
+      .mn .r svg {
+        color: var(--red);
+      }
+      .mn small {
+        display: block;
+        color: var(--muted);
+        font-size: 12.5px;
+        line-height: 1.3;
+      }
+      .mn .e {
+        margin-left: auto;
+      }
+      .mn.sm div {
+        min-height: 36px;
+        font-size: 14px;
+        padding-block: 2px;
+      }
+      .pop {
+        position: absolute;
+        z-index: 5;
+        background: var(--surface);
+        border: 1px solid var(--div);
+        border-radius: 8px;
+        padding: 16px;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+        display: grid;
+        gap: 9px;
+      }
+      .dlg {
+        position: absolute;
+        z-index: 5;
+        left: 22px;
+        right: 22px;
+        top: 50%;
+        transform: translateY(-50%);
+        background: var(--surface);
+        border: 1px solid var(--div);
+        border-radius: 14px;
+        padding: 20px;
+      }
+      .dlg h5 {
+        margin: 0 0 8px;
+        font-size: 19px;
+        font-weight: 500;
+        line-height: 1.25;
+      }
+      .dlg p {
+        margin: 0 0 8px;
+        font-size: 14px;
+        line-height: 1.5;
+      }
+      .k {
+        font-size: 11px;
+        letter-spacing: 0.8px;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .fld {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        height: 46px;
+        border: 1px solid var(--edge);
+        border-radius: 8px;
+        background: var(--surface);
+        padding: 0 12px;
+        font-size: 16px;
+        margin: 0 20px 10px;
+      }
+      .fld svg {
+        color: var(--muted);
+      }
+      .cur {
+        display: inline-block;
+        width: 2px;
+        height: 20px;
+        background: var(--acc);
+        vertical-align: -4px;
+        margin-left: 1px;
+      }
+      .seg {
+        display: flex;
+        margin: 0 20px 10px;
+        border: 1px solid var(--edge);
+        border-radius: 8px;
+      }
+      .seg span {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 42px;
+        font-size: 13.5px;
+        color: var(--text2);
+      }
+      .seg .on {
+        box-shadow: inset 0 0 0 1px var(--accent);
+        color: var(--acc);
+        border-radius: 7px;
+      }
+      .st {
+        font-size: 12.5px;
+        color: var(--muted);
+        margin: 0 20px 6px;
+      }
+      .mid {
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        gap: 6px;
+        padding: 0 14px;
+      }
+      .mid h5 {
+        margin: 6px 0 0;
+        font-size: 19px;
+        font-weight: 500;
+      }
+      .mid p {
+        font-size: 14.5px;
+        line-height: 1.5;
+        margin: 0;
+        max-width: 32ch;
+      }
+      .mid > svg {
+        width: 34px;
+        height: 34px;
+        color: var(--faint);
+      }
+      .loop {
+        border: 1px solid var(--div);
+        border-radius: 8px;
+        background: var(--surface);
+        padding: 12px 14px;
+        margin-bottom: 10px;
+      }
+      .wv {
+        display: flex;
+        align-items: center;
+        gap: 2px;
+        height: 52px;
+      }
+      .wv i {
+        flex: 1;
+        background: var(--accent);
+        border-radius: 2px;
+        opacity: 0.9;
+      }
+      .wv i.o {
+        background: #4a4c5c;
+      }
+      .trk {
+        height: 4px;
+        border-radius: 9px;
+        background: #4a4c5c;
+        position: relative;
+      }
+      .trk i {
+        position: absolute;
+        inset: 0 auto 0 0;
+        background: var(--accent);
+        border-radius: 9px;
+      }
+      .paper {
+        background: #fff;
+        color: #111;
+        border-radius: 4px;
+        flex: 1;
+        margin: 0 20px;
+        padding: 20px 16px;
+        overflow: hidden;
+      }
+      .staff {
+        height: 28px;
+        margin: 16px 0 26px;
+        background: repeating-linear-gradient(#0000 0 6px, #777 6px 7px);
+        position: relative;
+      }
+      .staff i {
+        position: absolute;
+        width: 9px;
+        height: 7px;
+        background: #111;
+        border-radius: 50%;
+        transform: rotate(-18deg);
+      }
+      .staff i::after {
+        content: '';
+        position: absolute;
+        right: 0;
+        bottom: 3px;
+        width: 1.3px;
+        height: 24px;
+        background: #111;
+        transform: rotate(18deg);
+        transform-origin: bottom;
+      }
+      .tb {
+        display: flex;
+        gap: 6px;
+        justify-content: center;
+        padding: 10px 12px 14px;
+      }
+      .lb {
+        display: grid;
+        justify-items: center;
+        gap: 3px;
+        font-size: 11px;
+        color: var(--text2);
+        width: 52px;
+      }
+      .kb {
+        display: flex;
+        height: 120px;
+        gap: 2px;
+        padding: 0 6px 8px;
+      }
+      .kb i {
+        flex: 1;
+        background: #dfe0e8;
+        border-radius: 0 0 5px 5px;
+      }
+      .big200 {
+        font-size: 20px;
+      }
+      .foc {
+        outline: 2px solid #fff;
+        outline-offset: 3px;
+        border-radius: 6px;
+      }
+      .tag {
+        position: absolute;
+        background: #fff;
+        color: #111;
+        font-size: 12.5px;
+        font-weight: 500;
+        padding: 4px 9px;
+        border-radius: 6px;
+        white-space: nowrap;
+      }
+      .side {
+        width: 210px;
+        border-right: 1px solid var(--div);
+        padding: 16px 10px;
+      }
+      .tabs.T span {
+        font-size: 11px;
+      }
+      .strip.s4 {
+        gap: 6px;
+      }
+      .s4 .chip {
+        padding: 0 11px;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="wrap">
+      <h1>Before you invite testers</h1>
+      <p>
+        Mocks for the OpenSpec change <b>ready-for-testers</b>, with made-up
+        songs. They show layout and words on a phone held upright; nothing here
+        is built yet. Choices that wait for an answer come first.
+      </p>
+    </header>
+    <main class="wrap">
+      <section id="d1">
+        <h2>
+          <span class="num">1</span>Messages float instead of pushing the list
+        </h2>
+        <p>
+          After saving in Add, a card appears above the list. Every row moves
+          down, and jumps back when the card goes, so the next tap lands on the
+          wrong song. The current spec asks for that card, so this needs your
+          yes.
+        </p>
+        <p class="def">
+          <b>I suggest</b
+          ><span
+            >One floating message, above the tabs. A success closes by itself. A
+            problem stays until you close it.</span
+          >
+        </p>
+        <p class="ask">
+          Is it fine to change the rule from the design we agreed before?
+        </p>
+        <div class="frames" tabindex="0">
+          <figure>
+            <figcaption>
+              Today<span
+                >the card pushes every row down, then they jump back</span
+              >
+            </figcaption>
+            <div class="app" style="height: 500px">
+              <div class="hd">
+                <h4>Add</h4>
+                <span class="ib f"
+                  ><svg aria-hidden="true"><use href="#i-search" /></svg></span
+                ><span class="ib"
+                  ><svg aria-hidden="true"><use href="#i-user" /></svg
+                ></span>
+              </div>
+              <div class="seg">
+                <span class="on">My Drive</span
+                ><span class="">Shared with you</span>
+              </div>
+              <div style="padding: 0 20px 8px">
+                <div class="card ok">
+                  <h5>Saved to library</h5>
+                  <p>Ave Verum - Alto</p>
+                  <div class="btns"><span class="btn">Dismiss</span></div>
+                </div>
+              </div>
+              <div class="body">
+                <div class="row">
+                  <svg aria-hidden="true"><use href="#i-note" /></svg
+                  ><span class="t"
+                    ><b>Ave Verum - Alto</b><small class="">3:10</small></span
+                  ><span class="btn a">Saved</span
+                  ><span class="more"
+                    ><svg aria-hidden="true"><use href="#i-dots" /></svg
+                  ></span>
+                </div>
+                <div class="row">
+                  <svg aria-hidden="true"><use href="#i-note" /></svg
+                  ><span class="t"
+                    ><b>Ave Verum - Bass</b><small class="">3:10</small></span
+                  ><span class="btn">Save</span
+                  ><span class="more"
+                    ><svg aria-hidden="true"><use href="#i-dots" /></svg
+                  ></span>
+                </div>
+              </div>
+              <div class="tabs">
+                <span class=""
+                  ><svg aria-hidden="true"><use href="#i-notes" /></svg
+                  >Library</span
+                ><span class="on"
+                  ><svg aria-hidden="true"><use href="#i-folderplus" /></svg
+                  >Add</span
+                ><span class=""
+                  ><svg aria-hidden="true"><use href="#i-clock" /></svg
+                  >Recents</span
+                ><span class=""
+                  ><svg aria-hidden="true"><use href="#i-toolbox" /></svg
+                  >Practice tools</span
+                >
+              </div>
+            </div>
+          </figure>
+          <figure>
+            <figcaption>
+              Planned<span
+                >rows stay still; the next save updates the same message</span
+              >
+            </figcaption>
+            <div class="app" style="height: 500px">
+              <div class="hd">
+                <h4>Add</h4>
+                <span class="ib f"
+                  ><svg aria-hidden="true"><use href="#i-search" /></svg></span
+                ><span class="ib"
+                  ><svg aria-hidden="true"><use href="#i-user" /></svg
+                ></span>
+              </div>
+              <div class="seg">
+                <span class="on">My Drive</span
+                ><span class="">Shared with you</span>
+              </div>
+              <div class="body">
+                <div class="row">
+                  <svg aria-hidden="true"><use href="#i-note" /></svg
+                  ><span class="t"
+                    ><b>Ave Verum - Alto</b><small class="">3:10</small></span
+                  ><span class="btn a">Saved</span
+                  ><span class="more"
+                    ><svg aria-hidden="true"><use href="#i-dots" /></svg
+                  ></span>
+                </div>
+                <div class="row">
+                  <svg aria-hidden="true"><use href="#i-note" /></svg
+                  ><span class="t"
+                    ><b>Ave Verum - Bass</b><small class="">3:10</small></span
+                  ><span class="btn a">Saved</span
+                  ><span class="more"
+                    ><svg aria-hidden="true"><use href="#i-dots" /></svg
+                  ></span>
+                </div>
+                <div class="row">
+                  <svg aria-hidden="true"><use href="#i-note" /></svg
+                  ><span class="t"
+                    ><b>Evening Hymn - Alto</b
+                    ><small class="">4:02</small></span
+                  ><span class="btn">Save</span
+                  ><span class="more"
+                    ><svg aria-hidden="true"><use href="#i-dots" /></svg
+                  ></span>
+                </div>
+                <div class="row">
+                  <svg aria-hidden="true"><use href="#i-note" /></svg
+                  ><span class="t"
+                    ><b>Evening Hymn - Tenor</b
+                    ><small class="">4:02</small></span
+                  ><span class="btn">Save</span
+                  ><span class="more"
+                    ><svg aria-hidden="true"><use href="#i-dots" /></svg
+                  ></span>
+                </div>
+              </div>
+              <div class="toast">
+                <span class="s"
+                  >2 songs saved<small
+                    >Ave Verum - Alto, Ave Verum - Bass</small
+                  ></span
+                ><span class="btn a">Open</span
+                ><span class="more" style="margin: 0"
+                  ><svg aria-hidden="true"><use href="#i-x" /></svg
+                ></span>
+              </div>
+              <div class="tabs">
+                <span class=""
+                  ><svg aria-hidden="true"><use href="#i-notes" /></svg
+                  >Library</span
+                ><span class="on"
+                  ><svg aria-hidden="true"><use href="#i-folderplus" /></svg
+                  >Add</span
+                ><span class=""
+                  ><svg aria-hidden="true"><use href="#i-clock" /></svg
+                  >Recents</span
+                ><span class=""
+                  ><svg aria-hidden="true"><use href="#i-toolbox" /></svg
+                  >Practice tools</span
+                >
+              </div>
+            </div>
+          </figure>
+          <figure>
+            <figcaption>
+              A problem<span
+                >stays until you close it, with the real reason</span
+              >
+            </figcaption>
+            <div class="app" style="height: 500px">
+              <div class="hd">
+                <h4>Library</h4>
+                <span class="ib f"
+                  ><svg aria-hidden="true"><use href="#i-sliders" /></svg></span
+                ><span class="ib f"
+                  ><svg aria-hidden="true"><use href="#i-search" /></svg></span
+                ><span class="ib"
+                  ><svg aria-hidden="true"><use href="#i-user" /></svg
+                ></span>
+              </div>
+              <div class="strip">
+                <span class="chip">Files</span><span class="chip">Tracks</span
+                ><span class="chip">Sheet music</span
+                ><span class="chip">Loops</span
+                ><span class="chip on">Playlists</span
+                ><span class="chip">Composites</span>
+              </div>
+              <div class="body">
+                <div class="row">
+                  <svg aria-hidden="true"><use href="#i-playlist" /></svg
+                  ><span class="t"
+                    ><b>Spring concert</b><small class="">12 items</small></span
+                  ><span class="pl"
+                    ><svg aria-hidden="true"><use href="#i-play" /></svg></span
+                  ><span class="more"
+                    ><svg aria-hidden="true"><use href="#i-dots" /></svg
+                  ></span>
+                </div>
+                <div class="row">
+                  <svg aria-hidden="true"><use href="#i-playlist" /></svg
+                  ><span class="t"
+                    ><b>Warm-ups</b><small class="">6 items</small></span
+                  ><span class="pl"
+                    ><svg aria-hidden="true"><use href="#i-play" /></svg></span
+                  ><span class="more"
+                    ><svg aria-hidden="true"><use href="#i-dots" /></svg
+                  ></span>
+                </div>
+                <div class="row">
+                  <svg aria-hidden="true"><use href="#i-playlist" /></svg
+                  ><span class="t"
+                    ><b>Sunday rehearsal</b
+                    ><small class="">9 items</small></span
+                  ><span class="pl"
+                    ><svg aria-hidden="true"><use href="#i-play" /></svg></span
+                  ><span class="more"
+                    ><svg aria-hidden="true"><use href="#i-dots" /></svg
+                  ></span>
+                </div>
+              </div>
+              <div class="toast red">
+                <span class="s"
+                  >Sign in to play this playlist<small
+                    >Its songs are in Google Drive</small
+                  ></span
+                ><span class="btn a">Sign in</span
+                ><span class="more" style="margin: 0"
+                  ><svg aria-hidden="true"><use href="#i-x" /></svg
+                ></span>
+              </div>
+              <div class="tabs">
+                <span class="on"
+                  ><svg aria-hidden="true"><use href="#i-notes" /></svg
+                  >Library</span
+                ><span class=""
+                  ><svg aria-hidden="true"><use href="#i-folderplus" /></svg
+                  >Add</span
+                ><span class=""
+                  ><svg aria-hidden="true"><use href="#i-clock" /></svg
+                  >Recents</span
+                ><span class=""
+                  ><svg aria-hidden="true"><use href="#i-toolbox" /></svg
+                  >Practice tools</span
+                >
+              </div>
+            </div>
+          </figure>
+        </div>
+      </section>
+      <section id="d2">
+        <h2><span class="num">2</span>How a tester asks for an invite</h2>
+        <p>
+          The app is invite-only at Google. Today someone who isn’t on the list
+          gets no explanation.
+        </p>
+        <p class="def">
+          <b>I suggest</b
+          ><span
+            >“Ask the person who sent you the app”, with no name or address in a
+            public page.</span
+          >
+        </p>
+        <p class="ask">
+          Should the app name you or show an address, or just point back to
+          whoever shared it?
+        </p>
+        <div class="frames" tabindex="0">
+          <figure>
+            <figcaption>
+              Not invited, or came back without signing in
+            </figcaption>
+            <div class="app" style="height: 360px">
+              <div class="hd">
+                <h4>Add</h4>
+                <span class="ib f"
+                  ><svg aria-hidden="true"><use href="#i-search" /></svg></span
+                ><span class="ib"
+                  ><svg aria-hidden="true"><use href="#i-user" /></svg
+                ></span>
+              </div>
+              <div style="padding: 0 20px">
+                <div class="card red">
+                  <h5>Google didn’t let you in</h5>
+                  <p>
+                    Choir LMS is invite-only while it’s being tested. Ask the
+                    person who sent you the app to add your Google address, then
+                    try again.
+                  </p>
+                  <div class="btns"><span class="btn a">Try again</span></div>
+                </div>
+              </div>
+              <div style="flex: 1"></div>
+              <div class="tabs">
+                <span class=""
+                  ><svg aria-hidden="true"><use href="#i-notes" /></svg
+                  >Library</span
+                ><span class="on"
+                  ><svg aria-hidden="true"><use href="#i-folderplus" /></svg
+                  >Add</span
+                ><span class=""
+                  ><svg aria-hidden="true"><use href="#i-clock" /></svg
+                  >Recents</span
+                ><span class=""
+                  ><svg aria-hidden="true"><use href="#i-toolbox" /></svg
+                  >Practice tools</span
+                >
+              </div>
+            </div>
+          </figure>
+          <figure>
+            <figcaption>Drive box left unticked</figcaption>
+            <div class="app" style="height: 360px">
+              <div class="hd">
+                <h4>Add</h4>
+                <span class="ib f"
+                  ><svg aria-hidden="true"><use href="#i-search" /></svg></span
+                ><span class="ib"
+                  ><svg aria-hidden="true"><use href="#i-user" /></svg
+                ></span>
+              </div>
+              <div style="padding: 0 20px">
+                <div class="card red">
+                  <h5>Google Drive access wasn’t ticked</h5>
+                  <p>
+                    You’re signed in, but the app can’t see your files yet. Sign
+                    in again and tick the Google Drive box on Google’s page.
+                  </p>
+                  <div class="btns">
+                    <span class="btn a">Sign in again</span>
+                  </div>
+                </div>
+              </div>
+              <div style="flex: 1"></div>
+              <div class="tabs">
+                <span class=""
+                  ><svg aria-hidden="true"><use href="#i-notes" /></svg
+                  >Library</span
+                ><span class="on"
+                  ><svg aria-hidden="true"><use href="#i-folderplus" /></svg
+                  >Add</span
+                ><span class=""
+                  ><svg aria-hidden="true"><use href="#i-clock" /></svg
+                  >Recents</span
+                ><span class=""
+                  ><svg aria-hidden="true"><use href="#i-toolbox" /></svg
+                  >Practice tools</span
+                >
+              </div>
+            </div>
+          </figure>
+          <figure>
+            <figcaption>Sign-in window blocked</figcaption>
+            <div class="app" style="height: 360px">
+              <div class="hd">
+                <h4>Add</h4>
+                <span class="ib f"
+                  ><svg aria-hidden="true"><use href="#i-search" /></svg></span
+                ><span class="ib"
+                  ><svg aria-hidden="true"><use href="#i-user" /></svg
+                ></span>
+              </div>
+              <div style="padding: 0 20px">
+                <div class="card red">
+                  <h5>The sign-in window was blocked</h5>
+                  <p>
+                    Your browser stopped Google’s window from opening. Press
+                    Connect again and allow it.
+                  </p>
+                  <div class="btns"><span class="btn a">Connect</span></div>
+                </div>
+              </div>
+              <div style="flex: 1"></div>
+              <div class="tabs">
+                <span class=""
+                  ><svg aria-hidden="true"><use href="#i-notes" /></svg
+                  >Library</span
+                ><span class="on"
+                  ><svg aria-hidden="true"><use href="#i-folderplus" /></svg
+                  >Add</span
+                ><span class=""
+                  ><svg aria-hidden="true"><use href="#i-clock" /></svg
+                  >Recents</span
+                ><span class=""
+                  ><svg aria-hidden="true"><use href="#i-toolbox" /></svg
+                  >Practice tools</span
+                >
+              </div>
+            </div>
+          </figure>
+        </div>
+      </section>
+      <section id="d3">
+        <h2><span class="num">3</span>Where a problem report goes</h2>
+        <p>
+          I first planned a GitHub issue. Drawing it changed my mind: most
+          singers have no GitHub account, and issues are public.
+        </p>
+        <p class="def">
+          <b>I suggest</b
+          ><span
+            >A. They copy the report and send it to you in whatever chat you
+            share. Settings also shows the version.</span
+          >
+        </p>
+        <p class="ask">A or B?</p>
+        <div class="frames" tabindex="0">
+          <figure class="best">
+            <figcaption>
+              A. Copy the report<span
+                >works for everyone; they send it to you as they like</span
+              >
+            </figcaption>
+            <div class="app" style="height: 520px">
+              <div class="hd">
+                <h4>Report a problem</h4>
+                <span class="ib"
+                  ><svg aria-hidden="true"><use href="#i-left" /></svg></span
+                ><span class="ib"
+                  ><svg aria-hidden="true"><use href="#i-x" /></svg
+                ></span>
+              </div>
+              <div style="padding: 0 20px; display: grid; gap: 12px">
+                <p style="margin: 0; font-size: 14.5px">
+                  Say what happened in your own words. The rest is filled in,
+                  and nothing from your library is included.
+                </p>
+                <div
+                  class="card"
+                  style="min-height: 92px; font-size: 16px; color: var(--text)"
+                >
+                  I pressed Play and nothing happened<i class="cur"></i>
+                </div>
+                <div
+                  class="card"
+                  style="
+                    padding: 12px 14px;
+                    font-size: 13px;
+                    color: var(--muted);
+                  "
+                >
+                  Version 2 Jan 2027, e523355<br />Safari, iPhone, Home Screen
+                  app<br />390 × 844
+                </div>
+                <span class="btn a w"
+                  ><svg aria-hidden="true"><use href="#i-copy" /></svg>Copy
+                  report</span
+                >
+                <p style="margin: 0; font-size: 13px">
+                  Then paste it in a message to whoever invited you.
+                </p>
+              </div>
+            </div>
+          </figure>
+          <figure>
+            <figcaption>
+              B. GitHub issue<span
+                >you get a tidy list, but testers need an account</span
+              >
+            </figcaption>
+            <div class="app" style="height: 520px">
+              <div class="hd">
+                <h4>Report a problem</h4>
+                <span class="ib"
+                  ><svg aria-hidden="true"><use href="#i-left" /></svg></span
+                ><span class="ib"
+                  ><svg aria-hidden="true"><use href="#i-x" /></svg
+                ></span>
+              </div>
+              <div style="padding: 0 20px; display: grid; gap: 12px">
+                <p style="margin: 0; font-size: 14.5px">
+                  Opens a form on GitHub with the version and browser filled in.
+                  Anyone can read it there.
+                </p>
+                <div
+                  class="card"
+                  style="
+                    padding: 12px 14px;
+                    font-size: 13px;
+                    color: var(--muted);
+                  "
+                >
+                  Version 2 Jan 2027, e523355<br />Safari, iPhone, Home Screen
+                  app<br />390 × 844
+                </div>
+                <span class="btn a w"
+                  ><svg aria-hidden="true"><use href="#i-out" /></svg>Open
+                  GitHub</span
+                >
+              </div>
+            </div>
+          </figure>
+          <figure>
+            <figcaption>
+              Settings<span>the version, and where to report</span>
+            </figcaption>
+            <div class="app" style="height: 440px">
+              <div class="hd">
+                <h4>Settings</h4>
+                <span class="ib"
+                  ><svg aria-hidden="true"><use href="#i-x" /></svg
+                ></span>
+              </div>
+              <div style="padding: 0 20px">
+                <div class="mn">
+                  <div class="">
+                    <svg aria-hidden="true"><use href="#i-offline" /></svg
+                    ><span>Offline storage</span
+                    ><span class="e"
+                      ><svg aria-hidden="true"><use href="#i-right" /></svg
+                    ></span>
+                  </div>
+                  <div class="">
+                    <svg aria-hidden="true"><use href="#i-mic" /></svg
+                    ><span>Microphone</span
+                    ><span class="e"
+                      ><svg aria-hidden="true"><use href="#i-right" /></svg
+                    ></span>
+                  </div>
+                  <div class="">
+                    <svg aria-hidden="true"><use href="#i-piano" /></svg
+                    ><span>Piano</span
+                    ><span class="e"
+                      ><svg aria-hidden="true"><use href="#i-right" /></svg
+                    ></span>
+                  </div>
+                  <div class="">
+                    <svg aria-hidden="true"><use href="#i-notes" /></svg
+                    ><span>My parts</span
+                    ><span class="e"
+                      ><svg aria-hidden="true"><use href="#i-right" /></svg
+                    ></span>
+                  </div>
+                </div>
+                <div class="mn">
+                  <div class="">
+                    <svg aria-hidden="true"><use href="#i-info" /></svg
+                    ><span>Report a problem</span
+                    ><span class="e"
+                      ><svg aria-hidden="true"><use href="#i-right" /></svg
+                    ></span>
+                  </div>
+                </div>
+                <p
+                  style="
+                    font-size: 13px;
+                    color: var(--muted);
+                    text-align: center;
+                    margin-top: 14px;
+                  "
+                >
+                  Version 2 Jan 2027 · e523355
+                </p>
+              </div>
+            </div>
+          </figure>
+        </div>
+      </section>
+      <section id="d4">
+        <h2>
+          <span class="num">4</span>Warning that the browser can delete the
+          library
+        </h2>
+        <p>
+          The library is kept in the browser, and Safari deletes it after seven
+          days without a visit unless the app is on the Home Screen. A warning
+          on every start would annoy; none at all could cost someone their work.
+        </p>
+        <p class="def">
+          <b>I suggest</b
+          ><span
+            >One note at the first save, only where the risk is real. Then a
+            reminder to back up after 20 new items.</span
+          >
+        </p>
+        <p class="ask">
+          Is one note plus an occasional reminder the right amount?
+        </p>
+        <div class="frames" tabindex="0">
+          <figure>
+            <figcaption>At the first save in Safari</figcaption>
+            <div class="app" style="height: 560px">
+              <div class="hd">
+                <h4>Library</h4>
+                <span class="ib f"
+                  ><svg aria-hidden="true"><use href="#i-sliders" /></svg></span
+                ><span class="ib f"
+                  ><svg aria-hidden="true"><use href="#i-search" /></svg></span
+                ><span class="ib"
+                  ><svg aria-hidden="true"><use href="#i-user" /></svg
+                ></span>
+              </div>
+              <div class="strip">
+                <span class="chip on">Files</span
+                ><span class="chip">Tracks</span
+                ><span class="chip">Sheet music</span
+                ><span class="chip">Loops</span
+                ><span class="chip">Playlists</span
+                ><span class="chip">Composites</span>
+              </div>
+              <div class="body">
+                <div class="row">
+                  <svg aria-hidden="true"><use href="#i-note" /></svg
+                  ><span class="t"
+                    ><b>Ave Verum - Alto</b><small class="">3:10</small></span
+                  ><span class="pl"
+                    ><svg aria-hidden="true"><use href="#i-play" /></svg></span
+                  ><span class="more"
+                    ><svg aria-hidden="true"><use href="#i-dots" /></svg
+                  ></span>
+                </div>
+                <div class="row">
+                  <svg aria-hidden="true"><use href="#i-note" /></svg
+                  ><span class="t"
+                    ><b>Ave Verum - Bass</b><small class="">3:10</small></span
+                  ><span class="pl"
+                    ><svg aria-hidden="true"><use href="#i-play" /></svg></span
+                  ><span class="more"
+                    ><svg aria-hidden="true"><use href="#i-dots" /></svg
+                  ></span>
+                </div>
+                <div class="row">
+                  <svg aria-hidden="true"><use href="#i-note" /></svg
+                  ><span class="t"
+                    ><b>Evening Hymn - Alto</b
+                    ><small class="">4:02</small></span
+                  ><span class="pl"
+                    ><svg aria-hidden="true"><use href="#i-play" /></svg></span
+                  ><span class="more"
+                    ><svg aria-hidden="true"><use href="#i-dots" /></svg
+                  ></span>
+                </div>
+              </div>
+              <div class="scrim"></div>
+              <div class="sheet" style="">
+                <h5>Keep your library safe</h5>
+                <p style="font-size: 14.5px; line-height: 1.5">
+                  Your library is kept in this browser. Safari can delete it
+                  after a week without a visit.
+                </p>
+                <div class="mn">
+                  <div class="">
+                    <svg aria-hidden="true"><use href="#i-plus" /></svg
+                    ><span
+                      >Add to the Home Screen<small
+                        >Stops Safari from deleting it</small
+                      ></span
+                    ><span class="e"
+                      ><svg aria-hidden="true"><use href="#i-right" /></svg
+                    ></span>
+                  </div>
+                  <div class="">
+                    <svg aria-hidden="true"><use href="#i-copy" /></svg
+                    ><span
+                      >Back up to Drive<small
+                        >A copy you can restore any time</small
+                      ></span
+                    ><span class="e"
+                      ><svg aria-hidden="true"><use href="#i-right" /></svg
+                    ></span>
+                  </div>
+                </div>
+                <span class="btn w">Not now</span>
+              </div>
+            </div>
+          </figure>
+          <figure>
+            <figcaption>
+              The reminder<span>after 20 new items without a backup</span>
+            </figcaption>
+            <div class="app" style="height: 560px">
+              <div class="hd">
+                <h4>Library</h4>
+                <span class="ib f"
+                  ><svg aria-hidden="true"><use href="#i-sliders" /></svg></span
+                ><span class="ib f"
+                  ><svg aria-hidden="true"><use href="#i-search" /></svg></span
+                ><span class="ib"
+                  ><svg aria-hidden="true"><use href="#i-user" /></svg
+                ></span>
+              </div>
+              <div class="strip">
+                <span class="chip on">Files</span
+                ><span class="chip">Tracks</span
+                ><span class="chip">Sheet music</span
+                ><span class="chip">Loops</span
+                ><span class="chip">Playlists</span
+                ><span class="chip">Composites</span>
+              </div>
+              <div class="body">
+                <div class="row">
+                  <svg aria-hidden="true"><use href="#i-note" /></svg
+                  ><span class="t"
+                    ><b>Ave Verum - Alto</b><small class="">3:10</small></span
+                  ><span class="pl"
+                    ><svg aria-hidden="true"><use href="#i-play" /></svg></span
+                  ><span class="more"
+                    ><svg aria-hidden="true"><use href="#i-dots" /></svg
+                  ></span>
+                </div>
+                <div class="row">
+                  <svg aria-hidden="true"><use href="#i-note" /></svg
+                  ><span class="t"
+                    ><b>Ave Verum - Bass</b><small class="">3:10</small></span
+                  ><span class="pl"
+                    ><svg aria-hidden="true"><use href="#i-play" /></svg></span
+                  ><span class="more"
+                    ><svg aria-hidden="true"><use href="#i-dots" /></svg
+                  ></span>
+                </div>
+                <div class="row">
+                  <svg aria-hidden="true"><use href="#i-note" /></svg
+                  ><span class="t"
+                    ><b>Evening Hymn - Alto</b
+                    ><small class="">4:02</small></span
+                  ><span class="pl"
+                    ><svg aria-hidden="true"><use href="#i-play" /></svg></span
+                  ><span class="more"
+                    ><svg aria-hidden="true"><use href="#i-dots" /></svg
+                  ></span>
+                </div>
+                <div class="row">
+                  <svg aria-hidden="true"><use href="#i-note" /></svg
+                  ><span class="t"
+                    ><b>Evening Hymn - Tenor</b
+                    ><small class="">4:02</small></span
+                  ><span class="pl"
+                    ><svg aria-hidden="true"><use href="#i-play" /></svg></span
+                  ><span class="more"
+                    ><svg aria-hidden="true"><use href="#i-dots" /></svg
+                  ></span>
+                </div>
+              </div>
+              <div class="toast inf">
+                <span class="s">20 new items since your last backup</span
+                ><span class="btn a">Back up</span
+                ><span class="more" style="margin: 0"
+                  ><svg aria-hidden="true"><use href="#i-x" /></svg
+                ></span>
+              </div>
+              <div class="tabs">
+                <span class="on"
+                  ><svg aria-hidden="true"><use href="#i-notes" /></svg
+                  >Library</span
+                ><span class=""
+                  ><svg aria-hidden="true"><use href="#i-folderplus" /></svg
+                  >Add</span
+                ><span class=""
+                  ><svg aria-hidden="true"><use href="#i-clock" /></svg
+                  >Recents</span
+                ><span class=""
+                  ><svg aria-hidden="true"><use href="#i-toolbox" /></svg
+                  >Practice tools</span
+                >
+              </div>
+            </div>
+          </figure>
+        </div>
+      </section>
+      <section>
+        <h3>Connecting from Add and from an empty library</h3>
+        <div class="frames" tabindex="0">
+          <figure>
+            <figcaption>Today</figcaption>
+            <div class="app" style="height: 440px">
+              <div class="hd">
+                <h4>Add</h4>
+                <span class="ib f"
+                  ><svg aria-hidden="true"><use href="#i-search" /></svg></span
+                ><span class="ib"
+                  ><svg aria-hidden="true"><use href="#i-user" /></svg
+                ></span>
+              </div>
+              <div class="seg">
+                <span class="on">My Drive</span
+                ><span class="">Shared with you</span>
+              </div>
+              <div style="padding: 0 20px">
+                <div class="card">
+                  <h5>Connect Google Drive</h5>
+                  <p>Connect Google Drive to browse folders and add songs.</p>
+                </div>
+              </div>
+              <div style="flex: 1"></div>
+              <div class="tabs">
+                <span class=""
+                  ><svg aria-hidden="true"><use href="#i-notes" /></svg
+                  >Library</span
+                ><span class="on"
+                  ><svg aria-hidden="true"><use href="#i-folderplus" /></svg
+                  >Add</span
+                ><span class=""
+                  ><svg aria-hidden="true"><use href="#i-clock" /></svg
+                  >Recents</span
+                ><span class=""
+                  ><svg aria-hidden="true"><use href="#i-toolbox" /></svg
+                  >Practice tools</span
+                >
+              </div>
+            </div>
+          </figure>
+          <figure>
+            <figcaption>
+              Planned<span>the same button as the Library</span>
+            </figcaption>
+            <div class="app" style="height: 440px">
+              <div class="hd">
+                <h4>Add</h4>
+                <span class="ib f"
+                  ><svg aria-hidden="true"><use href="#i-search" /></svg></span
+                ><span class="ib"
+                  ><svg aria-hidden="true"><use href="#i-user" /></svg
+                ></span>
+              </div>
+              <div class="seg">
+                <span class="on">My Drive</span
+                ><span class="">Shared with you</span>
+              </div>
+              <div style="padding: 0 20px">
+                <div class="card">
+                  <h5>Connect Google Drive</h5>
+                  <p>
+                    Sign in to browse your choir’s folders and add songs. Your
+                    files stay in Google Drive.
+                  </p>
+                  <div class="btns">
+                    <span class="btn a">Connect</span
+                    ><span class="btn"
+                      ><svg aria-hidden="true"><use href="#i-video" /></svg>Add
+                      a YouTube link</span
+                    >
+                  </div>
+                </div>
+              </div>
+              <div style="flex: 1"></div>
+              <div class="tabs">
+                <span class=""
+                  ><svg aria-hidden="true"><use href="#i-notes" /></svg
+                  >Library</span
+                ><span class="on"
+                  ><svg aria-hidden="true"><use href="#i-folderplus" /></svg
+                  >Add</span
+                ><span class=""
+                  ><svg aria-hidden="true"><use href="#i-clock" /></svg
+                  >Recents</span
+                ><span class=""
+                  ><svg aria-hidden="true"><use href="#i-toolbox" /></svg
+                  >Practice tools</span
+                >
+              </div>
+            </div>
+          </figure>
+          <figure>
+            <figcaption>
+              An empty library<span>the banner shows here too</span>
+            </figcaption>
+            <div class="app" style="height: 440px">
+              <div class="hd">
+                <h4>Library</h4>
+                <span class="ib f"
+                  ><svg aria-hidden="true"><use href="#i-sliders" /></svg></span
+                ><span class="ib f"
+                  ><svg aria-hidden="true"><use href="#i-search" /></svg></span
+                ><span class="ib"
+                  ><svg aria-hidden="true"><use href="#i-user" /></svg
+                ></span>
+              </div>
+              <div class="strip">
+                <span class="chip on">Files</span
+                ><span class="chip">Tracks</span
+                ><span class="chip">Sheet music</span
+                ><span class="chip">Loops</span
+                ><span class="chip">Playlists</span
+                ><span class="chip">Composites</span>
+              </div>
+              <div class="ban">
+                <svg aria-hidden="true"><use href="#i-cloudslash" /></svg
+                ><span class="s">Connect Google Drive</span
+                ><span class="btn a">Connect</span>
+              </div>
+              <div class="body">
+                <div class="mid">
+                  <svg aria-hidden="true"><use href="#i-folder" /></svg>
+                  <h5>Nothing saved yet</h5>
+                  <p>
+                    Songs you add from Google Drive, YouTube or this device show
+                    up here.
+                  </p>
+                  <div class="btns"><span class="btn a">Go to Add</span></div>
+                </div>
+              </div>
+              <div class="tabs">
+                <span class="on"
+                  ><svg aria-hidden="true"><use href="#i-notes" /></svg
+                  >Library</span
+                ><span class=""
+                  ><svg aria-hidden="true"><use href="#i-folderplus" /></svg
+                  >Add</span
+                ><span class=""
+                  ><svg aria-hidden="true"><use href="#i-clock" /></svg
+                  >Recents</span
+                ><span class=""
+                  ><svg aria-hidden="true"><use href="#i-toolbox" /></svg
+                  >Practice tools</span
+                >
+              </div>
+            </div>
+          </figure>
+        </div>
+      </section>
+      <section>
+        <h3>Searching inside shared folders</h3>
+        <div class="frames" tabindex="0">
+          <figure>
+            <figcaption>Today</figcaption>
+            <div class="app" style="height: 440px">
+              <div class="hd">
+                <h4>Add</h4>
+                <span class="ib f"
+                  ><svg aria-hidden="true"><use href="#i-search" /></svg></span
+                ><span class="ib"
+                  ><svg aria-hidden="true"><use href="#i-user" /></svg
+                ></span>
+              </div>
+              <div class="fld">
+                <svg aria-hidden="true"><use href="#i-search" /></svg
+                ><span style="flex: 1">alto<i class="cur"></i></span
+                ><svg aria-hidden="true"><use href="#i-x" /></svg>
+              </div>
+              <div class="seg">
+                <span class="">My Drive</span
+                ><span class="on">Shared with you</span>
+              </div>
+              <div style="padding: 0 20px">
+                <div class="card">
+                  <h5>No search results</h5>
+                  <p>No folders or supported audio matched “alto”.</p>
+                </div>
+              </div>
+              <div style="flex: 1"></div>
+              <div class="tabs">
+                <span class=""
+                  ><svg aria-hidden="true"><use href="#i-notes" /></svg
+                  >Library</span
+                ><span class="on"
+                  ><svg aria-hidden="true"><use href="#i-folderplus" /></svg
+                  >Add</span
+                ><span class=""
+                  ><svg aria-hidden="true"><use href="#i-clock" /></svg
+                  >Recents</span
+                ><span class=""
+                  ><svg aria-hidden="true"><use href="#i-toolbox" /></svg
+                  >Practice tools</span
+                >
+              </div>
+            </div>
+          </figure>
+          <figure>
+            <figcaption>
+              Planned<span>songs inside shared folders, as they are found</span>
+            </figcaption>
+            <div class="app" style="height: 440px">
+              <div class="hd">
+                <h4>Add</h4>
+                <span class="ib f"
+                  ><svg aria-hidden="true"><use href="#i-search" /></svg></span
+                ><span class="ib"
+                  ><svg aria-hidden="true"><use href="#i-user" /></svg
+                ></span>
+              </div>
+              <div class="fld">
+                <svg aria-hidden="true"><use href="#i-search" /></svg
+                ><span style="flex: 1">alto<i class="cur"></i></span
+                ><svg aria-hidden="true"><use href="#i-x" /></svg>
+              </div>
+              <div class="seg">
+                <span class="">My Drive</span
+                ><span class="on">Shared with you</span>
+              </div>
+              <div class="st">3 found · searching 12 more folders…</div>
+              <div class="body">
+                <div class="row">
+                  <svg aria-hidden="true"><use href="#i-note" /></svg
+                  ><span class="t"
+                    ><b>Ave Verum - <mark>Alto</mark></b
+                    ><small class=""
+                      >Spring concert › <mark>Alto</mark></small
+                    ></span
+                  ><span class="btn">Save</span
+                  ><span class="more"
+                    ><svg aria-hidden="true"><use href="#i-dots" /></svg
+                  ></span>
+                </div>
+                <div class="row">
+                  <svg aria-hidden="true"><use href="#i-note" /></svg
+                  ><span class="t"
+                    ><b>Locus Iste - <mark>Alto</mark></b
+                    ><small class=""
+                      >Spring concert › <mark>Alto</mark></small
+                    ></span
+                  ><span class="btn">Save</span
+                  ><span class="more"
+                    ><svg aria-hidden="true"><use href="#i-dots" /></svg
+                  ></span>
+                </div>
+                <div class="row">
+                  <svg aria-hidden="true"><use href="#i-folder" /></svg
+                  ><span class="t"
+                    ><b><mark>Alto</mark></b
+                    ><small class="">Spring concert</small></span
+                  ><span class="more"
+                    ><svg aria-hidden="true"><use href="#i-dots" /></svg
+                  ></span>
+                </div>
+              </div>
+              <div class="tabs">
+                <span class=""
+                  ><svg aria-hidden="true"><use href="#i-notes" /></svg
+                  >Library</span
+                ><span class="on"
+                  ><svg aria-hidden="true"><use href="#i-folderplus" /></svg
+                  >Add</span
+                ><span class=""
+                  ><svg aria-hidden="true"><use href="#i-clock" /></svg
+                  >Recents</span
+                ><span class=""
+                  ><svg aria-hidden="true"><use href="#i-toolbox" /></svg
+                  >Practice tools</span
+                >
+              </div>
+            </div>
+          </figure>
+          <figure>
+            <figcaption>When it stops at the limit</figcaption>
+            <div class="app" style="height: 440px">
+              <div class="hd">
+                <h4>Add</h4>
+                <span class="ib f"
+                  ><svg aria-hidden="true"><use href="#i-search" /></svg></span
+                ><span class="ib"
+                  ><svg aria-hidden="true"><use href="#i-user" /></svg
+                ></span>
+              </div>
+              <div class="fld">
+                <svg aria-hidden="true"><use href="#i-search" /></svg
+                ><span style="flex: 1">sanctus<i class="cur"></i></span
+                ><svg aria-hidden="true"><use href="#i-x" /></svg>
+              </div>
+              <div class="seg">
+                <span class="">My Drive</span
+                ><span class="on">Shared with you</span>
+              </div>
+              <div style="padding: 0 20px">
+                <div class="card">
+                  <h5>Not found in the first 200 folders</h5>
+                  <p>
+                    You have more shared folders than that. Open the one you
+                    need and search inside it.
+                  </p>
+                  <div class="btns">
+                    <span class="btn a">Keep searching</span>
+                  </div>
+                </div>
+              </div>
+              <div style="flex: 1"></div>
+              <div class="tabs">
+                <span class=""
+                  ><svg aria-hidden="true"><use href="#i-notes" /></svg
+                  >Library</span
+                ><span class="on"
+                  ><svg aria-hidden="true"><use href="#i-folderplus" /></svg
+                  >Add</span
+                ><span class=""
+                  ><svg aria-hidden="true"><use href="#i-clock" /></svg
+                  >Recents</span
+                ><span class=""
+                  ><svg aria-hidden="true"><use href="#i-toolbox" /></svg
+                  >Practice tools</span
+                >
+              </div>
+            </div>
+          </figure>
+        </div>
+      </section>
+      <section>
+        <h3>Library search by any word</h3>
+        <div class="frames" tabindex="0">
+          <figure>
+            <figcaption>Today</figcaption>
+            <div class="app" style="height: 360px">
+              <div class="hd">
+                <h4>Library</h4>
+                <span class="ib f"
+                  ><svg aria-hidden="true"><use href="#i-sliders" /></svg></span
+                ><span class="ib f"
+                  ><svg aria-hidden="true"><use href="#i-search" /></svg></span
+                ><span class="ib"
+                  ><svg aria-hidden="true"><use href="#i-user" /></svg
+                ></span>
+              </div>
+              <div class="fld">
+                <svg aria-hidden="true"><use href="#i-search" /></svg
+                ><span style="flex: 1">evening tenor<i class="cur"></i></span
+                ><svg aria-hidden="true"><use href="#i-x" /></svg>
+              </div>
+              <div class="body">
+                <div class="mid">
+                  <svg aria-hidden="true"><use href="#i-search" /></svg>
+                  <h5>No matches</h5>
+                  <p>Nothing in this folder matches “evening tenor”.</p>
+                </div>
+              </div>
+              <div class="tabs">
+                <span class="on"
+                  ><svg aria-hidden="true"><use href="#i-notes" /></svg
+                  >Library</span
+                ><span class=""
+                  ><svg aria-hidden="true"><use href="#i-folderplus" /></svg
+                  >Add</span
+                ><span class=""
+                  ><svg aria-hidden="true"><use href="#i-clock" /></svg
+                  >Recents</span
+                ><span class=""
+                  ><svg aria-hidden="true"><use href="#i-toolbox" /></svg
+                  >Practice tools</span
+                >
+              </div>
+            </div>
+          </figure>
+          <figure>
+            <figcaption>
+              Planned<span>every word counts, in any order</span>
+            </figcaption>
+            <div class="app" style="height: 360px">
+              <div class="hd">
+                <h4>Library</h4>
+                <span class="ib f"
+                  ><svg aria-hidden="true"><use href="#i-sliders" /></svg></span
+                ><span class="ib f"
+                  ><svg aria-hidden="true"><use href="#i-search" /></svg></span
+                ><span class="ib"
+                  ><svg aria-hidden="true"><use href="#i-user" /></svg
+                ></span>
+              </div>
+              <div class="fld">
+                <svg aria-hidden="true"><use href="#i-search" /></svg
+                ><span style="flex: 1">evening tenor<i class="cur"></i></span
+                ><svg aria-hidden="true"><use href="#i-x" /></svg>
+              </div>
+              <div class="body">
+                <div class="row">
+                  <svg aria-hidden="true"><use href="#i-note" /></svg
+                  ><span class="t"
+                    ><b><mark>Evening</mark> Hymn - <mark>Tenor</mark></b
+                    ><small class="">4:02</small></span
+                  ><span class="pl"
+                    ><svg aria-hidden="true"><use href="#i-play" /></svg></span
+                  ><span class="more"
+                    ><svg aria-hidden="true"><use href="#i-dots" /></svg
+                  ></span>
+                </div>
+                <div class="row">
+                  <svg aria-hidden="true"><use href="#i-folder" /></svg
+                  ><span class="t"
+                    ><b>Songs for an <mark>evening</mark></b
+                    ><small class=""
+                      >Folder · <mark>tenor</mark> tag</small
+                    ></span
+                  ><span class="more"
+                    ><svg aria-hidden="true"><use href="#i-dots" /></svg
+                  ></span>
+                </div>
+              </div>
+              <div class="tabs">
+                <span class="on"
+                  ><svg aria-hidden="true"><use href="#i-notes" /></svg
+                  >Library</span
+                ><span class=""
+                  ><svg aria-hidden="true"><use href="#i-folderplus" /></svg
+                  >Add</span
+                ><span class=""
+                  ><svg aria-hidden="true"><use href="#i-clock" /></svg
+                  >Recents</span
+                ><span class=""
+                  ><svg aria-hidden="true"><use href="#i-toolbox" /></svg
+                  >Practice tools</span
+                >
+              </div>
+            </div>
+          </figure>
+        </div>
+      </section>
+      <section>
+        <h3>Coming back after an hour</h3>
+        <div class="frames" tabindex="0">
+          <figure>
+            <figcaption>Today</figcaption>
+            <div class="app" style="">
+              <div class="hd">
+                <h4>Library</h4>
+                <span class="ib f"
+                  ><svg aria-hidden="true"><use href="#i-sliders" /></svg></span
+                ><span class="ib f"
+                  ><svg aria-hidden="true"><use href="#i-search" /></svg></span
+                ><span class="ib"
+                  ><svg aria-hidden="true"><use href="#i-user" /></svg
+                ></span>
+              </div>
+              <div class="strip">
+                <span class="chip on">Files</span
+                ><span class="chip">Tracks</span
+                ><span class="chip">Sheet music</span
+                ><span class="chip">Loops</span
+                ><span class="chip">Playlists</span
+                ><span class="chip">Composites</span>
+              </div>
+              <div class="ban am">
+                <svg aria-hidden="true"><use href="#i-cloudslash" /></svg
+                ><span class="s">Drive disconnected</span
+                ><span class="btn a">Reconnect</span>
+              </div>
+              <div class="body">
+                <div class="row dim" style="min-height: 78px">
+                  <svg aria-hidden="true"><use href="#i-note" /></svg
+                  ><span class="t"
+                    ><b>Ave Verum - Alto</b
+                    ><small class="bad"
+                      >Reconnect Google Drive to play this track.<br />Track
+                      unavailable</small
+                    ></span
+                  ><span class="more"
+                    ><svg aria-hidden="true"><use href="#i-dots" /></svg
+                  ></span>
+                </div>
+                <div class="row dim" style="min-height: 78px">
+                  <svg aria-hidden="true"><use href="#i-note" /></svg
+                  ><span class="t"
+                    ><b>Ave Verum - Bass</b
+                    ><small class="bad"
+                      >Reconnect Google Drive to play this track.<br />Track
+                      unavailable</small
+                    ></span
+                  ><span class="more"
+                    ><svg aria-hidden="true"><use href="#i-dots" /></svg
+                  ></span>
+                </div>
+                <div class="row dim" style="min-height: 78px">
+                  <svg aria-hidden="true"><use href="#i-note" /></svg
+                  ><span class="t"
+                    ><b>Evening Hymn - Alto</b
+                    ><small class="bad"
+                      >Reconnect Google Drive to play this track.<br />Track
+                      unavailable</small
+                    ></span
+                  ><span class="more"
+                    ><svg aria-hidden="true"><use href="#i-dots" /></svg
+                  ></span>
+                </div>
+                <div class="row dim" style="min-height: 78px">
+                  <svg aria-hidden="true"><use href="#i-note" /></svg
+                  ><span class="t"
+                    ><b>Evening Hymn - Tenor</b
+                    ><small class="bad"
+                      >Reconnect Google Drive to play this track.<br />Track
+                      unavailable</small
+                    ></span
+                  ><span class="more"
+                    ><svg aria-hidden="true"><use href="#i-dots" /></svg
+                  ></span>
+                </div>
+              </div>
+              <div class="tabs">
+                <span class="on"
+                  ><svg aria-hidden="true"><use href="#i-notes" /></svg
+                  >Library</span
+                ><span class=""
+                  ><svg aria-hidden="true"><use href="#i-folderplus" /></svg
+                  >Add</span
+                ><span class=""
+                  ><svg aria-hidden="true"><use href="#i-clock" /></svg
+                  >Recents</span
+                ><span class=""
+                  ><svg aria-hidden="true"><use href="#i-toolbox" /></svg
+                  >Practice tools</span
+                >
+              </div>
+            </div>
+          </figure>
+          <figure>
+            <figcaption>
+              Planned<span
+                >like the Tracks view; a tap signs in, then plays</span
+              >
+            </figcaption>
+            <div class="app" style="">
+              <div class="hd">
+                <h4>Library</h4>
+                <span class="ib f"
+                  ><svg aria-hidden="true"><use href="#i-sliders" /></svg></span
+                ><span class="ib f"
+                  ><svg aria-hidden="true"><use href="#i-search" /></svg></span
+                ><span class="ib"
+                  ><svg aria-hidden="true"><use href="#i-user" /></svg
+                ></span>
+              </div>
+              <div class="strip">
+                <span class="chip on">Files</span
+                ><span class="chip">Tracks</span
+                ><span class="chip">Sheet music</span
+                ><span class="chip">Loops</span
+                ><span class="chip">Playlists</span
+                ><span class="chip">Composites</span>
+              </div>
+              <div class="ban am">
+                <svg aria-hidden="true"><use href="#i-cloudslash" /></svg
+                ><span class="s">Drive disconnected</span
+                ><span class="btn a">Reconnect</span>
+              </div>
+              <div class="body">
+                <div class="row quiet">
+                  <svg aria-hidden="true"><use href="#i-note" /></svg
+                  ><span class="t"
+                    ><b>Ave Verum - Alto</b><small class="">3:10</small></span
+                  ><span style="color: var(--faint)"
+                    ><svg aria-hidden="true">
+                      <use href="#i-cloudslash" /></svg></span
+                  ><span class="more"
+                    ><svg aria-hidden="true"><use href="#i-dots" /></svg
+                  ></span>
+                </div>
+                <div class="row quiet">
+                  <svg aria-hidden="true"><use href="#i-note" /></svg
+                  ><span class="t"
+                    ><b>Ave Verum - Bass</b><small class="">3:10</small></span
+                  ><span style="color: var(--faint)"
+                    ><svg aria-hidden="true">
+                      <use href="#i-cloudslash" /></svg></span
+                  ><span class="more"
+                    ><svg aria-hidden="true"><use href="#i-dots" /></svg
+                  ></span>
+                </div>
+                <div class="row quiet">
+                  <svg aria-hidden="true"><use href="#i-note" /></svg
+                  ><span class="t"
+                    ><b>Evening Hymn - Alto</b
+                    ><small class="">4:02</small></span
+                  ><span style="color: var(--faint)"
+                    ><svg aria-hidden="true">
+                      <use href="#i-cloudslash" /></svg></span
+                  ><span class="more"
+                    ><svg aria-hidden="true"><use href="#i-dots" /></svg
+                  ></span>
+                </div>
+                <div class="row">
+                  <svg aria-hidden="true"><use href="#i-note" /></svg
+                  ><span class="t"
+                    ><b>Evening Hymn - Tenor</b
+                    ><small class="">4:02 · Kept offline</small></span
+                  ><span class="pl"
+                    ><svg aria-hidden="true"><use href="#i-play" /></svg></span
+                  ><span class="more"
+                    ><svg aria-hidden="true"><use href="#i-dots" /></svg
+                  ></span>
+                </div>
+                <div class="row quiet">
+                  <svg aria-hidden="true"><use href="#i-shapes" /></svg
+                  ><span class="t"
+                    ><b>Locus Iste, all voices</b
+                    ><small class="">Composite · 4 parts</small></span
+                  ><span style="color: var(--faint)"
+                    ><svg aria-hidden="true">
+                      <use href="#i-cloudslash" /></svg></span
+                  ><span class="more"
+                    ><svg aria-hidden="true"><use href="#i-dots" /></svg
+                  ></span>
+                </div>
+              </div>
+              <div class="tabs">
+                <span class="on"
+                  ><svg aria-hidden="true"><use href="#i-notes" /></svg
+                  >Library</span
+                ><span class=""
+                  ><svg aria-hidden="true"><use href="#i-folderplus" /></svg
+                  >Add</span
+                ><span class=""
+                  ><svg aria-hidden="true"><use href="#i-clock" /></svg
+                  >Recents</span
+                ><span class=""
+                  ><svg aria-hidden="true"><use href="#i-toolbox" /></svg
+                  >Practice tools</span
+                >
+              </div>
+            </div>
+          </figure>
+        </div>
+      </section>
+      <section>
+        <h3>Tracks when only YouTube songs are saved</h3>
+        <div class="frames" tabindex="0">
+          <figure>
+            <figcaption>
+              Planned<span>today this view is blank</span>
+            </figcaption>
+            <div class="app" style="height: 440px">
+              <div class="hd">
+                <h4>Library</h4>
+                <span class="ib f"
+                  ><svg aria-hidden="true"><use href="#i-sliders" /></svg></span
+                ><span class="ib f"
+                  ><svg aria-hidden="true"><use href="#i-search" /></svg></span
+                ><span class="ib"
+                  ><svg aria-hidden="true"><use href="#i-user" /></svg
+                ></span>
+              </div>
+              <div class="strip">
+                <span class="chip">Files</span
+                ><span class="chip on">Tracks</span
+                ><span class="chip">Sheet music</span
+                ><span class="chip">Loops</span
+                ><span class="chip">Playlists</span
+                ><span class="chip">Composites</span>
+              </div>
+              <div class="body">
+                <div class="mid">
+                  <svg aria-hidden="true"><use href="#i-note" /></svg>
+                  <h5>No audio tracks yet</h5>
+                  <p>Your YouTube songs are in the YouTube view.</p>
+                  <div class="btns" style="justify-content: center">
+                    <span class="btn">Open YouTube view</span
+                    ><span class="btn a">Add songs</span>
+                  </div>
+                </div>
+              </div>
+              <div class="tabs">
+                <span class="on"
+                  ><svg aria-hidden="true"><use href="#i-notes" /></svg
+                  >Library</span
+                ><span class=""
+                  ><svg aria-hidden="true"><use href="#i-folderplus" /></svg
+                  >Add</span
+                ><span class=""
+                  ><svg aria-hidden="true"><use href="#i-clock" /></svg
+                  >Recents</span
+                ><span class=""
+                  ><svg aria-hidden="true"><use href="#i-toolbox" /></svg
+                  >Practice tools</span
+                >
+              </div>
+            </div>
+          </figure>
+        </div>
+      </section>
+      <section>
+        <h3>After you release a new version</h3>
+        <div class="frames" tabindex="0">
+          <figure>
+            <figcaption>Today, after a release</figcaption>
+            <div class="app" style="height: 400px">
+              <div class="hd">
+                <span class="ib sq"
+                  ><svg aria-hidden="true"><use href="#i-left" /></svg></span
+                ><b style="flex: 1; font-size: 16px">Evening Hymn</b
+                ><span class="ib"
+                  ><svg aria-hidden="true"><use href="#i-x" /></svg
+                ></span>
+              </div>
+              <div class="body">
+                <div class="mid">
+                  <svg aria-hidden="true"><use href="#i-warn" /></svg>
+                  <h5>This file cannot be shown</h5>
+                  <p>It is not a readable PDF, MusicXML, or MIDI file.</p>
+                  <div class="btns"><span class="btn">Open in Drive</span></div>
+                </div>
+              </div>
+            </div>
+          </figure>
+          <figure>
+            <figcaption>
+              Planned<span>your file is never blamed</span>
+            </figcaption>
+            <div class="app" style="height: 400px">
+              <div class="hd">
+                <span class="ib sq"
+                  ><svg aria-hidden="true"><use href="#i-left" /></svg></span
+                ><b style="flex: 1; font-size: 16px">Evening Hymn</b
+                ><span class="ib"
+                  ><svg aria-hidden="true"><use href="#i-x" /></svg
+                ></span>
+              </div>
+              <div class="body">
+                <div class="mid">
+                  <svg aria-hidden="true"><use href="#i-refresh" /></svg>
+                  <h5>Choir LMS was updated</h5>
+                  <p>
+                    Reload to open sheet music. Your library and your marks stay
+                    as they are.
+                  </p>
+                  <div class="btns"><span class="btn a">Reload</span></div>
+                </div>
+              </div>
+            </div>
+          </figure>
+          <figure>
+            <figcaption>No connection</figcaption>
+            <div class="app" style="height: 400px">
+              <div class="hd">
+                <span class="ib sq"
+                  ><svg aria-hidden="true"><use href="#i-left" /></svg></span
+                ><b style="flex: 1; font-size: 16px">Evening Hymn</b
+                ><span class="ib"
+                  ><svg aria-hidden="true"><use href="#i-x" /></svg
+                ></span>
+              </div>
+              <div class="body">
+                <div class="mid">
+                  <svg aria-hidden="true"><use href="#i-cloudslash" /></svg>
+                  <h5>Couldn’t load the score viewer</h5>
+                  <p>Check your connection and try again.</p>
+                  <div class="btns"><span class="btn a">Try again</span></div>
+                </div>
+              </div>
+            </div>
+          </figure>
+          <figure>
+            <figcaption>
+              A new version is out<span>it never reloads by itself</span>
+            </figcaption>
+            <div class="app" style="height: 500px">
+              <div class="hd">
+                <h4>Library</h4>
+                <span class="ib f"
+                  ><svg aria-hidden="true"><use href="#i-sliders" /></svg></span
+                ><span class="ib f"
+                  ><svg aria-hidden="true"><use href="#i-search" /></svg></span
+                ><span class="ib"
+                  ><svg aria-hidden="true"><use href="#i-user" /></svg
+                ></span>
+              </div>
+              <div class="strip">
+                <span class="chip on">Files</span
+                ><span class="chip">Tracks</span
+                ><span class="chip">Sheet music</span
+                ><span class="chip">Loops</span
+                ><span class="chip">Playlists</span
+                ><span class="chip">Composites</span>
+              </div>
+              <div class="body">
+                <div class="row">
+                  <svg aria-hidden="true"><use href="#i-note" /></svg
+                  ><span class="t"
+                    ><b>Ave Verum - Alto</b><small class="">3:10</small></span
+                  ><span class="pl"
+                    ><svg aria-hidden="true"><use href="#i-play" /></svg></span
+                  ><span class="more"
+                    ><svg aria-hidden="true"><use href="#i-dots" /></svg
+                  ></span>
+                </div>
+                <div class="row">
+                  <svg aria-hidden="true"><use href="#i-note" /></svg
+                  ><span class="t"
+                    ><b>Ave Verum - Bass</b><small class="">3:10</small></span
+                  ><span class="pl"
+                    ><svg aria-hidden="true"><use href="#i-play" /></svg></span
+                  ><span class="more"
+                    ><svg aria-hidden="true"><use href="#i-dots" /></svg
+                  ></span>
+                </div>
+                <div class="row">
+                  <svg aria-hidden="true"><use href="#i-note" /></svg
+                  ><span class="t"
+                    ><b>Evening Hymn - Alto</b
+                    ><small class="">4:02</small></span
+                  ><span class="pl"
+                    ><svg aria-hidden="true"><use href="#i-play" /></svg></span
+                  ><span class="more"
+                    ><svg aria-hidden="true"><use href="#i-dots" /></svg
+                  ></span>
+                </div>
+              </div>
+              <div class="toast inf mp">
+                <span class="s"
+                  >A new version is ready<small
+                    >Finish what’s playing first if you like</small
+                  ></span
+                ><span class="btn a">Reload</span
+                ><span class="more" style="margin: 0"
+                  ><svg aria-hidden="true"><use href="#i-x" /></svg
+                ></span>
+              </div>
+              <div class="mini">
+                <span class="t"
+                  ><b>Ave Verum - Alto</b
+                  ><small>Playing · 1:12 of 3:10</small></span
+                ><span class="pb"
+                  ><svg aria-hidden="true"><use href="#i-play" /></svg
+                ></span>
+              </div>
+              <div class="tabs">
+                <span class="on"
+                  ><svg aria-hidden="true"><use href="#i-notes" /></svg
+                  >Library</span
+                ><span class=""
+                  ><svg aria-hidden="true"><use href="#i-folderplus" /></svg
+                  >Add</span
+                ><span class=""
+                  ><svg aria-hidden="true"><use href="#i-clock" /></svg
+                  >Recents</span
+                ><span class=""
+                  ><svg aria-hidden="true"><use href="#i-toolbox" /></svg
+                  >Practice tools</span
+                >
+              </div>
+            </div>
+          </figure>
+        </div>
+      </section>
+      <section>
+        <h3>A crash, and a take that couldn’t be saved</h3>
+        <div class="frames" tabindex="0">
+          <figure>
+            <figcaption>
+              One tab crashes<span>the player and the other tabs go on</span>
+            </figcaption>
+            <div class="app" style="height: 500px">
+              <div class="body">
+                <div class="mid">
+                  <svg aria-hidden="true"><use href="#i-warn" /></svg>
+                  <h5>Something went wrong here</h5>
+                  <p>
+                    Your library is safe. Reload to carry on, and tell us what
+                    you were doing.
+                  </p>
+                  <div class="btns">
+                    <span class="btn a">Reload</span
+                    ><span class="btn">Report a problem</span>
+                  </div>
+                </div>
+              </div>
+              <div class="mini">
+                <span class="t"
+                  ><b>Ave Verum - Alto</b
+                  ><small>Playing · 1:12 of 3:10</small></span
+                ><span class="pb"
+                  ><svg aria-hidden="true"><use href="#i-play" /></svg
+                ></span>
+              </div>
+              <div class="tabs">
+                <span class="on"
+                  ><svg aria-hidden="true"><use href="#i-notes" /></svg
+                  >Library</span
+                ><span class=""
+                  ><svg aria-hidden="true"><use href="#i-folderplus" /></svg
+                  >Add</span
+                ><span class=""
+                  ><svg aria-hidden="true"><use href="#i-clock" /></svg
+                  >Recents</span
+                ><span class=""
+                  ><svg aria-hidden="true"><use href="#i-toolbox" /></svg
+                  >Practice tools</span
+                >
+              </div>
+            </div>
+          </figure>
+          <figure>
+            <figcaption>
+              A take that couldn’t be saved<span
+                >kept in memory until it is</span
+              >
+            </figcaption>
+            <div class="app" style="height: 440px">
+              <div class="hd">
+                <h4>Library</h4>
+                <span class="ib f"
+                  ><svg aria-hidden="true"><use href="#i-sliders" /></svg></span
+                ><span class="ib f"
+                  ><svg aria-hidden="true"><use href="#i-search" /></svg></span
+                ><span class="ib"
+                  ><svg aria-hidden="true"><use href="#i-user" /></svg
+                ></span>
+              </div>
+              <div class="strip">
+                <span class="chip on">Files</span
+                ><span class="chip">Tracks</span
+                ><span class="chip">Sheet music</span
+                ><span class="chip">Loops</span
+                ><span class="chip">Playlists</span
+                ><span class="chip">Composites</span>
+              </div>
+              <div class="body">
+                <div class="row">
+                  <svg aria-hidden="true"><use href="#i-note" /></svg
+                  ><span class="t"
+                    ><b>Ave Verum - Alto</b><small class="">3:10</small></span
+                  ><span class="pl"
+                    ><svg aria-hidden="true"><use href="#i-play" /></svg></span
+                  ><span class="more"
+                    ><svg aria-hidden="true"><use href="#i-dots" /></svg
+                  ></span>
+                </div>
+                <div class="row">
+                  <svg aria-hidden="true"><use href="#i-note" /></svg
+                  ><span class="t"
+                    ><b>Ave Verum - Bass</b><small class="">3:10</small></span
+                  ><span class="pl"
+                    ><svg aria-hidden="true"><use href="#i-play" /></svg></span
+                  ><span class="more"
+                    ><svg aria-hidden="true"><use href="#i-dots" /></svg
+                  ></span>
+                </div>
+                <div class="row">
+                  <svg aria-hidden="true"><use href="#i-note" /></svg
+                  ><span class="t"
+                    ><b>Evening Hymn - Alto</b
+                    ><small class="">4:02</small></span
+                  ><span class="pl"
+                    ><svg aria-hidden="true"><use href="#i-play" /></svg></span
+                  ><span class="more"
+                    ><svg aria-hidden="true"><use href="#i-dots" /></svg
+                  ></span>
+                </div>
+              </div>
+              <div class="toast red">
+                <span class="s"
+                  >Your last take isn’t saved yet<small
+                    >Keep the app open and try again</small
+                  ></span
+                ><span class="btn a">Try again</span
+                ><span class="more" style="margin: 0"
+                  ><svg aria-hidden="true"><use href="#i-x" /></svg
+                ></span>
+              </div>
+              <div class="tabs">
+                <span class="on"
+                  ><svg aria-hidden="true"><use href="#i-notes" /></svg
+                  >Library</span
+                ><span class=""
+                  ><svg aria-hidden="true"><use href="#i-folderplus" /></svg
+                  >Add</span
+                ><span class=""
+                  ><svg aria-hidden="true"><use href="#i-clock" /></svg
+                  >Recents</span
+                ><span class=""
+                  ><svg aria-hidden="true"><use href="#i-toolbox" /></svg
+                  >Practice tools</span
+                >
+              </div>
+            </div>
+          </figure>
+        </div>
+      </section>
+    </main>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <symbol id="i-folder" viewBox="0 0 256 256">
+        <path
+          d="M216 72h-84.69L104 44.69A15.86 15.86 0 0 0 92.69 40H40a16 16 0 0 0-16 16v144.62A15.4 15.4 0 0 0 39.38 216h177.51A15.13 15.13 0 0 0 232 200.89V88a16 16 0 0 0-16-16M40 56h52.69l16 16H40Zm176 144H40V88h176Z"
+        />
+      </symbol>
+      <symbol id="i-note" viewBox="0 0 256 256">
+        <path
+          d="m210.3 56.34-80-24A8 8 0 0 0 120 40v108.26A48 48 0 1 0 136 184V98.75l69.7 20.91A8 8 0 0 0 216 112V64a8 8 0 0 0-5.7-7.66M88 216a32 32 0 1 1 32-32 32 32 0 0 1-32 32m112-114.75-64-19.2v-31.3L200 70Z"
+        />
+      </symbol>
+      <symbol id="i-notes" viewBox="0 0 256 256">
+        <path
+          d="M212.92 17.69a8 8 0 0 0-6.86-1.45l-128 32A8 8 0 0 0 72 56v110.08A36 36 0 1 0 88 196v-85.75l112-28v51.83A36 36 0 1 0 216 164V24a8 8 0 0 0-3.08-6.31M52 216a20 20 0 1 1 20-20 20 20 0 0 1-20 20M88 93.75v-31.5l112-28v31.5ZM180 184a20 20 0 1 1 20-20 20 20 0 0 1-20 20"
+        />
+      </symbol>
+      <symbol id="i-folderplus" viewBox="0 0 256 256">
+        <path
+          d="M216 72h-84.69L104 44.69A15.86 15.86 0 0 0 92.69 40H40a16 16 0 0 0-16 16v144.62A15.4 15.4 0 0 0 39.38 216h177.51A15.13 15.13 0 0 0 232 200.89V88a16 16 0 0 0-16-16M92.69 56l16 16H40V56ZM216 200H40V88h176Zm-88-88a8 8 0 0 1 8 8v16h16a8 8 0 0 1 0 16h-16v16a8 8 0 0 1-16 0v-16h-16a8 8 0 0 1 0-16h16v-16a8 8 0 0 1 8-8"
+        />
+      </symbol>
+      <symbol id="i-clock" viewBox="0 0 256 256">
+        <path
+          d="M136 80v43.47l36.12 21.67a8 8 0 0 1-8.24 13.72l-40-24A8 8 0 0 1 120 128V80a8 8 0 0 1 16 0m-8-48a95.44 95.44 0 0 0-67.92 28.15C52.81 67.51 46.35 74.59 40 82V64a8 8 0 0 0-16 0v40a8 8 0 0 0 8 8h40a8 8 0 0 0 0-16H49c7.15-8.42 14.27-16.35 22.39-24.57a80 80 0 1 1 1.66 114.75 8 8 0 1 0-11 11.64A96 96 0 1 0 128 32"
+        />
+      </symbol>
+      <symbol id="i-toolbox" viewBox="0 0 256 256">
+        <path
+          d="M224 64h-48v-8a24 24 0 0 0-24-24h-48a24 24 0 0 0-24 24v8H32a16 16 0 0 0-16 16v112a16 16 0 0 0 16 16h192a16 16 0 0 0 16-16V80a16 16 0 0 0-16-16M96 56a8 8 0 0 1 8-8h48a8 8 0 0 1 8 8v8H96Zm128 24v32h-32v-8a8 8 0 0 0-16 0v8H80v-8a8 8 0 0 0-16 0v8H32V80Zm0 112H32v-64h32v8a8 8 0 0 0 16 0v-8h96v8a8 8 0 0 0 16 0v-8h32z"
+        />
+      </symbol>
+      <symbol id="i-user" viewBox="0 0 256 256">
+        <path
+          d="M128 24a104 104 0 1 0 104 104A104.11 104.11 0 0 0 128 24M74.08 197.5a64 64 0 0 1 107.84 0 87.83 87.83 0 0 1-107.84 0M96 120a32 32 0 1 1 32 32 32 32 0 0 1-32-32m97.76 66.41a79.66 79.66 0 0 0-36.06-28.75 48 48 0 1 0-59.4 0 79.66 79.66 0 0 0-36.06 28.75 88 88 0 1 1 131.52 0"
+        />
+      </symbol>
+      <symbol id="i-search" viewBox="0 0 256 256">
+        <path
+          d="m229.66 218.34-50.07-50.06a88.11 88.11 0 1 0-11.31 11.31l50.06 50.07a8 8 0 0 0 11.32-11.32M40 112a72 72 0 1 1 72 72 72.08 72.08 0 0 1-72-72"
+        />
+      </symbol>
+      <symbol id="i-sliders" viewBox="0 0 256 256">
+        <path
+          d="M40 88h33a32 32 0 0 0 62 0h81a8 8 0 0 0 0-16h-81a32 32 0 0 0-62 0H40a8 8 0 0 0 0 16m64-24a16 16 0 1 1-16 16 16 16 0 0 1 16-16m112 104h-17a32 32 0 0 0-62 0H40a8 8 0 0 0 0 16h97a32 32 0 0 0 62 0h17a8 8 0 0 0 0-16m-48 24a16 16 0 1 1 16-16 16 16 0 0 1-16 16"
+        />
+      </symbol>
+      <symbol id="i-dots" viewBox="0 0 256 256">
+        <path
+          d="M140 128a12 12 0 1 1-12-12 12 12 0 0 1 12 12m-12-56a12 12 0 1 0-12-12 12 12 0 0 0 12 12m0 112a12 12 0 1 0 12 12 12 12 0 0 0-12-12"
+        />
+      </symbol>
+      <symbol id="i-left" viewBox="0 0 256 256">
+        <path
+          d="M165.66 202.34a8 8 0 0 1-11.32 11.32l-80-80a8 8 0 0 1 0-11.32l80-80a8 8 0 0 1 11.32 11.32L91.31 128Z"
+        />
+      </symbol>
+      <symbol id="i-right" viewBox="0 0 256 256">
+        <path
+          d="m181.66 133.66-80 80a8 8 0 0 1-11.32-11.32L164.69 128 90.34 53.66a8 8 0 0 1 11.32-11.32l80 80a8 8 0 0 1 0 11.32"
+        />
+      </symbol>
+      <symbol id="i-x" viewBox="0 0 256 256">
+        <path
+          d="M205.66 194.34a8 8 0 0 1-11.32 11.32L128 139.31l-66.34 66.35a8 8 0 0 1-11.32-11.32L116.69 128 50.34 61.66a8 8 0 0 1 11.32-11.32L128 116.69l66.34-66.35a8 8 0 0 1 11.32 11.32L139.31 128Z"
+        />
+      </symbol>
+      <symbol id="i-cloudslash" viewBox="0 0 256 256">
+        <path
+          d="M53.92 34.62a8 8 0 1 0-11.84 10.76l39.24 43.17-.06.12A65 65 0 0 0 72 88a64 64 0 0 0 0 128h88a87.3 87.3 0 0 0 31.8-5.93l10.28 11.31a8 8 0 1 0 11.84-10.76ZM160 200H72a48 48 0 0 1 0-96c1.1 0 2.2 0 3.3.12A88.4 88.4 0 0 0 72 128a8 8 0 0 0 16 0 72.3 72.3 0 0 1 5.06-26.54l87 95.7A71.7 71.7 0 0 1 160 200m88-72a87.9 87.9 0 0 1-22.35 58.61A8 8 0 0 1 213.71 176a72 72 0 0 0-96.34-106 8 8 0 0 1-9.48-12.89A88 88 0 0 1 248 128"
+        />
+      </symbol>
+      <symbol id="i-playlist" viewBox="0 0 256 256">
+        <path
+          d="M32 64a8 8 0 0 1 8-8h176a8 8 0 0 1 0 16H40a8 8 0 0 1-8-8m8 72h120a8 8 0 0 0 0-16H40a8 8 0 0 0 0 16m72 48H40a8 8 0 0 0 0 16h72a8 8 0 0 0 0-16m135.66-57.7a8 8 0 0 1-10 5.36L208 122.75V192a32.05 32.05 0 1 1-16-27.69V112a8 8 0 0 1 10.3-7.66l40 12a8 8 0 0 1 5.36 9.96M192 192a16 16 0 1 0-16 16 16 16 0 0 0 16-16"
+        />
+      </symbol>
+      <symbol id="i-shapes" viewBox="0 0 256 256">
+        <path
+          d="M71.59 61.47a8 8 0 0 0-15.18 0l-40 120A8 8 0 0 0 24 192h80a8 8 0 0 0 7.59-10.53ZM35.1 176 64 89.3 92.9 176ZM208 76a52 52 0 1 0-52 52 52.06 52.06 0 0 0 52-52m-88 0a36 36 0 1 1 36 36 36 36 0 0 1-36-36m104 68h-88a8 8 0 0 0-8 8v56a8 8 0 0 0 8 8h88a8 8 0 0 0 8-8v-56a8 8 0 0 0-8-8m-8 56h-72v-40h72Z"
+        />
+      </symbol>
+      <symbol id="i-video" viewBox="0 0 256 256">
+        <path
+          d="M208 40H48a24 24 0 0 0-24 24v112a24 24 0 0 0 24 24h160a24 24 0 0 0 24-24V64a24 24 0 0 0-24-24m8 136a8 8 0 0 1-8 8H48a8 8 0 0 1-8-8V64a8 8 0 0 1 8-8h160a8 8 0 0 1 8 8Zm-48 48a8 8 0 0 1-8 8H96a8 8 0 0 1 0-16h64a8 8 0 0 1 8 8m-3.56-110.66-48-32A8 8 0 0 0 104 88v64a8 8 0 0 0 12.44 6.66l48-32a8 8 0 0 0 0-13.32M120 137.05V103l25.58 17Z"
+        />
+      </symbol>
+      <symbol id="i-mic" viewBox="0 0 256 256">
+        <path
+          d="M128 176a48.05 48.05 0 0 0 48-48V64a48 48 0 0 0-96 0v64a48.05 48.05 0 0 0 48 48M96 64a32 32 0 0 1 64 0v64a32 32 0 0 1-64 0Zm40 143.6V240a8 8 0 0 1-16 0v-32.4A80.11 80.11 0 0 1 48 128a8 8 0 0 1 16 0 64 64 0 0 0 128 0 8 8 0 0 1 16 0 80.11 80.11 0 0 1-72 79.6"
+        />
+      </symbol>
+      <symbol id="i-warn" viewBox="0 0 256 256">
+        <path
+          d="M236.8 188.09 149.35 36.22a24.76 24.76 0 0 0-42.7 0L19.2 188.09a23.51 23.51 0 0 0 0 23.72A24.35 24.35 0 0 0 40.55 224h174.9a24.35 24.35 0 0 0 21.33-12.19 23.51 23.51 0 0 0 .02-23.72m-13.87 15.71a8.5 8.5 0 0 1-7.48 4.2H40.55a8.5 8.5 0 0 1-7.48-4.2 7.59 7.59 0 0 1 0-7.72l87.45-151.87a8.75 8.75 0 0 1 15 0l87.45 151.87a7.59 7.59 0 0 1-.04 7.72M120 144v-40a8 8 0 0 1 16 0v40a8 8 0 0 1-16 0m20 36a12 12 0 1 1-12-12 12 12 0 0 1 12 12"
+        />
+      </symbol>
+      <symbol id="i-info" viewBox="0 0 256 256">
+        <path
+          d="M128 24a104 104 0 1 0 104 104A104.11 104.11 0 0 0 128 24m0 192a88 88 0 1 1 88-88 88.1 88.1 0 0 1-88 88m16-40a8 8 0 0 1-8 8 16 16 0 0 1-16-16v-40a8 8 0 0 1 0-16 16 16 0 0 1 16 16v40a8 8 0 0 1 8 8m-32-92a12 12 0 1 1 12 12 12 12 0 0 1-12-12"
+        />
+      </symbol>
+      <symbol id="i-plus" viewBox="0 0 256 256">
+        <path
+          d="M224 128a8 8 0 0 1-8 8h-80v80a8 8 0 0 1-16 0v-80H40a8 8 0 0 1 0-16h80V40a8 8 0 0 1 16 0v80h80a8 8 0 0 1 8 8"
+        />
+      </symbol>
+      <symbol id="i-copy" viewBox="0 0 256 256">
+        <path
+          d="M216 32H88a8 8 0 0 0-8 8v40H40a8 8 0 0 0-8 8v128a8 8 0 0 0 8 8h128a8 8 0 0 0 8-8v-40h40a8 8 0 0 0 8-8V40a8 8 0 0 0-8-8m-56 176H48V96h112Zm48-48h-32V88a8 8 0 0 0-8-8H96V48h112Z"
+        />
+      </symbol>
+      <symbol id="i-out" viewBox="0 0 256 256">
+        <path
+          d="M224 104a8 8 0 0 1-16 0V59.32l-66.33 66.34a8 8 0 0 1-11.32-11.32L196.68 48H152a8 8 0 0 1 0-16h64a8 8 0 0 1 8 8Zm-40 24a8 8 0 0 0-8 8v72H48V80h72a8 8 0 0 0 0-16H48a16 16 0 0 0-16 16v128a16 16 0 0 0 16 16h128a16 16 0 0 0 16-16v-72a8 8 0 0 0-8-8"
+        />
+      </symbol>
+      <symbol id="i-piano" viewBox="0 0 256 256">
+        <path
+          d="M208 32H48a16 16 0 0 0-16 16v160a16 16 0 0 0 16 16h160a16 16 0 0 0 16-16V48a16 16 0 0 0-16-16M80 48h24v88H80Zm32 104a8 8 0 0 0 8-8V48h16v96a8 8 0 0 0 8 8h8v56h-48v-56Zm40-16V48h24v88ZM48 48h16v96a8 8 0 0 0 8 8h16v56H48Zm160 160h-40v-56h16a8 8 0 0 0 8-8V48h16z"
+        />
+      </symbol>
+      <symbol id="i-refresh" viewBox="0 0 256 256">
+        <path
+          d="M224 48v48a8 8 0 0 1-8 8h-48a8 8 0 0 1 0-16h28.69l-14.63-14.63a79.56 79.56 0 0 0-56.13-23.43h-.45a79.52 79.52 0 0 0-55.89 22.77 8 8 0 0 1-11.18-11.44 96 96 0 0 1 135 .79L208 76.69V48a8 8 0 0 1 16 0m-37.59 135.29a80 80 0 0 1-112.47-.66L59.31 168H88a8 8 0 0 0 0-16H40a8 8 0 0 0-8 8v48a8 8 0 0 0 16 0v-28.69l14.63 14.63A95.43 95.43 0 0 0 130 222.06h.53a95.36 95.36 0 0 0 67.07-27.33 8 8 0 0 0-11.18-11.44Z"
+        />
+      </symbol>
+      <symbol id="i-offline" viewBox="0 0 256 256">
+        <path
+          d="M128 24a104 104 0 1 0 104 104A104.11 104.11 0 0 0 128 24m0 192a88 88 0 1 1 88-88 88.1 88.1 0 0 1-88 88m37.66-85.66a8 8 0 0 1 0 11.32l-32 32a8 8 0 0 1-11.32 0l-32-32a8 8 0 0 1 11.32-11.32L120 148.69V88a8 8 0 0 1 16 0v60.69l18.34-18.35a8 8 0 0 1 11.32 0"
+        />
+      </symbol>
+      <symbol id="i-play" viewBox="0 0 256 256">
+        <path
+          d="M240 128a15.74 15.74 0 0 1-7.6 13.51L88.32 229.65a16 16 0 0 1-16.2.3A15.86 15.86 0 0 1 64 216.13V39.87a15.86 15.86 0 0 1 8.12-13.82 16 16 0 0 1 16.2.3l144.08 88.14A15.74 15.74 0 0 1 240 128"
+        />
+      </symbol>
+    </svg>
+  </body>
+</html>
