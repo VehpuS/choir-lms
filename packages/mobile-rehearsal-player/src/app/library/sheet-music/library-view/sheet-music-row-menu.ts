@@ -2,6 +2,7 @@ import type { LibrarySheetMusic } from '@org/audio-library-models';
 
 import type { OptionsMenuAction } from '../../components/options-menu-sheet/model';
 import { attachRowActionSections } from '../../components/options-menu-sheet/row-action-sections';
+import { SAVE_COPY_LABEL } from '../marked-copy/marked-copy-model';
 import { openSheetMusicOwner } from './open-sheet-music-row';
 import type { SheetMusicLibraryRow } from './sheet-music-library-model';
 
@@ -14,6 +15,8 @@ type SheetMusicRowMenuOptions = {
   onMove: (saved: LibrarySheetMusic) => void;
   onRemove: (saved: LibrarySheetMusic) => void;
   onRename: (saved: LibrarySheetMusic) => void;
+  /** `Save a copy with marks`; absent where no copy can be made. */
+  onSaveCopy?: (saved: LibrarySheetMusic) => void;
 };
 
 const MANAGE_SECTION = 'manage';
@@ -25,6 +28,7 @@ export const resolveSheetMusicRowMenu = (
 ): OptionsMenuAction[] => {
   const disabled = !options.canMutateLibrary;
   const { saved } = row;
+  const { onSaveCopy } = options;
 
   if (saved) {
     return [
@@ -49,6 +53,15 @@ export const resolveSheetMusicRowMenu = (
         },
       ]),
       ...options.getOfflineActions(saved),
+      ...(onSaveCopy && !row.isExternal
+        ? attachRowActionSections([
+            {
+              id: 'save-copy',
+              label: SAVE_COPY_LABEL,
+              onPress: () => onSaveCopy(saved),
+            },
+          ])
+        : []),
       ...attachRowActionSections([
         {
           disabled,

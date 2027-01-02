@@ -39,7 +39,7 @@ const pointsOf = (mark: SheetMusicMark): readonly MarkPoint[] =>
 /** A mark's points in the content, or null while it is not shown. */
 export const markPixels = (
   mark: SheetMusicMark,
-  map: MarksMap,
+  map: Pick<MarksMap, 'toPixel'>,
 ): PixelPoint[] | null => {
   const pixels = pointsOf(mark).map((point) => map.toPixel(mark.anchor, point));
 

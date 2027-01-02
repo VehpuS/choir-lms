@@ -8,6 +8,7 @@ import {
   interactionGuardProps,
 } from '../../../../components/interaction-guard';
 import { appTheme } from '../../../../utils/theme';
+import { HIGHLIGHT_OPACITY } from '../drawing/marks-svg';
 import type { StyleChangePhase } from '../session/use-marks-session';
 
 type MarkSizeSliderProps = {
@@ -26,7 +27,6 @@ const SIZES = {
   symbol: { label: 'Size', step: 1 },
   text: { label: 'Text size', step: 1 },
 } as const satisfies Record<MarkSizeSliderProps['styleKey'], unknown>;
-const HIGHLIGHT_OPACITY = 0.55;
 
 const firstOf = (value: number | number[]) =>
   Array.isArray(value) ? (value[0] ?? 0) : value;

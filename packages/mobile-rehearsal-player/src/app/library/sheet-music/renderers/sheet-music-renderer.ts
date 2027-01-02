@@ -114,6 +114,11 @@ export type PdfRendering = MarksHost & {
   /** Removes the pages and releases the document. */
   dispose(): void;
   /**
+   * Draws a page (0-based) into `canvas` exactly `widthPx` pixels wide, for a
+   * copy rather than the screen. Web only.
+   */
+  drawPage(index: number, canvas: unknown, widthPx: number): PdfThumbnailTask;
+  /**
    * Draws a page (0-based) into `canvas` (a canvas element) at `cssWidth` CSS
    * pixels wide, sizing the canvas to the page. Web only.
    */
@@ -127,6 +132,8 @@ export type PdfRendering = MarksHost & {
    * `animate` the move is a short smooth scroll, instant under reduced motion.
    */
   goToPage(index: number, options?: { animate?: boolean }): void;
+  /** A page's own size in points, 72 to the inch. */
+  pageSize(index: number): { height: number; width: number };
   /** The page a smooth turn is heading to, or undefined when none is running. */
   pendingPage(): number | undefined;
   /**

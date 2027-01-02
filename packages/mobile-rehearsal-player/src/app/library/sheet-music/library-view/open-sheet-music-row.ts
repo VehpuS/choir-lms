@@ -1,3 +1,4 @@
+import type { LibrarySheetMusic } from '@org/audio-library-models';
 import { Linking } from 'react-native';
 
 import { requestSavedItemAction } from '../../components/saved-item-menu/saved-item-requests';
@@ -37,6 +38,18 @@ export const openSheetMusicRow = (row: SheetMusicLibraryRow): void => {
       sheetMusicId: owner.source.id,
     });
   }
+};
+
+/** Opens a saved score with `Save a copy with marks` over it. */
+export const openSheetMusicCopy = ({
+  id,
+}: Pick<LibrarySheetMusic, 'id'>): void => {
+  requestSavedItemAction({
+    action: 'library-sheet-music-view',
+    id,
+    kind: 'track',
+    savesCopy: true,
+  });
 };
 
 /** Opens the `Sheet music` list of the track or composite that links the file. */

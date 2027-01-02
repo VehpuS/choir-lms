@@ -7,7 +7,7 @@ import {
   subscribeToSavedItemRequests,
   type SavedLibraryRequest,
 } from '../../components/saved-item-menu/saved-item-requests';
-import { openSheetMusicRow } from './open-sheet-music-row';
+import { openSheetMusicCopy, openSheetMusicRow } from './open-sheet-music-row';
 import type {
   SheetMusicLibraryRow,
   SheetMusicOwner,
@@ -99,6 +99,47 @@ describe('resolveSheetMusicRowMenu', () => {
       'keep sm-1',
       'remove sm-1',
     ]);
+  });
+
+  it('offers a copy with marks where one can be made, not for a link', () => {
+    const saved: string[] = [];
+    const labelsOf = (target: SheetMusicLibraryRow) =>
+      resolveSheetMusicRowMenu(target, {
+        canMutateLibrary: false,
+        getOfflineActions: () => [],
+        onAddToTracks: () => undefined,
+        onCopyToLibrary: () => undefined,
+        onMove: () => undefined,
+        onRemove: () => undefined,
+        onRename: () => undefined,
+        onSaveCopy: ({ id }) => saved.push(id),
+      });
+    const action = labelsOf(savedRow).find(({ id }) => id === 'save-copy');
+
+    assert.equal(action?.label, 'Save a copy with marks');
+    // Saving a copy changes nothing in the library.
+    assert.ok(!action.disabled);
+    action.onPress();
+    assert.deepEqual(saved, ['sm-1']);
+    assert.ok(
+      labelsOf({ ...savedRow, isExternal: true }).every(
+        ({ id }) => id !== 'save-copy',
+      ),
+    );
+  });
+
+  it('asks for the viewer with the copy open', () => {
+    assert.deepEqual(
+      collectRequests(() => openSheetMusicCopy({ id: 'sm-1' })),
+      [
+        {
+          action: 'library-sheet-music-view',
+          id: 'sm-1',
+          kind: 'track',
+          savesCopy: true,
+        },
+      ],
+    );
   });
 
   it('offers a score only on a track the copy, and its track', () => {

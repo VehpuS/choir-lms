@@ -39,6 +39,7 @@ const DEFAULT_LAYOUT: PdfLayout = 'scroll';
 // A zoom stream (a pinch, a held wheel) redraws once, this long after the last
 // change; until then the drawn canvases are stretched by the browser.
 const ZOOM_SETTLE_MS = 150;
+const NO_PAGE_SIZE = { height: 1, width: 1 };
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 
 const failed = (
@@ -259,6 +260,13 @@ export const createPdfRenderer = (): PdfRenderer<PdfContainer> => ({
         host.innerHTML = '';
         void doc.destroy();
       },
+      drawPage: (index, canvas, widthPx) =>
+        drawPdfThumbnail({
+          canvas: canvas as DomCanvas,
+          cssWidth: widthPx,
+          devicePixelRatio: 1,
+          page: isDisposed ? undefined : pages[index]?.page,
+        }),
       drawThumbnail: (index, canvas, cssWidth) =>
         drawPdfThumbnail({
           canvas: canvas as DomCanvas,
@@ -280,6 +288,12 @@ export const createPdfRenderer = (): PdfRenderer<PdfContainer> => ({
       onLayoutChange,
       pendingPage: turner.pendingPage,
       pageCount: pages.length,
+      pageSize: (index) => {
+        const { height, width } =
+          pages[index]?.page.getViewport({ scale: 1 }) ?? NO_PAGE_SIZE;
+
+        return { height, width };
+      },
       setLayout(next) {
         if (next === currentLayout) {
           return;

@@ -216,6 +216,8 @@ export const useMarksSession = (
     },
     hasFailedToLoad: history.hasFailedToLoad,
     hasMarks: marks.length > 0,
+    /** All of them, also while they are hidden. */
+    marks,
     hasUnsaved: history.hasUnsaved,
     isAnnotating,
     /** No room for one more mark or, with some selected, for their copies. */

@@ -36,6 +36,8 @@ import { TrackRenameCopiesDialog } from './track-rename-copies-dialog';
 import { countTrackCopies } from '../../saved-rehearsal-library/track-rename-model';
 import { type LibraryFilesSuccessFeedback } from './library-files-success-feedback';
 import { useLibraryFilesConfirmationFlow } from '../../selection/use-library-files-confirmation-flow';
+import { COPIES_SUPPORTED } from '../../sheet-music/marked-copy/copy-tools';
+import { openSheetMusicCopy } from '../../sheet-music/library-view/open-sheet-music-row';
 
 type UseLibraryFilesRowActionFlowsOptions = {
   authorization?: DriveSessionMenuController;
@@ -148,6 +150,7 @@ export const useLibraryFilesRowActionFlows = ({
         canMutateLoops,
         canMutatePlaylists,
         canQueueAsNext,
+        onSaveSheetMusicCopy: COPIES_SUPPORTED ? openSheetMusicCopy : undefined,
         getSheetMusicOfflineActions: (sheetMusic) =>
           resolveSheetMusicOfflineActions(sheetMusic, acknowledge),
         getCompositeOfflineActions: (composite) =>

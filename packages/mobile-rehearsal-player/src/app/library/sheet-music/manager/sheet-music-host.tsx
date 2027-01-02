@@ -131,6 +131,8 @@ export const SheetMusicHost = ({
   const [viewerSourceId, setViewerSourceId] = useState<string | null>(null);
   // Opened straight on one source: no manager under the viewer.
   const [isViewerOnly, setIsViewerOnly] = useState(false);
+  // Opened from a row's `Save a copy with marks`.
+  const [isSavingCopy, setIsSavingCopy] = useState(false);
   const [picking, setPicking] = useState<'drive' | 'library' | null>(null);
   // Remounting the manager after a Drive pick returns it to the list.
   const [managerKey, setManagerKey] = useState(0);
@@ -154,6 +156,7 @@ export const SheetMusicHost = ({
           setCompositeId(null);
           setSavedSheetMusicId(target.sheetMusicId);
           setIsViewerOnly(true);
+          setIsSavingCopy(request.savesCopy === true);
           setViewerSourceId(target.sheetMusicId);
         }
         return;
@@ -279,6 +282,7 @@ export const SheetMusicHost = ({
     setSaveTarget(null);
     setViewerSourceId(null);
     setIsViewerOnly(false);
+    setIsSavingCopy(false);
     setPicking(null);
   };
 
@@ -458,6 +462,7 @@ export const SheetMusicHost = ({
           }}
           ownerName={owner.name}
           sources={sources}
+          startsSavingCopy={isSavingCopy}
           subtitle={
             savedScore
               ? describeSavedSheetMusic(savedScore, library.files)

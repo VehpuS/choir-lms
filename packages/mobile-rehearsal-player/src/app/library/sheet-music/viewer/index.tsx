@@ -20,6 +20,7 @@ import {
   type ViewerFailureAction,
 } from './model';
 import { buildCommentRows } from '../marks/comments/comment-rows-model';
+import { useMarkedCopyControl } from '../marked-copy/use-marked-copy-control';
 import { useMarksSession } from '../marks/session/use-marks-session';
 import { buildViewerAnnotation } from '../marks/components/viewer-annotation';
 import { MarksNotices } from '../marks/components/marks-notices';
@@ -78,6 +79,8 @@ type SheetMusicViewerProps = {
   /** The owning track's name. */
   ownerName: string;
   sources: readonly SheetMusicSource[];
+  /** Opens `Save a copy with marks` once the document is drawn. */
+  startsSavingCopy?: boolean;
   /** Said under the title in place of the source's label. */
   subtitle?: string;
 };
@@ -107,6 +110,7 @@ export const SheetMusicViewer = ({
   onTogglePlayback,
   ownerName,
   sources,
+  startsSavingCopy = false,
   subtitle,
 }: SheetMusicViewerProps) => {
   useBestEffortKeepAwake(KEEP_AWAKE_TAG);
@@ -183,6 +187,15 @@ export const SheetMusicViewer = ({
     followsPlayback && !isPlaybackToggleDisabled,
   );
   const canAnnotate = outcome?.kind === 'ready' && marks.isReady;
+  const markedCopy = useMarkedCopyControl({
+    comments: commentRows,
+    isReady: canAnnotate,
+    marks: marks.marks,
+    onClosed: returnFocus,
+    score: info,
+    startsOpen: startsSavingCopy,
+    title: source?.label ?? ownerName,
+  });
   // Back and Escape leave the annotating mode before the viewer.
   const close = marks.isAnnotating ? marks.finish : onClose;
 
@@ -252,6 +265,7 @@ export const SheetMusicViewer = ({
       focusRequest={focusRequest}
       jump={goTo.jump}
       marks={marks.surface}
+      onCopyOpener={markedCopy.onCopyOpener}
       onFailed={(reason) =>
         setDrawn({
           document: state.status === 'loaded' ? state.document : undefined,
@@ -363,8 +377,10 @@ export const SheetMusicViewer = ({
           {goToPage.sheet}
           <MarksSheets
             onOpenComments={canGoTo ? goTo.open : goToPage.open}
+            onSaveCopy={markedCopy.open}
             session={marks}
           />
+          {markedCopy.sheet}
         </>
       }
       closeButton={closeButton}

@@ -113,7 +113,8 @@ const withoutControlCharacters = (name: string): string =>
     )
     .join('');
 
-const sanitizeName = (name: string): string =>
+/** A name without what one system or another can't have in a file's name. */
+export const sanitizeName = (name: string): string =>
   withoutControlCharacters(name)
     .replace(FORBIDDEN_NAME_CHARACTERS_PATTERN, '-')
     .replace(WHITESPACE_RUN_PATTERN, ' ')

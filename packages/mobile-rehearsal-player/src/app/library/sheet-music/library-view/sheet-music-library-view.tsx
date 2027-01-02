@@ -41,6 +41,8 @@ import {
 } from './sheet-music-library-model';
 import { resolveSheetMusicRowMenu } from './sheet-music-row-menu';
 import { useSavedSheetMusicActions } from './use-saved-sheet-music-actions';
+import { COPIES_SUPPORTED } from '../marked-copy/copy-tools';
+import { openSheetMusicCopy } from './open-sheet-music-row';
 
 type SheetMusicLibraryViewProps = {
   canMutateLibrary: boolean;
@@ -169,6 +171,7 @@ export const SheetMusicLibraryView = ({
           onMove: actions.move,
           onRemove: actions.remove,
           onRename: actions.rename,
+          onSaveCopy: COPIES_SUPPORTED ? openSheetMusicCopy : undefined,
         }).map((action) => ({
           ...action,
           onPress: () => {

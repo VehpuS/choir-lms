@@ -19,7 +19,7 @@ export const MARK_FONT_FAMILY = 'Inter, system-ui, sans-serif';
 export const MARK_FONT_WEIGHT = 600;
 export const RESIZE_HANDLE_RADIUS_PX = 7;
 
-const HIGHLIGHT_OPACITY = 0.55;
+export const HIGHLIGHT_OPACITY = 0.55;
 const RING_RADIUS_PX = COMMENT_PIN_RADIUS_PX + 9;
 const SELECTION_BOX_OPACITY = 0.12;
 const PIN_TOUCH_RADIUS_PX = 22;

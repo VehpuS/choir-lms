@@ -47,6 +47,22 @@ describe('resolveFilesRowMenuActions for saved sheet music', () => {
     assert.deepEqual(calls.sheetMusicRemovals, ['sm-1']);
   });
 
+  it('offers a copy with marks where one can be made', () => {
+    const copied: string[] = [];
+    const { options } = createBaseOptions();
+    const actions = resolveFilesRowMenuActions({
+      ...options,
+      onSaveSheetMusicCopy: ({ id }) => copied.push(id),
+      row: ROW,
+    });
+    const action = actions.find(
+      ({ label }) => label === 'Save a copy with marks',
+    );
+
+    action?.onPress();
+    assert.deepEqual(copied, ['sm-1']);
+  });
+
   it('waits while the library is being changed', () => {
     const { options } = createBaseOptions();
 
