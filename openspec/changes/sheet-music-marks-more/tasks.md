@@ -24,24 +24,24 @@ Each section is a batch: validated and committed on its own. Nothing starts befo
 
 - [x] 3.1 Rows in order with their place, for scores and PDFs; with specs
 - [x] 3.2 In the `Go to` drawer, the `Go to page` sheet and the marks menu; the jump, a hidden part, hidden marks, the circle
-- [ ] 3.3 Browser scenario: jump to a comment on a hidden part, and to one on page 3 of a PDF
+- [x] 3.3 Browser scenario: jump to a comment on a hidden part, and to one on page 3 of a PDF
 
 ## 4. A marked copy of a PDF
 
 - [x] 4.1 The PDF writer for page pictures; with specs that read its output back
 - [x] 4.2 Draw a page with its marks and numbered comments, and the page that lists them
 - [x] 4.3 The sheet: format, comments, preview, progress, `Cancel`, failure; saved or shared
-- [ ] 4.4 Browser scenario: save a marked PDF, open the result, count its pages
+- [x] 4.4 Browser scenario: save a marked PDF, open the result, count its pages
 
 ## 5. A marked copy of a score
 
 - [x] 5.1 Try the paper layout on a short and a long score: time, memory, fonts. Write what was found in `design.md`
 - [x] 5.2 Its position map, with a mark cut at a row's end; with specs
-- [ ] 5.3 The copy from MusicXML and MIDI, with the parts that show; browser scenario
+- [x] 5.3 The copy from MusicXML and MIDI, with the parts that show; browser scenario
 
 ## 6. Finish
 
-- [ ] 6.1 README, `docs/design-context.md`, the agent-facing pages from `content.ts`; the privacy page checked, any change pointed out to Moshe
+- [x] 6.1 README, `docs/design-context.md`, the agent-facing pages from `content.ts`; the privacy page checked, any change pointed out to Moshe
 - [ ] 6.2 Lint, tests, typechecks, browser tests
 - [ ] 6.3 Moshe tries it on his phone after the deploy: pulling a hairpin, the box, a saved copy printed or sent
 
