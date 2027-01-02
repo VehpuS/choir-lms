@@ -17,6 +17,8 @@ export type MarkedCopyState =
 
 export const COPY_FAILED =
   'The copy could not be made, and nothing was saved. Try the picture of one page, or try again.';
+export const PREVIEW_FAILED =
+  'The page could not be drawn, so a copy may not work either.';
 export const COPY_UNAVAILABLE =
   'This sheet music could not be laid out on pages.';
 

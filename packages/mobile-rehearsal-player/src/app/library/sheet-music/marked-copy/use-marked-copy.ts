@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
-import type { CopyContent } from './copy-pages';
+import { release, type CopyContent } from './copy-pages';
 import { createCopyTools, deliverCopy } from './copy-tools';
 import type { CopyCanvas, CopyOpener, CopySource } from './copy-types';
 import {
@@ -10,6 +10,7 @@ import {
 } from './create-marked-copy';
 import {
   COPY_FAILED,
+  PREVIEW_FAILED,
   markedCopyName,
   type MarkedCopyState,
 } from './marked-copy-model';
@@ -83,11 +84,19 @@ export const useMarkedCopy = (options: {
       width: PREVIEW_WIDTH_PX,
     }).then(
       (pages) => {
-        if (!isStale) {
+        if (isStale) {
+          pages.forEach(release);
+        } else {
           setPreview(pages);
         }
       },
-      (error) => console.error('Could not draw the preview', error),
+      (error) => {
+        console.error('Could not draw the preview', error);
+
+        if (!isStale) {
+          setState({ kind: 'choosing', problem: PREVIEW_FAILED });
+        }
+      },
     );
 
     return () => {

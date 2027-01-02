@@ -109,7 +109,7 @@ export const MarkedCopySheet = ({
         >
           {state.kind === 'opening' || copy.preview.length === 0 ? (
             <View style={styles.waiting}>
-              {state.kind === 'unavailable' ? null : (
+              {problem ? null : (
                 <ActivityIndicator
                   accessibilityLabel="Drawing the page"
                   color={appTheme.colors.accent}
