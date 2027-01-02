@@ -141,6 +141,24 @@ describe('useMarksSession', () => {
     assert.equal(surfaceOf(result).state.color, '#aabbcc');
   });
 
+  it('remembers the chosen shape, each with a size of its own', async () => {
+    const { result, run } = await open();
+
+    await run((session) => session.start());
+    await run((session) => session.chooseTool('shape'));
+    await run((session) => session.chooseShape('crescendo'));
+    await run((session) => session.changeStyle({ size: 30 }));
+    assert.deepEqual(
+      [surfaceOf(result).state.shape, surfaceOf(result).state.size],
+      ['crescendo', 30],
+    );
+
+    await run((session) => session.chooseShape('accent'));
+    assert.equal(surfaceOf(result).state.size, 18);
+    await run((session) => session.chooseShape('diminuendo'));
+    assert.equal(surfaceOf(result).state.size, 30);
+  });
+
   it('duplicates and deletes the selected mark', async () => {
     const text = buildTextMark({ id: 'text' });
     const { result, run, stored } = await open([text]);

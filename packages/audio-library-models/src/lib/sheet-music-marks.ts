@@ -1,10 +1,6 @@
 import { take, uniqBy } from 'es-toolkit';
 
-import { sheetMusicLocationKey } from './library-sheet-music.ts';
-import {
-  parseSheetMusicLocation,
-  type SheetMusicLocation,
-} from './source-sheet-music.ts';
+import type { SheetMusicLocation } from './source-sheet-music.ts';
 
 /**
  * What a singer draws or writes on a score (sheet-music-marks). Marks belong to
@@ -27,7 +23,7 @@ export type MarkAnchor =
    */
   | { kind: 'staff'; partId: string; staff: number };
 
-type MarkBase = {
+export type MarkBase = {
   id: string;
   anchor: MarkAnchor;
   /** `#rrggbb`. */
@@ -58,8 +54,39 @@ export type CommentMark = MarkBase & {
   text: string;
 };
 
-export type SheetMusicMark = StrokeMark | TextMark | CommentMark;
+/** A straight line, or a hairpin that opens towards its loud end. */
+export type MarkLineShape = 'line' | 'crescendo' | 'diminuendo';
+
+export type LineMark = MarkBase & {
+  kind: 'line';
+  /** Its two ends; a hairpin's go from left to right. */
+  points: MarkPoint[];
+  shape: MarkLineShape;
+  /** How thick a line is, or how far a hairpin opens, in a stroke's unit. */
+  width: number;
+};
+
+export type MarkSymbol = 'breath' | 'accent';
+
+/** A ready-made sign. */
+export type SymbolMark = MarkBase & {
+  /** Its middle. */
+  at: MarkPoint;
+  kind: 'symbol';
+  size: number;
+  symbol: MarkSymbol;
+};
+
+export type SheetMusicMark =
+  | StrokeMark
+  | TextMark
+  | CommentMark
+  | LineMark
+  | SymbolMark;
 export type SheetMusicMarkKind = SheetMusicMark['kind'];
+
+/** Marks that share a slider and a remembered size. */
+export type MarkStyleKey = SheetMusicMarkKind | 'hairpin';
 
 /** All marks of one file, as they are stored and as a backup carries them. */
 export type SheetMusicFileMarks = {
@@ -78,8 +105,11 @@ export type MarkSizeRange = { max: number; min: number };
 
 /** What the width and text size sliders offer, and what a stored value is held to. */
 export const MARK_SIZE_RANGES = {
+  hairpin: { min: 6, max: 40 },
   highlight: { min: 6, max: 40 },
+  line: { min: 1, max: 12 },
   pen: { min: 1, max: 12 },
+  symbol: { min: 10, max: 40 },
   text: { min: 10, max: 32 },
 } as const satisfies Record<string, MarkSizeRange>;
 
@@ -87,18 +117,9 @@ const COLOR_PATTERN = /^#[0-9a-f]{6}$/i;
 const WHITESPACE_RUN = /\s+/g;
 const COORDINATE_DECIMALS = 10_000;
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
 /** A color as marks store it; the browser's color picker gives the same. */
 export const isMarkColor = (value: unknown): value is string =>
   typeof value === 'string' && COLOR_PATTERN.test(value);
-
-const isFiniteNumber = (value: unknown): value is number =>
-  typeof value === 'number' && Number.isFinite(value);
-
-const isNonEmptyString = (value: unknown): value is string =>
-  typeof value === 'string' && value.trim().length > 0;
 
 const roundCoordinate = (value: number) =>
   Math.round(value * COORDINATE_DECIMALS) / COORDINATE_DECIMALS;
@@ -112,11 +133,15 @@ export const roundMarkPoint = ([x, y]: MarkPoint): MarkPoint => [
 export const clampMarkSize = (size: number, { max, min }: MarkSizeRange) =>
   Math.min(max, Math.max(min, size));
 
-/** The size a mark of this kind may have; undefined for a comment pin. */
-export const markSizeRange = (
-  kind: SheetMusicMarkKind,
-): MarkSizeRange | undefined =>
-  kind === 'comment' ? undefined : MARK_SIZE_RANGES[kind];
+/** Which style a mark has: a hairpin's width is not a line's. */
+export const markStyleKey = (
+  mark: Pick<SheetMusicMark, 'kind'> & { shape?: MarkLineShape },
+): MarkStyleKey =>
+  mark.kind === 'line' && mark.shape !== 'line' ? 'hairpin' : mark.kind;
+
+/** The size a mark of this style may have; undefined for a comment pin. */
+export const markSizeRange = (key: MarkStyleKey): MarkSizeRange | undefined =>
+  key === 'comment' ? undefined : MARK_SIZE_RANGES[key];
 
 /** Trims a typed text or comment to what is kept; undefined when nothing is left. */
 export const normalizeMarkText = (
@@ -131,146 +156,6 @@ export const normalizeMarkText = (
 
   return text.length > 0 ? text : undefined;
 };
-
-const parsePoint = (value: unknown): MarkPoint | null =>
-  Array.isArray(value) && isFiniteNumber(value[0]) && isFiniteNumber(value[1])
-    ? roundMarkPoint([value[0], value[1]])
-    : null;
-
-const isIndex = (value: unknown): value is number =>
-  typeof value === 'number' && Number.isInteger(value) && value >= 0;
-
-const parseAnchor = (value: unknown): MarkAnchor | null => {
-  if (!isRecord(value)) {
-    return null;
-  }
-
-  if (value.kind === 'page' && isIndex(value.page)) {
-    return { kind: 'page', page: value.page };
-  }
-
-  return value.kind === 'staff' &&
-    isNonEmptyString(value.partId) &&
-    isIndex(value.staff)
-    ? { kind: 'staff', partId: value.partId, staff: value.staff }
-    : null;
-};
-
-/** Reads one stored mark; `null` when it cannot be drawn. */
-export const parseSheetMusicMark = (value: unknown): SheetMusicMark | null => {
-  if (!isRecord(value)) {
-    return null;
-  }
-
-  const anchor = parseAnchor(value.anchor);
-
-  if (
-    !anchor ||
-    !isNonEmptyString(value.id) ||
-    typeof value.color !== 'string' ||
-    !COLOR_PATTERN.test(value.color)
-  ) {
-    return null;
-  }
-
-  const base: MarkBase = {
-    id: value.id,
-    anchor,
-    color: value.color.toLowerCase(),
-    createdAt: typeof value.createdAt === 'string' ? value.createdAt : '',
-  };
-
-  if (value.kind === 'pen' || value.kind === 'highlight') {
-    const points = take(
-      (Array.isArray(value.points) ? value.points : []).flatMap((point) => {
-        const parsed = parsePoint(point);
-
-        return parsed ? [parsed] : [];
-      }),
-      MAX_MARK_POINTS,
-    );
-
-    return points.length > 0 && isFiniteNumber(value.width)
-      ? {
-          ...base,
-          kind: value.kind,
-          points,
-          width: clampMarkSize(value.width, MARK_SIZE_RANGES[value.kind]),
-        }
-      : null;
-  }
-
-  const at = parsePoint(value.at);
-
-  if (!at || typeof value.text !== 'string') {
-    return null;
-  }
-
-  if (value.kind === 'text') {
-    const text = normalizeMarkText('text', value.text);
-
-    return text && isFiniteNumber(value.size)
-      ? {
-          ...base,
-          at,
-          kind: 'text',
-          size: clampMarkSize(value.size, MARK_SIZE_RANGES.text),
-          text,
-        }
-      : null;
-  }
-
-  const text = normalizeMarkText('comment', value.text);
-
-  return value.kind === 'comment' && text
-    ? { ...base, at, kind: 'comment', text }
-    : null;
-};
-
-/** Reads a stored list: unusable marks and repeated ids are dropped, the rest kept. */
-export const parseSheetMusicMarks = (value: unknown): SheetMusicMark[] =>
-  take(
-    uniqBy(
-      (Array.isArray(value) ? value : []).flatMap(
-        (entry) => parseSheetMusicMark(entry) ?? [],
-      ),
-      (mark) => mark.id,
-    ),
-    MAX_MARKS_PER_FILE,
-  );
-
-/** Reads one file's marks; `null` without a usable location or any mark. */
-export const parseSheetMusicFileMarks = (
-  value: unknown,
-): SheetMusicFileMarks | null => {
-  const location = isRecord(value)
-    ? parseSheetMusicLocation(value.location)
-    : null;
-  const marks = isRecord(value) ? parseSheetMusicMarks(value.marks) : [];
-
-  return location && marks.length > 0 ? { location, marks } : null;
-};
-
-/** Reads a list of files' marks; a file listed twice has its marks put together. */
-export const parseSheetMusicFileMarksList = (
-  values: readonly unknown[],
-): SheetMusicFileMarks[] =>
-  values
-    .flatMap((value) => parseSheetMusicFileMarks(value) ?? [])
-    .reduce<SheetMusicFileMarks[]>((files, entry) => {
-      const key = sheetMusicLocationKey(entry.location);
-      const same = files.find(
-        ({ location }) => sheetMusicLocationKey(location) === key,
-      );
-
-      if (!same) {
-        return [...files, entry];
-      }
-
-      const marks = mergeSheetMusicMarks(same.marks, entry.marks);
-
-      return files.map((file) => (file === same ? { ...file, marks } : file));
-    }, []);
 
 /**
  * Adds marks to a file that may have some: a mark it already has, by id, stays

@@ -33,7 +33,7 @@ import { parseBundleRecording } from './library-bundle-recordings.ts';
 import {
   parseSheetMusicFileMarks,
   parseSheetMusicFileMarksList,
-} from './sheet-music-marks.ts';
+} from './sheet-music-marks-parser.ts';
 import {
   upgradeLibraryBundleRecord,
   type LibraryBundleUpgradeSteps,

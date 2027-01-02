@@ -2,7 +2,8 @@ import {
   addSheetMusicMark,
   canAddSheetMusicMark,
   createSheetMusicMarkId,
-  markSizeRange,
+  MARK_SIZE_RANGES,
+  markStyleKey,
   normalizeMarkText,
   removeSheetMusicMarks,
   replaceSheetMusicMark,
@@ -19,7 +20,8 @@ import type {
   MarksSurface,
   MarksSurfaceEvents,
 } from '../drawing/marks-surface-types';
-import type { MarksTool } from '../marks-tools';
+import type { MarkShape, MarksTool } from '../marks-tools';
+import { toolStyleKey } from '../shapes/mark-shapes';
 import {
   withToolStyle,
   type MarkStyle,
@@ -65,12 +67,13 @@ export const useMarksSession = (
     isAnnotating && tool === 'select'
       ? marks.find(({ id }) => id === selectedId)
       : undefined;
-  const styledKind =
-    selected?.kind ??
-    (tool === 'select' || tool === 'eraser' ? undefined : tool);
+  const { shape } = preferences;
+  const styledKey = selected
+    ? markStyleKey(selected)
+    : toolStyleKey(tool, shape);
   const style: MarkStyle | undefined = selected
     ? styleOfMark(selected)
-    : styledKind && preferences.tools[styledKind];
+    : styledKey && preferences.tools[styledKey];
 
   const add = (mark: SheetMusicMark) => {
     history.change(addSheetMusicMark(history.latest(), mark));
@@ -131,6 +134,7 @@ export const useMarksSession = (
               isBusy: sheet !== undefined,
               marks: visibleMarks,
               selectedId: selected?.id,
+              shape,
               size,
               tool,
             },
@@ -141,6 +145,7 @@ export const useMarksSession = (
       history.isLoaded,
       isAnnotating,
       selected?.id,
+      shape,
       sheet,
       size,
       tool,
@@ -154,9 +159,9 @@ export const useMarksSession = (
     phase: StyleChangePhase = 'step',
   ) => {
     if (!selected) {
-      if (styledKind) {
+      if (styledKey) {
         updateMarksPreferences((current) =>
-          withToolStyle(current, styledKind, change),
+          withToolStyle(current, styledKey, change),
         );
       }
 
@@ -222,7 +227,7 @@ export const useMarksSession = (
     add({
       ...own,
       kind,
-      size: preferences.tools.text.size ?? markSizeRange('text')?.min ?? 1,
+      size: preferences.tools.text.size ?? MARK_SIZE_RANGES.text.min,
     });
     // Ready to be nudged into place.
     setTool('select');
@@ -271,7 +276,7 @@ export const useMarksSession = (
     isHidden: preferences.isHidden,
     isReady: history.isLoaded,
     openMenu: () => setSheet({ kind: 'menu' }),
-    pickedColor: styledKind && preferences.tools[styledKind].pickedColor,
+    pickedColor: styledKey && preferences.tools[styledKey].pickedColor,
     redo: history.redo,
     removeAll: () => {
       remove(new Set(marks.map(({ id }) => id)));
@@ -289,16 +294,19 @@ export const useMarksSession = (
     selected,
     setHidden: (isHidden: boolean) =>
       updateMarksPreferences((current) => ({ ...current, isHidden })),
+    shape,
     sheet,
     start: () => {
       history.restart();
       setIsAnnotating(true);
     },
     style,
-    styledKind,
+    styledKey,
     surface,
     tool,
     undo: history.undo,
+    chooseShape: (next: MarkShape) =>
+      updateMarksPreferences((current) => ({ ...current, shape: next })),
     chooseTool: (next: MarksTool) => {
       setTool(next);
       setSelectedId(undefined);

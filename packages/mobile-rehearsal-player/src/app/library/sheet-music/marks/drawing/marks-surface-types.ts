@@ -4,7 +4,7 @@ import type {
   SheetMusicMark,
 } from '@org/audio-library-models';
 
-import type { MarksTool } from '../marks-tools';
+import type { MarkShape, MarksTool } from '../marks-tools';
 
 /** What the drawn document shows of the marks, and what a press on it does. */
 export type MarksSurfaceState = {
@@ -15,12 +15,14 @@ export type MarksSurfaceState = {
   isBusy: boolean;
   marks: readonly SheetMusicMark[];
   selectedId: string | undefined;
+  /** What `shape` puts on the score. */
+  shape: MarkShape;
   size: number;
   tool: MarksTool;
 };
 
 export type MarksSurfaceEvents = {
-  /** A stroke was finished. */
+  /** A stroke, line or symbol was finished. */
   onAdd: (mark: SheetMusicMark) => void;
   /** The selected mark was moved or resized. */
   onChange: (mark: SheetMusicMark) => void;

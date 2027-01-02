@@ -1,6 +1,7 @@
 import {
   clampMarkSize,
   markSizeRange,
+  markStyleKey,
   roundMarkPoint,
   type MarkAnchor,
   type MarkPoint,
@@ -71,6 +72,17 @@ export const markBox = (
 
   const unit = map.unitOf(mark.anchor);
 
+  if (mark.kind === 'symbol') {
+    const reach = (mark.size * unit) / 2 + BOX_PADDING_PX;
+
+    return {
+      height: reach * 2,
+      width: reach * 2,
+      x: first.x - reach,
+      y: first.y - reach,
+    };
+  }
+
   if (mark.kind === 'text') {
     const size = mark.size * unit;
 
@@ -139,7 +151,7 @@ const isTouching = (
     return false;
   }
 
-  if (mark.kind === 'text' || mark.kind === 'comment') {
+  if (!('points' in mark)) {
     return true;
   }
 
@@ -173,12 +185,12 @@ export const markAt = (
 ): SheetMusicMark | undefined => last(marksAt(marks, spot, map, measure));
 
 /** Puts a mark at new spots, held by whatever staff or page is there. */
-const placeAt = (
-  mark: SheetMusicMark,
+export const placeAt = <Mark extends SheetMusicMark>(
+  mark: Mark,
   pixels: readonly PixelPoint[],
   map: MarksMap,
   anchor: MarkAnchor,
-): SheetMusicMark => {
+): Mark => {
   const points = pixels.flatMap((pixel) => {
     const point = map.toPoint(anchor, pixel);
 
@@ -229,7 +241,7 @@ export const moveMark = (
 
 /**
  * Resizes a mark from its top left corner: a stroke's shape, keeping its width,
- * or a text's letters. A comment pin has one size.
+ * a text's letters or a symbol. A comment pin has one size.
  */
 export const scaleMark = (
   mark: SheetMusicMark,
@@ -237,13 +249,13 @@ export const scaleMark = (
   map: MarksMap,
 ): SheetMusicMark => {
   const factor = Math.max(MIN_SCALE, scale);
-  const range = markSizeRange(mark.kind);
+  const range = markSizeRange(markStyleKey(mark));
 
   if (mark.kind === 'comment' || !range) {
     return mark;
   }
 
-  if (mark.kind === 'text') {
+  if (mark.kind === 'text' || mark.kind === 'symbol') {
     return {
       ...mark,
       size: clampMarkSize(Math.round(mark.size * factor), range),

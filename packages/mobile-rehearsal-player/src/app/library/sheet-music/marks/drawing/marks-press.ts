@@ -1,9 +1,12 @@
+import { minBy } from 'es-toolkit';
 import {
   createSheetMusicMarkId,
+  type LineMark,
   type SheetMusicMark,
 } from '@org/audio-library-models';
 
 import { finishStroke } from '../placing/finish-stroke';
+import { placeLine, pullLineEnd } from '../placing/line-ends';
 import {
   markBox,
   marksAt,
@@ -13,18 +16,27 @@ import {
   type PixelBox,
 } from '../placing/mark-geometry';
 import type { MarksMap, PixelPoint } from '../placing/marks-map';
+import { createLineMark, isLineShape } from '../shapes/mark-shapes';
 import type {
   MarksSurfaceEvents,
   MarksSurfaceState,
 } from './marks-surface-types';
-import { resizeHandleOf } from './marks-svg';
+import { handlesOf, resizeHandleOf } from './marks-svg';
 
-/** One press that draws, erases, moves or resizes, from its start to its end. */
+/** One press that draws, erases, moves, resizes or pulls an end, from its start to its end. */
 export type MarksPress =
   | { kind: 'stroke'; pixels: PixelPoint[] }
+  | { from: PixelPoint; kind: 'line'; to: PixelPoint }
   | { erased: Set<string>; from: PixelPoint; kind: 'erase' }
   | { from: PixelPoint; kind: 'move'; mark: SheetMusicMark; to: PixelPoint }
-  | { box: PixelBox; kind: 'resize'; mark: SheetMusicMark; to: PixelPoint };
+  | { box: PixelBox; kind: 'resize'; mark: SheetMusicMark; to: PixelPoint }
+  | {
+      from: PixelPoint;
+      index: number;
+      kind: 'end';
+      mark: LineMark;
+      to: PixelPoint;
+    };
 
 export type MarksPressContext = {
   map: MarksMap;
@@ -39,6 +51,8 @@ const MIN_STEP_PX = 1.5;
 // A quick rub skips pixels; what lies between two readings is erased too.
 const ERASE_STEP_PX = 6;
 const MIN_MOVE_PX = 3;
+// A shorter line was a tap.
+const MIN_LINE_PX = 8;
 
 const distance = (a: PixelPoint, b: PixelPoint) =>
   Math.hypot(a.x - b.x, a.y - b.y);
@@ -46,7 +60,7 @@ const distance = (a: PixelPoint, b: PixelPoint) =>
 const selectedOf = ({ state }: MarksPressContext) =>
   state.marks.find(({ id }) => id === state.selectedId);
 
-/** What a press at `spot` takes hold of: the selected mark or its corner. */
+/** What a press at `spot` takes hold of: the selected mark, its corner or its end. */
 const grab = (
   context: MarksPressContext,
   spot: PixelPoint,
@@ -59,11 +73,19 @@ const grab = (
     return undefined;
   }
 
-  if (
-    mark.kind !== 'comment' &&
-    distance(spot, resizeHandleOf(box)) <= HANDLE_REACH_PX
-  ) {
-    return { box, kind: 'resize', mark, to: resizeHandleOf(box) };
+  const handles = handlesOf(mark, box, context.map);
+  const handle = minBy([...handles], (place) => distance(spot, place));
+
+  if (handle && distance(spot, handle) <= HANDLE_REACH_PX) {
+    return mark.kind === 'line'
+      ? {
+          from: handle,
+          index: handles.indexOf(handle),
+          kind: 'end',
+          mark,
+          to: handle,
+        }
+      : { box, kind: 'resize', mark, to: handle };
   }
 
   const isInside =
@@ -97,6 +119,10 @@ export const startPress = (
 
   if (tool === 'pen' || tool === 'highlight') {
     return { kind: 'stroke', pixels: [spot] };
+  }
+
+  if (tool === 'shape') {
+    return { from: spot, kind: 'line', to: spot };
   }
 
   if (tool === 'eraser') {
@@ -145,7 +171,7 @@ export const continuePress = (
 };
 
 const hasMoved = (press: MarksPress): boolean =>
-  press.kind === 'move'
+  press.kind === 'move' || press.kind === 'end'
     ? distance(press.from, press.to) >= MIN_MOVE_PX
     : press.kind === 'resize' &&
       distance(resizeHandleOf(press.box), press.to) >= MIN_MOVE_PX;
@@ -164,6 +190,10 @@ const changedMark = (
     );
   }
 
+  if (press.kind === 'end') {
+    return pullLineEnd(press.mark, press.index, press.to, map);
+  }
+
   // How far along the frame's diagonal the corner was pulled.
   const { height, width, x, y } = press.box;
   const scale =
@@ -171,6 +201,26 @@ const changedMark = (
     (width * width + height * height);
 
   return scaleMark(press.mark, scale, map);
+};
+
+/** The line a press has drawn so far; undefined while it is no more than a tap. */
+export const lineOfPress = (
+  { map, state }: MarksPressContext,
+  press: MarksPress | undefined,
+): LineMark | undefined => {
+  const { color, shape, size } = state;
+
+  if (
+    press?.kind !== 'line' ||
+    !isLineShape(shape) ||
+    distance(press.from, press.to) < MIN_LINE_PX
+  ) {
+    return undefined;
+  }
+
+  const placed = placeLine(shape, press.from, press.to, map);
+
+  return placed ? createLineMark({ ...placed, color, shape, size }) : undefined;
 };
 
 /** The marks as they look halfway through a press. */
@@ -212,6 +262,12 @@ export const finishPress = (
         kind: tool,
         width: size,
       });
+    }
+  } else if (press.kind === 'line') {
+    const line = lineOfPress(context, press);
+
+    if (line) {
+      events.onAdd(line);
     }
   } else if (press.kind === 'erase') {
     if (press.erased.size > 0) {

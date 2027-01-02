@@ -4,7 +4,7 @@ Builds on `sheet-music-marks`: marks are placed in music or on a page, never in 
 
 Mock: [sheet-music-marks-more.html](mockups/sheet-music-marks-more.html).
 
-Status: waiting for Moshe's approval of the mock and this plan.
+Status: Moshe approved the mock and the plan on 2027-01-02 ("Build it").
 
 ## Decisions
 

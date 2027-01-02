@@ -63,6 +63,7 @@ import { RepeatOnceIcon } from 'phosphor-react-native/src/icons/RepeatOnce';
 import { WarningIcon } from 'phosphor-react-native/src/icons/Warning';
 import { RowsIcon } from 'phosphor-react-native/src/icons/Rows';
 import { ShuffleIcon } from 'phosphor-react-native/src/icons/Shuffle';
+import { ShapesIcon } from 'phosphor-react-native/src/icons/Shapes';
 import { SkipBackIcon } from 'phosphor-react-native/src/icons/SkipBack';
 import { SkipForwardIcon } from 'phosphor-react-native/src/icons/SkipForward';
 import { SlidersHorizontalIcon } from 'phosphor-react-native/src/icons/SlidersHorizontal';
@@ -160,6 +161,7 @@ const PHOSPHOR_COMPONENTS: Record<PhosphorGlyph, Icon> = {
   RepeatOnce: RepeatOnceIcon,
   Rows: RowsIcon,
   Shuffle: ShuffleIcon,
+  Shapes: ShapesIcon,
   SkipBack: SkipBackIcon,
   SkipForward: SkipForwardIcon,
   SlidersHorizontal: SlidersHorizontalIcon,

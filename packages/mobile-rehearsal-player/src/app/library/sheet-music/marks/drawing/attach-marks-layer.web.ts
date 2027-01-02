@@ -12,6 +12,7 @@ import {
   canGrabAt,
   continuePress,
   finishPress,
+  lineOfPress,
   previewMarks,
   startPress,
   type MarksPress,
@@ -21,10 +22,12 @@ import type { MarksSurface } from './marks-surface-types';
 import {
   MARKS_LAYER_ATTRIBUTE,
   MARK_ID_ATTRIBUTE,
+  drawLiveMark,
   drawLiveStroke,
   drawMarks,
 } from './marks-svg';
 import { createTextMeasure } from './measure-mark-text.web';
+import { createSymbolMark, isLineShape } from '../shapes/mark-shapes';
 
 /** What is drawn under the marks: a score or a PDF. */
 export type MarkedDocument = {
@@ -53,6 +56,7 @@ const CURSORS = {
   highlight: 'crosshair',
   pen: 'crosshair',
   select: 'default',
+  shape: 'crosshair',
   text: 'text',
 } as const;
 const PIN_SELECTOR = `[${MARK_ID_ATTRIBUTE}]`;
@@ -126,10 +130,23 @@ export const attachMarksLayer = (options: {
   };
   const drawLive = () => {
     const current = context();
+    const line = lineOfPress(current, press);
+
+    fit(liveElement);
+
+    if (line) {
+      liveElement.innerHTML = drawLiveMark({
+        ...sizeOf(current.map),
+        map: current.map,
+        mark: line,
+      });
+
+      return;
+    }
+
     const [first] = press?.kind === 'stroke' ? press.pixels : [];
     const anchor = first ? current.map.anchorAt(first) : null;
 
-    fit(liveElement);
     liveElement.innerHTML =
       press?.kind === 'stroke' && anchor
         ? drawLiveStroke({
@@ -155,7 +172,7 @@ export const attachMarksLayer = (options: {
         return;
       }
 
-      if (press.kind === 'stroke') {
+      if (press.kind === 'stroke' || press.kind === 'line') {
         drawLive();
       } else {
         draw();
@@ -177,8 +194,16 @@ export const attachMarksLayer = (options: {
       anchor &&
       current.map.toPoint(anchor, current.map.keepWithin(anchor, spot));
 
-    if (anchor && at && (state.tool === 'text' || state.tool === 'comment')) {
+    if (!anchor || !at) {
+      return;
+    }
+
+    if (state.tool === 'text' || state.tool === 'comment') {
       events.onPlace(state.tool, { anchor, at });
+    } else if (state.tool === 'shape' && !isLineShape(state.shape)) {
+      const { color, shape, size } = state;
+
+      events.onAdd(createSymbolMark({ anchor, at, color, shape, size }));
     }
   };
 
@@ -240,7 +265,8 @@ export const attachMarksLayer = (options: {
       isDrawing: () =>
         state.tool === 'pen' ||
         state.tool === 'highlight' ||
-        state.tool === 'eraser',
+        state.tool === 'eraser' ||
+        (state.tool === 'shape' && isLineShape(state.shape)),
       onCancel: () => {
         press = undefined;
         drawLive();
@@ -334,7 +360,8 @@ export const attachMarksLayer = (options: {
 
       if (
         before.isAnnotating !== state.isAnnotating ||
-        before.tool !== state.tool
+        before.tool !== state.tool ||
+        before.shape !== state.shape
       ) {
         applyMode();
       }

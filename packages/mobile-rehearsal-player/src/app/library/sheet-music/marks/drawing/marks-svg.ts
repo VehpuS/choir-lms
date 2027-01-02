@@ -10,6 +10,7 @@ import {
   type PixelBox,
 } from '../placing/mark-geometry';
 import type { MarksMap, PixelPoint } from '../placing/marks-map';
+import { drawLineShape, drawSymbol } from '../shapes/shape-svg';
 
 /** Set on the element that holds the marks. */
 export const MARKS_LAYER_ATTRIBUTE = 'data-marks-layer';
@@ -145,6 +146,29 @@ const drawMark = (
     return drawHighlight(mark.color, mark.width * unit, pixels);
   }
 
+  if (mark.kind === 'line') {
+    const second = pixels[1];
+
+    return second
+      ? drawLineShape({
+          color: escapeMarkup(mark.color),
+          ends: [first, second],
+          shape: mark.shape,
+          unit,
+          width: mark.width,
+        })
+      : '';
+  }
+
+  if (mark.kind === 'symbol') {
+    return drawSymbol({
+      at: first,
+      color: escapeMarkup(mark.color),
+      sizePx: mark.size * unit,
+      symbol: mark.symbol,
+    });
+  }
+
   // The one stroke left is a pen's.
   if ('points' in mark) {
     return drawLine({
@@ -187,13 +211,36 @@ export const drawLiveStroke = (options: {
     ? drawHighlight(options.color, options.widthPx, options.pixels)
     : wrapMarks(options, drawLine({ ...options, cap: 'round' }));
 
+/** A mark still being put down, like a line that follows the finger. */
+export const drawLiveMark = (options: {
+  height: number;
+  map: MarksMap;
+  mark: SheetMusicMark;
+  width: number;
+}): string => wrapMarks(options, drawMark(options.mark, options.map, false));
+
 /** The corner that resizes the selected mark. */
 export const resizeHandleOf = (box: PixelBox): PixelPoint => ({
   x: box.x + box.width,
   y: box.y + box.height,
 });
 
-/** The frame around the selected mark, with its handle where it can be resized. */
+/** Where a selected mark is pulled: a line's two ends, or the corner of its frame. */
+export const handlesOf = (
+  mark: SheetMusicMark,
+  box: PixelBox,
+  map: MarksMap,
+): readonly PixelPoint[] => {
+  if (mark.kind === 'comment') {
+    return [];
+  }
+
+  return mark.kind === 'line'
+    ? (markPixels(mark, map) ?? [])
+    : [resizeHandleOf(box)];
+};
+
+/** The frame around the selected mark, with its handles where it can be resized. */
 export const drawSelection = (
   mark: SheetMusicMark,
   map: MarksMap,
@@ -206,13 +253,12 @@ export const drawSelection = (
   }
 
   const color = appTheme.colors.accentRamp[600];
-  const handle = resizeHandleOf(box);
+  const handles = handlesOf(mark, box, map).map(
+    ({ x, y }) =>
+      `<circle cx="${round(x)}" cy="${round(y)}" r="${RESIZE_HANDLE_RADIUS_PX}" fill="${appTheme.colors.paper}" stroke="${color}" stroke-width="2"/>`,
+  );
 
-  return `<rect x="${round(box.x)}" y="${round(box.y)}" width="${round(box.width)}" height="${round(box.height)}" rx="4" fill="none" stroke="${color}" stroke-width="1.5" stroke-dasharray="5 4"/>${
-    mark.kind === 'comment'
-      ? ''
-      : `<circle cx="${round(handle.x)}" cy="${round(handle.y)}" r="${RESIZE_HANDLE_RADIUS_PX}" fill="${appTheme.colors.paper}" stroke="${color}" stroke-width="2"/>`
-  }`;
+  return `<rect x="${round(box.x)}" y="${round(box.y)}" width="${round(box.width)}" height="${round(box.height)}" rx="4" fill="none" stroke="${color}" stroke-width="1.5" stroke-dasharray="5 4"/>${handles.join('')}`;
 };
 
 /** All marks, and the frame of the selected one on top. */

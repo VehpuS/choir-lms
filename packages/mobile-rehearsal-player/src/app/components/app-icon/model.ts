@@ -63,6 +63,7 @@ export type PhosphorGlyph =
   | 'Repeat'
   | 'RepeatOnce'
   | 'Rows'
+  | 'Shapes'
   | 'Shuffle'
   | 'SkipBack'
   | 'SkipForward'
@@ -231,6 +232,7 @@ export const APP_ICON_GLYPHS = {
   'pencil-line': regular('PencilLine'),
   cursor: regular('Cursor'),
   highlighter: regular('Highlighter'),
+  shapes: regular('Shapes'),
   'text-tool': regular('TextT'),
   'comment-text': regular('ChatCircleText'),
   eraser: regular('Eraser'),

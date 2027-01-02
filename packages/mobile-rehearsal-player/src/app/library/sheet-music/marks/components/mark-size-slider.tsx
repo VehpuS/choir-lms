@@ -1,8 +1,5 @@
 import { Slider } from '@miblanchard/react-native-slider';
-import {
-  MARK_SIZE_RANGES,
-  type SheetMusicMarkKind,
-} from '@org/audio-library-models';
+import { MARK_SIZE_RANGES, type MarkStyleKey } from '@org/audio-library-models';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { AccessibleSlider } from '../../../../components/accessible-slider';
@@ -15,13 +12,20 @@ import type { MarkStyle } from '../preferences/marks-preferences';
 import type { StyleChangePhase } from '../session/use-marks-session';
 
 type MarkSizeSliderProps = {
-  kind: Exclude<SheetMusicMarkKind, 'comment'>;
   onChange: (size: number, phase: StyleChangePhase) => void;
   onDone: () => void;
   style: MarkStyle;
+  styleKey: Exclude<MarkStyleKey, 'comment'>;
 };
 
-const SIZE_STEPS = { highlight: 1, pen: 0.2, text: 1 } as const;
+const SIZES = {
+  hairpin: { label: 'How wide it opens', step: 1 },
+  highlight: { label: 'Width', step: 1 },
+  line: { label: 'Width', step: 0.2 },
+  pen: { label: 'Width', step: 0.2 },
+  symbol: { label: 'Size', step: 1 },
+  text: { label: 'Text size', step: 1 },
+} as const satisfies Record<MarkSizeSliderProps['styleKey'], unknown>;
 const HIGHLIGHT_OPACITY = 0.55;
 
 const firstOf = (value: number | number[]) =>
@@ -31,7 +35,10 @@ const firstOf = (value: number | number[]) =>
 const SizePreview = ({
   kind,
   style,
-}: Pick<MarkSizeSliderProps, 'kind' | 'style'>) => {
+}: {
+  kind: 'highlight' | 'pen' | 'text';
+  style: MarkStyle;
+}) => {
   const size = style.size ?? 0;
 
   return (
@@ -65,26 +72,29 @@ const SizePreview = ({
   );
 };
 
-/** How wide a line is, or how tall a text, with a live preview beside it. */
+/** How wide a stroke is, or how tall a text, with a live preview beside it. */
 export const MarkSizeSlider = ({
-  kind,
   onChange,
   onDone,
   style,
+  styleKey,
 }: MarkSizeSliderProps) => {
-  const { max, min } = MARK_SIZE_RANGES[kind];
+  const { max, min } = MARK_SIZE_RANGES[styleKey];
   const size = style.size ?? min;
-  const step = SIZE_STEPS[kind];
+  const { label, step } = SIZES[styleKey];
+  // The others show their size on the score, and need the room for their choices.
+  const hasPreview =
+    styleKey === 'highlight' || styleKey === 'pen' || styleKey === 'text';
 
   return (
     <View style={styles.row}>
-      <SizePreview kind={kind} style={style} />
+      {hasPreview ? <SizePreview kind={styleKey} style={style} /> : null}
       <View
         {...interactionGuardProps}
         style={[styles.slider, continuousInteractionGuardStyle]}
       >
         <AccessibleSlider
-          label={kind === 'text' ? 'Text size' : 'Width'}
+          label={label}
           maximum={max}
           minimum={min}
           onChange={(next) => onChange(next, 'step')}

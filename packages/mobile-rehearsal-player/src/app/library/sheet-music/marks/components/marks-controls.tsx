@@ -1,5 +1,5 @@
 import { chunk } from 'es-toolkit';
-import { StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import type { AppIconName } from '../../../../components/app-icon';
 import { CompactPlaybackAction } from '../../../../components/compact-playback-action';
@@ -23,6 +23,7 @@ const TOOL_BUTTONS: Record<MarksTool, { icon: AppIconName; label: string }> = {
   highlight: { icon: 'highlighter', label: 'Highlighter' },
   pen: { icon: 'pencil-line', label: 'Pen' },
   select: { icon: 'cursor', label: 'Select' },
+  shape: { icon: 'shapes', label: 'Lines and symbols' },
   text: { icon: 'text-tool', label: 'Text' },
 };
 
@@ -110,38 +111,50 @@ export const MarksHeaderControls = ({
   </View>
 );
 
-/** The six tools along the bottom, in place of the viewer's toolbar. */
+/**
+ * The tools along the bottom, in place of the viewer's toolbar. Seven fill a
+ * phone 390 px wide; on a narrower one the row scrolls.
+ */
 export const MarksToolRow = ({ session }: { session: MarksSession }) => (
-  <View accessibilityLabel="Tools" role="toolbar" style={styles.tools}>
-    {MARKS_TOOLS.map((tool) => (
-      <ToolButton key={tool} session={session} tool={tool} />
-    ))}
-  </View>
+  <ScrollView
+    contentContainerStyle={styles.tools}
+    horizontal
+    showsHorizontalScrollIndicator={false}
+    style={styles.toolRow}
+  >
+    <View accessibilityLabel="Tools" role="toolbar" style={styles.toolbar}>
+      {MARKS_TOOLS.map((tool) => (
+        <ToolButton key={tool} session={session} tool={tool} />
+      ))}
+    </View>
+  </ScrollView>
 );
 
 /** All of it in the side rail of a phone on its side, two to a row. */
-export const MarksRail = ({ playback, session }: MarksControlsProps) => (
-  <>
-    <DoneButton session={session} />
-    <View style={styles.rail}>
-      {chunk([...MARKS_TOOLS], 2).map((pair) => (
-        <View key={pair[0]} style={styles.pair}>
-          {pair.map((tool) => (
-            <ToolButton key={tool} session={session} tool={tool} />
-          ))}
-        </View>
-      ))}
-      <View style={styles.pair}>
-        <UndoButton session={session} />
-        <RedoButton session={session} />
+export const MarksRail = ({ playback, session }: MarksControlsProps) => {
+  const buttons = [
+    ...MARKS_TOOLS.map((tool) => (
+      <ToolButton key={tool} session={session} tool={tool} />
+    )),
+    <MenuButton key="menu" session={session} />,
+    <UndoButton key="undo" session={session} />,
+    <RedoButton key="redo" session={session} />,
+    ...(playback ? [<PlayButton key="play" playback={playback} />] : []),
+  ];
+
+  return (
+    <>
+      <DoneButton session={session} />
+      <View style={styles.rail}>
+        {chunk(buttons, 2).map((pair) => (
+          <View key={pair[0]?.key} style={styles.pair}>
+            {pair}
+          </View>
+        ))}
       </View>
-      <View style={styles.pair}>
-        <MenuButton session={session} />
-        {playback ? <PlayButton playback={playback} /> : null}
-      </View>
-    </View>
-  </>
-);
+    </>
+  );
+};
 
 const styles = StyleSheet.create({
   header: {
@@ -161,12 +174,19 @@ const styles = StyleSheet.create({
     borderColor: appTheme.colors.accent,
     backgroundColor: appTheme.colors.surfaceAccent,
   },
-  tools: {
-    alignSelf: 'center',
-    width: '100%',
-    maxWidth: MARKS_BAR_MAX_WIDTH,
+  toolbar: {
+    flexGrow: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+  },
+  toolRow: {
+    alignSelf: 'center',
+    flexGrow: 0,
+    width: '100%',
+    maxWidth: MARKS_BAR_MAX_WIDTH,
+  },
+  tools: {
+    flexGrow: 1,
   },
 });

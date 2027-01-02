@@ -4,13 +4,13 @@ Each section is a batch: validated and committed on its own. Nothing starts befo
 
 ## 0. Agree
 
-- [ ] 0.1 Moshe approves the mock and the plan
+- [x] 0.1 Moshe approves the mock and the plan (2027-01-02: "Build it")
 
 ## 1. Lines and symbols
 
-- [ ] 1.1 Models: `line` and `symbol`, limits, parser, move, scale and end points; the library file format; with specs
-- [ ] 1.2 Drawing, frames and handles for both kinds, from both position maps; with specs
-- [ ] 1.3 The tool, its choices and sizes, remembered on the device; upright, on its side and desktop; with specs
+- [x] 1.1 Models: `line` and `symbol`, limits, parser, move, scale and end points; the library file format; with specs
+- [x] 1.2 Drawing, frames and handles for both kinds, from both position maps; with specs
+- [x] 1.3 The tool, its choices and sizes, remembered on the device; upright, on its side and desktop; with specs
 - [ ] 1.4 Browser scenario: a hairpin and a breath mark on a score, reopened; a line on a PDF; pull one end, undo
 
 ## 2. Several marks

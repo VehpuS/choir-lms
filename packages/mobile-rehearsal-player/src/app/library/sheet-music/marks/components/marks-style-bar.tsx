@@ -6,6 +6,7 @@ import type { MarksTool } from '../marks-tools';
 import type { MarksSession } from '../session/use-marks-session';
 import { MarkColorRow } from './mark-color-row';
 import { MarkSizeSlider } from './mark-size-slider';
+import { ShapeChoices } from './shape-choices';
 
 type MarksStyleBarProps = {
   /** A phone on its side: one row above the score in place of two under it. */
@@ -54,9 +55,9 @@ const SelectedActions = ({ session }: { session: MarksSession }) => {
  * neither, it says what the tool does.
  */
 export const MarksStyleBar = ({ isCompact, session }: MarksStyleBarProps) => {
-  const { style, styledKind, tool } = session;
+  const { style, styledKey, tool } = session;
 
-  if (!style || !styledKind) {
+  if (!style || !styledKey) {
     return (
       <View style={styles.hint}>
         <Text style={styles.hintText}>{HINTS[tool]}</Text>
@@ -69,15 +70,15 @@ export const MarksStyleBar = ({ isCompact, session }: MarksStyleBarProps) => {
       <View style={isCompact ? styles.colorsCompact : undefined}>
         <MarkColorRow
           color={style.color}
-          kind={styledKind}
           onChange={(color, phase) => session.changeStyle({ color }, phase)}
           onPickerDone={session.endStyleDrag}
           pickedColor={session.pickedColor}
+          styleKey={styledKey}
         />
       </View>
       {session.isFull && !session.selected ? (
         <Text style={styles.hintText}>{FULL_MESSAGE}</Text>
-      ) : styledKind === 'comment' ? (
+      ) : styledKey === 'comment' ? (
         session.selected ? (
           <View style={styles.sizeRow}>
             <Text style={[styles.hintText, styles.commentLabel]}>Comment</Text>
@@ -86,11 +87,12 @@ export const MarksStyleBar = ({ isCompact, session }: MarksStyleBarProps) => {
         ) : null
       ) : (
         <View style={styles.sizeRow}>
+          {tool === 'shape' ? <ShapeChoices session={session} /> : null}
           <MarkSizeSlider
-            kind={styledKind}
             onChange={(size, phase) => session.changeStyle({ size }, phase)}
             onDone={session.endStyleDrag}
             style={style}
+            styleKey={styledKey}
           />
           <SelectedActions session={session} />
         </View>

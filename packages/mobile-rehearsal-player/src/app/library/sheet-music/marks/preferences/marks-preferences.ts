@@ -2,14 +2,16 @@ import {
   clampMarkSize,
   isMarkColor,
   markSizeRange,
-  type SheetMusicMarkKind,
+  type MarkStyleKey,
 } from '@org/audio-library-models';
 
 import { markInks } from '../../../../utils/theme';
+import type { MarkShape } from '../marks-tools';
+import { SHAPE_STYLE_KEYS, isMarkShape } from '../shapes/mark-shapes';
 
 export type MarkStyle = {
   color: string;
-  /** Width of a stroke or height of a text; a comment pin has one size. */
+  /** Width of a stroke, height of a text, size of a symbol; a comment pin has one size. */
   size?: number;
 };
 
@@ -22,7 +24,9 @@ export type MarkToolStyle = MarkStyle & {
 export type MarksPreferences = {
   /** Marks are left out while reading. */
   isHidden: boolean;
-  tools: Record<SheetMusicMarkKind, MarkToolStyle>;
+  /** What the `Lines and symbols` tool was last used for. */
+  shape: MarkShape;
+  tools: Record<MarkStyleKey, MarkToolStyle>;
 };
 
 export type ColorPreset = { color: string; label: string };
@@ -42,17 +46,19 @@ const HIGHLIGHT_COLORS: readonly ColorPreset[] = [
   { color: markInks.highlight.orange, label: 'Orange' },
 ];
 
-export const colorPresetsOf = (
-  kind: SheetMusicMarkKind,
-): readonly ColorPreset[] =>
-  kind === 'highlight' ? HIGHLIGHT_COLORS : PEN_COLORS;
+export const colorPresetsOf = (key: MarkStyleKey): readonly ColorPreset[] =>
+  key === 'highlight' ? HIGHLIGHT_COLORS : PEN_COLORS;
 
 export const DEFAULT_MARKS_PREFERENCES: MarksPreferences = {
   isHidden: false,
+  shape: 'line',
   tools: {
     comment: { color: markInks.pen.blue },
+    hairpin: { color: markInks.pen.red, size: 14 },
     highlight: { color: markInks.highlight.yellow, size: 18 },
+    line: { color: markInks.pen.red, size: 2.6 },
     pen: { color: markInks.pen.red, size: 2.6 },
+    symbol: { color: markInks.pen.red, size: 18 },
     text: { color: markInks.pen.red, size: 15 },
   },
 };
@@ -60,12 +66,9 @@ export const DEFAULT_MARKS_PREFERENCES: MarksPreferences = {
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null;
 
-const parseToolStyle = (
-  kind: SheetMusicMarkKind,
-  value: unknown,
-): MarkToolStyle => {
-  const fallback = DEFAULT_MARKS_PREFERENCES.tools[kind];
-  const range = markSizeRange(kind);
+const parseToolStyle = (key: MarkStyleKey, value: unknown): MarkToolStyle => {
+  const fallback = DEFAULT_MARKS_PREFERENCES.tools[key];
+  const range = markSizeRange(key);
 
   if (!isRecord(value)) {
     return fallback;
@@ -94,34 +97,49 @@ export const parseMarksPreferences = (value: unknown): MarksPreferences => {
 
   return {
     isHidden: stored.isHidden === true,
+    shape: isMarkShape(stored.shape)
+      ? stored.shape
+      : DEFAULT_MARKS_PREFERENCES.shape,
     tools: {
       comment: parseToolStyle('comment', tools.comment),
+      hairpin: parseToolStyle('hairpin', tools.hairpin),
       highlight: parseToolStyle('highlight', tools.highlight),
+      line: parseToolStyle('line', tools.line),
       pen: parseToolStyle('pen', tools.pen),
+      symbol: parseToolStyle('symbol', tools.symbol),
       text: parseToolStyle('text', tools.text),
     },
   };
 };
 
+/** What a new color applies to: lines, hairpins and symbols are one tool. */
+const sharesColorWith = (key: MarkStyleKey): readonly MarkStyleKey[] =>
+  SHAPE_STYLE_KEYS.some((shared) => shared === key) ? SHAPE_STYLE_KEYS : [key];
+
 /** The tool with another color or size; a color outside the presets is kept beside them. */
 export const withToolStyle = (
   preferences: MarksPreferences,
-  kind: SheetMusicMarkKind,
-  change: Partial<MarkStyle>,
+  key: MarkStyleKey,
+  { color, size }: Partial<MarkStyle>,
 ): MarksPreferences => {
   const isPicked =
-    change.color !== undefined &&
-    !colorPresetsOf(kind).some(({ color }) => color === change.color);
+    color !== undefined &&
+    !colorPresetsOf(key).some((preset) => preset.color === color);
+  const tools = { ...preferences.tools };
 
-  return {
-    ...preferences,
-    tools: {
-      ...preferences.tools,
-      [kind]: {
-        ...preferences.tools[kind],
-        ...change,
-        ...(isPicked ? { pickedColor: change.color } : {}),
-      },
-    },
-  };
+  if (color !== undefined) {
+    sharesColorWith(key).forEach((shared) => {
+      tools[shared] = {
+        ...tools[shared],
+        color,
+        ...(isPicked ? { pickedColor: color } : {}),
+      };
+    });
+  }
+
+  if (size !== undefined) {
+    tools[key] = { ...tools[key], size };
+  }
+
+  return { ...preferences, tools };
 };

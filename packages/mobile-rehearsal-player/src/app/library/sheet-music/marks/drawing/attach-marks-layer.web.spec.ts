@@ -78,6 +78,7 @@ const setUp = (state: Partial<MarksSurfaceState> = {}) => {
       isBusy: false,
       marks: [LINE],
       selectedId: undefined,
+      shape: 'line',
       size: 3,
       tool: 'pen',
       ...state,
@@ -178,6 +179,28 @@ describe('attachMarksLayer', () => {
     touch('pointerup', 60, 10);
 
     assert.deepEqual(log, [['add', 'pen']]);
+    assert.equal(live.innerHTML, '');
+  });
+
+  it('puts a breath mark down with a tap, and draws a hairpin with a drag', () => {
+    const { live, log, touch, update } = setUp({
+      isAnnotating: true,
+      shape: 'breath',
+      tool: 'shape',
+    });
+
+    touch('pointerdown', 100, 200);
+    touch('pointerup', 100, 200);
+    update({ isAnnotating: true, shape: 'crescendo', tool: 'shape' });
+    touch('pointerdown', 40, 200);
+    touch('pointermove', 140, 200);
+    assert.ok(live.innerHTML.includes('L40 200'));
+    touch('pointerup', 140, 200);
+
+    assert.deepEqual(log, [
+      ['add', 'symbol'],
+      ['add', 'line'],
+    ]);
     assert.equal(live.innerHTML, '');
   });
 
