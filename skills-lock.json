@@ -7,6 +7,13 @@
       "source": "VehpuS/skills",
       "sourceType": "github"
     },
+    "accessibility": {
+      "commit": "afa8da942115f2961fdbfa80807ea0b232ff6c00",
+      "computedHash": "c668809f5df57feb87cc06f1bc37fb340d1d92e26bacb6edbeab9258d22e76a5",
+      "skillPath": "skills/accessibility/SKILL.md",
+      "source": "addyosmani/web-quality-skills",
+      "sourceType": "github"
+    },
     "agent-experience": {
       "commit": "1ff1af9a2db9f986958dee4183ca98e6b8f872b4",
       "computedHash": "9934ac5af162a989bbdf550a62d6f76814d2caeb9c8ddbc4cf2a4e371faf711f",
@@ -125,6 +132,13 @@
       "source": "VehpuS/skills",
       "sourceType": "github"
     },
+    "performance": {
+      "commit": "afa8da942115f2961fdbfa80807ea0b232ff6c00",
+      "computedHash": "06902ebc4a8b91bfb8d1a99a03f186f0535b03d1a776ef751206104ef9b86c4c",
+      "skillPath": "skills/performance/SKILL.md",
+      "source": "addyosmani/web-quality-skills",
+      "sourceType": "github"
+    },
     "sync-shared-skills": {
       "commit": "054e27215da46270e2cc32b8296c8e56c265bfdc",
       "computedHash": "06c6ec222514910f9541cbcdd066c5120c43fe1290c0a20a372c043f3840f2da",
@@ -150,6 +164,20 @@
       "computedHash": "4de7e4c04b981855d5766156d07c619f34676bff895786ee3c6673444c78f41f",
       "skillPath": "skills/ui-mocks/SKILL.md",
       "source": "VehpuS/skills",
+      "sourceType": "github"
+    },
+    "vercel-react-best-practices": {
+      "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+      "computedHash": "5b2570ca07db182833ba721f0f2c4482370a91a2d4b494050c3388fb8efe6a05",
+      "skillPath": "skills/react-best-practices/SKILL.md",
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
+    },
+    "vercel-react-native-skills": {
+      "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+      "computedHash": "90da57bae48f3e5c53c0aa83348a246c535f1fe7a27e2df12082542edd4fe642",
+      "skillPath": "skills/react-native-skills/SKILL.md",
+      "source": "vercel-labs/agent-skills",
       "sourceType": "github"
     },
     "web-runtime-debugging": {
