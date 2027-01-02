@@ -7,6 +7,11 @@
 .nx/self-healing
 # Vendored agent skill (installed by modern-web-guidance; overwritten on reinstall)
 /.agents/skills/modern-web-guidance
+# Third-party skills, pinned in skills-lock.json (installed by the skills CLI; overwritten on update)
+/.agents/skills/accessibility
+/.agents/skills/performance
+/.agents/skills/vercel-react-best-practices
+/.agents/skills/vercel-react-native-skills
 # Vendored beat tracker build, kept byte-identical to the installed package
 /packages/mobile-rehearsal-player/assets/audio/realtime-bpm-analyzer.jslib
 # Shared skills from VehpuS/skills, pinned in skills-lock.json (installed by the skills CLI; overwritten on update)
