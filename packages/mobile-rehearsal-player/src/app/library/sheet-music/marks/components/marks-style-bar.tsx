@@ -2,6 +2,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { SurfaceIconButton } from '../../../../components/surface-icon-button';
 import { appTheme } from '../../../../utils/theme';
+import { InteractionChip } from '../../../components/interaction-chip';
 import type { MarksTool } from '../marks-tools';
 import type { MarksSession } from '../session/use-marks-session';
 import { MarkColorRow } from './mark-color-row';
@@ -16,19 +17,40 @@ type MarksStyleBarProps = {
 
 const HINTS: Partial<Record<MarksTool, string>> = {
   eraser: 'Tap or rub a mark to remove it.',
-  select:
-    'Tap a mark to move, resize or change it. Drag anywhere else to scroll.',
+  select: 'Tap a mark to change it. Drag anywhere else to scroll.',
 };
+const SEVERAL_HINT = 'Tap marks, or drag a box around them.';
 const FULL_MESSAGE =
   'This file holds all the marks it can. Remove some to add more.';
 
-/** What can be done with the selected mark, beside its color and size. */
-const SelectedActions = ({ session }: { session: MarksSession }) => {
-  const { selected } = session;
+/** Lets `Select` take several marks, and counts them. */
+const SeveralChip = ({ session }: { session: MarksSession }) => {
+  const { isSelectingSeveral, selection } = session;
+  const hasCount = isSelectingSeveral && selection.length > 0;
 
-  return selected ? (
+  return (
+    <InteractionChip
+      accessibilityLabel={
+        hasCount
+          ? `Select several, ${selection.length} selected`
+          : 'Select several'
+      }
+      accessibilitySelected={isSelectingSeveral}
+      label={hasCount ? `${selection.length} selected` : 'Select several'}
+      onPress={session.toggleSeveral}
+      style={styles.chip}
+      variant={isSelectingSeveral ? 'selected' : 'passive'}
+    />
+  );
+};
+
+/** What can be done with the selected marks, beside their color and size. */
+const SelectedActions = ({ session }: { session: MarksSession }) => {
+  const { selected, selection } = session;
+
+  return selection.length > 0 ? (
     <View style={styles.actions}>
-      {'text' in selected ? (
+      {selected && 'text' in selected ? (
         <SurfaceIconButton
           accessibilityLabel="Edit text"
           icon="pencil-outline"
@@ -50,17 +72,62 @@ const SelectedActions = ({ session }: { session: MarksSession }) => {
   ) : null;
 };
 
+/** Beside the colors: a size, or how many marks they are for, and what else to do. */
+const SecondRow = ({ session }: { session: MarksSession }) => {
+  const { isSelectingSeveral, selection, style, styledKey, tool } = session;
+  const hasSelection = selection.length > 0;
+
+  if (session.isFull && !hasSelection) {
+    return <Text style={styles.hintText}>{FULL_MESSAGE}</Text>;
+  }
+
+  if (isSelectingSeveral) {
+    return (
+      <View style={[styles.sizeRow, styles.severalRow]}>
+        <SeveralChip session={session} />
+        <SelectedActions session={session} />
+      </View>
+    );
+  }
+
+  if (styledKey === 'comment') {
+    return hasSelection ? (
+      <View style={styles.sizeRow}>
+        <Text style={[styles.hintText, styles.commentLabel]}>Comment</Text>
+        <SelectedActions session={session} />
+      </View>
+    ) : null;
+  }
+
+  return styledKey && style ? (
+    <View style={styles.sizeRow}>
+      {tool === 'shape' ? <ShapeChoices session={session} /> : null}
+      <MarkSizeSlider
+        color={style.color}
+        onChange={(size, phase) => session.changeStyle({ size }, phase)}
+        onDone={session.endStyleDrag}
+        size={style.size}
+        styleKey={styledKey}
+      />
+      <SelectedActions session={session} />
+    </View>
+  ) : null;
+};
+
 /**
- * Color and size of the tool in use, or of the selected mark. Where there is
+ * Color and size of the tool in use, or of the selected marks. Where there is
  * neither, it says what the tool does.
  */
 export const MarksStyleBar = ({ isCompact, session }: MarksStyleBarProps) => {
-  const { style, styledKey, tool } = session;
+  const { isSelectingSeveral, style, styledKey, tool } = session;
 
   if (!style || !styledKey) {
     return (
       <View style={styles.hint}>
-        <Text style={styles.hintText}>{HINTS[tool]}</Text>
+        {tool === 'select' ? <SeveralChip session={session} /> : null}
+        <Text style={styles.hintText}>
+          {isSelectingSeveral ? SEVERAL_HINT : HINTS[tool]}
+        </Text>
       </View>
     );
   }
@@ -76,27 +143,7 @@ export const MarksStyleBar = ({ isCompact, session }: MarksStyleBarProps) => {
           styleKey={styledKey}
         />
       </View>
-      {session.isFull && !session.selected ? (
-        <Text style={styles.hintText}>{FULL_MESSAGE}</Text>
-      ) : styledKey === 'comment' ? (
-        session.selected ? (
-          <View style={styles.sizeRow}>
-            <Text style={[styles.hintText, styles.commentLabel]}>Comment</Text>
-            <SelectedActions session={session} />
-          </View>
-        ) : null
-      ) : (
-        <View style={styles.sizeRow}>
-          {tool === 'shape' ? <ShapeChoices session={session} /> : null}
-          <MarkSizeSlider
-            onChange={(size, phase) => session.changeStyle({ size }, phase)}
-            onDone={session.endStyleDrag}
-            style={style}
-            styleKey={styledKey}
-          />
-          <SelectedActions session={session} />
-        </View>
-      )}
+      <SecondRow session={session} />
     </View>
   );
 };
@@ -121,6 +168,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: appTheme.space.md,
   },
+  chip: {
+    minHeight: appTheme.space.touchTarget,
+  },
   colorsCompact: {
     width: COMPACT_COLORS_WIDTH,
   },
@@ -132,12 +182,17 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: MARKS_BAR_MAX_WIDTH,
     minHeight: appTheme.space.touchTarget,
-    justifyContent: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: appTheme.space.sm,
   },
   hintText: {
     ...appTheme.type.rowMeta,
     flexShrink: 1,
     color: appTheme.colors.textMuted,
+  },
+  severalRow: {
+    justifyContent: 'space-between',
   },
   sizeRow: {
     flexGrow: 1,

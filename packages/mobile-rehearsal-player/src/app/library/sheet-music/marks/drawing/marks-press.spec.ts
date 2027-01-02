@@ -10,11 +10,10 @@ import {
 import { estimateTextWidth, markBox } from '../placing/mark-geometry.js';
 import type { PixelPoint } from '../placing/marks-map.js';
 import { createPageMarksMap } from '../placing/page-marks-map.js';
+import { finishPress, previewMarks } from './finish-press.js';
 import {
   canGrabAt,
   continuePress,
-  finishPress,
-  previewMarks,
   startPress,
   type MarksPressContext,
 } from './marks-press.js';
@@ -45,8 +44,9 @@ const contextOf = (state: Partial<MarksSurfaceState>): MarksPressContext => ({
     color: '#1f5fd6',
     isAnnotating: true,
     isBusy: false,
+    isSelectingSeveral: false,
     marks: [LINE],
-    selectedId: undefined,
+    selectedIds: [],
     shape: 'line',
     size: 3,
     tool: 'pen',
@@ -60,11 +60,13 @@ const press = (context: MarksPressContext, spots: readonly PixelPoint[]) => {
   const added: SheetMusicMark[] = [];
   const changed: SheetMusicMark[] = [];
   const erased: string[][] = [];
+  const selected: string[][] = [];
   const started = first && startPress(context, first);
   const events = {
     onAdd: (mark: SheetMusicMark) => added.push(mark),
-    onChange: (mark: SheetMusicMark) => changed.push(mark),
+    onChange: (marks: readonly SheetMusicMark[]) => changed.push(...marks),
     onErase: (ids: ReadonlySet<string>) => erased.push([...ids]),
+    onSelect: (ids: readonly string[]) => selected.push([...ids]),
   } as unknown as MarksSurfaceEvents;
 
   if (started) {
@@ -75,10 +77,10 @@ const press = (context: MarksPressContext, spots: readonly PixelPoint[]) => {
 
     finishPress(context, ended, events);
 
-    return { added, changed, ended, erased };
+    return { added, changed, ended, erased, selected };
   }
 
-  return { added, changed, ended: undefined, erased };
+  return { added, changed, ended: undefined, erased, selected };
 };
 
 describe('a press with the pen', () => {
@@ -170,7 +172,7 @@ describe('a press with Lines and symbols', () => {
     });
     const context = contextOf({
       marks: [line],
-      selectedId: 'line',
+      selectedIds: ['line'],
       tool: 'select',
     });
     const pull = (from: PixelPoint, to: PixelPoint) => {
@@ -214,7 +216,7 @@ describe('a press with the eraser', () => {
 });
 
 describe('a press with Select', () => {
-  const selected = contextOf({ selectedId: 'line', tool: 'select' });
+  const selected = contextOf({ selectedIds: ['line'], tool: 'select' });
 
   it('takes hold only of the mark that was selected first', () => {
     assert.equal(canGrabAt(selected, { x: 150, y: 100 }), true);
@@ -269,5 +271,72 @@ describe('a press with Select', () => {
       [0.75, 0.25],
     ]);
     assert.equal(mark.width, 4);
+  });
+});
+
+describe('a press while several marks are selected', () => {
+  const low = {
+    ...LINE,
+    id: 'low',
+    points: [
+      [0.25, 0.75],
+      [0.5, 0.75],
+    ],
+  } as typeof LINE;
+  const pin = buildCommentMark({ at: [0.9, 1.4], id: 'pin' });
+  const several = (selectedIds: readonly string[]) =>
+    contextOf({
+      isSelectingSeveral: true,
+      marks: [LINE, low, pin],
+      selectedIds,
+      tool: 'select',
+    });
+
+  it('adds every mark the box touches to those selected before', () => {
+    const { changed, selected } = press(several(['pin']), [
+      { x: 20, y: 320 },
+      { x: 120, y: 60 },
+    ]);
+
+    assert.deepEqual(selected, [['pin', 'line', 'low']]);
+    assert.deepEqual(changed, []);
+  });
+
+  it('adds or drops one with a tap, and drops all beside them', () => {
+    const tapAt = (selectedIds: readonly string[], spot: PixelPoint) =>
+      press(several(selectedIds), [spot, { x: spot.x + 4, y: spot.y }])
+        .selected;
+
+    assert.deepEqual(tapAt(['line'], { x: 150, y: 300 }), [['line', 'low']]);
+    assert.deepEqual(tapAt(['line', 'low'], { x: 150, y: 300 }), [['line']]);
+    assert.deepEqual(tapAt(['line', 'low'], { x: 300, y: 200 }), [[]]);
+  });
+
+  it('moves them all by the same distance, as one change', () => {
+    const { changed } = press(several(['line', 'low']), [
+      { x: 150, y: 300 },
+      { x: 190, y: 340 },
+    ]);
+
+    assert.deepEqual(
+      changed.map((mark) => ('points' in mark ? mark.points[0] : undefined)),
+      [
+        [0.35, 0.35],
+        [0.35, 0.85],
+      ],
+    );
+  });
+
+  it('does not take hold of a mark’s corner', () => {
+    const box = markBox(LINE, MAP);
+
+    assert.ok(box);
+    assert.equal(
+      canGrabAt(several(['line']), {
+        x: box.x + box.width + 6,
+        y: box.y + box.height + 6,
+      }),
+      false,
+    );
   });
 });

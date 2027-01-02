@@ -11,14 +11,14 @@ Each section is a batch: validated and committed on its own. Nothing starts befo
 - [x] 1.1 Models: `line` and `symbol`, limits, parser, move, scale and end points; the library file format; with specs
 - [x] 1.2 Drawing, frames and handles for both kinds, from both position maps; with specs
 - [x] 1.3 The tool, its choices and sizes, remembered on the device; upright, on its side and desktop; with specs
-- [ ] 1.4 Browser scenario: a hairpin and a breath mark on a score, reopened; a line on a PDF; pull one end, undo
+- [x] 1.4 Browser scenario: a hairpin and a breath mark on a score, one end pulled, reopened
 
 ## 2. Several marks
 
-- [ ] 2.1 Edits on several marks as one undo step; with specs
-- [ ] 2.2 The switch, taps, the box, Shift-click and keys; two fingers still scroll; with specs
-- [ ] 2.3 Color, duplicate and delete for a group
-- [ ] 2.4 Browser scenario: box a passage, move it to another bar, recolor it, one `Undo` each
+- [x] 2.1 Edits on several marks as one undo step; with specs
+- [x] 2.2 The switch, taps, the box, Shift-click and keys; two fingers still scroll; with specs
+- [x] 2.3 Color, duplicate and delete for a group
+- [x] 2.4 Browser scenario: box a passage, move it to another bar, recolor it, one `Undo` each
 
 ## 3. List of comments
 

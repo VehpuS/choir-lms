@@ -17,7 +17,8 @@ export type MarksInputHandlers = {
   onEnd: () => void;
   onMove: (spots: readonly PixelPoint[]) => void;
   onStart: (spot: PixelPoint) => void;
-  onTap: (spot: PixelPoint) => void;
+  /** `isAdding`: Shift was held, so the tap adds to what is selected. */
+  onTap: (spot: PixelPoint, isAdding: boolean) => void;
 };
 
 export type MarksInput = {
@@ -199,7 +200,7 @@ export const attachMarksInput = (
       handlers.onEnd();
     } else if (tap?.pointerId === event.pointerId) {
       tap = undefined;
-      handlers.onTap(spotOf(event));
+      handlers.onTap(spotOf(event), event.shiftKey === true);
     }
   };
 

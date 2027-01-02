@@ -18,6 +18,7 @@ export type MarksPointerEvent = {
   pointerId: number;
   pointerType: string;
   preventDefault(): void;
+  shiftKey?: boolean;
 };
 
 export type MarksTouchEvent = {

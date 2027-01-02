@@ -1,18 +1,10 @@
 import {
-  addSheetMusicMark,
-  canAddSheetMusicMark,
-  createSheetMusicMarkId,
-  MARK_SIZE_RANGES,
-  markStyleKey,
-  normalizeMarkText,
+  addSheetMusicMarks,
+  canAddSheetMusicMarks,
   removeSheetMusicMarks,
-  replaceSheetMusicMark,
-  type CommentMark,
-  type MarkAnchor,
-  type MarkPoint,
+  replaceSheetMusicMarks,
   type SheetMusicLocation,
   type SheetMusicMark,
-  type TextMark,
 } from '@org/audio-library-models';
 import { useMemo, useRef, useState } from 'react';
 
@@ -21,7 +13,6 @@ import type {
   MarksSurfaceEvents,
 } from '../drawing/marks-surface-types';
 import type { MarkShape, MarksTool } from '../marks-tools';
-import { toolStyleKey } from '../shapes/mark-shapes';
 import {
   withToolStyle,
   type MarkStyle,
@@ -30,20 +21,12 @@ import {
   updateMarksPreferences,
   useMarksPreferences,
 } from '../preferences/marks-preferences-store';
+import { toolStyleKey } from '../shapes/mark-shapes';
 import type { MarksStore } from '../store/marks-store';
-import { duplicateMark, styleOfMark, withMarkStyle } from './mark-style';
+import { duplicateMark, withMarkStyle } from './mark-style';
 import { useMarkHistory } from './use-mark-history';
-
-/** What is open over the score. */
-export type MarksSheetState =
-  | {
-      kind: 'add';
-      markKind: 'comment' | 'text';
-      place: { anchor: MarkAnchor; at: MarkPoint };
-    }
-  | { kind: 'edit'; mark: CommentMark | TextMark }
-  | { kind: 'menu' }
-  | { kind: 'read'; mark: CommentMark };
+import { useMarksSelection } from './use-marks-selection';
+import { useMarksSheet } from './use-marks-sheet';
 
 /** `drag` carries on one step until the finger lifts; `step` is one on its own. */
 export type StyleChangePhase = 'drag' | 'step';
@@ -59,50 +42,53 @@ export const useMarksSession = (
   const preferences = useMarksPreferences();
   const [isAnnotating, setIsAnnotating] = useState(false);
   const [tool, setTool] = useState<MarksTool>('pen');
-  const [selectedId, setSelectedId] = useState<string>();
-  const [sheet, setSheet] = useState<MarksSheetState>();
   const isDragging = useRef(false);
   const { marks } = history;
-  const selected =
-    isAnnotating && tool === 'select'
-      ? marks.find(({ id }) => id === selectedId)
-      : undefined;
+  const selecting = useMarksSelection({ isAnnotating, marks, tool });
+  const { isSelectingSeveral, selected, selectedIds, selection } = selecting;
   const { shape } = preferences;
-  const styledKey = selected
-    ? markStyleKey(selected)
+  const hasSelection = selection.length > 0;
+  const styledKey = hasSelection
+    ? selecting.styleKey
     : toolStyleKey(tool, shape);
-  const style: MarkStyle | undefined = selected
-    ? styleOfMark(selected)
+  const style = hasSelection
+    ? selecting.style
     : styledKey && preferences.tools[styledKey];
 
-  const add = (mark: SheetMusicMark) => {
-    history.change(addSheetMusicMark(history.latest(), mark));
-  };
+  const add = (...added: SheetMusicMark[]) =>
+    history.change(addSheetMusicMarks(history.latest(), added));
+  const change = (changed: readonly SheetMusicMark[]) =>
+    history.change(replaceSheetMusicMarks(history.latest(), changed));
   const remove = (ids: ReadonlySet<string>) => {
     history.change(removeSheetMusicMarks(history.latest(), ids));
-    setSelectedId(undefined);
+    selecting.select([]);
   };
-  const replace = (mark: SheetMusicMark) =>
-    history.change(replaceSheetMusicMark(history.latest(), mark));
+  const chooseTool = (next: MarksTool) => {
+    setTool(next);
+    selecting.clear();
+    isDragging.current = false;
+  };
+  const sheets = useMarksSheet({
+    marks,
+    onAdd: add,
+    onAddedText: (id) => {
+      chooseTool('select');
+      selecting.select([id]);
+    },
+    onChange: (mark) => change([mark]),
+    onRemove: (id) => remove(new Set([id])),
+    preferences,
+  });
+  const { sheet } = sheets;
 
   const events: MarksSurfaceEvents = {
     onAdd: add,
-    onChange: replace,
+    onChange: change,
     onErase: remove,
-    onOpenComment: (id) => {
-      const mark = marks.find((candidate) => candidate.id === id);
-
-      if (mark?.kind === 'comment') {
-        setSheet({ kind: 'read', mark });
-      }
-    },
-    onPlace: (markKind, place) => {
-      if (canAddSheetMusicMark(marks)) {
-        setSheet({ kind: 'add', markKind, place });
-      }
-    },
+    onOpenComment: sheets.read,
+    onPlace: sheets.ask,
     onRedo: history.redo,
-    onSelect: setSelectedId,
+    onSelect: selecting.select,
     onUndo: history.undo,
   };
   // The surface keeps one object for its life and reads the newest events.
@@ -119,21 +105,22 @@ export const useMarksSession = (
         ? {
             events: {
               onAdd: (mark) => latestEvents.current.onAdd(mark),
-              onChange: (mark) => latestEvents.current.onChange(mark),
+              onChange: (changed) => latestEvents.current.onChange(changed),
               onErase: (ids) => latestEvents.current.onErase(ids),
               onOpenComment: (id) => latestEvents.current.onOpenComment(id),
               onPlace: (kind, place) =>
                 latestEvents.current.onPlace(kind, place),
               onRedo: () => latestEvents.current.onRedo(),
-              onSelect: (id) => latestEvents.current.onSelect(id),
+              onSelect: (ids) => latestEvents.current.onSelect(ids),
               onUndo: () => latestEvents.current.onUndo(),
             },
             state: {
               color,
               isAnnotating,
               isBusy: sheet !== undefined,
+              isSelectingSeveral,
               marks: visibleMarks,
-              selectedId: selected?.id,
+              selectedIds,
               shape,
               size,
               tool,
@@ -144,7 +131,8 @@ export const useMarksSession = (
       color,
       history.isLoaded,
       isAnnotating,
-      selected?.id,
+      isSelectingSeveral,
+      selectedIds,
       shape,
       sheet,
       size,
@@ -153,145 +141,90 @@ export const useMarksSession = (
     ],
   );
 
-  /** Gives the selected mark, or else the tool, another color or size. */
+  /** Gives the selected marks, or else the tool, another color or size. */
   const changeStyle = (
-    change: Partial<MarkStyle>,
+    next: Partial<MarkStyle>,
     phase: StyleChangePhase = 'step',
   ) => {
-    if (!selected) {
+    if (!hasSelection) {
       if (styledKey) {
         updateMarksPreferences((current) =>
-          withToolStyle(current, styledKey, change),
+          withToolStyle(current, styledKey, next),
         );
       }
 
       return;
     }
 
-    const next = replaceSheetMusicMark(
-      history.latest(),
-      withMarkStyle(
-        history.latest().find(({ id }) => id === selected.id) ?? selected,
-        change,
-      ),
-    );
+    const styled = history
+      .latest()
+      .map((mark) =>
+        selectedIds.includes(mark.id) ? withMarkStyle(mark, next) : mark,
+      );
 
     if (phase === 'drag' && isDragging.current) {
-      history.continueChange(next);
+      history.continueChange(styled);
     } else {
-      history.change(next);
+      history.change(styled);
     }
 
     isDragging.current = phase === 'drag';
-  };
-
-  /** Adds or changes what the open sheet is about; an empty text removes it. */
-  const saveText = (value: string) => {
-    if (sheet?.kind !== 'add' && sheet?.kind !== 'edit') {
-      return;
-    }
-
-    const kind = sheet.kind === 'add' ? sheet.markKind : sheet.mark.kind;
-    const text = normalizeMarkText(kind, value);
-
-    setSheet(undefined);
-
-    if (sheet.kind === 'edit') {
-      if (text === undefined) {
-        remove(new Set([sheet.mark.id]));
-      } else if (text !== sheet.mark.text) {
-        replace({ ...sheet.mark, text });
-      }
-
-      return;
-    }
-
-    if (text === undefined) {
-      return;
-    }
-
-    const own = {
-      ...sheet.place,
-      color: preferences.tools[kind].color,
-      createdAt: new Date().toISOString(),
-      id: createSheetMusicMarkId(),
-      text,
-    };
-
-    if (kind === 'comment') {
-      add({ ...own, kind });
-
-      return;
-    }
-
-    add({
-      ...own,
-      kind,
-      size: preferences.tools.text.size ?? MARK_SIZE_RANGES.text.min,
-    });
-    // Ready to be nudged into place.
-    setTool('select');
-    setSelectedId(own.id);
   };
 
   return {
     canRedo: history.canRedo,
     canUndo: history.canUndo,
     changeStyle,
-    closeSheet: () => setSheet(undefined),
+    chooseShape: (next: MarkShape) =>
+      updateMarksPreferences((current) => ({ ...current, shape: next })),
+    chooseTool,
+    closeSheet: sheets.close,
     deleteSelected: () => {
-      if (selected) {
-        remove(new Set([selected.id]));
+      if (hasSelection) {
+        remove(new Set(selectedIds));
       }
     },
+    /** The copies are selected in place of the first ones, ready to be moved. */
     duplicateSelected: () => {
-      if (selected && canAddSheetMusicMark(marks)) {
-        const copy = duplicateMark(selected);
+      if (hasSelection && canAddSheetMusicMarks(marks, selection.length)) {
+        const copies = selection.map(duplicateMark);
 
-        add(copy);
-        setSelectedId(copy.id);
+        add(...copies);
+        selecting.select(copies.map(({ id }) => id));
       }
     },
     /** Edits the selected text or comment, or the comment being read. */
-    edit: () => {
-      const mark = sheet?.kind === 'read' ? sheet.mark : selected;
-
-      if (mark?.kind === 'text' || mark?.kind === 'comment') {
-        setSheet({ kind: 'edit', mark });
-      }
-    },
+    edit: () => sheets.edit(sheet?.kind === 'read' ? sheet.mark : selected),
     endStyleDrag: () => {
       isDragging.current = false;
     },
     finish: () => {
       setIsAnnotating(false);
-      setSelectedId(undefined);
-      setSheet(undefined);
+      selecting.clear();
+      sheets.close();
     },
     hasFailedToLoad: history.hasFailedToLoad,
     hasMarks: marks.length > 0,
     hasUnsaved: history.hasUnsaved,
     isAnnotating,
-    isFull: !canAddSheetMusicMark(marks),
+    /** No room for one more mark or, with some selected, for their copies. */
+    isFull: !canAddSheetMusicMarks(marks, Math.max(1, selection.length)),
     isHidden: preferences.isHidden,
     isReady: history.isLoaded,
-    openMenu: () => setSheet({ kind: 'menu' }),
+    isSelectingSeveral,
+    openMenu: sheets.openMenu,
     pickedColor: styledKey && preferences.tools[styledKey].pickedColor,
     redo: history.redo,
     removeAll: () => {
       remove(new Set(marks.map(({ id }) => id)));
-      setSheet(undefined);
+      sheets.close();
     },
-    /** Takes away the text or comment the open sheet is about. */
-    removeEdited: () => {
-      if (sheet?.kind === 'edit') {
-        remove(new Set([sheet.mark.id]));
-        setSheet(undefined);
-      }
-    },
+    removeEdited: sheets.removeEdited,
     retrySave: history.save,
-    saveText,
+    saveText: sheets.saveText,
+    /** The one selected mark; undefined while several can be. */
     selected,
+    selection,
     setHidden: (isHidden: boolean) =>
       updateMarksPreferences((current) => ({ ...current, isHidden })),
     shape,
@@ -303,15 +236,9 @@ export const useMarksSession = (
     style,
     styledKey,
     surface,
+    toggleSeveral: selecting.toggleSeveral,
     tool,
     undo: history.undo,
-    chooseShape: (next: MarkShape) =>
-      updateMarksPreferences((current) => ({ ...current, shape: next })),
-    chooseTool: (next: MarksTool) => {
-      setTool(next);
-      setSelectedId(undefined);
-      isDragging.current = false;
-    },
   };
 };
 

@@ -10,10 +10,8 @@ import { OutlinedActionButton } from '../../../../components/outlined-action-but
 import { appTheme } from '../../../../utils/theme';
 import { BottomSheetSurface } from '../../../components/bottom-sheet-surface';
 import { OptionsMenuSheet } from '../../../components/options-menu-sheet';
-import type {
-  MarksSession,
-  MarksSheetState,
-} from '../session/use-marks-session';
+import type { MarksSession } from '../session/use-marks-session';
+import type { MarksSheetState } from '../session/use-marks-sheet';
 
 const TEXT_COPY = {
   comment: {

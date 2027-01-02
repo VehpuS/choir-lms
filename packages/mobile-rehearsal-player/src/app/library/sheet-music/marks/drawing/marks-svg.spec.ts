@@ -134,14 +134,22 @@ describe('drawMarks', () => {
         ],
       }),
     ];
-    const handles = (selectedId?: string) =>
-      (draw({ marks, selectedId }).match(/<circle/g) ?? []).length;
+    const handles = (...selectedIds: string[]) =>
+      (draw({ hasHandles: true, marks, selectedIds }).match(/<circle/g) ?? [])
+        .length;
 
     assert.ok(!draw({ marks }).includes('stroke-dasharray'));
-    assert.ok(draw({ marks, selectedId: 'pin' }).includes('stroke-dasharray'));
+    assert.ok(
+      draw({ marks, selectedIds: ['pin'] }).includes('stroke-dasharray'),
+    );
     // The pin is a circle itself.
     assert.equal(handles('pin'), 1);
     assert.equal(handles('text'), 2);
+    assert.equal(
+      draw({ marks, selectedIds: ['text', 'line'] }).match(/<circle/g)?.length,
+      1,
+      'several selected marks have frames and no handles',
+    );
     // One at each end.
     assert.equal(handles('line'), 3);
   });

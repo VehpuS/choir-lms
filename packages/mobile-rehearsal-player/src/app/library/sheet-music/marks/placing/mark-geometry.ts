@@ -114,6 +114,33 @@ export const isInBox = ({ x, y }: PixelPoint, box: PixelBox, padding = 0) =>
   y >= box.y - padding &&
   y <= box.y + box.height + padding;
 
+/** The box between two spots, whichever way it was dragged. */
+export const boxBetween = (a: PixelPoint, b: PixelPoint): PixelBox => ({
+  height: Math.abs(a.y - b.y),
+  width: Math.abs(a.x - b.x),
+  x: Math.min(a.x, b.x),
+  y: Math.min(a.y, b.y),
+});
+
+const isOverlapping = (a: PixelBox, b: PixelBox) =>
+  a.x < b.x + b.width &&
+  a.x + a.width > b.x &&
+  a.y < b.y + b.height &&
+  a.y + a.height > b.y;
+
+/** Every shown mark that a box touches. */
+export const marksInBox = (
+  marks: readonly SheetMusicMark[],
+  box: PixelBox,
+  map: MarksMap,
+  measure: MeasureText = estimateTextWidth,
+): SheetMusicMark[] =>
+  marks.filter((mark) => {
+    const frame = markBox(mark, map, measure);
+
+    return frame !== null && isOverlapping(frame, box);
+  });
+
 const distanceToLine = (
   spot: PixelPoint,
   from: PixelPoint,

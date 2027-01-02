@@ -20,6 +20,7 @@ export const MARK_FONT_WEIGHT = 600;
 export const RESIZE_HANDLE_RADIUS_PX = 7;
 
 const HIGHLIGHT_OPACITY = 0.55;
+const SELECTION_BOX_OPACITY = 0.12;
 const PIN_TOUCH_RADIUS_PX = 22;
 const PIN_ICON_SIZE = 256;
 const PIN_ICON_SCALE = 1.3;
@@ -240,10 +241,11 @@ export const handlesOf = (
     : [resizeHandleOf(box)];
 };
 
-/** The frame around the selected mark, with its handles where it can be resized. */
+/** The frame around a selected mark; the only one has handles where it can be resized. */
 export const drawSelection = (
   mark: SheetMusicMark,
   map: MarksMap,
+  hasHandles: boolean,
   measure?: MeasureText,
 ): string => {
   const box = markBox(mark, map, measure);
@@ -253,7 +255,7 @@ export const drawSelection = (
   }
 
   const color = appTheme.colors.accentRamp[600];
-  const handles = handlesOf(mark, box, map).map(
+  const handles = (hasHandles ? handlesOf(mark, box, map) : []).map(
     ({ x, y }) =>
       `<circle cx="${round(x)}" cy="${round(y)}" r="${RESIZE_HANDLE_RADIUS_PX}" fill="${appTheme.colors.paper}" stroke="${color}" stroke-width="2"/>`,
   );
@@ -261,19 +263,44 @@ export const drawSelection = (
   return `<rect x="${round(box.x)}" y="${round(box.y)}" width="${round(box.width)}" height="${round(box.height)}" rx="4" fill="none" stroke="${color}" stroke-width="1.5" stroke-dasharray="5 4"/>${handles.join('')}`;
 };
 
-/** All marks, and the frame of the selected one on top. */
+/** The box dragged around the marks to select. */
+export const drawSelectionBox = (options: {
+  box: PixelBox;
+  height: number;
+  width: number;
+}): string => {
+  const { box } = options;
+  const color = appTheme.colors.accentRamp[600];
+
+  return wrapMarks(
+    options,
+    `<rect x="${round(box.x)}" y="${round(box.y)}" width="${round(box.width)}" height="${round(box.height)}" fill="${color}" fill-opacity="${SELECTION_BOX_OPACITY}" stroke="${color}" stroke-width="1.5"/>`,
+  );
+};
+
+/** All marks, and the frames of the selected ones on top. */
 export const drawMarks = (options: {
   /** Comment pins open when tapped. */
   canOpenComments: boolean;
+  hasHandles?: boolean;
   height: number;
   map: MarksMap;
   marks: readonly SheetMusicMark[];
   measure?: MeasureText;
-  selectedId?: string;
+  selectedIds?: readonly string[];
   width: number;
 }): string => {
-  const { canOpenComments, map, marks, measure, selectedId } = options;
-  const selected = marks.find(({ id }) => id === selectedId);
+  const {
+    canOpenComments,
+    hasHandles = false,
+    map,
+    marks,
+    measure,
+    selectedIds = [],
+  } = options;
+  const frames = marks
+    .filter(({ id }) => selectedIds.includes(id))
+    .map((mark) => drawSelection(mark, map, hasHandles, measure));
   const [highlights, others] = partition(
     marks,
     ({ kind }) => kind === 'highlight',
@@ -282,8 +309,6 @@ export const drawMarks = (options: {
 
   return `${highlights.map(draw).join('')}${wrapMarks(
     options,
-    `${others.map(draw).join('')}${
-      selected ? drawSelection(selected, map, measure) : ''
-    }`,
+    [...others.map(draw), ...frames].join(''),
   )}`;
 };

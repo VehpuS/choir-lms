@@ -106,7 +106,7 @@ describe('useMarksSession', () => {
 
     await run((session) => session.start());
     await run((session) => session.chooseTool('select'));
-    await run(() => surfaceOf(result).events.onSelect('line'));
+    await run(() => surfaceOf(result).events.onSelect(['line']));
     await run((session) => session.changeStyle({ color: '#1e8e3e' }));
     await run((session) => session.changeStyle({ size: 5 }, 'drag'));
     await run((session) => session.changeStyle({ size: 8 }, 'drag'));
@@ -165,7 +165,7 @@ describe('useMarksSession', () => {
 
     await run((session) => session.start());
     await run((session) => session.chooseTool('select'));
-    await run(() => surfaceOf(result).events.onSelect('text'));
+    await run(() => surfaceOf(result).events.onSelect(['text']));
     await run((session) => session.duplicateSelected());
     assert.equal((await stored()).length, 2);
     assert.notEqual(result.current.selected?.id, 'text');
@@ -173,6 +173,41 @@ describe('useMarksSession', () => {
     await run((session) => session.deleteSelected());
     assert.deepEqual(await stored(), [text]);
     assert.equal(result.current.selected, undefined);
+  });
+
+  it('changes several marks in one step, each keeping its own size', async () => {
+    const highlight = buildStrokeMark({
+      id: 'highlight',
+      kind: 'highlight',
+      width: 20,
+    });
+    const text = buildTextMark({ id: 'text' });
+    const marks = [LINE, highlight, text];
+    const { result, run, stored } = await open(marks);
+
+    await run((session) => session.start());
+    await run((session) => session.chooseTool('select'));
+    await run(() => surfaceOf(result).events.onSelect(['line', 'highlight']));
+    assert.equal(result.current.isSelectingSeveral, true);
+    assert.equal(result.current.selected, undefined);
+
+    await run((session) => session.changeStyle({ color: '#1e8e3e' }));
+    assert.deepEqual(await stored(), [
+      { ...LINE, color: '#1e8e3e' },
+      { ...highlight, color: '#1e8e3e' },
+      text,
+    ]);
+    await run((session) => session.undo());
+    assert.deepEqual(await stored(), marks);
+
+    await run((session) => session.duplicateSelected());
+    assert.equal((await stored()).length, 5);
+    assert.equal(result.current.selection.length, 2);
+    await run((session) => session.deleteSelected());
+    assert.deepEqual(await stored(), marks);
+
+    await run((session) => session.toggleSeveral());
+    assert.equal(result.current.isSelectingSeveral, false);
   });
 
   it('hides marks only while reading, and removes them all in one step', async () => {

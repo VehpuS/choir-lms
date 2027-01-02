@@ -13,7 +13,8 @@ import { colorPresetsOf } from '../preferences/marks-preferences';
 import { AnyColorInput } from './any-color-input';
 
 type MarkColorRowProps = {
-  color: string;
+  /** Undefined where the selected marks differ. */
+  color: string | undefined;
   /** Whose presets these are. */
   styleKey: MarkStyleKey;
   /** A preset was tapped, or the picker passes over a color (`drag`). */
@@ -33,7 +34,8 @@ export const MarkColorRow = ({
 }: MarkColorRowProps) => {
   const [isPickerFocused, setIsPickerFocused] = useState(false);
   const presets = colorPresetsOf(styleKey);
-  const isOwnColor = !presets.some((preset) => preset.color === color);
+  const isOwnColor =
+    color !== undefined && !presets.some((preset) => preset.color === color);
   const ownColor = isOwnColor ? color : pickedColor;
 
   return (
@@ -85,7 +87,9 @@ export const MarkColorRow = ({
           </View>
         </View>
         <AnyColorInput
-          color={ownColor ?? color}
+          color={
+            ownColor ?? color ?? presets[0]?.color ?? appTheme.colors.accent
+          }
           onChange={(next) => onChange(next, 'drag')}
           onDone={onPickerDone}
           onFocusChange={setIsPickerFocused}
