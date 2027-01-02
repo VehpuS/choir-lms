@@ -40,7 +40,7 @@ Each section is a batch: validated and committed on its own. Nothing starts befo
 ## 6. Finish
 
 - [x] 6.1 README, `docs/design-context.md`, the agent-facing pages from `content.ts`; the privacy page pointed out to Moshe
-- [ ] 6.2 Lint, tests, typechecks, browser tests
+- [x] 6.2 Lint, tests, typechecks, browser tests
 - [ ] 6.3 Moshe tries it on his phone after the deploy: finger drawing, two-finger scrolling, moving and resizing a mark, a stylus if he has one
 
 ## Follow-ups
