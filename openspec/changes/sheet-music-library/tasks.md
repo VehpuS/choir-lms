@@ -39,7 +39,7 @@ Each section is a batch: validated and committed on its own. Nothing starts befo
 
 ## Follow-ups
 
-- [ ] F.1 `From your library` when adding sheet music to a track or composite
+- [x] F.1 `From your library` when adding sheet music to a track or composite
 - [ ] F.2 Tags on saved sheet music, and sheet music in Recents
 - [x] F.3 Bug: `Save to Drive` in a sheet music row's options has no icon, so it is centred while the other rows are left-aligned (`sheet-music-row.tsx`); verify in the options sheet
 - [ ] F.4 The agent tools find and open saved sheet music

@@ -159,6 +159,12 @@ export const SheetMusicLibraryView = ({
           canMutateLibrary,
           getOfflineActions: (score) =>
             resolveSheetMusicOfflineActions(score, acknowledge),
+          onAddToTracks: ({ source }) =>
+            requestLibrarySheetMusic({
+              kind: 'add-to-tracks',
+              onNote: acknowledge,
+              source,
+            }),
           onCopyToLibrary: copyToLibrary,
           onMove: actions.move,
           onRemove: actions.remove,

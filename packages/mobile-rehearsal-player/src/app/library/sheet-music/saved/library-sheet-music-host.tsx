@@ -79,7 +79,10 @@ export const LibrarySheetMusicHost = ({
           return;
         }
 
-        void runSheetMusicOfflineRequest(next, getAccessToken.current());
+        // `AddToTracksHost` answers these: it has the tracks.
+        if (next.kind !== 'add-to-tracks') {
+          void runSheetMusicOfflineRequest(next, getAccessToken.current());
+        }
       }),
     [],
   );

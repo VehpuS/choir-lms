@@ -210,13 +210,17 @@ export const describeReplaceConfirmation = (options: {
   isOwn: boolean;
   authorName: string;
   uploadBytes: number;
+  /** The bundle says which marks there were, so those here are replaced too. */
+  replacesMarks?: boolean;
 }) => ({
   headline: 'Everything in your library will be replaced',
   contents: `The ${options.isOwn ? 'backup' : 'bundle'} holds ${[
     pluralize(options.counts.tracks, 'track'),
     pluralize(options.counts.loops, 'loop'),
     pluralize(options.counts.playlists, 'playlist'),
-  ].join(', ')}.`,
+  ].join(
+    ', ',
+  )}.${options.replacesMarks ? ' Your marks on sheet music are replaced too.' : ''}`,
   ...(options.isOwn
     ? {}
     : { fromLine: `It comes from ${options.authorName}, not from you.` }),

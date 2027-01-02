@@ -270,6 +270,7 @@ describe('share', () => {
       composites: 0,
       recordings: 0,
       sheetMusic: 0,
+      markedScores: 0,
     });
     assert.equal(preview.folderName, 'Messiah');
     assert.equal(preview.outsideItemCount, 0);
@@ -281,6 +282,7 @@ describe('share', () => {
       folderId: 'folder:messiah',
       folderName: 'Messiah',
       includeOutsideReferences: false,
+      includeMarks: false,
     });
 
     assert.equal(result.status, 'ok');

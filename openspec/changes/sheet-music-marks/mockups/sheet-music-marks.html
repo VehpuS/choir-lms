@@ -1,0 +1,2920 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Marks on sheet music</title>
+    <meta
+      name="claude:search"
+      content="A working mock of the Choir LMS rehearsal app with annotations on sheet music. Draw, highlight, type text, leave comments and erase on a made-up score or a PDF, then link library scores to tracks. Phone, phone on its side and desktop, dark, in the app's own colours."
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap"
+    />
+    <style>
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      body {
+        margin: 0;
+        background: #0d0f1a;
+        color: #e9e9ed;
+        color-scheme: dark;
+        font:
+          16px/1.55 Inter,
+          system-ui,
+          sans-serif;
+        overflow-x: clip;
+      }
+      .in0 {
+        max-width: 1240px;
+        margin: 0 auto;
+        padding: 0 16px;
+      }
+      header {
+        padding: 28px 0 18px;
+      }
+      h1 {
+        font-size: clamp(30px, 5vw, 46px);
+        line-height: 1.06;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+        margin: 0 0 10px;
+        text-wrap: balance;
+      }
+      h2 {
+        font-size: 23px;
+        line-height: 1.2;
+        font-weight: 600;
+        margin: 0 0 10px;
+      }
+      p {
+        margin: 0 0 12px;
+        max-width: 68ch;
+      }
+      .dim {
+        color: #b2b6ca;
+      }
+      .stage {
+        background: #2b2741;
+        padding: 18px 0 28px;
+      }
+      .bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px 18px;
+        margin-bottom: 12px;
+      }
+      .seg {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        background: #161826;
+        border-radius: 12px;
+        padding: 4px;
+      }
+      .seg button {
+        font: inherit;
+        font-size: 15px;
+        font-weight: 500;
+        color: #e9e9ed;
+        background: none;
+        border: 0;
+        border-radius: 9px;
+        min-height: 44px;
+        padding: 0 13px;
+        cursor: pointer;
+      }
+      .seg button[aria-pressed='true'] {
+        background: #b5abfc;
+        color: #161826;
+      }
+      button:focus-visible {
+        outline: 3px solid #fff;
+        outline-offset: 1px;
+      }
+      #cap {
+        min-height: 3.2em;
+      }
+      #wrap {
+        margin: 0 auto;
+        overflow: hidden;
+        border-radius: 26px;
+        box-shadow:
+          0 0 0 1px #423a6a,
+          0 24px 60px #0008;
+      }
+      .two0 {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+        gap: 12px 48px;
+        padding-block: 34px 40px;
+      }
+      .two0 ul {
+        margin: 0 0 14px;
+        padding-left: 20px;
+        max-width: 68ch;
+      }
+      .two0 li {
+        margin: 0 0 8px;
+      }
+      /* the app */
+      #dev {
+        position: relative;
+        overflow: hidden;
+        transform-origin: 0 0;
+        background: #161826;
+        color: #e9e9ed;
+        font:
+          14px/1.4 Inter,
+          -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          Roboto,
+          Helvetica,
+          Arial,
+          sans-serif;
+        user-select: none;
+      }
+      #dev button {
+        font: inherit;
+        color: inherit;
+        background: none;
+        border: 0;
+        padding: 0;
+        cursor: pointer;
+        text-align: inherit;
+      }
+      #dev button[disabled] {
+        opacity: 0.4;
+        cursor: default;
+      }
+      #dev svg {
+        flex: none;
+        fill: currentColor;
+        display: block;
+      }
+      .f {
+        flex: 1;
+      }
+      .col {
+        display: flex;
+        flex-direction: column;
+      }
+      .soft {
+        color: #9397ab;
+      }
+      .pair {
+        display: flex;
+        gap: 6px;
+        flex: none;
+        width: 94px;
+      }
+      .kick {
+        font-size: 10.5px;
+        letter-spacing: 0.9px;
+        text-transform: uppercase;
+        color: #9397ab;
+      }
+      .shell {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+      }
+      .content {
+        flex: 1;
+        position: relative;
+        overflow: hidden;
+        padding: 0 20px;
+        display: flex;
+        flex-direction: column;
+      }
+      .hd {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex: none;
+      }
+      .ttl {
+        font-size: 28px;
+        font-weight: 500;
+        letter-spacing: -0.56px;
+        line-height: 31px;
+      }
+      #dev .ci {
+        width: 44px;
+        height: 44px;
+        border: 1px solid #e9e9ed29;
+        border-radius: 99px;
+        color: #b2b6ca;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex: none;
+      }
+      .ci.fill {
+        background: #232532;
+      }
+      #dev .ci.on {
+        border-color: #9184d9;
+        color: #b5abfc;
+        background: #2b2741;
+      }
+      .chips {
+        display: flex;
+        gap: 8px;
+        overflow-x: auto;
+        scrollbar-width: none;
+        margin: 12px -20px 4px 0;
+        padding-right: 20px;
+        flex: none;
+      }
+      #dev .chip {
+        border: 1px solid #e9e9ed24;
+        border-radius: 99px;
+        padding: 0 14px;
+        line-height: 42px;
+        font-size: 12.5px;
+        color: #cfd3e5;
+        flex: none;
+      }
+      #dev .chip.on {
+        border-color: #9184d9;
+        color: #b5abfc;
+        font-weight: 500;
+      }
+      .list {
+        flex: 1;
+        overflow-y: auto;
+        scrollbar-width: none;
+      }
+      .sec {
+        padding: 14px 0 4px;
+      }
+      .tail {
+        height: 80px;
+      }
+      .row {
+        display: flex;
+        align-items: center;
+        gap: 2px;
+        border-bottom: 1px solid #e9e9ed12;
+        min-height: 61px;
+      }
+      #dev .open {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        min-height: 60px;
+      }
+      .ri {
+        color: #8e92a6;
+        width: 20px;
+      }
+      .row b,
+      .nm b,
+      .mini b {
+        display: block;
+        font-weight: 500;
+        font-size: 15px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .row small,
+      .nm small,
+      .mini small {
+        display: block;
+        color: #9397ab;
+        font-size: 12px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      #dev .ib {
+        width: 44px;
+        height: 44px;
+        color: #b2b6ca;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex: none;
+      }
+      #dev .ib.acc {
+        color: #b5abfc;
+      }
+      .pl {
+        width: 34px;
+        height: 34px;
+        border: 1px solid #9184d9;
+        border-radius: 99px;
+        color: #a396ea;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex: none;
+      }
+      .cur {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 8px 0 4px;
+        flex: none;
+      }
+      #dev .back {
+        width: 44px;
+        height: 44px;
+        border: 1px solid #e9e9ed29;
+        border-radius: 8px;
+        color: #b2b6ca;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex: none;
+      }
+      .fn {
+        font-size: 17px;
+        font-weight: 500;
+      }
+      #dev .fab {
+        position: absolute;
+        right: 18px;
+        bottom: 10px;
+        width: 58px;
+        height: 58px;
+        border-radius: 99px;
+        border: 1px solid #9184d9;
+        background: #2b2741;
+        box-shadow: 0 0 18px #9184d947;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .mini {
+        background: #1b1e2c;
+        border-top: 1px solid #e9e9ed1a;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 9px 16px;
+        flex: none;
+      }
+      #dev .play {
+        width: 44px;
+        height: 44px;
+        border: 1.5px solid #9184d9;
+        border-radius: 99px;
+        color: #b5abfc;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex: none;
+      }
+      .tabs {
+        display: flex;
+        background: #1b1e2c;
+        border-top: 1px solid #e9e9ed1a;
+        flex: none;
+        height: 56px;
+        align-items: center;
+      }
+      .tab {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+        font-size: 10px;
+        font-weight: 500;
+        color: #9397ab;
+      }
+      .tab.on {
+        color: #b5abfc;
+      }
+      .scrim {
+        position: absolute;
+        inset: 0;
+        background: #101220b8;
+      }
+      .sheet {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: #161826;
+        border: 1px solid #3f424d;
+        border-bottom: 0;
+        border-radius: 22px 22px 0 0;
+        padding: 8px 22px 0;
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+        overflow-y: auto;
+        scrollbar-width: none;
+      }
+      .grab {
+        width: 52px;
+        height: 4px;
+        border-radius: 9px;
+        background: #3f424d;
+        margin: 0 auto 2px;
+        flex: none;
+      }
+      .st {
+        font-size: 21px;
+        font-weight: 500;
+        letter-spacing: -0.35px;
+        line-height: 1.3;
+      }
+      .grp {
+        background: #232532;
+        border-radius: 12px;
+        overflow: hidden;
+        flex: none;
+      }
+      #dev .grp button {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-height: 50px;
+        padding: 0 15px;
+        font-size: 15.5px;
+        border-top: 1px solid #e9e9ed12;
+      }
+      #dev .grp button:first-child {
+        border-top: 0;
+      }
+      .grp svg {
+        color: #9397ab;
+      }
+      #dev .grp .mid {
+        justify-content: center;
+        font-weight: 500;
+      }
+      #dev .grp .red,
+      .grp .red svg {
+        color: #f28b82;
+      }
+      #dev .b {
+        min-height: 44px;
+        border: 1px solid #e9e9ed29;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        padding: 0 14px;
+        font-size: 13.5px;
+        font-weight: 500;
+        flex: none;
+      }
+      #dev .b.a {
+        border-color: #9184d9;
+        color: #b5abfc;
+      }
+      #dev .b.f {
+        flex: 1;
+      }
+      .two {
+        display: flex;
+        gap: 8px;
+        flex: none;
+      }
+      .lab {
+        font-weight: 600;
+        margin-top: 4px;
+      }
+      .in {
+        min-height: 44px;
+        border: 1px solid #e9e9ed24;
+        border-radius: 8px;
+        background: #232532;
+        padding: 0 11px;
+        display: flex;
+        align-items: center;
+        color: #8e92a6;
+        font-size: 16px;
+        flex: none;
+      }
+      .flist {
+        flex: 0 1 auto;
+        min-height: 60px;
+      }
+      #dev .frow {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        width: 100%;
+        min-height: 48px;
+        border-bottom: 1px solid #e9e9ed12;
+        font-size: 15px;
+        font-weight: 500;
+      }
+      .frow svg {
+        color: #b2b6ca;
+      }
+      .card {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        border: 1px solid #e9e9ed24;
+        border-radius: 8px;
+        background: #232532;
+        padding: 8px;
+        flex: none;
+      }
+      .card b {
+        font-weight: 600;
+      }
+      .toast {
+        position: absolute;
+        left: 20px;
+        right: 20px;
+        bottom: 108px;
+        max-width: 440px;
+        margin: auto;
+        background: #232532;
+        border: 1px solid #9184d9;
+        border-radius: 12px;
+        padding: 12px 14px;
+        z-index: 9;
+      }
+      .view {
+        position: absolute;
+        inset: 0;
+        background: #161826;
+        padding: 14px 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+      }
+      .view .chips {
+        margin: 0 -20px 0 0;
+      }
+      .nm {
+        overflow: hidden;
+      }
+      .paper {
+        flex: 1;
+        background: #fff;
+        border-radius: 6px;
+        overflow: auto;
+        min-height: 60px;
+        scrollbar-width: thin;
+      }
+      .zoomer {
+        width: max-content;
+        min-width: 100%;
+      }
+      .pn {
+        font:
+          15px 'Times New Roman',
+          serif;
+      }
+      .ly {
+        font:
+          14px 'Times New Roman',
+          serif;
+      }
+      .oc {
+        font:
+          italic 12px 'Times New Roman',
+          serif;
+      }
+      #dev .sc {
+        fill: #111;
+      }
+      .nt {
+        cursor: pointer;
+      }
+      .zoomer.z {
+        width: 100%;
+      }
+      .pdf {
+        padding: 26px 10px;
+        color: #222;
+        background: #fbf8f0;
+      }
+      .pdt {
+        font:
+          26px 'Times New Roman',
+          serif;
+        text-align: center;
+      }
+      .pds {
+        text-align: center;
+        font:
+          italic 13px 'Times New Roman',
+          serif;
+      }
+      .bar2 {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 4px;
+        flex: none;
+      }
+      .tl {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .zv {
+        min-width: 40px;
+        text-align: center;
+        font-size: 14px;
+        font-weight: 500;
+      }
+      .side {
+        flex-direction: row;
+        padding: 8px 14px;
+        gap: 12px;
+      }
+      .side .col {
+        gap: 6px;
+      }
+      .side > .col {
+        width: 708px;
+        height: 374px;
+        flex: none;
+      }
+      .side .chips {
+        margin: 0;
+      }
+      .rail {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        width: 96px;
+        overflow-y: auto;
+        scrollbar-width: none;
+        flex: none;
+      }
+      .rc {
+        align-items: center;
+      }
+      .pit {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        background: #1b1e2c;
+        border-top: 1px solid #3f424d;
+        padding: 6px 6px 6px 11px;
+        min-height: 62px;
+        flex: none;
+      }
+      .side .pit {
+        min-height: 48px;
+        padding-block: 1px;
+      }
+      .pnn b {
+        font-size: 27px;
+        line-height: 29px;
+        font-weight: 500;
+        display: block;
+      }
+      .pnn {
+        width: 62px;
+      }
+      .pnn small {
+        color: #9397ab;
+        font-size: 11px;
+      }
+      .side .pnn {
+        display: flex;
+        align-items: baseline;
+        gap: 6px;
+        width: 104px;
+      }
+      .side .gs {
+        display: none;
+      }
+      .gau {
+        position: relative;
+        height: 8px;
+        border: 1px solid #3f424d;
+        border-radius: 4px;
+        background: #232532;
+      }
+      .gau u {
+        position: absolute;
+        left: 50%;
+        top: -3px;
+        bottom: -3px;
+        width: 1.5px;
+        background: #8e92a6;
+      }
+      .gau i {
+        position: absolute;
+        left: 54%;
+        top: -4px;
+        width: 12px;
+        height: 14px;
+        margin-left: -6px;
+        border-radius: 4px;
+        background: #81c995;
+      }
+      .gs {
+        display: flex;
+        justify-content: space-between;
+        color: #8e92a6;
+        font-size: 9.5px;
+        margin-top: 5px;
+      }
+      .piano {
+        background: #1b1e2c;
+        border-top: 1px solid #3f424d;
+        flex: none;
+      }
+      .pbar {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        height: 44px;
+        padding-left: 9px;
+        color: #9397ab;
+      }
+      .side .pbar {
+        height: 32px;
+      }
+      .side #dev .pbar .ib {
+        height: 32px;
+      }
+      .sl {
+        position: relative;
+        width: 62px;
+        height: 4px;
+        border-radius: 9px;
+        background: #3f424d;
+        margin: 0 10px;
+      }
+      .sl i {
+        position: absolute;
+        top: -8px;
+        width: 20px;
+        height: 20px;
+        margin-left: -10px;
+        border-radius: 99px;
+        background: #e9e9ed;
+      }
+      .pg {
+        flex: 1;
+        display: flex;
+        justify-content: center;
+      }
+      .pg:before {
+        content: '';
+        width: 36px;
+        height: 4px;
+        border-radius: 9px;
+        background: #3f424d;
+      }
+      .keys {
+        overflow-x: auto;
+        scrollbar-width: none;
+        touch-action: pan-x;
+      }
+      #dev .wk {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        width: 40px;
+        background: #fff;
+        border: 1px solid #75798c;
+        border-width: 0 1px 1px 0;
+        border-radius: 0 0 7px 7px;
+        color: #3f424d;
+        font-size: 11px;
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        padding-bottom: 7px;
+      }
+      #dev .bk {
+        position: absolute;
+        top: 0;
+        width: 26px;
+        height: 62%;
+        background: #161826;
+        border: 1px solid #75798c;
+        border-top: 0;
+        border-radius: 0 0 4px 4px;
+        z-index: 1;
+      }
+      #dev .wk.dn,
+      #dev .bk.dn {
+        background: #b5abfc;
+      }
+      #dev .wk.su {
+        box-shadow:
+          inset 0 0 0 3px #6d57d6,
+          inset 0 -34px 0 #d2cefd;
+      }
+      .pos {
+        position: relative;
+        height: 32px;
+        cursor: pointer;
+      }
+      .pos span {
+        position: absolute;
+        bottom: 3px;
+        font-size: 10px;
+        color: #9397ab;
+        transform: translateX(-40%);
+      }
+      .win {
+        position: absolute;
+        top: 3px;
+        bottom: 1px;
+        border: 1px solid #423a6a;
+        background: #9184d91a;
+        border-radius: 4px;
+        pointer-events: none;
+      }
+      .over {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: auto;
+        aspect-ratio: 1;
+        overflow: visible !important;
+        pointer-events: none;
+      }
+      .pdf {
+        position: relative;
+      }
+      .over .hit {
+        pointer-events: auto;
+      }
+      .hl {
+        mix-blend-mode: multiply;
+      }
+      .tx {
+        font:
+          600 15px Inter,
+          system-ui,
+          sans-serif;
+      }
+      .mk {
+        cursor: pointer;
+      }
+      .hit {
+        pointer-events: all;
+      }
+      .an .nt {
+        pointer-events: none;
+      }
+      .an.draw {
+        touch-action: none;
+        cursor: crosshair;
+        box-shadow: 0 0 0 2px #9184d9;
+      }
+      .an {
+        box-shadow: 0 0 0 2px #423a6a;
+      }
+      .an.draw.nopick .mk {
+        pointer-events: none;
+      }
+      .cols {
+        display: flex;
+        align-items: center;
+        gap: 2px;
+        min-height: 44px;
+        flex: none;
+      }
+      #dev .sw {
+        width: 44px;
+        height: 44px;
+        border-radius: 99px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex: none;
+      }
+      .sw i {
+        width: 26px;
+        height: 26px;
+        border-radius: 99px;
+        box-shadow: 0 0 0 1px #e9e9ed55;
+      }
+      #dev .sw.on i {
+        box-shadow:
+          0 0 0 3px #161826,
+          0 0 0 5px #b5abfc;
+      }
+
+      .note2 {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        color: #b2b6ca;
+        flex: none;
+      }
+      #dev textarea {
+        font:
+          16px/1.4 Inter,
+          system-ui,
+          sans-serif;
+        color: #e9e9ed;
+        background: #232532;
+        border: 1px solid #e9e9ed24;
+        border-radius: 8px;
+        padding: 10px 11px;
+        width: 100%;
+        resize: none;
+        flex: none;
+        user-select: text;
+      }
+      #dev textarea:focus {
+        outline: 2px solid #9184d9;
+      }
+      #dev .cm {
+        font-size: 16px;
+        line-height: 1.45;
+        margin: 0;
+        display: flex;
+        gap: 11px;
+      }
+      .cm i {
+        width: 12px;
+        height: 12px;
+        border-radius: 99px;
+        flex: none;
+        margin-top: 6px;
+      }
+      #dev .two2 {
+        min-height: 54px;
+      }
+      .two2 small {
+        display: block;
+        font-weight: 400;
+        font-size: 12px;
+        color: #9397ab;
+      }
+      #dev .two2[aria-pressed='true'] svg {
+        color: #b5abfc;
+      }
+      .tiles {
+        display: flex;
+        gap: 8px;
+        flex: none;
+      }
+      .tiles div {
+        flex: 1;
+        background: #232532;
+        border-radius: 8px;
+        padding: 9px;
+        font-size: 12px;
+        color: #9397ab;
+      }
+      .tiles b {
+        display: block;
+        font-size: 19px;
+        font-weight: 500;
+        color: #e9e9ed;
+      }
+      #dev .pick1 {
+        display: flex;
+        gap: 11px;
+        align-items: flex-start;
+        border: 1px solid #e9e9ed24;
+        border-radius: 8px;
+        background: #232532;
+        padding: 12px;
+        flex: none;
+      }
+      .pick1 b {
+        display: block;
+        font-weight: 500;
+        font-size: 15px;
+      }
+      .pick1 small {
+        display: block;
+        color: #9397ab;
+        font-size: 12.5px;
+        margin-top: 2px;
+      }
+      #dev .pick1[aria-pressed='true'] {
+        border-color: #9184d9;
+      }
+      .pick1[aria-pressed='true'] svg {
+        color: #b5abfc;
+      }
+      #dev .rail .pair {
+        width: 94px;
+      }
+      .inks {
+        flex: none;
+      }
+      .inks.one {
+        display: flex;
+        gap: 14px;
+        align-items: center;
+      }
+      .inks .cols {
+        justify-content: space-between;
+      }
+      .inks.one .cols {
+        justify-content: flex-start;
+        flex: none;
+        width: 276px;
+      }
+      .sw.any {
+        position: relative;
+        cursor: pointer;
+      }
+      .sw.any i {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #fff;
+        background: conic-gradient(
+          #e5484d,
+          #f5d90a,
+          #30a46c,
+          #0091ff,
+          #8e4ec6,
+          #e5484d
+        );
+      }
+      .sw.any svg {
+        filter: drop-shadow(0 0 1.5px #000);
+      }
+      .sw.any input {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        opacity: 0;
+        cursor: pointer;
+        padding: 0;
+        border: 0;
+      }
+      .sw.any:focus-within {
+        outline: 3px solid #fff;
+      }
+      .wid {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        height: 44px;
+        flex: 1;
+      }
+      .dot {
+        width: 44px;
+        height: 44px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #fff;
+        border-radius: 8px;
+        overflow: hidden;
+        flex: none;
+      }
+      .dot i {
+        border-radius: 99px;
+        display: block;
+        font-style: normal;
+        font-weight: 600;
+        line-height: 1;
+      }
+      .wid input {
+        flex: 1;
+        width: 0;
+        height: 44px;
+        accent-color: #b5abfc;
+        margin: 0;
+        touch-action: pan-y;
+      }
+      .selm {
+        cursor: move;
+        touch-action: none;
+      }
+      .box {
+        pointer-events: none;
+      }
+      .hdl {
+        cursor: nwse-resize;
+      }
+      .an.pickm {
+        box-shadow: 0 0 0 2px #9184d9;
+      }
+      .line2 {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .line2:empty {
+        display: none;
+      }
+      .inks.one .line2 {
+        flex: 1;
+      }
+      .acts {
+        display: flex;
+        gap: 6px;
+        flex: none;
+      }
+      .hd.tight {
+        gap: 6px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="in0">
+      <header>
+        <h1>Marks on sheet music</h1>
+        <p>
+          Highlight, draw, write and comment on any score, from your library or
+          from a track.
+        </p>
+        <p class="dim">
+          This is a mock, nothing is built yet. You can draw on the score below.
+          The titles, folders and notes are made up.
+        </p>
+      </header>
+    </div>
+    <div class="stage">
+      <div class="in0">
+        <div class="bar">
+          <div
+            class="seg"
+            id="views"
+            role="group"
+            aria-label="What to show"
+          ></div>
+          <div class="seg" id="devs" role="group" aria-label="Screen"></div>
+        </div>
+        <p id="cap" role="status"></p>
+        <div id="wrap"><div id="dev"></div></div>
+      </div>
+    </div>
+    <div class="in0 two0">
+      <div>
+        <h2>One set of marks per file</h2>
+        <ul>
+          <li>
+            <b>Same file, same marks:</b> mark a score on a track and the marks
+            are there from your library and on every other track that uses the
+            file.
+          </li>
+          <li>
+            <b>What stays separate:</b> the name, the chosen parts and the page
+            layout, as today.
+          </li>
+          <li>
+            <b>If you’d rather have a set per track:</b> that works too, but
+            marks made on the alto track wouldn’t show on the full choir one.
+          </li>
+        </ul>
+      </div>
+      <div>
+        <h2>Where a mark stays</h2>
+        <ul>
+          <li>
+            <b>MusicXML and MIDI:</b> with its bar and its part. Zooming or
+            hiding other parts moves the mark with the notes. Hiding its part
+            hides it.
+          </li>
+          <li><b>PDF:</b> on its page, in every layout.</li>
+          <li>
+            <b>If the file is replaced with a new edition:</b> marks keep their
+            bar or page, so some may need moving.
+          </li>
+        </ul>
+      </div>
+      <div>
+        <h2>Drawing by hand</h2>
+        <ul>
+          <li>
+            <b>One finger draws, two fingers scroll.</b> Pinching still zooms a
+            PDF. With Select chosen, one finger scrolls too.
+          </li>
+          <li>
+            <b>Every mark can change later:</b> move, resize, recolor, duplicate
+            or delete it. A comment pin keeps its size.
+          </li>
+          <li>
+            <b>With a stylus:</b> once it touches the score, only the stylus
+            draws and a finger scrolls.
+          </li>
+          <li>
+            <b>The eraser takes away a whole mark.</b> Undo brings it back.
+          </li>
+          <li><b>While a track plays:</b> its play button stays in reach.</li>
+        </ul>
+      </div>
+      <div>
+        <h2>Where marks are kept</h2>
+        <ul>
+          <li>
+            <b>In this browser on this device,</b> like the rest of your
+            library. The score file itself is never changed.
+          </li>
+          <li>
+            <b>Backups:</b> always include them. That’s also how they get to
+            another device.
+          </li>
+          <li>
+            <b>Shared folders:</b> leave them out unless you tick them, as with
+            recordings.
+          </li>
+          <li>
+            <b>Not in this first version:</b> selecting several marks at once, a
+            PDF with your marks printed on it, and a list of all your comments.
+          </li>
+        </ul>
+      </div>
+    </div>
+    <script>
+      const ICONS = {
+        cursor: [
+          'M168,132.69,214.08,115l.33-.13A16,16,0,0,0,213,85.07L52.92,32.8A15.95,15.95,0,0,0,32.8,52.92L85.07,213a15.82,15.82,0,0,0,14.41,11l.78,0a15.84,15.84,0,0,0,14.61-9.59l.13-.33L132.69,168,184,219.31a16,16,0,0,0,22.63,0l12.68-12.68a16,16,0,0,0,0-22.63ZM195.31,208,144,156.69a16,16,0,0,0-26,4.93c0,.11-.09.22-.13.32l-17.65,46L48,48l159.85,52.2-45.95,17.64-.32.13a16,16,0,0,0-4.93,26h0L208,195.31Z',
+        ],
+        highlighter: [
+          'M253.66,106.34a8,8,0,0,0-11.32,0L192,156.69,107.31,72l50.35-50.34a8,8,0,1,0-11.32-11.32L96,60.69A16,16,0,0,0,93.18,79.5L72,100.69a16,16,0,0,0,0,22.62L76.69,128,18.34,186.34a8,8,0,0,0,3.13,13.25l72,24A7.88,7.88,0,0,0,96,224a8,8,0,0,0,5.66-2.34L136,187.31l4.69,4.69a16,16,0,0,0,22.62,0l21.19-21.18A16,16,0,0,0,203.31,168l50.35-50.34A8,8,0,0,0,253.66,106.34ZM93.84,206.85l-55-18.35L88,139.31,124.69,176ZM152,180.69,83.31,112,104,91.31,172.69,160Z',
+        ],
+        'pencil-line': [
+          'M227.32,73.37,182.63,28.69a16,16,0,0,0-22.63,0L36.69,152A15.86,15.86,0,0,0,32,163.31V208a16,16,0,0,0,16,16H216a8,8,0,0,0,0-16H115.32l112-112A16,16,0,0,0,227.32,73.37ZM136,75.31,152.69,92,68,176.69,51.31,160ZM48,208V179.31L76.69,208Zm48-3.31L79.32,188,164,103.31,180.69,120Zm96-96L147.32,64l24-24L216,84.69Z',
+        ],
+        'text-t': [
+          'M208,56V88a8,8,0,0,1-16,0V64H136V192h24a8,8,0,0,1,0,16H96a8,8,0,0,1,0-16h24V64H64V88a8,8,0,0,1-16,0V56a8,8,0,0,1,8-8H200A8,8,0,0,1,208,56Z',
+        ],
+        'chat-circle-text': [
+          'M168,112a8,8,0,0,1-8,8H96a8,8,0,0,1,0-16h64A8,8,0,0,1,168,112Zm-8,24H96a8,8,0,0,0,0,16h64a8,8,0,0,0,0-16Zm72-8A104,104,0,0,1,79.12,219.82L45.07,231.17a16,16,0,0,1-20.24-20.24l11.35-34.05A104,104,0,1,1,232,128Zm-16,0A88,88,0,1,0,51.81,172.06a8,8,0,0,1,.66,6.54L40,216,77.4,203.53a7.85,7.85,0,0,1,2.53-.42,8,8,0,0,1,4,1.08A88,88,0,0,0,216,128Z',
+        ],
+        eraser: [
+          'M225,80.4,183.6,39a24,24,0,0,0-33.94,0L31,157.66a24,24,0,0,0,0,33.94l30.06,30.06A8,8,0,0,0,66.74,224H216a8,8,0,0,0,0-16h-84.7L225,114.34A24,24,0,0,0,225,80.4ZM108.68,208H70.05L42.33,180.28a8,8,0,0,1,0-11.31L96,115.31,148.69,168Zm105-105L160,156.69,107.31,104,161,50.34a8,8,0,0,1,11.32,0l41.38,41.38a8,8,0,0,1,0,11.31Z',
+        ],
+        'arrow-u-up-left': [
+          'M232,144a64.07,64.07,0,0,1-64,64H80a8,8,0,0,1,0-16h88a48,48,0,0,0,0-96H51.31l34.35,34.34a8,8,0,0,1-11.32,11.32l-48-48a8,8,0,0,1,0-11.32l48-48A8,8,0,0,1,85.66,45.66L51.31,80H168A64.07,64.07,0,0,1,232,144Z',
+        ],
+        'arrow-u-up-right': [
+          'M170.34,130.34,204.69,96H88a48,48,0,0,0,0,96h88a8,8,0,0,1,0,16H88A64,64,0,0,1,88,80H204.69L170.34,45.66a8,8,0,0,1,11.32-11.32l48,48a8,8,0,0,1,0,11.32l-48,48a8,8,0,0,1-11.32-11.32Z',
+        ],
+        'eye-slash': [
+          'M53.92,34.62A8,8,0,1,0,42.08,45.38L61.32,66.55C25,88.84,9.38,123.2,8.69,124.76a8,8,0,0,0,0,6.5c.35.79,8.82,19.57,27.65,38.4C61.43,194.74,93.12,208,128,208a127.11,127.11,0,0,0,52.07-10.83l22,24.21a8,8,0,1,0,11.84-10.76Zm47.33,75.84,41.67,45.85a32,32,0,0,1-41.67-45.85ZM128,192c-30.78,0-57.67-11.19-79.93-33.25A133.16,133.16,0,0,1,25,128c4.69-8.79,19.66-33.39,47.35-49.38l18,19.75a48,48,0,0,0,63.66,70l14.73,16.2A112,112,0,0,1,128,192Zm6-95.43a8,8,0,0,1,3-15.72,48.16,48.16,0,0,1,38.77,42.64,8,8,0,0,1-7.22,8.71,6.39,6.39,0,0,1-.75,0,8,8,0,0,1-8-7.26A32.09,32.09,0,0,0,134,96.57Zm113.28,34.69c-.42.94-10.55,23.37-33.36,43.8a8,8,0,1,1-10.67-11.92A132.77,132.77,0,0,0,231.05,128a133.15,133.15,0,0,0-23.12-30.77C185.67,75.19,158.78,64,128,64a118.37,118.37,0,0,0-19.36,1.57A8,8,0,1,1,106,49.79,134,134,0,0,1,128,48c34.88,0,66.57,13.26,91.66,38.35,18.83,18.83,27.3,37.62,27.65,38.41A8,8,0,0,1,247.31,131.26Z',
+        ],
+        'check-square': [
+          'M173.66,98.34a8,8,0,0,1,0,11.32l-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35A8,8,0,0,1,173.66,98.34ZM224,48V208a16,16,0,0,1-16,16H48a16,16,0,0,1-16-16V48A16,16,0,0,1,48,32H208A16,16,0,0,1,224,48ZM208,208V48H48V208H208Z',
+        ],
+        square: [
+          'M208,32H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32Zm0,176H48V48H208V208Z',
+        ],
+        books: [
+          'M231.65,194.55,198.46,36.75a16,16,0,0,0-19-12.39L132.65,34.42a16.08,16.08,0,0,0-12.3,19l33.19,157.8A16,16,0,0,0,169.16,224a16.25,16.25,0,0,0,3.38-.36l46.81-10.06A16.09,16.09,0,0,0,231.65,194.55ZM136,50.15c0-.06,0-.09,0-.09l46.8-10,3.33,15.87L139.33,66Zm6.62,31.47,46.82-10.05,3.34,15.9L146,97.53Zm6.64,31.57,46.82-10.06,13.3,63.24-46.82,10.06ZM216,197.94l-46.8,10-3.33-15.87L212.67,182,216,197.85C216,197.91,216,197.94,216,197.94ZM104,32H56A16,16,0,0,0,40,48V208a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V48A16,16,0,0,0,104,32ZM56,48h48V64H56Zm0,32h48v96H56Zm48,128H56V192h48v16Z',
+        ],
+        'sliders-horizontal': [
+          'M40,88H73a32,32,0,0,0,62,0h81a8,8,0,0,0,0-16H135a32,32,0,0,0-62,0H40a8,8,0,0,0,0,16Zm64-24A16,16,0,1,1,88,80,16,16,0,0,1,104,64ZM216,168H199a32,32,0,0,0-62,0H40a8,8,0,0,0,0,16h97a32,32,0,0,0,62,0h17a8,8,0,0,0,0-16Zm-48,24a16,16,0,1,1,16-16A16,16,0,0,1,168,192Z',
+        ],
+        'magnifying-glass': [
+          'M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z',
+        ],
+        'user-circle': [
+          'M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24ZM74.08,197.5a64,64,0,0,1,107.84,0,87.83,87.83,0,0,1-107.84,0ZM96,120a32,32,0,1,1,32,32A32,32,0,0,1,96,120Zm97.76,66.41a79.66,79.66,0,0,0-36.06-28.75,48,48,0,1,0-59.4,0,79.66,79.66,0,0,0-36.06,28.75,88,88,0,1,1,131.52,0Z',
+        ],
+        'caret-left': [
+          'M165.66,202.34a8,8,0,0,1-11.32,11.32l-80-80a8,8,0,0,1,0-11.32l80-80a8,8,0,0,1,11.32,11.32L91.31,128Z',
+        ],
+        'caret-right': [
+          'M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z',
+        ],
+        'list-checks': [
+          'M224,128a8,8,0,0,1-8,8H128a8,8,0,0,1,0-16h88A8,8,0,0,1,224,128ZM128,72h88a8,8,0,0,0,0-16H128a8,8,0,0,0,0,16Zm88,112H128a8,8,0,0,0,0,16h88a8,8,0,0,0,0-16ZM82.34,42.34,56,68.69,45.66,58.34A8,8,0,0,0,34.34,69.66l16,16a8,8,0,0,0,11.32,0l32-32A8,8,0,0,0,82.34,42.34Zm0,64L56,132.69,45.66,122.34a8,8,0,0,0-11.32,11.32l16,16a8,8,0,0,0,11.32,0l32-32a8,8,0,0,0-11.32-11.32Zm0,64L56,196.69,45.66,186.34a8,8,0,0,0-11.32,11.32l16,16a8,8,0,0,0,11.32,0l32-32a8,8,0,0,0-11.32-11.32Z',
+        ],
+        'music-note': [
+          'M210.3,56.34l-80-24A8,8,0,0,0,120,40V148.26A48,48,0,1,0,136,184V98.75l69.7,20.91A8,8,0,0,0,216,112V64A8,8,0,0,0,210.3,56.34ZM88,216a32,32,0,1,1,32-32A32,32,0,0,1,88,216ZM200,101.25l-64-19.2V50.75L200,70Z',
+        ],
+        'music-notes-simple': [
+          'M212.92,17.69a8,8,0,0,0-6.86-1.45l-128,32A8,8,0,0,0,72,56V166.08A36,36,0,1,0,88,196V62.25l112-28v99.83A36,36,0,1,0,216,164V24A8,8,0,0,0,212.92,17.69ZM52,216a20,20,0,1,1,20-20A20,20,0,0,1,52,216Zm128-32a20,20,0,1,1,20-20A20,20,0,0,1,180,184Z',
+        ],
+        folder: [
+          'M216,72H131.31L104,44.69A15.86,15.86,0,0,0,92.69,40H40A16,16,0,0,0,24,56V200.62A15.4,15.4,0,0,0,39.38,216H216.89A15.13,15.13,0,0,0,232,200.89V88A16,16,0,0,0,216,72ZM40,56H92.69l16,16H40ZM216,200H40V88H216Z',
+        ],
+        'folder-plus': [
+          'M216,72H131.31L104,44.69A15.86,15.86,0,0,0,92.69,40H40A16,16,0,0,0,24,56V200.62A15.4,15.4,0,0,0,39.38,216H216.89A15.13,15.13,0,0,0,232,200.89V88A16,16,0,0,0,216,72ZM92.69,56l16,16H40V56ZM216,200H40V88H216Zm-88-88a8,8,0,0,1,8,8v16h16a8,8,0,0,1,0,16H136v16a8,8,0,0,1-16,0V152H104a8,8,0,0,1,0-16h16V120A8,8,0,0,1,128,112Z',
+        ],
+        'dots-three-vertical': [
+          'M140,128a12,12,0,1,1-12-12A12,12,0,0,1,140,128ZM128,72a12,12,0,1,0-12-12A12,12,0,0,0,128,72Zm0,112a12,12,0,1,0,12,12A12,12,0,0,0,128,184Z',
+        ],
+        plus: [
+          'M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z',
+        ],
+        minus: [
+          'M224,128a8,8,0,0,1-8,8H40a8,8,0,0,1,0-16H216A8,8,0,0,1,224,128Z',
+        ],
+        x: [
+          'M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z',
+        ],
+        file: [
+          'M213.66,82.34l-56-56A8,8,0,0,0,152,24H56A16,16,0,0,0,40,40V216a16,16,0,0,0,16,16H200a16,16,0,0,0,16-16V88A8,8,0,0,0,213.66,82.34ZM160,51.31,188.69,80H160ZM200,216H56V40h88V88a8,8,0,0,0,8,8h48V216Z',
+        ],
+        'arrow-square-out': [
+          'M224,104a8,8,0,0,1-16,0V59.32l-66.33,66.34a8,8,0,0,1-11.32-11.32L196.68,48H152a8,8,0,0,1,0-16h64a8,8,0,0,1,8,8Zm-40,24a8,8,0,0,0-8,8v72H48V80h72a8,8,0,0,0,0-16H48A16,16,0,0,0,32,80V208a16,16,0,0,0,16,16H176a16,16,0,0,0,16-16V136A8,8,0,0,0,184,128Z',
+        ],
+        'arrows-out': [
+          'M216,48V96a8,8,0,0,1-16,0V67.31l-42.34,42.35a8,8,0,0,1-11.32-11.32L188.69,56H160a8,8,0,0,1,0-16h48A8,8,0,0,1,216,48ZM98.34,146.34,56,188.69V160a8,8,0,0,0-16,0v48a8,8,0,0,0,8,8H96a8,8,0,0,0,0-16H67.31l42.35-42.34a8,8,0,0,0-11.32-11.32ZM208,152a8,8,0,0,0-8,8v28.69l-42.34-42.35a8,8,0,0,0-11.32,11.32L188.69,200H160a8,8,0,0,0,0,16h48a8,8,0,0,0,8-8V160A8,8,0,0,0,208,152ZM67.31,56H96a8,8,0,0,0,0-16H48a8,8,0,0,0-8,8V96a8,8,0,0,0,16,0V67.31l42.34,42.35a8,8,0,0,0,11.32-11.32Z',
+        ],
+        'arrows-vertical': [
+          'M165.66,194.34a8,8,0,0,1,0,11.32l-32,32a8,8,0,0,1-11.32,0l-32-32a8,8,0,0,1,11.32-11.32L120,212.69V43.31L101.66,61.66A8,8,0,0,1,90.34,50.34l32-32a8,8,0,0,1,11.32,0l32,32a8,8,0,0,1-11.32,11.32L136,43.31V212.69l18.34-18.35A8,8,0,0,1,165.66,194.34Z',
+        ],
+        'list-numbers': [
+          'M224,128a8,8,0,0,1-8,8H104a8,8,0,0,1,0-16H216A8,8,0,0,1,224,128ZM104,72H216a8,8,0,0,0,0-16H104a8,8,0,0,0,0,16ZM216,184H104a8,8,0,0,0,0,16H216a8,8,0,0,0,0-16ZM43.58,55.16,48,52.94V104a8,8,0,0,0,16,0V40a8,8,0,0,0-11.58-7.16l-16,8a8,8,0,0,0,7.16,14.32ZM79.77,156.72a23.73,23.73,0,0,0-9.6-15.95,24.86,24.86,0,0,0-34.11,4.7,23.63,23.63,0,0,0-3.57,6.46,8,8,0,1,0,15,5.47,7.84,7.84,0,0,1,1.18-2.13,8.76,8.76,0,0,1,12-1.59A7.91,7.91,0,0,1,63.93,159a7.64,7.64,0,0,1-1.57,5.78,1,1,0,0,0-.08.11L33.59,203.21A8,8,0,0,0,40,216H72a8,8,0,0,0,0-16H56l19.08-25.53A23.47,23.47,0,0,0,79.77,156.72Z',
+        ],
+        'music-notes-plus': [
+          'M232,48a8,8,0,0,1-8,8H208V72a8,8,0,0,1-16,0V56H176a8,8,0,0,1,0-16h16V24a8,8,0,0,1,16,0V40h16A8,8,0,0,1,232,48Zm-16,64v52a36,36,0,1,1-16-29.92V112a8,8,0,0,1,16,0Zm-16,52a20,20,0,1,0-20,20A20,20,0,0,0,200,164ZM88,110.25V196a36,36,0,1,1-16-29.92V56a8,8,0,0,1,6.06-7.76l56-14a8,8,0,0,1,3.88,15.52L88,62.25v31.5l70.06-17.51a8,8,0,0,1,3.88,15.52ZM72,196a20,20,0,1,0-20,20A20,20,0,0,0,72,196Z',
+        ],
+        toolbox: [
+          'M224,64H176V56a24,24,0,0,0-24-24H104A24,24,0,0,0,80,56v8H32A16,16,0,0,0,16,80V192a16,16,0,0,0,16,16H224a16,16,0,0,0,16-16V80A16,16,0,0,0,224,64ZM96,56a8,8,0,0,1,8-8h48a8,8,0,0,1,8,8v8H96ZM224,80v32H192v-8a8,8,0,0,0-16,0v8H80v-8a8,8,0,0,0-16,0v8H32V80Zm0,112H32V128H64v8a8,8,0,0,0,16,0v-8h96v8a8,8,0,0,0,16,0v-8h32v64Z',
+        ],
+        'piano-keys': [
+          'M208,32H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM80,48h24v88H80Zm32,104a8,8,0,0,0,8-8V48h16v96a8,8,0,0,0,8,8h8v56H104V152Zm40-16V48h24v88ZM48,48H64v96a8,8,0,0,0,8,8H88v56H48ZM208,208H168V152h16a8,8,0,0,0,8-8V48h16V208Z',
+        ],
+        microphone: [
+          'M128,176a48.05,48.05,0,0,0,48-48V64a48,48,0,0,0-96,0v64A48.05,48.05,0,0,0,128,176ZM96,64a32,32,0,0,1,64,0v64a32,32,0,0,1-64,0Zm40,143.6V240a8,8,0,0,1-16,0V207.6A80.11,80.11,0,0,1,48,128a8,8,0,0,1,16,0,64,64,0,0,0,128,0,8,8,0,0,1,16,0A80.11,80.11,0,0,1,136,207.6Z',
+        ],
+        copy: [
+          'M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z',
+        ],
+        'pencil-simple': [
+          'M227.31,73.37,182.63,28.68a16,16,0,0,0-22.63,0L36.69,152A15.86,15.86,0,0,0,32,163.31V208a16,16,0,0,0,16,16H92.69A15.86,15.86,0,0,0,104,219.31L227.31,96a16,16,0,0,0,0-22.63ZM92.69,208H48V163.31l88-88L180.69,120ZM192,108.68,147.31,64l24-24L216,84.68Z',
+        ],
+        trash: [
+          'M216,48H176V40a24,24,0,0,0-24-24H104A24,24,0,0,0,80,40v8H40a8,8,0,0,0,0,16h8V208a16,16,0,0,0,16,16H192a16,16,0,0,0,16-16V64h8a8,8,0,0,0,0-16ZM96,40a8,8,0,0,1,8-8h48a8,8,0,0,1,8,8v8H96Zm96,168H64V64H192ZM112,104v64a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Zm48,0v64a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Z',
+        ],
+        'arrows-left-right': [
+          'M213.66,181.66l-32,32a8,8,0,0,1-11.32-11.32L188.69,184H48a8,8,0,0,1,0-16H188.69l-18.35-18.34a8,8,0,0,1,11.32-11.32l32,32A8,8,0,0,1,213.66,181.66Zm-139.32-64a8,8,0,0,0,11.32-11.32L67.31,88H208a8,8,0,0,0,0-16H67.31L85.66,53.66A8,8,0,0,0,74.34,42.34l-32,32a8,8,0,0,0,0,11.32Z',
+        ],
+        'arrow-circle-down': [
+          'M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm37.66-85.66a8,8,0,0,1,0,11.32l-32,32a8,8,0,0,1-11.32,0l-32-32a8,8,0,0,1,11.32-11.32L120,148.69V88a8,8,0,0,1,16,0v60.69l18.34-18.35A8,8,0,0,1,165.66,130.34Z',
+        ],
+        'clock-counter-clockwise': [
+          'M136,80v43.47l36.12,21.67a8,8,0,0,1-8.24,13.72l-40-24A8,8,0,0,1,120,128V80a8,8,0,0,1,16,0Zm-8-48A95.44,95.44,0,0,0,60.08,60.15C52.81,67.51,46.35,74.59,40,82V64a8,8,0,0,0-16,0v40a8,8,0,0,0,8,8H72a8,8,0,0,0,0-16H49c7.15-8.42,14.27-16.35,22.39-24.57a80,80,0,1,1,1.66,114.75,8,8,0,1,0-11,11.64A96,96,0,1,0,128,32Z',
+        ],
+        'speaker-low': [
+          'M155.51,24.81a8,8,0,0,0-8.42.88L77.25,80H32A16,16,0,0,0,16,96v64a16,16,0,0,0,16,16H77.25l69.84,54.31A8,8,0,0,0,160,224V32A8,8,0,0,0,155.51,24.81ZM32,96H72v64H32ZM144,207.64,88,164.09V91.91l56-43.55ZM208,128a39.93,39.93,0,0,1-10,26.46,8,8,0,0,1-12-10.58,24,24,0,0,0,0-31.72,8,8,0,1,1,12-10.58A40,40,0,0,1,208,128Z',
+        ],
+        'magnifying-glass-plus': [
+          'M152,112a8,8,0,0,1-8,8H120v24a8,8,0,0,1-16,0V120H80a8,8,0,0,1,0-16h24V80a8,8,0,0,1,16,0v24h24A8,8,0,0,1,152,112Zm77.66,117.66a8,8,0,0,1-11.32,0l-50.06-50.07a88.11,88.11,0,1,1,11.31-11.31l50.07,50.06A8,8,0,0,1,229.66,229.66ZM112,184a72,72,0,1,0-72-72A72.08,72.08,0,0,0,112,184Z',
+        ],
+        playlist: [
+          'M32,64a8,8,0,0,1,8-8H216a8,8,0,0,1,0,16H40A8,8,0,0,1,32,64Zm8,72H160a8,8,0,0,0,0-16H40a8,8,0,0,0,0,16Zm72,48H40a8,8,0,0,0,0,16h72a8,8,0,0,0,0-16Zm135.66-57.7a8,8,0,0,1-10,5.36L208,122.75V192a32.05,32.05,0,1,1-16-27.69V112a8,8,0,0,1,10.3-7.66l40,12A8,8,0,0,1,247.66,126.3ZM192,192a16,16,0,1,0-16,16A16,16,0,0,0,192,192Z',
+        ],
+        'monitor-play': [
+          'M208,40H48A24,24,0,0,0,24,64V176a24,24,0,0,0,24,24H208a24,24,0,0,0,24-24V64A24,24,0,0,0,208,40Zm8,136a8,8,0,0,1-8,8H48a8,8,0,0,1-8-8V64a8,8,0,0,1,8-8H208a8,8,0,0,1,8,8Zm-48,48a8,8,0,0,1-8,8H96a8,8,0,0,1,0-16h64A8,8,0,0,1,168,224Zm-3.56-110.66-48-32A8,8,0,0,0,104,88v64a8,8,0,0,0,12.44,6.66l48-32a8,8,0,0,0,0-13.32ZM120,137.05V103l25.58,17Z',
+        ],
+        rows: [
+          'M208,136H48a16,16,0,0,0-16,16v40a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V152A16,16,0,0,0,208,136Zm0,56H48V152H208v40Zm0-144H48A16,16,0,0,0,32,64v40a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V64A16,16,0,0,0,208,48Zm0,56H48V64H208v40Z',
+        ],
+        'music-notes-fill': [
+          'M212.92,17.71a7.89,7.89,0,0,0-6.86-1.46l-128,32A8,8,0,0,0,72,56V166.1A36,36,0,1,0,88,196V102.25l112-28V134.1A36,36,0,1,0,216,164V24A8,8,0,0,0,212.92,17.71Z',
+        ],
+        'play-fill': [
+          'M240,128a15.74,15.74,0,0,1-7.6,13.51L88.32,229.65a16,16,0,0,1-16.2.3A15.86,15.86,0,0,1,64,216.13V39.87a15.86,15.86,0,0,1,8.12-13.82,16,16,0,0,1,16.2.3L232.4,114.49A15.74,15.74,0,0,1,240,128Z',
+        ],
+        'pause-fill': [
+          'M216,48V208a16,16,0,0,1-16,16H160a16,16,0,0,1-16-16V48a16,16,0,0,1,16-16h40A16,16,0,0,1,216,48ZM96,32H56A16,16,0,0,0,40,48V208a16,16,0,0,0,16,16H96a16,16,0,0,0,16-16V48A16,16,0,0,0,96,32Z',
+        ],
+      };
+      const CLEF = {
+        G: 'M12.56 -32.04Q12.0 -34.16 11.64 -36.24Q11.28 -38.32 11.28 -40.48Q11.28 -42.36 11.54 -44.02Q11.8 -45.68 12.28 -47.08Q12.8 -48.68 13.64 -50.1Q14.48 -51.52 15.42 -52.44Q16.36 -53.36 17.08 -53.36Q18.04 -53.36 19.72 -49.96Q20.56 -48.24 20.96 -46.24Q21.36 -44.24 21.36 -41.96Q21.36 -39.12 20.6 -36.3Q19.84 -33.48 18.38 -31.0Q16.92 -28.52 14.88 -26.64L16.28 -19.92Q16.88 -20.0 17.28 -20.04Q17.68 -20.08 17.88 -20.08Q20.32 -20.08 22.24 -18.7Q24.16 -17.32 25.3 -15.08Q26.44 -12.84 26.44 -10.16Q26.44 -7.08 24.86 -4.62Q23.28 -2.16 20.12 -1.0Q20.32 -0.32 21.28 4.68Q21.52 5.88 21.64 6.58Q21.76 7.28 21.8 7.8Q21.84 8.32 21.84 9.0Q21.84 11.0 20.86 12.58Q19.88 14.16 18.22 15.04Q16.56 15.92 14.52 15.92Q12.44 15.92 10.84 15.14Q9.24 14.36 8.32 12.98Q7.4 11.6 7.4 9.8Q7.4 7.88 8.46 6.6Q9.52 5.32 11.48 5.32Q13.16 5.32 14.22 6.54Q15.28 7.76 15.28 9.44Q15.28 10.88 14.28 11.96Q13.28 13.04 11.68 13.04H11.28Q12.32 14.6 14.56 14.6Q17.32 14.6 18.88 12.8Q20.44 11.0 20.44 8.2Q20.44 7.52 20.28 6.38Q20.12 5.24 19.72 3.64Q19.32 2.04 19.1 1.0Q18.88 -0.04 18.8 -0.48Q17.44 -0.08 15.6 -0.08Q12.16 -0.08 8.88 -2.08Q5.68 -4.08 3.84 -7.36Q2.0 -10.64 2.0 -14.44Q2.0 -18.04 3.64 -21.2Q5.28 -24.36 7.7 -27.0Q10.12 -29.64 12.56 -32.04ZM13.64 -33.04Q14.56 -33.52 15.6 -34.82Q16.64 -36.12 17.6 -37.8Q18.56 -39.48 19.16 -41.18Q19.76 -42.88 19.76 -44.24Q19.76 -45.68 19.32 -46.52Q18.88 -47.36 17.8 -47.36Q16.84 -47.36 15.94 -46.48Q15.04 -45.6 14.34 -44.14Q13.64 -42.68 13.24 -40.88Q12.84 -39.08 12.84 -37.2Q12.84 -35.92 13.1 -34.88Q13.36 -33.84 13.64 -33.04ZM19.8 -2.2Q23.72 -3.88 23.72 -9.08Q23.72 -10.8 22.84 -12.22Q21.96 -13.64 20.48 -14.48Q19.0 -15.32 17.16 -15.32ZM15.92 -15.16Q14.84 -14.92 13.88 -14.14Q12.92 -13.36 12.34 -12.26Q11.76 -11.16 11.76 -9.92Q11.76 -8.92 12.28 -7.86Q12.8 -6.8 13.56 -6.16Q14.08 -5.68 14.6 -5.44Q15.2 -5.16 15.2 -4.92Q15.2 -4.8 14.8 -4.68Q13.28 -5.04 12.06 -6.04Q10.84 -7.04 10.14 -8.46Q9.44 -9.88 9.44 -11.48Q9.44 -13.2 10.14 -14.8Q10.84 -16.4 12.1 -17.68Q13.36 -18.96 14.96 -19.6L13.8 -25.64Q9.16 -21.88 6.98 -18.26Q4.8 -14.64 4.8 -11.08Q4.8 -8.48 6.16 -6.24Q7.52 -4.0 9.88 -2.62Q12.24 -1.24 15.2 -1.24Q16.0 -1.24 16.82 -1.4Q17.64 -1.56 18.56 -1.8Z',
+        F: 'M2.0 -4.92Q8.64 -9.24 11.52 -12.04Q13.44 -13.92 14.92 -16.34Q16.4 -18.76 17.26 -21.44Q18.12 -24.12 18.12 -26.76Q18.12 -29.12 17.4 -30.94Q16.68 -32.76 15.32 -33.8Q13.96 -34.84 12.08 -34.84Q11.36 -34.84 10.58 -34.68Q9.8 -34.52 8.96 -34.2Q7.24 -33.56 6.32 -32.54Q5.4 -31.52 5.4 -30.6Q5.4 -30.24 5.72 -30.08Q6.04 -29.92 6.32 -29.92Q6.72 -29.92 7.32 -30.08Q7.6 -30.16 7.86 -30.2Q8.12 -30.24 8.4 -30.24Q9.92 -30.24 10.88 -29.34Q11.84 -28.44 11.84 -26.96Q11.84 -25.52 10.64 -24.48Q9.44 -23.44 7.8 -23.44Q5.84 -23.44 4.44 -24.68Q3.04 -25.92 3.04 -27.88Q3.04 -30.24 4.36 -32.08Q5.68 -33.92 7.94 -34.96Q10.2 -36.0 12.96 -36.0Q16.0 -36.0 18.4 -34.68Q20.8 -33.36 22.22 -31.06Q23.64 -28.76 23.64 -25.84Q23.64 -22.04 21.52 -18.56Q20.44 -16.76 19.06 -15.16Q17.68 -13.56 15.56 -11.9Q13.44 -10.24 10.24 -8.32Q7.04 -6.4 2.28 -4.04ZM27.48 -32.36Q28.4 -32.36 29.04 -31.72Q29.68 -31.08 29.68 -30.16Q29.68 -29.24 29.04 -28.62Q28.4 -28.0 27.48 -28.0Q26.56 -28.0 25.92 -28.62Q25.28 -29.24 25.28 -30.16Q25.28 -31.08 25.92 -31.72Q26.56 -32.36 27.48 -32.36ZM27.48 -23.56Q28.4 -23.56 29.04 -22.92Q29.68 -22.28 29.68 -21.36Q29.68 -20.44 29.04 -19.82Q28.4 -19.2 27.48 -19.2Q26.56 -19.2 25.92 -19.82Q25.28 -20.44 25.28 -21.36Q25.28 -22.28 25.92 -22.92Q26.56 -23.56 27.48 -23.56Z',
+      };
+      // The app, drawn as strings from one state object, so it can be checked without a browser.
+      const esc = (s) =>
+        String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+      const ic = (n, s = 20) =>
+        `<svg viewBox="0 0 256 256" width="${s}" height="${s}" aria-hidden="true">${ICONS[n].map((d) => `<path d="${d}"/>`).join('')}</svg>`;
+      const DEVICES = {
+        phone: { w: 390, h: 844, top: 47, bottom: 30 },
+        side: { w: 844, h: 390, top: 0, bottom: 0 },
+        desk: { w: 1200, h: 760, top: 0, bottom: 0 },
+      };
+      const PLACES = ['Library', 'Spring concert', 'Warm-ups', 'Alto parts'];
+      const LIB = [
+        {
+          id: 'ubi',
+          t: 'Ubi caritas, SATB',
+          f: 'MusicXML',
+          folder: 'Spring concert',
+          on: ['Ubi caritas, alto'],
+        },
+        {
+          id: 'sight',
+          t: 'Sight-reading page 3',
+          f: 'PDF',
+          folder: 'Warm-ups',
+          on: [],
+        },
+        {
+          id: 'canon',
+          t: 'Warm-up canon',
+          f: 'MIDI',
+          folder: 'Warm-ups',
+          on: [],
+        },
+        {
+          id: 'locus',
+          t: 'Locus iste, alto part',
+          f: 'PDF',
+          on: ['Locus iste, alto'],
+        },
+        {
+          id: 'shen',
+          t: 'Shenandoah, SATB',
+          f: 'MusicXML',
+          on: ['Shenandoah, full choir', 'Shenandoah, tenor'],
+        },
+        {
+          id: 'dona',
+          t: 'Dona nobis pacem',
+          f: 'MusicXML',
+          on: ['Dona nobis pacem'],
+        },
+        {
+          id: 'sicut',
+          t: 'Sicut cervus',
+          f: 'MuseScore',
+          on: ['Sicut cervus, live'],
+          out: true,
+        },
+      ];
+      const fresh = () => ({
+        dev: 'phone',
+        view: 'lib',
+        menu: null,
+        plus: false,
+        sheet: null,
+        place: 'Library',
+        score: null,
+        piano: false,
+        pitch: false,
+        loaded: false,
+        playing: false,
+        parts: [1, 1, 1, 1],
+        zoom: 100,
+        sung: null,
+        down: [],
+        toast: '',
+        items: LIB.map((x) => ({ ...x })),
+        ann: false,
+        tool: 'pen',
+        col: { pen: 0, hl: 0, text: 0, com: 1 },
+        own: {},
+        sel: null,
+        size: { pen: 2.6, hl: 18, text: 15 },
+        hide: false,
+        edit: null,
+        read: null,
+        more: false,
+        mk: seed(),
+        past: [],
+        next: [],
+        picked: [],
+        q: '',
+        marks: false,
+      });
+      // Marks. On a score a mark is held by a part's staff (p, and y from that staff's top line); on a PDF by the page.
+      const PENS = ['#d92d20', '#1f5fd6', '#1e8e3e', '#e06c00', '#111111'];
+      const INKS = ['#ffd21f', '#7be07b', '#ff8cc0', '#74c8ff', '#ffb35c'];
+      const PNAMES = ['Red', 'Blue', 'Green', 'Orange', 'Black'],
+        INAMES = ['Yellow', 'Green', 'Pink', 'Blue', 'Orange'];
+      const SIZES = { pen: [1, 12, 0.2], hl: [6, 40, 1], text: [10, 32, 1] };
+      const inkOf = (s) =>
+        s.col[s.tool] === 'own'
+          ? s.own[s.tool]
+          : (s.tool === 'hl' ? INKS : PENS)[s.col[s.tool] ?? 0];
+      const picked = (s) =>
+        s.tool === 'sel' && s.sel !== null
+          ? (s.mk[s.score] ?? [])[s.sel]
+          : undefined;
+      const kindOf = (s) => picked(s)?.t ?? s.tool,
+        colorOf = (s) => picked(s)?.c ?? inkOf(s),
+        sizeOf = (s) => (picked(s) ? (picked(s).w ?? 15) : s.size[s.tool]);
+      // The slider's preview: a dot as wide as the stroke, or a letter at the text's size.
+      const dotOf = (s) =>
+        kindOf(s) === 'text'
+          ? `width:auto;height:auto;background:none;color:${colorOf(s)};font-size:${sizeOf(s)}px`
+          : `width:${sizeOf(s)}px;height:${sizeOf(s)}px;background:${colorOf(s)}`;
+      const STAFF = 118,
+        TOP = 56;
+      const loop = (x, y, a, b) =>
+        Array.from({ length: 25 }, (_, i) => [
+          x + a * Math.cos(i / 3.9 - 1.5) * (1 + i / 400),
+          y + b * Math.sin(i / 3.9 - 1.5),
+        ]);
+      const seed = () => ({
+        ubi: [
+          {
+            t: 'hl',
+            p: 1,
+            c: INKS[0],
+            w: 18,
+            pts: [
+              [200, 26],
+              [236, 25],
+              [290, 27],
+              [330, 26],
+            ],
+          },
+          { t: 'pen', p: 0, c: PENS[0], w: 2.6, pts: loop(264, 20, 19, 17) },
+          {
+            t: 'pen',
+            p: 1,
+            c: PENS[1],
+            w: 2.6,
+            pts: [
+              [214, -20],
+              [220, -10],
+              [224, -6],
+              [231, -18],
+              [240, -32],
+            ],
+          },
+          { t: 'text', p: 1, c: PENS[1], x: 250, y: -16, text: 'breathe' },
+          {
+            t: 'com',
+            p: 0,
+            c: PENS[0],
+            x: 312,
+            y: -28,
+            text: 'We go flat here. Think the next note higher and keep the vowel tall.',
+          },
+          {
+            t: 'hl',
+            p: 1,
+            c: INKS[2],
+            w: 18,
+            pts: [
+              [556, 20],
+              [610, 21],
+              [736, 20],
+            ],
+          },
+        ],
+        sight: [
+          {
+            t: 'hl',
+            c: INKS[1],
+            w: 18,
+            pts: [
+              [106, 105],
+              [180, 106],
+              [252, 105],
+            ],
+          },
+          { t: 'text', c: PENS[0], x: 14, y: 84, text: 'start slowly' },
+          {
+            t: 'com',
+            c: PENS[1],
+            x: 352,
+            y: 80,
+            text: 'Ask about this leap on Tuesday.',
+          },
+        ],
+      });
+      const path = (pts) =>
+        pts.length < 2
+          ? `M${pts[0][0]} ${pts[0][1]}h.1`
+          : pts.length < 3
+            ? `M${pts.map((q) => q.map((v) => v.toFixed(1)).join(' ')).join('L')}`
+            : `M${pts[0].map((v) => v.toFixed(1)).join(' ')}${pts
+                .slice(1, -1)
+                .map(
+                  (q, i) =>
+                    `Q${q.map((v) => v.toFixed(1)).join(' ')} ${[(q[0] + pts[i + 2][0]) / 2, (q[1] + pts[i + 2][1]) / 2].map((v) => v.toFixed(1)).join(' ')}`,
+                )
+                .join(
+                  '',
+                )}L${pts[pts.length - 1].map((v) => v.toFixed(1)).join(' ')}`;
+      const strokeOf = (m) =>
+        `<path d="${path(m.pts)}" fill="none" stroke="${m.c}" stroke-width="${m.w}" stroke-linecap="${m.t === 'hl' ? 'butt' : 'round'}" stroke-linejoin="round"${m.t === 'hl' ? ' class="hl" stroke-opacity=".55"' : ''}/>`;
+      const bodyOf = (m) =>
+        `${
+          m.t === 'pen' || m.t === 'hl'
+            ? `${strokeOf(m)}<path d="${path(m.pts)}" fill="none" stroke="#fff" stroke-opacity="0" stroke-width="${Math.max(22, m.w)}" class="hit"/>`
+            : m.t === 'text'
+              ? `<rect x="${m.x - 5}" y="${m.y - (m.w ?? 15) - 4}" width="${m.text.length * (m.w ?? 15) * 0.58 + 10}" height="${(m.w ?? 15) + 12}" fill="#fff" fill-opacity="0" class="hit"/><text x="${m.x}" y="${m.y}" fill="${m.c}" class="tx" style="font-size:${m.w ?? 15}px">${esc(m.text)}</text>`
+              : `<rect x="${m.x - 22}" y="${m.y - 22}" width="44" height="44" fill="#fff" fill-opacity="0" class="hit"/><circle cx="${m.x}" cy="${m.y}" r="13" fill="${m.c}"/><g transform="translate(${m.x - 9} ${m.y - 9}) scale(.0703)" fill="#fff">${ICONS['chat-circle-text'].map((d) => `<path d="${d}"/>`).join('')}</g>`
+        }`;
+      // The frame around a selected mark, and the handle that resizes it. A comment pin has one size.
+      const boxOf = (m) => {
+        if (m.t === 'com') return [m.x - 18, m.y - 18, 36, 36];
+        if (m.t === 'text')
+          return [
+            m.x - 5,
+            m.y - (m.w ?? 15) - 4,
+            m.text.length * (m.w ?? 15) * 0.58 + 10,
+            (m.w ?? 15) + 12,
+          ];
+        const xs = m.pts.map((q) => q[0]),
+          ys = m.pts.map((q) => q[1]),
+          o = m.w / 2 + 6,
+          x = Math.min(...xs) - o,
+          y = Math.min(...ys) - o;
+        return [x, y, Math.max(...xs) + o - x, Math.max(...ys) + o - y];
+      };
+      const moved = (m, dx, dy) =>
+        m.pts
+          ? { ...m, pts: m.pts.map(([x, y]) => [x + dx, y + dy]) }
+          : { ...m, x: m.x + dx, y: m.y + dy };
+      const scaled = (m, f) => {
+        if (m.t === 'text')
+          return {
+            ...m,
+            w: Math.min(32, Math.max(10, Math.round((m.w ?? 15) * f))),
+          };
+        const x0 = Math.min(...m.pts.map((q) => q[0])),
+          y0 = Math.min(...m.pts.map((q) => q[1]));
+        return {
+          ...m,
+          pts: m.pts.map(([x, y]) => [x0 + (x - x0) * f, y0 + (y - y0) * f]),
+        };
+      };
+      const frameOf = (m) => {
+        const [x, y, w, h] = boxOf(m);
+        return `<rect class="box" x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="none" stroke="#6d57d6" stroke-width="1.5" stroke-dasharray="5 4"/>${m.t === 'com' ? '' : `<g class="hdl" transform="translate(${x + w} ${y + h})"><circle r="20" fill="#fff" fill-opacity="0" class="hit"/><circle r="7" class="knob" fill="#fff" stroke="#6d57d6" stroke-width="2"/></g>`}`;
+      };
+      const markSvg = (m, k, on) =>
+        `<g class="mk ${on ? 'selm' : ''}" data-k="${k}"><g class="body">${bodyOf(m)}</g>${on ? `<rect x="${boxOf(m)[0]}" y="${boxOf(m)[1]}" width="${boxOf(m)[2]}" height="${boxOf(m)[3]}" fill="#fff" fill-opacity="0" class="hit area"/>${frameOf(m)}` : ''}</g>`;
+      const shownParts = (s) =>
+        PARTS.map((_, i) => i).filter((i) => s.parts[i]);
+      const marksOf = (s, pdf) => {
+        if (s.hide && !s.ann) return '';
+        const rows = shownParts(s);
+        return (s.mk[s.score] ?? [])
+          .map((m, k) => {
+            const on = s.ann && s.tool === 'sel' && s.sel === k;
+            if (pdf) return markSvg(m, k, on);
+            const r = rows.indexOf(m.p);
+            return r < 0
+              ? ''
+              : `<g transform="translate(0 ${TOP + r * STAFF})">${markSvg(m, k, on)}</g>`;
+          })
+          .join('');
+      };
+      const item = (s, id) => s.items.find((x) => x.id === id);
+      const inLib = (x) => Boolean(x.folder);
+      const tracks = (n) => `On ${n} track${n === 1 ? '' : 's'}`;
+      const meta = (x) =>
+        (inLib(x)
+          ? [
+              x.f,
+              x.folder === 'Library' ? '' : x.folder,
+              x.on.length ? tracks(x.on.length) : '',
+            ]
+          : [x.f, x.on.length === 1 ? x.on[0] : tracks(x.on.length)]
+        )
+          .filter(Boolean)
+          .join(' · ');
+      const icon = (a, n, label, cls = '', extra = '') =>
+        `<button type="button" class="ci ${cls}" data-a="${a}" aria-label="${esc(label)}" ${extra}>${ic(n)}</button>`;
+
+      const tabs = () =>
+        `<div class="tabs">${[
+          ['music-notes-fill', 'Library', 1],
+          ['folder-plus', 'Add'],
+          ['clock-counter-clockwise', 'Recents'],
+          ['toolbox', 'Practice tools'],
+        ]
+          .map(
+            ([i, l, on]) =>
+              `<span class="tab ${on ? 'on' : ''}">${ic(i, 21)}${l}</span>`,
+          )
+          .join('')}</div>`;
+      const mini = (s) =>
+        s.loaded
+          ? `<div class="mini"><div class="f"><b>Shenandoah, tenor</b><small>${s.playing ? 'Playing' : 'Paused'} · 1:12 / 3:52</small></div><button type="button" class="play" data-a="play" aria-label="${s.playing ? 'Pause' : 'Play'}">${ic(s.playing ? 'pause-fill' : 'play-fill', 18)}</button></div>`
+          : '';
+      const row = (x) =>
+        `<div class="row"><button type="button" class="open" data-a="open" data-id="${x.id}"><span class="ri">${ic(x.out ? 'arrow-square-out' : 'music-notes-simple', 20)}</span><span class="f"><b>${esc(x.t)}</b><small>${esc(meta(x))}</small></span></button>${inLib(x) ? '' : `<button type="button" class="ib acc" data-a="copy" data-id="${x.id}" aria-label="Copy ${esc(x.t)} to library">${ic('folder-plus')}</button>`}<button type="button" class="ib" data-a="menu" data-id="${x.id}" aria-label="${esc(x.t)} options${x.out ? ', opens outside the app' : ''}">${ic('dots-three-vertical')}</button></div>`;
+      const head = (label, n) => `<div class="kick sec">${label} (${n})</div>`;
+      const libList = (s) => {
+        const a = s.items.filter(inLib),
+          b = s.items.filter((x) => !inLib(x));
+        return `${head('In your library', a.length)}${a.map(row).join('')}${b.length ? head('Only on tracks', b.length) + b.map(row).join('') : ''}`;
+      };
+      const other = (i, t, m, play) =>
+        `<div class="row"><span class="open"><span class="ri">${ic(i, 20)}</span><span class="f"><b>${t}</b><small>${m}</small></span></span>${play ? `<span class="pl">${ic('play-fill', 14)}</span>` : ''}<span class="ib">${ic('dots-three-vertical')}</span></div>`;
+      const files = (
+        s,
+      ) => `<div class="cur"><span class="back">${ic('caret-left')}</span><div class="f"><div class="kick">Library</div><div class="fn">Spring concert</div></div><span class="ci">${ic('list-checks')}</span></div>
+  ${other('folder', 'Alto parts', '4 tracks')}${s.items
+    .filter((x) => x.folder === 'Spring concert')
+    .map(row)
+    .join(
+      '',
+    )}${other('music-note', 'Ubi caritas, alto', 'Track · 2:48', 1)}${other('music-note', 'Shenandoah, tenor', 'Track · 3:52', 1)}${other('music-note', 'Locus iste, alto', 'Track · 2:59', 1)}${other('playlist', 'Spring order', 'Playlist · 6 items', 1)}`;
+      const CHIPS = [
+        ['files', 'Files'],
+        ['', 'Tracks'],
+        ['lib', 'Sheet music'],
+        ['', 'Loops'],
+        ['', 'Playlists'],
+        ['', 'Composites'],
+        ['', 'YouTube'],
+        ['', 'Recordings'],
+        ['', 'Tags'],
+      ];
+      const library = (
+        s,
+        d,
+      ) => `<div class="shell"><div class="content" style="padding-top:${d.top + 12}px">
+  <div class="hd"><div class="ttl f">Library</div><span class="ci fill">${ic('sliders-horizontal')}</span><span class="ci fill">${ic('magnifying-glass')}</span><span class="ci">${ic('user-circle')}</span></div>
+  <div class="chips">${CHIPS.map(([v, l]) => (v ? `<button type="button" class="chip ${s.view === v ? 'on' : ''}" aria-pressed="${s.view === v}" data-a="view" data-v="${v}">${l}</button>` : `<span class="chip">${l}</span>`)).join('')}</div>
+  <div class="list">${s.view === 'files' ? files(s) : libList(s)}<div class="tail"></div></div>
+  <button type="button" class="fab" data-a="plus" aria-label="${s.view === 'files' ? 'Create in Spring concert' : 'Add sheet music'}">${ic('plus', 24)}</button></div>
+  ${mini(s)}${tabs()}<div style="height:${d.bottom}px;background:#1b1e2c;flex:none"></div></div>`;
+
+      const sheet = (d, body, title, kick = '') =>
+        `<div class="scrim" data-a="close"></div><div class="sheet" style="max-height:${d.h - d.top - 18}px;padding-bottom:${d.bottom + 14}px" role="dialog" aria-label="${esc(title)}"><div class="grab"></div><div>${kick ? `<div class="kick">${kick}</div>` : ''}<div class="st">${esc(title)}</div></div>${body}</div>`;
+      const mrow = (i, l, a, extra = '', cls = '') =>
+        `<button type="button" class="${cls}" data-a="${a}" ${extra}>${ic(i)}${l}</button>`;
+      const cancel =
+        '<div class="grp"><button type="button" class="mid" data-a="close">Cancel</button></div>';
+      const menu = (s, d) => {
+        const x = item(s, s.menu),
+          id = `data-id="${x.id}"`;
+        const body = inLib(x)
+          ? `<div class="grp">${mrow('pencil-simple', 'Rename', 'soon')}${mrow('arrows-left-right', 'Move to folder', 'copy', id)}${mrow('music-notes-plus', 'Add to tracks', 'totrack', id)}${mrow('arrow-circle-down', 'Keep offline', 'soon')}</div><div class="grp">${mrow('trash', 'Remove from library', 'remove', id, 'red')}</div>`
+          : `<div class="grp">${mrow('folder-plus', 'Copy to library', 'copy', id)}${mrow('music-notes-plus', 'Add to other tracks', 'totrack', id)}</div><div class="grp">${mrow('music-note', `Manage on its track${x.on.length === 1 ? '' : 's'}`, x.on.length === 1 ? 'track' : 'soon', id)}</div>`;
+        return sheet(d, body + cancel, x.t);
+      };
+      const plus = (d) =>
+        sheet(
+          d,
+          `<div class="grp">${mrow('folder-plus', 'Create folder', 'soon')}${mrow('music-notes-plus', 'Add sheet music', 'add')}${mrow('music-note', 'Add tracks from Drive', 'soon')}${mrow('file', 'Add from this device', 'soon')}${mrow('monitor-play', 'Add from YouTube', 'soon')}${mrow('playlist', 'Create playlist', 'soon')}</div>${cancel}`,
+          'Create in Spring concert',
+        );
+      const btn = (l, a, cls = '', i = '', extra = '') =>
+        `<button type="button" class="b ${cls}" data-a="${a}" ${extra}>${i ? ic(i, 16) : ''}${l}</button>`;
+      const add = (s, d) =>
+        sheet(
+          d,
+          `<div class="soft">Saves to ${esc(s.view === 'files' ? 'Spring concert' : 'Library')}. You can move it later.</div>${btn('From Google Drive', 'added', '', 'folder')}${btn('From this device', 'added', '', 'file')}${btn('From a web link', 'added', '', 'arrow-square-out')}
+  <div class="lab">Search for a score</div><div class="in">Title</div><div class="in">Artist</div>${btn('Search MuseScore', 'soon', 'a', 'magnifying-glass')}<div class="soft">Opens your browser. Bring a link or an exported file back here.</div>${btn('Cancel', 'close')}`,
+          'Add sheet music',
+          'Library',
+        );
+      const copy = (s, d) => {
+        const x = item(s, s.menuFor),
+          move = inLib(x),
+          name = s.place;
+        return sheet(
+          d,
+          `<div class="cur"><button type="button" class="back" data-a="place" data-v="Library" aria-label="Back" ${name === 'Library' ? 'disabled' : ''}>${ic('caret-left')}</button><div class="f"><div class="kick">Library</div><div class="fn">${esc(name)}</div></div></div>
+  <div class="list flist">${
+    name === 'Library'
+      ? PLACES.slice(1)
+          .map(
+            (p) =>
+              `<button type="button" class="frow" data-a="place" data-v="${p}">${ic('folder')}<span class="f">${p}</span>${ic('caret-right', 16)}</button>`,
+          )
+          .join('')
+      : '<div class="soft">No folders here.</div>'
+  }</div>
+  <div class="soft">${move ? 'The tracks that use it keep their own link.' : `${esc(x.on[0])} keeps its own link. Renaming, moving or removing the library copy doesn’t change the track.`}</div>${btn('New folder', 'soon', '', 'folder-plus')}
+  <div class="two">${btn('Cancel', 'close')}${btn(`${move ? 'Move' : 'Copy'} here, ${esc(name)}`, 'docopy', 'a f')}</div>`,
+          move ? 'Move to folder' : 'Copy to library',
+          esc(x.t),
+        );
+      };
+      const track = (s, d) => {
+        const x = item(s, s.menuFor);
+        return sheet(
+          d,
+          `<div class="soft">Sheet music for ${esc(x.on[0])}</div><div class="card"><div class="f"><b>${esc(x.t)}</b><div class="soft">${esc(x.f)}${inLib(x) ? ' · Also in your library' : ''}</div></div>${btn('View', 'open', 'a', '', `data-id="${x.id}"`)}</div>
+  ${inLib(x) ? '' : `<div class="kick" style="margin-top:4px">Its options menu</div><div class="grp">${mrow('folder-plus', 'Copy to library', 'copy', `data-id="${x.id}"`)}${mrow('pencil-simple', 'Rename', 'soon')}${mrow('trash', 'Remove', 'soon', '', 'red')}</div>`}
+  ${btn('Add sheet music', 'trackadd', 'a', 'plus')}${btn('Done', 'close')}`,
+          'Sheet music',
+          'Sheet music',
+        );
+      };
+
+      // The score: made-up chords, one line per beat, as [soprano, alto, tenor, bass].
+      const PARTS = ['Soprano', 'Alto', 'Tenor', 'Bass'];
+      const BARS = [
+        [
+          [72, 67, 64, 48],
+          [72, 69, 65, 53],
+          [71, 67, 62, 55],
+          [72, 67, 64, 48],
+        ],
+        [
+          [72, 69, 64, 57],
+          [74, 69, 65, 50],
+          [74, 67, 59, 55],
+          [71, 67, 62, 55],
+        ],
+        [
+          [76, 67, 60, 48],
+          [77, 69, 60, 53],
+          [74, 69, 65, 50],
+          [71, 67, 62, 55],
+        ],
+        [
+          [72, 69, 64, 57],
+          [72, 69, 65, 53],
+          [71, 67, 62, 55],
+          [72, 67, 64, 48],
+        ],
+      ];
+      const NAMES = [
+        'C',
+        'C♯',
+        'D',
+        'D♯',
+        'E',
+        'F',
+        'F♯',
+        'G',
+        'G♯',
+        'A',
+        'A♯',
+        'B',
+      ];
+      const nameOf = (m) => NAMES[m % 12] + (Math.floor(m / 12) - 1);
+      const step = (m) =>
+        Math.floor(m / 12) * 7 + [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6][m % 12];
+      const LYRIC = ['la', 'la', 'la', 'la'];
+      const scoreSvg = (s, pdf) => {
+        const shown = PARTS.map((_, i) => i).filter((i) => pdf || s.parts[i]);
+        const G = 118,
+          X = 150,
+          W = X + 4 * 200 + 20,
+          H = Math.max(1, shown.length) * G + 40;
+        let o = '';
+        shown.forEach((p, k) => {
+          const y = 56 + k * G,
+            bottom = y + 40,
+            bass = p === 3,
+            base = step(bass ? 43 : 64),
+            up = p === 2 ? 12 : 0;
+          for (let l = 0; l < 5; l++)
+            o += `<path d="M96 ${y + l * 10}H${W - 20}" stroke="#111"/>`;
+          o += `<text x="86" y="${y + 25}" text-anchor="end" class="pn">${PARTS[p]}</text><path transform="translate(102 ${bottom})" d="${bass ? CLEF.F : CLEF.G}"/>${p === 2 ? `<text x="112" y="${bottom + 26}" class="oc">8</text>` : ''}`;
+          BARS.forEach((bar, b) => {
+            const bx = X + b * 200;
+            o += `<path d="M${bx + 194} ${y}V${bottom}" stroke="#111" stroke-width="1.3"/>`;
+            bar.forEach((beat, n) => {
+              const m = beat[p],
+                ny = bottom - (step(m + up) - base) * 5,
+                x = bx + 22 + n * 46,
+                hi = ny <= y + 20,
+                hot = !pdf && s.sung === m,
+                dn = s.down.includes(m) && !pdf;
+              const c = hot || dn ? '#6d57d6' : '#111';
+              for (let q = bottom + 10; q <= ny; q += 10)
+                o += `<path d="M${x - 10} ${q}H${x + 10}" stroke="#111"/>`;
+              for (let q = y - 10; q >= ny; q -= 10)
+                o += `<path d="M${x - 10} ${q}H${x + 10}" stroke="#111"/>`;
+              o += `<g ${pdf ? '' : `class="nt" data-m="${m}"`}>${hot ? `<circle cx="${x}" cy="${ny}" r="12" fill="#b5abfc" opacity=".6"/>` : ''}<path d="M${x + (hi ? -5.6 : 5.6)} ${ny}v${hi ? 33 : -33}" stroke="${c}" stroke-width="1.4"/><ellipse cx="${x}" cy="${ny}" rx="6.3" ry="4.6" transform="rotate(-20 ${x} ${ny})" fill="${c}"/>${pdf ? '' : `<rect x="${x - 16}" y="${ny - 16}" width="32" height="32" fill="#fff" fill-opacity="0"/>`}</g><text x="${x}" y="${bottom + 32}" text-anchor="middle" class="ly">${LYRIC[n]}</text>`;
+            });
+          });
+        });
+        if (shown.length)
+          o += `<path d="M96 56V${56 + (shown.length - 1) * G + 40}" stroke="#111" stroke-width="1.5"/>`;
+        const z = s.zoom / 100;
+        return `<svg viewBox="0 0 ${W} ${H}" width="${W * z}" height="${H * z}" class="sc" ${pdf ? 'style="width:100%;height:auto"' : `data-w="${W}" id="ink"`} role="img" aria-label="Made-up score">${o}${pdf ? '' : `<g id="marks">${marksOf(s)}</g><g id="live"></g>`}</svg>`;
+      };
+      const WHITES = [];
+      for (let m = 21; m <= 108; m++)
+        if (!NAMES[m % 12].includes('♯')) WHITES.push(m);
+      const KW = 40;
+      const keys = (s) =>
+        WHITES.map(
+          (m, i) =>
+            `<button type="button" tabindex="-1" class="wk ${s.down.includes(m) ? 'dn' : ''} ${s.sung === m ? 'su' : ''}" data-m="${m}" aria-label="${nameOf(m)}" style="left:${i * KW}px">${m % 12 === 0 ? nameOf(m) : ''}</button>${WHITES[i + 1] === m + 2 ? `<button type="button" tabindex="-1" class="bk ${s.down.includes(m + 1) ? 'dn' : ''}" data-m="${m + 1}" aria-label="${nameOf(m + 1)}" style="left:${(i + 1) * KW - 13}px"></button>` : ''}`,
+        ).join('');
+      const piano = (
+        s,
+        side,
+      ) => `<div class="piano"><div class="pbar">${ic('speaker-low', 18)}<span class="sl"><i style="left:60%"></i></span>${ic('magnifying-glass-plus', 18)}<span class="sl"><i style="left:0"></i></span><span class="pg"></span><button type="button" class="ib" data-a="piano" aria-label="Close piano">${ic('x', 18)}</button></div>
+  <div class="keys" style="height:${side ? 78 : 128}px" data-keep="keys"><div style="position:relative;height:100%;width:${WHITES.length * KW}px">${keys(s)}</div></div>${side ? '' : `<div class="pos" data-a="pos">${[1, 2, 3, 4, 5, 6, 7, 8].map((n) => `<span style="left:${((2 + (n - 1) * 7) / WHITES.length) * 100}%">C${n}</span>`).join('')}<i class="win"></i></div>`}</div>`;
+      const pitch = (s) =>
+        `<div class="pit">${s.sung ? `<div class="pnn"><b>${nameOf(s.sung)}</b><small>+4 cents</small></div><div class="f"><div class="gau"><u></u><i></i></div><div class="gs"><span>-50</span><span>0</span><span>+50</span></div></div>` : '<div class="f"><b style="font-weight:500">Listening</b> <span class="soft">sing a note</span></div>'}<span class="ci">${ic('arrows-out')}</span>${icon('pitch', 'x', 'Close pitch detection')}</div>`;
+      const pdfPage = (s) =>
+        `<div class="pdf"><div class="pdt">${esc(item(s, s.score).t)}</div><div class="pds">scanned page</div>${scoreSvg(s, true)}${scoreSvg(s, true)}<svg id="ink" data-w="390" viewBox="0 0 390 390" class="over"><g id="marks">${marksOf(s, true)}</g><g id="live"></g></svg></div>`;
+      const viewer = (s, d) => {
+        const x = item(s, s.score),
+          side = s.dev === 'side',
+          pdf = x.f === 'PDF';
+        const chips = pdf
+          ? ''
+          : `<div class="chips v">${[['All parts', s.parts.every(Boolean), -1], ...PARTS.map((p, i) => [p, s.parts[i], i])].map(([l, on, i]) => `<button type="button" class="chip ${on ? 'on' : ''}" aria-pressed="${Boolean(on)}" data-a="part" data-i="${i}">${l}</button>`).join('')}</div>`;
+        const zoom = side
+          ? `<div class="pair">${icon('out', 'minus', 'Zoom out')}${icon('in', 'plus', 'Zoom in')}</div><span class="zv">${s.zoom}%</span>`
+          : `${icon('out', 'minus', 'Zoom out')}${s.dev === 'desk' ? `<span class="zv">${s.zoom}%</span>` : ''}${icon('in', 'plus', 'Zoom in')}`;
+        const doc = pdf
+          ? `<span class="ci">${ic('rows')}</span>`
+          : `<span class="ci">${ic('arrows-vertical')}</span><span class="ci">${ic('list-numbers')}</span><span class="ci">${ic('music-notes-plus')}</span>`;
+        const tools = s.loaded
+          ? `<span class="ci ${s.piano || s.pitch ? 'on' : ''}">${ic('toolbox')}</span>`
+          : '';
+        const end = s.loaded
+          ? `<button type="button" class="play" data-a="play" aria-label="${s.playing ? 'Pause' : 'Play'}">${ic(s.playing ? 'pause-fill' : 'play-fill', 18)}</button>`
+          : `<div class="pair">${icon('pitch', 'microphone', `Pitch detection, ${s.pitch ? 'on' : 'off'}`, s.pitch ? 'on' : '', `aria-pressed="${s.pitch}"`)}${icon('piano', 'piano-keys', `Piano, ${s.piano ? 'on' : 'off'}`, s.piano ? 'on' : '', `aria-pressed="${s.piano}"`)}</div>`;
+        const paper = `<div class="paper ${s.ann ? `an ${s.tool === 'sel' ? 'pickm' : 'draw'}` : ''}" data-keep="paper"><div class="zoomer ${pdf ? 'z' : ''}"${pdf ? ` style="width:${s.zoom}%"` : ''}>${pdf ? pdfPage(s) : scoreSvg(s)}</div></div>`;
+        const dock = `${s.pitch ? pitch(s) : ''}${s.piano ? piano(s, side) : ''}`;
+        const names = `<div class="f nm"><b>${esc(x.t)}</b><small>${esc(inLib(x) ? [x.f, x.folder].join(' · ') : [x.f, x.on[0]].join(' · '))}</small></div>`;
+        const close = icon('shut', 'x', 'Close sheet music');
+        const pencil = icon('ann', 'pencil-line', 'Annotate');
+        const hidden =
+          s.hide && (s.mk[s.score] ?? []).length
+            ? `<div class="note2">${ic('eye-slash', 18)}<span class="f">Your marks are hidden</span>${btn('Show', 'hide', 'a')}</div>`
+            : '';
+        if (s.ann) return annotating(s, d, { chips, names, paper, side, x });
+        return side
+          ? `<div class="view side"><div class="f col">${hidden || (pdf ? names : chips)}${paper}${dock}</div><div class="rail"><div class="pair">${pencil}${close}</div><div class="col rc">${zoom}${doc}${tools}${end}</div></div></div>`
+          : `<div class="view" style="padding-top:${d.top + 8}px;padding-bottom:${d.bottom + 12}px"><div class="hd">${names}${pencil}${close}</div>${chips}${hidden}${paper}${dock}<div class="bar2"><div class="tl">${zoom}${doc}${tools}</div>${end}</div></div>`;
+      };
+      const TOOLS = [
+        ['sel', 'cursor', 'Select'],
+        ['pen', 'pencil-line', 'Pen'],
+        ['hl', 'highlighter', 'Highlighter'],
+        ['text', 'text-t', 'Text'],
+        ['com', 'chat-circle-text', 'Comment'],
+        ['rub', 'eraser', 'Eraser'],
+      ];
+      const HINTS = {
+        pen: 'Draw on the score. Two fingers still scroll.',
+        hl: 'Drag to highlight. Two fingers still scroll.',
+        text: 'Tap where the text should go.',
+        com: 'Tap where the comment belongs.',
+        rub: 'Tap or rub a mark to remove it.',
+        sel: 'Tap a mark to move, resize or change it. Drag anywhere else to scroll.',
+      };
+      const annotating = (s, d, { chips, paper, side, x }) => {
+        const kind = kindOf(s),
+          m = picked(s),
+          line = kind === 'hl',
+          inks = line ? INKS : PENS,
+          nm = line ? INAMES : PNAMES,
+          drawn = ['pen', 'hl', 'text', 'com'].includes(kind);
+        const now = drawn ? colorOf(s) : '',
+          at = m ? inks.indexOf(now) : s.col[kind],
+          custom = m ? at < 0 : at === 'own',
+          own = m ? (custom ? now : undefined) : s.own[kind],
+          bound = SIZES[kind];
+        const slide = bound
+          ? `<label class="wid"><span class="dot"><i style="${dotOf(s)}">${kind === 'text' ? 'A' : ''}</i></span><input type="range" id="wid" min="${bound[0]}" max="${bound[1]}" step="${bound[2]}" value="${sizeOf(s)}" aria-label="${kind === 'text' ? 'Text size' : 'Width'}"></label>`
+          : '';
+        const acts = m
+          ? `<div class="acts" style="width:${m.text === undefined ? 94 : 144}px">${m.text === undefined ? '' : icon('editmark', 'pencil-simple', 'Edit text', '', `data-k="${s.sel}"`)}${icon('twin', 'copy', 'Duplicate')}${icon('delmark', 'trash', 'Delete', '', `data-k="${s.sel}"`)}</div>`
+          : '';
+        const colours = drawn
+          ? `<div class="inks ${side ? 'one' : ''}"><div class="cols" role="group" aria-label="Color">${inks.map((c, i) => `<button type="button" class="sw ${at === i ? 'on' : ''}" data-a="ink" data-i="${i}" aria-pressed="${at === i}" aria-label="${nm[i]}"><i style="background:${c}"></i></button>`).join('')}<label class="sw any ${custom ? 'on' : ''}"><i${own ? ` style="background:${own}"` : ''}>${ic('plus', 14)}</i><input type="color" id="any" value="${own ?? now}" aria-label="Choose any color"></label></div><div class="line2">${slide || (m ? `<span class="f soft">${m.t === 'com' ? 'Comment' : ''}</span>` : '')}${acts}</div></div>`
+          : `<div class="cols soft">${HINTS[s.tool]}</div>`;
+        const tool = ([k, i, l]) =>
+          icon(
+            'tool',
+            i,
+            l,
+            s.tool === k ? 'on' : '',
+            `data-t="${k}" aria-pressed="${s.tool === k}"`,
+          );
+        const undo = icon(
+            'undo',
+            'arrow-u-up-left',
+            'Undo',
+            '',
+            s.past.length ? '' : 'disabled',
+          ),
+          redo = icon(
+            'redo',
+            'arrow-u-up-right',
+            'Redo',
+            '',
+            s.next.length ? '' : 'disabled',
+          );
+        const more = icon('more', 'dots-three-vertical', 'More for marks'),
+          done = btn('Done', 'done', 'a');
+        const play = s.loaded
+          ? `<button type="button" class="play" data-a="play" aria-label="${s.playing ? 'Pause' : 'Play'}">${ic(s.playing ? 'pause-fill' : 'play-fill', 18)}</button>`
+          : '';
+        return side
+          ? `<div class="view side"><div class="f col">${colours}${paper}</div><div class="rail">${done}<div class="col rc">${[0, 2, 4].map((i) => `<div class="pair">${tool(TOOLS[i])}${tool(TOOLS[i + 1])}</div>`).join('')}<div class="pair">${undo}${redo}</div><div class="pair">${more}${play}</div></div></div></div>`
+          : `<div class="view" style="padding-top:${d.top + 8}px;padding-bottom:${d.bottom + 12}px"><div class="hd tight"><div class="f nm"><b>Annotate</b><small>${esc(x.t)}</small></div>${undo}${redo}${play}${more}${done}</div>${chips}${paper}${colours}<div class="bar2">${TOOLS.map(tool).join('')}</div></div>`;
+      };
+      const edit = (s, d) => {
+        const e = s.edit,
+          com = e.t === 'com';
+        return sheet(
+          d,
+          `<textarea id="note" rows="${com ? 4 : 2}" aria-label="${com ? 'Comment' : 'Text'}" placeholder="${com ? 'What to remember here' : 'Shown on the score'}">${esc(e.text)}</textarea><div class="two">${btn('Cancel', 'close')}${btn(e.k === undefined ? 'Add' : 'Save', 'savenote', 'a f')}</div>${e.k === undefined ? '' : `<div class="grp">${mrow('trash', com ? 'Remove comment' : 'Remove text', 'delmark', `data-k="${e.k}"`, 'red')}</div>`}`,
+          com ? 'Comment' : 'Text on the score',
+        );
+      };
+      const read = (s, d) => {
+        const m = s.mk[s.score][s.read];
+        return sheet(
+          d,
+          `<p class="cm"><i style="background:${m.c}"></i>${esc(m.text)}</p><div class="two">${btn('Edit', 'editmark', 'f', 'pencil-simple', `data-k="${s.read}"`)}${btn('Done', 'close', 'a f')}</div>`,
+          'Comment',
+        );
+      };
+      const more = (s, d) =>
+        sheet(
+          d,
+          `<div class="grp">${mrow('eye-slash', s.hide ? 'Show marks while reading' : 'Hide marks while reading', 'hide')}</div><div class="grp">${mrow('trash', 'Remove all marks', 'wipe', '', 'red')}</div>${cancel}`,
+          'Marks',
+        );
+      const tick = (on) => ic(on ? 'check-square' : 'square', 22);
+      const ALL = [
+        'Ubi caritas, alto',
+        'Ubi caritas, bass',
+        'Ubi caritas, soprano',
+        'Ubi caritas, tenor',
+        'Locus iste, alto',
+        'Shenandoah, full choir',
+        'Shenandoah, tenor',
+        'Dona nobis pacem',
+      ];
+      const fromlib = (s, d) =>
+        sheet(
+          d,
+          `<div class="soft">Sheet music for Shenandoah, tenor</div><div class="list flist">${s.items
+            .filter(inLib)
+            .map(
+              (x) =>
+                `<button type="button" class="frow two2" data-a="attach" data-id="${x.id}">${ic('music-notes-simple')}<span class="f">${esc(x.t)}<small>${esc([x.f, x.folder].join(' · '))}</small></span>${ic('plus', 18)}</button>`,
+            )
+            .join(
+              '',
+            )}</div><div class="soft">The track gets its own link to the same file, with this score’s parts and page layout.</div>${btn('Back', 'totrackadd')}`,
+          'From your library',
+          'Add sheet music',
+        );
+      const trackadd = (s, d) =>
+        sheet(
+          d,
+          `<div class="soft">Sheet music for Shenandoah, tenor</div>${btn('From your library', 'fromlib', 'a', 'books')}${btn('From Google Drive', 'soon', '', 'folder')}${btn('From this device', 'soon', '', 'file')}${btn('From a web link', 'soon', '', 'arrow-square-out')}<div class="lab">Search for a score</div><div class="in">Shenandoah</div><div class="in">Artist</div>${btn('Search MuseScore', 'soon', '', 'magnifying-glass')}${btn('Back', 'close')}`,
+          'Add sheet music',
+          'Sheet music',
+        );
+      const totrack = (s, d) => {
+        const x = item(s, s.menuFor),
+          n = s.picked.length;
+        return sheet(
+          d,
+          `<div class="soft">Each track gets its own link to the same file. Your marks show on all of them.</div><div class="list flist">${ALL.map(
+            (t) => {
+              const has = x.on.includes(t),
+                on = has || s.picked.includes(t);
+              return `<button type="button" class="frow two2" data-a="pick" data-v="${esc(t)}" aria-pressed="${on}" ${has ? 'disabled' : ''}>${tick(on)}<span class="f">${esc(t)}${has ? '<small>Already has it</small>' : ''}</span></button>`;
+            },
+          ).join(
+            '',
+          )}</div><div class="two">${btn('Cancel', 'close')}${btn(n ? `Add to ${n} track${n === 1 ? '' : 's'}` : 'Add to tracks', 'dopick', 'a f', '', n ? '' : 'disabled')}</div>`,
+          'Add to tracks',
+          esc(x.t),
+        );
+      };
+      const share = (s, d) =>
+        sheet(
+          d,
+          `<div class="soft">A file with the folder’s tracks, loops, playlists, composites and saved sheet music. No audio or score is copied.</div><div class="tiles">${[
+            ['3', 'tracks'],
+            ['4', 'loops'],
+            ['1', 'playlist'],
+            ['1', 'sheet music'],
+          ]
+            .map(([n, l]) => `<div><b>${n}</b>${l}</div>`)
+            .join(
+              '',
+            )}</div><button type="button" class="pick1" data-a="marks" aria-pressed="${s.marks}">${tick(s.marks)}<span class="f"><b>Include my marks on sheet music</b><small>Marks on 1 score: 4 drawn, 1 text, 1 comment. Anyone with the file can read them.</small></span></button>${btn('Save to Drive', 'soon', 'a')}${btn('Cancel', 'close')}`,
+          'Share “Spring concert”',
+        );
+      const draw = (s) => {
+        const d = DEVICES[s.dev];
+        return (
+          library(s, d) +
+          (s.plus ? plus(d) : '') +
+          (s.menu ? menu(s, d) : '') +
+          (s.sheet === 'add'
+            ? add(s, d)
+            : s.sheet === 'copy'
+              ? copy(s, d)
+              : s.sheet === 'track'
+                ? track(s, d)
+                : s.sheet === 'trackadd'
+                  ? trackadd(s, d)
+                  : s.sheet === 'fromlib'
+                    ? fromlib(s, d)
+                    : s.sheet === 'totrack'
+                      ? totrack(s, d)
+                      : s.sheet === 'share'
+                        ? share(s, d)
+                        : '') +
+          (s.score ? viewer(s, d) : '') +
+          (s.edit ? edit(s, d) : '') +
+          (s.read !== null ? read(s, d) : '') +
+          (s.more ? more(s, d) : '') +
+          (s.toast
+            ? `<div class="toast" role="status">${esc(s.toast)}</div>`
+            : '')
+        );
+      };
+      {
+        const $ = (i) => document.getElementById(i),
+          dev = $('dev'),
+          wrap = $('wrap'),
+          cap = $('cap');
+        let s = fresh(),
+          at = 'ann',
+          stroke = null,
+          audio,
+          singer,
+          tune = 0,
+          toastTimer;
+        const VIEWS = {
+          ann: [
+            'Annotate a score',
+            'Draw on it. The pencil beside Close opens these tools on any score, from the library or from a track. Pick a preset color or any other with the last circle, and set the width with the slider. Turn Alto off and its marks go with it, turn it back on and they return.',
+            { score: 'ubi', ann: true },
+          ],
+          sel: [
+            'Change a mark',
+            'With Select, tap a mark, then drag it or pull its corner. Its color, width, text, a duplicate and delete are right below. Drag it to another staff and it stays with that part.',
+            { score: 'ubi', ann: true, tool: 'sel', sel: 1 },
+          ],
+          read: [
+            'Reading',
+            'Marks stay on the score while you practise, sing or play. Tap the comment to read it. Notes still sound when you tap them.',
+            { score: 'ubi', piano: true },
+          ],
+          pdf: [
+            'Annotate a PDF',
+            'The same tools on a PDF. Marks stay on their page in every layout and at any zoom.',
+            { score: 'sight', ann: true, tool: 'hl' },
+          ],
+          totrack: [
+            'Score to tracks',
+            'New in a score’s options: Add to tracks. Tick all the practice tracks of a piece and they get the score in one go.',
+            {
+              sheet: 'totrack',
+              menuFor: 'ubi',
+              picked: ['Ubi caritas, bass', 'Ubi caritas, soprano'],
+            },
+          ],
+          fromlib: [
+            'From a track',
+            'The same link, made from the track: Add sheet music gets From your library as its first choice.',
+            { sheet: 'trackadd' },
+          ],
+          lib: [
+            'Track to library',
+            'This half went live today: the folder button beside a score that’s only on a track copies it to your library. Marks you made on the track are there when you open the copy.',
+            {},
+          ],
+          share: [
+            'Sharing',
+            'A shared folder leaves your marks out unless you tick them, as with your recordings. A backup of your library always has them.',
+            { view: 'files', sheet: 'share' },
+          ],
+        };
+        const DEV = { phone: 'Phone', side: 'On its side', desk: 'Desktop' };
+        $('views').innerHTML = Object.entries(VIEWS)
+          .map(
+            ([k, v]) => `<button type="button" data-k="${k}">${v[0]}</button>`,
+          )
+          .join('');
+        $('devs').innerHTML = Object.entries(DEV)
+          .map(([k, v]) => `<button type="button" data-k="${k}">${v}</button>`)
+          .join('');
+        const fit = () => {
+          const d = DEVICES[s.dev],
+            k = Math.min(1, wrap.parentElement.clientWidth / d.w - 0.001);
+          dev.style.cssText = `width:${d.w}px;height:${d.h}px;transform:scale(${k})`;
+          wrap.style.cssText = `width:${d.w * k}px;height:${d.h * k}px`;
+        };
+        const paint = (reset) => {
+          const kept = {};
+          dev.querySelectorAll('[data-keep]').forEach((e) => {
+            kept[e.dataset.keep] = [e.scrollLeft, e.scrollTop];
+          });
+          const list = dev.querySelector('.content .list')?.scrollTop ?? 0;
+          dev.innerHTML = draw(s);
+          if (!reset)
+            dev.querySelectorAll('[data-keep]').forEach((e) => {
+              const k = kept[e.dataset.keep];
+              if (k) [e.scrollLeft, e.scrollTop] = k;
+            });
+          const l = dev.querySelector('.content .list');
+          if (l && !reset) l.scrollTop = list;
+          const keysEl = dev.querySelector('.keys');
+          if (keysEl) {
+            if (reset || !kept.keys)
+              keysEl.scrollLeft =
+                WHITES.indexOf(67) * KW - keysEl.clientWidth / 2;
+            keysEl.onscroll = win;
+            win();
+          }
+          fit();
+          $('views')
+            .querySelectorAll('button')
+            .forEach((b) => b.setAttribute('aria-pressed', b.dataset.k === at));
+          $('devs')
+            .querySelectorAll('button')
+            .forEach((b) =>
+              b.setAttribute('aria-pressed', b.dataset.k === s.dev),
+            );
+        };
+        const win = () => {
+          const k = dev.querySelector('.keys'),
+            w = dev.querySelector('.win');
+          if (k && w) {
+            w.style.left = `${(k.scrollLeft / k.scrollWidth) * 100}%`;
+            w.style.width = `${(k.clientWidth / k.scrollWidth) * 100}%`;
+          }
+        };
+        const show = (k) => {
+          at = k;
+          const keep = { dev: s.dev, items: s.items, mk: s.mk };
+          if (keep.dev === 'side' && !VIEWS[k][2].score) keep.dev = 'phone';
+          s = { ...fresh(), ...keep, ...VIEWS[k][2] };
+          cap.textContent = VIEWS[k][1];
+          listen();
+          paint(true);
+        };
+        const say = (t) => {
+          s.toast = t;
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(() => {
+            s.toast = '';
+            if (s.edit || stroke || s.down.length)
+              dev.querySelector('.toast')?.remove();
+            else paint();
+          }, 2600);
+        };
+        const sound = (m, on) => {
+          try {
+            audio ??= new AudioContext();
+            if (audio.state === 'suspended') audio.resume();
+            if (!on) return;
+            const o = audio.createOscillator(),
+              g = audio.createGain(),
+              t = audio.currentTime;
+            o.type = 'triangle';
+            o.frequency.value = 440 * 2 ** ((m - 69) / 12);
+            g.gain.setValueAtTime(0, t);
+            g.gain.linearRampToValueAtTime(0.22, t + 0.01);
+            g.gain.exponentialRampToValueAtTime(0.001, t + 1.4);
+            o.connect(g).connect(audio.destination);
+            o.start(t);
+            o.stop(t + 1.5);
+          } catch {
+            /* no sound here */
+          }
+        };
+        const listen = () => {
+          clearInterval(singer);
+          s.sung = null;
+          if (!s.pitch || !s.score) return;
+          const line = BARS.flat().map(
+            (b) => b[Math.max(0, s.parts.findIndex(Boolean))],
+          );
+          const sing = () => {
+            s.sung = line[tune++ % line.length];
+            paint();
+          };
+          sing();
+          if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
+            singer = setInterval(sing, 1100);
+        };
+        const marks = () => s.mk[s.score] ?? [];
+        let live = false; // a slider or picker being dragged on a selected mark is one undo step
+        const swap = (m) => marks().map((old, k) => (k === s.sel ? m : old));
+        const adjust = (m) => {
+          if (live) s.mk[s.score] = swap(m);
+          else {
+            change(swap(m));
+            live = true;
+          }
+          $('marks').innerHTML = marksOf(s, item(s, s.score).f === 'PDF');
+          const u = dev.querySelector('[data-a=undo]');
+          if (u) u.disabled = false;
+        };
+        const change = (next) => {
+          s.past.push(marks());
+          s.next = [];
+          s.mk[s.score] = next;
+        };
+        const openNote = (k) => {
+          const m = marks()[k];
+          s.read = null;
+          s.edit = { ...m, k };
+        };
+        // Where a pointer is on the score, in the drawing's own units; on a score also which part's staff is nearest.
+        const spot = (e, p) => {
+          const ink = $('ink'),
+            r = ink.getBoundingClientRect(),
+            k = +ink.dataset.w / r.width,
+            x = (e.clientX - r.left) * k,
+            y = (e.clientY - r.top) * k;
+          if (item(s, s.score).f === 'PDF') return { x, y };
+          const rows = shownParts(s),
+            row =
+              p === undefined
+                ? Math.min(
+                    rows.length - 1,
+                    Math.max(0, Math.round((y - TOP - 20) / STAFF)),
+                  )
+                : rows.indexOf(p);
+          return { p: rows[row], x, y: y - TOP - row * STAFF, row };
+        };
+        // A mark moved to another staff belongs to that staff from then on.
+        const settle = (m) => {
+          if (m.p === undefined) return m;
+          const rows = shownParts(s),
+            b = boxOf(m),
+            from = rows.indexOf(m.p),
+            mid = TOP + from * STAFF + b[1] + b[3] / 2,
+            to = Math.min(
+              rows.length - 1,
+              Math.max(0, Math.round((mid - TOP - 20) / STAFF)),
+            );
+          return to === from
+            ? m
+            : { ...moved(m, 0, (from - to) * STAFF), p: rows[to] };
+        };
+        const grab = (e) => {
+          const g = e.target.closest('.selm');
+          if (!g) return;
+          e.preventDefault();
+          try {
+            e.target.closest('.paper').setPointerCapture(e.pointerId);
+          } catch {
+            /* the pointer is already up */
+          }
+          const from = spot(e, marks()[s.sel].p),
+            b = boxOf(marks()[s.sel]);
+          stroke = {
+            g,
+            m0: marks()[s.sel],
+            from,
+            o: [b[0], b[1]],
+            size: Boolean(e.target.closest('.hdl')),
+          };
+        };
+        const drag = (e) => {
+          const { g, m0, from, o, size } = stroke,
+            q = spot(e, m0.p);
+          if (!stroke.now && Math.hypot(q.x - from.x, q.y - from.y) < 3) return;
+          if (!size) {
+            stroke.now = moved(m0, q.x - from.x, q.y - from.y);
+            g.setAttribute(
+              'transform',
+              `translate(${q.x - from.x} ${q.y - from.y})`,
+            );
+            return;
+          }
+          const far = (pt) =>
+            Math.hypot(Math.max(1, pt.x - o[0]), Math.max(1, pt.y - o[1]));
+          const m = (stroke.now = scaled(
+              m0,
+              Math.max(0.2, far(q) / far(from)),
+            )),
+            [x, y, w, h] = boxOf(m);
+          g.querySelector('.body').innerHTML = bodyOf(m);
+          g.querySelector('.hdl').setAttribute(
+            'transform',
+            `translate(${x + w} ${y + h})`,
+          );
+          for (const el of g.querySelectorAll('.box,.area'))
+            for (const [n, v] of Object.entries({ x, y, width: w, height: h }))
+              el.setAttribute(n, v);
+        };
+        const rub = (e) => {
+          const g = document
+            .elementFromPoint(e.clientX, e.clientY)
+            ?.closest?.('.mk');
+          if (!g || !stroke) return;
+          stroke.gone.add(+g.dataset.k);
+          g.style.display = 'none';
+        };
+        dev.addEventListener('pointerdown', (e) => {
+          const paper = e.target.closest('.paper');
+          if (!paper || !s.ann || !s.tool || e.button) return;
+          if (s.tool === 'sel') {
+            if (e.isPrimary) grab(e);
+            return;
+          }
+          if (!e.isPrimary) {
+            stroke = null;
+            $('live').innerHTML = '';
+            return;
+          }
+          e.preventDefault();
+          const at0 = spot(e),
+            c = inkOf(s);
+          if (s.tool === 'rub') {
+            stroke = { gone: new Set() };
+            rub(e);
+            return;
+          }
+          if (s.tool === 'text' || s.tool === 'com') {
+            stroke = {
+              place: { t: s.tool, ...at0, c, w: s.size[s.tool], text: '' },
+              from: [e.clientX, e.clientY],
+            };
+            return;
+          }
+          stroke = {
+            m: {
+              t: s.tool,
+              p: at0.p,
+              c,
+              w: s.size[s.tool],
+              pts: [[at0.x, at0.y]],
+            },
+            row: at0.row,
+          };
+        });
+        addEventListener('pointermove', (e) => {
+          if (!stroke || !e.isPrimary) return;
+          if (stroke.gone) {
+            rub(e);
+            return;
+          }
+          if (stroke.g) {
+            drag(e);
+            return;
+          }
+          if (!stroke.m) return;
+          const q = spot(e, stroke.m.p),
+            last = stroke.m.pts[stroke.m.pts.length - 1];
+          if (Math.hypot(q.x - last[0], q.y - last[1]) < 2) return;
+          stroke.m.pts.push([q.x, q.y]);
+          $('live').innerHTML =
+            `<g transform="translate(0 ${stroke.row === undefined ? 0 : TOP + stroke.row * STAFF})">${strokeOf(stroke.m)}</g>`;
+        });
+        addEventListener('pointerup', (e) => {
+          const was = stroke;
+          stroke = null;
+          if (!was) return;
+          if (was.g) {
+            if (was.now) {
+              change(swap(settle(was.now)));
+              paint();
+            }
+            return;
+          }
+          if (was.gone) {
+            if (was.gone.size)
+              change(marks().filter((_, k) => !was.gone.has(k)));
+            paint();
+            return;
+          }
+          if (was.place) {
+            if (
+              Math.hypot(e.clientX - was.from[0], e.clientY - was.from[1]) < 12
+            ) {
+              s.edit = was.place;
+              paint();
+              $('note')?.focus({ preventScroll: true });
+            }
+            return;
+          }
+          change([...marks(), was.m]);
+          paint();
+        });
+        // Two fingers scroll while a tool is chosen.
+        let mid = null;
+        const middle = (e) => [
+          (e.touches[0].clientX + e.touches[1].clientX) / 2,
+          (e.touches[0].clientY + e.touches[1].clientY) / 2,
+        ];
+        dev.addEventListener(
+          'touchstart',
+          (e) => {
+            if (s.ann && s.tool === 'sel' && e.target.closest?.('.selm'))
+              e.preventDefault();
+          },
+          { passive: false },
+        );
+        dev.addEventListener(
+          'touchstart',
+          (e) => {
+            mid = e.touches.length === 2 ? middle(e) : null;
+          },
+          { passive: true },
+        );
+        dev.addEventListener(
+          'touchmove',
+          (e) => {
+            const box = e.target.closest?.('.paper.draw');
+            if (!mid || !box || e.touches.length !== 2) return;
+            const now = middle(e);
+            box.scrollLeft -= now[0] - mid[0];
+            box.scrollTop -= now[1] - mid[1];
+            mid = now;
+          },
+          { passive: true },
+        );
+        addEventListener('pointercancel', () => {
+          if (stroke) {
+            stroke = null;
+            paint();
+          }
+        });
+        const choose = (k) => {
+          if (s.sel !== k) {
+            s.sel = k;
+            live = false;
+            paint();
+          }
+        };
+        dev.addEventListener('click', (e) => {
+          const g = e.target.closest('.mk'),
+            paper = e.target.closest('.paper');
+          if (!paper) return;
+          if (s.ann) {
+            if (s.tool === 'sel') choose(g ? +g.dataset.k : null);
+            return;
+          }
+          if (g && marks()[+g.dataset.k].t === 'com') {
+            s.read = +g.dataset.k;
+            paint();
+          }
+        });
+        // With a touch on the selected mark the browser sends no click, so a tap there changes nothing.
+        dev.addEventListener('change', (e) => {
+          if (e.target.id === 'wid' || e.target.id === 'any') live = false;
+        });
+        addEventListener('keydown', (e) => {
+          const m = s.ann && !s.edit && !s.more && picked(s);
+          if (!m || e.target.closest?.('input,textarea')) return;
+          const by = {
+            ArrowLeft: [-2, 0],
+            ArrowRight: [2, 0],
+            ArrowUp: [0, -2],
+            ArrowDown: [0, 2],
+          }[e.key];
+          if (by) change(swap(settle(moved(m, ...by))));
+          else if (e.key === 'Delete' || e.key === 'Backspace')
+            ACT.delmark({ dataset: { k: s.sel } });
+          else if (e.key === 'Escape') s.sel = null;
+          else return;
+          e.preventDefault();
+          paint();
+        });
+        // The picker and the slider update in place: drawing the page again would close the phone's color picker.
+        dev.addEventListener('input', (e) => {
+          const { id, value } = e.target;
+          if (id === 'note') s.edit.text = value;
+          const m = picked(s);
+          if (id === 'wid') {
+            if (m) adjust({ ...m, w: +value });
+            else s.size[s.tool] = +value;
+          }
+          if (id === 'any') {
+            if (m) adjust({ ...m, c: value });
+            else {
+              s.own[s.tool] = value;
+              s.col[s.tool] = 'own';
+            }
+            dev.querySelectorAll('.sw').forEach((b) => {
+              b.classList.toggle('on', b.classList.contains('any'));
+              if (b.dataset.i) b.setAttribute('aria-pressed', false);
+            });
+            dev.querySelector('.any i').style.background = value;
+          }
+          if (id === 'wid' || id === 'any') {
+            const dot = dev.querySelector('.dot i');
+            if (dot) dot.style.cssText = dotOf(s);
+          }
+        });
+        const ACT = {
+          view: (b) => {
+            s.view = b.dataset.v;
+            at = s.view === 'lib' ? 'lib' : '';
+            cap.textContent = at
+              ? VIEWS.lib[1]
+              : 'Saved sheet music sits in your folders, beside tracks.';
+          },
+          open: (b) => {
+            const x = item(s, b.dataset.id);
+            if (x.out) {
+              say('Opens MuseScore in your browser, as today.');
+              return;
+            }
+            s.score = x.id;
+            s.sheet = null;
+            s.menu = null;
+            s.piano = true;
+            at = x.f === 'PDF' ? '' : 'read';
+            cap.textContent = VIEWS.read[1];
+            listen();
+            return 'reset';
+          },
+          shut: () => {
+            s.score = null;
+            s.pitch = false;
+            s.ann = false;
+            at = 'lib';
+            s.view = 'lib';
+            cap.textContent = VIEWS.lib[1];
+            if (s.dev === 'side') s.dev = 'phone';
+            listen();
+          },
+          menu: (b) => {
+            s.menu = b.dataset.id;
+          },
+          plus: () => {
+            if (s.view === 'files') s.plus = true;
+            else s.sheet = 'add';
+          },
+          add: () => {
+            s.plus = false;
+            s.sheet = 'add';
+          },
+          copy: (b) => {
+            s.menuFor = b.dataset.id;
+            s.menu = null;
+            s.sheet = 'copy';
+            s.place = item(s, b.dataset.id).folder || 'Library';
+          },
+          track: (b) => {
+            s.menuFor = b.dataset.id;
+            s.menu = null;
+            s.sheet = 'track';
+          },
+          place: (b) => {
+            s.place = b.dataset.v;
+          },
+          docopy: () => {
+            const x = item(s, s.menuFor),
+              was = inLib(x);
+            x.folder = s.place;
+            s.sheet = null;
+            at = s.view = 'lib';
+            cap.textContent = VIEWS.lib[1];
+            say(`${x.t} ${was ? 'moved' : 'copied'} to ${s.place}.`);
+          },
+          remove: (b) => {
+            const x = item(s, b.dataset.id);
+            s.menu = null;
+            if (x.on.length) {
+              x.folder = '';
+              say('Removed from your library. The track keeps its link.');
+            } else {
+              s.items = s.items.filter((y) => y !== x);
+              say('Removed from your library. The file in Drive stays.');
+            }
+          },
+          added: () => {
+            const n = s.items.length;
+            const folder = s.view === 'files' ? 'Spring concert' : 'Library';
+            s.items.unshift({
+              id: `n${n}`,
+              t: `New score ${n - 6}`,
+              f: 'MusicXML',
+              folder,
+              on: [],
+            });
+            s.sheet = null;
+            say(`Added to ${folder}.`);
+          },
+          close: () => {
+            s.edit = null;
+            s.read = null;
+            s.more = false;
+            s.menu = null;
+            s.sheet = null;
+            s.plus = false;
+          },
+          soon: () => {
+            s.menu = null;
+            s.plus = false;
+            say('Works as in the app today, so it isn’t in this mock.');
+          },
+          ann: () => {
+            s.ann = true;
+            s.tool = 'pen';
+            s.sel = null;
+            s.piano = s.pitch = false;
+            s.past = [];
+            s.next = [];
+            at = item(s, s.score).f === 'PDF' ? 'pdf' : 'ann';
+            cap.textContent = VIEWS[at][1];
+            listen();
+          },
+          done: () => {
+            s.ann = false;
+            if (at === 'ann') {
+              at = 'read';
+              cap.textContent = VIEWS.read[1];
+            }
+          },
+          tool: (b) => {
+            s.tool = b.dataset.t;
+            s.sel = null;
+          },
+          ink: (b) => {
+            const i = +b.dataset.i,
+              m = picked(s);
+            if (m) change(swap({ ...m, c: (m.t === 'hl' ? INKS : PENS)[i] }));
+            else s.col[s.tool] = i;
+          },
+          twin: () => {
+            const m = picked(s);
+            change([...marks(), moved(m, 16, 16)]);
+            s.sel = marks().length - 1;
+          },
+          undo: () => {
+            s.sel = null;
+            s.next.push(marks());
+            s.mk[s.score] = s.past.pop();
+          },
+          redo: () => {
+            s.sel = null;
+            s.past.push(marks());
+            s.mk[s.score] = s.next.pop();
+          },
+          more: () => {
+            s.more = true;
+          },
+          hide: () => {
+            s.hide = !s.hide;
+            s.more = false;
+            if (s.ann && s.hide)
+              say(
+                'Marks are hidden while you read, and still here while you annotate.',
+              );
+          },
+          wipe: () => {
+            s.sel = null;
+            s.more = false;
+            if (marks().length) {
+              change([]);
+              say('All marks removed. Undo brings them back.');
+            }
+          },
+          savenote: () => {
+            const e = s.edit,
+              text = e.text.trim();
+            s.edit = null;
+            if (!text) return;
+            change(
+              e.k === undefined
+                ? [
+                    ...marks(),
+                    { t: e.t, p: e.p, c: e.c, x: e.x, y: e.y, w: e.w, text },
+                  ]
+                : marks().map((m, k) => (k === e.k ? { ...m, text } : m)),
+            );
+            if (e.k === undefined && e.t === 'text') {
+              s.tool = 'sel';
+              s.sel = marks().length - 1;
+            }
+          },
+          editmark: (b) => {
+            openNote(+b.dataset.k);
+          },
+          delmark: (b) => {
+            s.edit = null;
+            s.sel = null;
+            change(marks().filter((_, k) => k !== +b.dataset.k));
+          },
+          trackadd: () => {
+            s.sheet = 'trackadd';
+          },
+          totrackadd: () => {
+            s.sheet = 'trackadd';
+          },
+          fromlib: () => {
+            s.sheet = 'fromlib';
+          },
+          attach: (b) => {
+            const x = item(s, b.dataset.id),
+              t = 'Shenandoah, tenor';
+            if (x.on.includes(t)) {
+              say('This track already has it.');
+              return;
+            }
+            x.on = [...x.on, t];
+            s.sheet = null;
+            at = s.view = 'lib';
+            cap.textContent = VIEWS.lib[1];
+            say(`${x.t} added to ${t}.`);
+          },
+          totrack: (b) => {
+            s.menuFor = b.dataset.id;
+            s.menu = null;
+            s.picked = [];
+            s.sheet = 'totrack';
+          },
+          pick: (b) => {
+            const t = b.dataset.v;
+            s.picked = s.picked.includes(t)
+              ? s.picked.filter((y) => y !== t)
+              : [...s.picked, t];
+          },
+          dopick: () => {
+            const x = item(s, s.menuFor),
+              n = s.picked.length;
+            x.on = [...x.on, ...s.picked];
+            s.sheet = null;
+            s.picked = [];
+            at = s.view = 'lib';
+            cap.textContent = VIEWS.lib[1];
+            say(`${x.t} added to ${n} track${n === 1 ? '' : 's'}.`);
+          },
+          marks: () => {
+            s.marks = !s.marks;
+          },
+          play: () => {
+            s.playing = !s.playing;
+          },
+          piano: () => {
+            s.piano = !s.piano;
+          },
+          pitch: () => {
+            s.pitch = !s.pitch;
+            listen();
+          },
+          part: (b) => {
+            s.sel = null;
+            const i = +b.dataset.i;
+            if (i < 0) s.parts = [1, 1, 1, 1];
+            else {
+              s.parts[i] = s.parts[i] ? 0 : 1;
+              if (!s.parts.some(Boolean)) s.parts[i] = 1;
+            }
+            listen();
+          },
+          in: () => {
+            s.zoom = Math.min(200, s.zoom + 25);
+          },
+          out: () => {
+            s.zoom = Math.max(50, s.zoom - 25);
+          },
+          pos: (b, e) => {
+            const k = dev.querySelector('.keys'),
+              r = b.getBoundingClientRect();
+            k.scrollLeft =
+              ((e.clientX - r.left) / r.width) * k.scrollWidth -
+              k.clientWidth / 2;
+            return 'stay';
+          },
+        };
+        dev.addEventListener('click', (e) => {
+          const b = e.target.closest('[data-a]');
+          if (!b || b.disabled) return;
+          if (
+            e.target.closest('.sheet') &&
+            !e.target.closest('.sheet').contains(b)
+          )
+            return;
+          const r = ACT[b.dataset.a](b, e);
+          live = false;
+          if (r !== 'stay') paint(r === 'reset');
+        });
+        const press = (e) => {
+          const t = e.target.closest('[data-m]');
+          if (!t || s.ann) return;
+          const m = +t.dataset.m;
+          s.down = [m];
+          sound(m, true);
+          paint();
+        };
+        dev.addEventListener('pointerdown', press);
+        addEventListener('pointerup', () => {
+          if (s.down.length)
+            setTimeout(() => {
+              s.down = [];
+              paint();
+            }, 200);
+        });
+        addEventListener('pointercancel', () => {
+          if (s.down.length) {
+            s.down = [];
+            paint();
+          }
+        });
+        $('views').onclick = (e) => {
+          const b = e.target.closest('button');
+          if (b) show(b.dataset.k);
+        };
+        $('devs').onclick = (e) => {
+          const b = e.target.closest('button');
+          if (!b) return;
+          s.dev = b.dataset.k;
+          if (s.dev === 'side' && !s.score) show('ann');
+          else paint(true);
+        };
+        addEventListener('resize', fit);
+        show('ann');
+      }
+    </script>
+  </body>
+</html>

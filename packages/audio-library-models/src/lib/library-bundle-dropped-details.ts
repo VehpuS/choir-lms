@@ -5,6 +5,7 @@ import type {
   LibraryBundleLoop,
   LibraryBundleSource,
 } from './library-bundle.ts';
+import type { SheetMusicFileMarks } from './sheet-music-marks.ts';
 
 /**
  * Counts what was dropped inside an entry that was kept. The field parsers
@@ -103,3 +104,8 @@ export const countDroppedCompositeDetails = (
 ): number =>
   countListLoss(raw.markers, kept.markers) +
   countListLoss(raw.sheetMusic, kept.sheetMusic);
+
+export const countDroppedMarks = (
+  raw: RawRecord,
+  kept: SheetMusicFileMarks,
+): number => countListLoss(raw.marks, kept.marks);

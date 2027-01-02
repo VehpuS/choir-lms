@@ -1,3 +1,6 @@
+import { sum } from 'es-toolkit';
+
+import { fillBarEdges } from '../marks/placing/score-marks-map';
 import {
   computeBarScrollLeft,
   readBarOffsets,
@@ -51,6 +54,12 @@ export type StripOsmd = {
 };
 
 export type SegmentedStrip = {
+  /**
+   * Where each bar starts in the strip, in pixels at the current zoom, and
+   * after the last bar the end. Bars of a run that was never drawn are spread
+   * evenly over its estimated width.
+   */
+  barEdges(): number[];
   dispose(): void;
   /** The drawn height at zoom 1, or 0 before the first run is drawn. */
   naturalHeight(): number;
@@ -91,8 +100,10 @@ export const createSegmentedStrip = (options: {
   zoom: number;
   /** Called after each run is drawn and before its SVG is copied. */
   afterRender?: () => void;
+  /** Called after runs were given new widths. */
+  onLayout?: () => void;
 }): SegmentedStrip => {
-  const { afterRender, host, osmd, stage } = options;
+  const { afterRender, host, onLayout, osmd, stage } = options;
   const segments = planSegments(options.totalBars);
   const strip = host.ownerDocument.createElement('div');
   const slots = segments.map(() => host.ownerDocument.createElement('div'));
@@ -142,6 +153,8 @@ export const createSegmentedStrip = (options: {
     if (adjustment !== 0) {
       host.scrollLeft += adjustment;
     }
+
+    onLayout?.();
   };
 
   const draw = (index: number) => {
@@ -280,6 +293,21 @@ export const createSegmentedStrip = (options: {
   refresh();
 
   return {
+    barEdges() {
+      const offsets = layoutOffsets(widths);
+      const starts = segments.flatMap(({ barCount, firstBar }, index) =>
+        fillBarEdges({
+          barCount,
+          firstBar,
+          offsets: barOffsets,
+          width: (widths[index] ?? 0) / zoom,
+        })
+          .slice(0, -1)
+          .map((edge) => (offsets[index] ?? 0) + edge * zoom),
+      );
+
+      return [...starts, sum(widths)];
+    },
     dispose() {
       isDisposed = true;
       host.removeEventListener('scroll', onScroll);

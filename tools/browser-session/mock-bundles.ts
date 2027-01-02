@@ -1,3 +1,4 @@
+import type { SheetMusicFileMarks } from '@org/audio-library-models';
 import { buildLibraryBundle } from '@org/audio-library-runtime';
 
 import {
@@ -22,6 +23,8 @@ export type MockBundleOptions = {
   /** Drive folder it sits in (Backups, or wherever a share was put). */
   folderId?: string;
   library: MockLibrary;
+  /** The writer's marks on sheet music; left out when absent. */
+  marks?: readonly SheetMusicFileMarks[];
   /** True for a bundle somebody else shared with you. */
   sharedWithMe?: boolean;
 };
@@ -51,6 +54,7 @@ export const buildMockBundleFile = (
       tree: buildMockLibraryTree(options.library),
     },
     scope: { kind: 'library' },
+    sheetMusicMarks: options.marks,
   });
   const id = `mock-bundle-${nextBundleNumber++}`;
   const counts = [

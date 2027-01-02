@@ -59,6 +59,7 @@ export const createBaseOptions = () => {
     loopBuilders: [] as string[],
     loopEdits: [] as string[],
     compositePlaylists: [] as string[],
+    sheetMusicAttachments: [] as string[],
     sheetMusicRemovals: [] as string[],
     loopPlaylists: [] as string[],
     loopTags: [] as string[],
@@ -162,6 +163,9 @@ export const createBaseOptions = () => {
       },
       onRemoveLoop(loop: { id: string }) {
         calls.loopRemovals.push(loop.id);
+      },
+      onAddSheetMusicToTracks(sheetMusic: LibrarySheetMusic) {
+        calls.sheetMusicAttachments.push(sheetMusic.id);
       },
       onRemoveSheetMusic(sheetMusic: LibrarySheetMusic) {
         calls.sheetMusicRemovals.push(sheetMusic.id);

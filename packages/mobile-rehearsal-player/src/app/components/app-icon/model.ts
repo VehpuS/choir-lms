@@ -81,7 +81,17 @@ export type PhosphorGlyph =
   | 'Warning'
   | 'Waveform'
   | 'X'
-  | 'XCircle';
+  | 'XCircle'
+  | 'ArrowUUpLeft'
+  | 'ArrowUUpRight'
+  | 'ChatCircleText'
+  | 'Cursor'
+  | 'Eraser'
+  | 'EyeSlash'
+  | 'Eye'
+  | 'Highlighter'
+  | 'PencilLine'
+  | 'TextT';
 
 export type AppIconWeight = 'fill' | 'regular';
 
@@ -215,6 +225,19 @@ export const APP_ICON_GLYPHS = {
   'arrow-expand': regular('ArrowsOut'),
   // Leaves a full-screen surface (the piano's full screen), the pair of arrow-expand.
   'arrow-collapse': regular('ArrowsIn'),
+
+  // Marks on sheet music: the annotating mode, its tools, undo and redo, and
+  // whether the marks show while reading.
+  'pencil-line': regular('PencilLine'),
+  cursor: regular('Cursor'),
+  highlighter: regular('Highlighter'),
+  'text-tool': regular('TextT'),
+  'comment-text': regular('ChatCircleText'),
+  eraser: regular('Eraser'),
+  undo: regular('ArrowUUpLeft'),
+  redo: regular('ArrowUUpRight'),
+  eye: regular('Eye'),
+  'eye-slash': regular('EyeSlash'),
 
   // Account.
   'account-circle-outline': regular('UserCircle'),

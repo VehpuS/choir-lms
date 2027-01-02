@@ -10,6 +10,7 @@ import {
   pluralize,
   SHARE_OUTSIDE_COPY,
 } from './bundle-flow-model';
+import { describeShareMarksChoice } from './marks-copy-model';
 import { sheetMusicTile, type CountTile } from './import-preview-model';
 import {
   ChoiceRow,
@@ -63,6 +64,9 @@ export const ShareSheet = ({ flow }: ShareSheetProps) => {
       leftOutReferenceCount: preview.leftOutReferenceCount,
       outsideItemCount: preview.outsideItemCount,
     });
+    const marksChoice = describeShareMarksChoice(
+      state.includeOutside ? preview.marks.withOutside : preview.marks.inFolder,
+    );
     const tiles: CountTile[] = [
       {
         label: 'tracks',
@@ -123,6 +127,15 @@ export const ShareSheet = ({ flow }: ShareSheetProps) => {
             kind="checkbox"
             onPress={() => flow.setIncludeOutside(!state.includeOutside)}
             title={SHARE_OUTSIDE_COPY.label}
+          />
+        ) : null}
+        {marksChoice ? (
+          <ChoiceRow
+            checked={state.includeMarks}
+            detail={marksChoice.detail}
+            kind="checkbox"
+            onPress={() => flow.setIncludeMarks(!state.includeMarks)}
+            title={marksChoice.title}
           />
         ) : null}
         {picker.rows.length > 0 ? (

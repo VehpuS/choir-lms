@@ -179,6 +179,20 @@ describe('replace confirmation', () => {
     assert.equal(copy.confirmLabel, 'Back up, then replace');
   });
 
+  it('says that marks on sheet music are replaced only when the file holds them', () => {
+    const contentsFor = (replacesMarks: boolean) =>
+      describeReplaceConfirmation({
+        counts,
+        isOwn: true,
+        authorName: 'Dana',
+        uploadBytes: 0,
+        replacesMarks,
+      }).contents;
+
+    assert.match(contentsFor(true), /marks on sheet music are replaced too/);
+    assert.doesNotMatch(contentsFor(false), /marks/);
+  });
+
   it('names the author when the bundle is not the user’s own', () => {
     assert.equal(
       (

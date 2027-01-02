@@ -92,6 +92,7 @@ export const RestoreImportPreviewSteps = ({
           entries: state.preview.droppedTotal,
           details: state.preview.droppedDetails,
         },
+        countBundleContents(state.read.bundle).markedScores,
       );
       const uncheckedLine = describeUncheckedFiles(
         state.preview.uncheckedFileCount,
@@ -158,6 +159,7 @@ export const RestoreImportPreviewSteps = ({
         isOwn: state.read.isOwn,
         authorName: state.read.bundle.author.name,
         uploadBytes: state.uploadBytes,
+        replacesMarks: state.read.bundle.sheetMusicMarks !== undefined,
       });
 
       return (

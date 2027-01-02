@@ -12,6 +12,12 @@ import type {
   PdfRendering,
   ScoreRendering,
 } from '../renderers/sheet-music-renderer';
+import {
+  attachMarksLayer,
+  type MarkedDocument,
+  type MarksLayer,
+} from '../marks/drawing/attach-marks-layer.web';
+import type { MarksHostElement } from '../marks/drawing/marks-dom-types';
 import { syncPdfLayout } from './sync-pdf-layout';
 import { attachPdfPaging, type PagingHost } from './attach-pdf-paging.web';
 import {
@@ -40,6 +46,8 @@ type HostNode = PeekHost & {
   style: { overflow: string; scrollbarGutter: string };
 };
 type Live = {
+  /** The marks over the document, once both are there. */
+  marks?: MarksLayer;
   /** Removes the PDF's pinch, wheel, and double-tap handling. */
   detachGestures?: () => void;
   /** Removes the PDF's keyboard and wheel paging. */
@@ -59,6 +67,7 @@ export const SheetMusicSurface = ({
   focusRequest,
   initialPage,
   jump,
+  marks,
   onFailed,
   onFitZoom,
   onRendered,
@@ -77,6 +86,7 @@ export const SheetMusicSurface = ({
   // The latest values, read by effects that must not restart when they change.
   const values = {
     initialPage,
+    marks,
     onFailed,
     onFitZoom,
     onPageChange,
@@ -104,6 +114,27 @@ export const SheetMusicSurface = ({
           naturalHeight,
         }),
       );
+    }
+  };
+
+  // Adds the marks once the document is drawn and its marks were read,
+  // whichever comes last.
+  const syncMarks = (current: Live, element: HostNode) => {
+    const surface = latest.current.marks;
+    const drawn: MarkedDocument | undefined = current.pdf ?? current.score;
+
+    if (!surface || !drawn) {
+      return;
+    }
+
+    if (current.marks) {
+      current.marks.update(surface);
+    } else {
+      current.marks = attachMarksLayer({
+        document: drawn,
+        host: element as unknown as MarksHostElement,
+        surface,
+      });
     }
   };
 
@@ -155,6 +186,7 @@ export const SheetMusicSurface = ({
         );
 
         next.detachGestures = attachPdfZoomGestures({
+          canDoubleTap: () => !latest.current.marks?.state.isAnnotating,
           host: host as unknown as GestureHost,
           max: VIEWER_MAX_PDF_ZOOM,
           onZoomChange: (changed) => latest.current.onZoomChange(changed),
@@ -164,6 +196,8 @@ export const SheetMusicSurface = ({
           host: host as unknown as PagingHost,
           pdf: result.rendering,
         });
+        // After the gestures, which set how a finger scrolls: annotating changes it.
+        syncMarks(next, host);
 
         return latest.current.onRendered(null);
       }
@@ -198,6 +232,7 @@ export const SheetMusicSurface = ({
 
       if (!isCancelled) {
         reportFit(next, host);
+        syncMarks(next, host);
       }
 
       return isCancelled
@@ -227,6 +262,7 @@ export const SheetMusicSurface = ({
         latest.current.onThumbnailDrawer?.(undefined);
       }
 
+      next.marks?.dispose();
       next.detachGestures?.();
       next.detachPaging?.();
       next.pdf?.dispose();
@@ -270,10 +306,20 @@ export const SheetMusicSurface = ({
     // `reportFit` only reads refs and the host, so it is not a dependency.
   }, [selection]);
 
+  useEffect(() => {
+    if (host) {
+      syncMarks(live.current, host);
+    }
+    // `syncMarks` only reads refs and the host, so it is not a dependency.
+  }, [marks]);
+
   // Notes are tappable in staves (MusicXML and MIDI), not in a PDF page.
   const piano = usePianoSound();
 
-  const notesSound = document.format !== 'pdf' && pianoCapabilities().canPlay;
+  // While annotating a press draws, so it sounds no note and names no staff.
+  const isAnnotating = marks?.state.isAnnotating === true;
+  const notesSound =
+    document.format !== 'pdf' && pianoCapabilities().canPlay && !isAnnotating;
 
   useScoreNoteTaps(host as Parameters<typeof useScoreNoteTaps>[0], {
     isEnabled: notesSound,
@@ -285,7 +331,7 @@ export const SheetMusicSurface = ({
 
   const peek = usePartPeek(
     host,
-    (y) => live.current.score?.partNameAtY(y),
+    (y) => (isAnnotating ? undefined : live.current.score?.partNameAtY(y)),
     (x, y) =>
       notesSound &&
       host !== null &&
@@ -329,6 +375,8 @@ export const SheetMusicSurface = ({
     }
 
     live.current.pdf?.setZoom(latest.current.zoom);
+    // A score zoomed by hand keeps its layout, so nothing else tells the marks.
+    live.current.marks?.refit();
 
     if (host && live.current.pdf) {
       latest.current.onViewerWidth?.(host.clientWidth);

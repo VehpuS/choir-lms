@@ -23,6 +23,7 @@ export type SheetMusicAddition = {
   label: string;
   location: SheetMusicLocation;
   partSelection?: SheetMusicPartSelection;
+  pdfLayout?: PdfLayout;
 };
 
 /** `partSelection: null` returns a source to the default (vocal parts). */
@@ -35,6 +36,11 @@ export type SheetMusicChange = {
 
 export const createSheetMusicId = (): string =>
   `sheet-music:${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+
+/** What another record needs for its own link to the same file, as it is set here. */
+export const toSheetMusicAddition = (
+  source: SheetMusicSource,
+): SheetMusicAddition => omit(source, ['addedAt', 'id']);
 
 /** Appends a source; an invalid addition, or one past the per-record limit, is ignored. */
 export const addToSheetMusicList = (

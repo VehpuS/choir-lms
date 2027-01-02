@@ -18,6 +18,7 @@ export type ShareState =
       preview: SharePreview;
       recordings: Recording[];
       includeOutside: boolean;
+      includeMarks: boolean;
       selected: ReadonlySet<string>;
     }
   | { step: 'saving'; phase: BundlePhase | null }
@@ -57,6 +58,8 @@ export const useShareFlow = ({
         preview,
         recordings: [...recordings],
         includeOutside: false,
+        // Marks are personal notes, so sharing them is the user's choice.
+        includeMarks: false,
         selected: new Set(),
       });
     },
@@ -88,6 +91,12 @@ export const useShareFlow = ({
     );
   }, []);
 
+  const setIncludeMarks = useCallback((includeMarks: boolean) => {
+    setState((current) =>
+      current.step === 'preview' ? { ...current, includeMarks } : current,
+    );
+  }, []);
+
   const toggleRecording = useCallback((id: string) => {
     setState((current) => {
       if (current.step !== 'preview') {
@@ -109,7 +118,8 @@ export const useShareFlow = ({
       return;
     }
 
-    const { folderId, folderName, includeOutside, selected } = state;
+    const { folderId, folderName, includeMarks, includeOutside, selected } =
+      state;
 
     setState({ step: 'saving', phase: null });
 
@@ -118,6 +128,7 @@ export const useShareFlow = ({
         folderId,
         folderName,
         includeOutsideReferences: includeOutside,
+        includeMarks,
         selectedRecordingIds: selected,
         signal,
         onProgress: (phase) =>
@@ -150,6 +161,7 @@ export const useShareFlow = ({
     open,
     close,
     start,
+    setIncludeMarks,
     setIncludeOutside,
     toggleRecording,
     allowSaving: requestWriteAccess,

@@ -40,6 +40,31 @@ describe('import preview lines', () => {
   });
 });
 
+describe('import preview tiles', () => {
+  it('count marked scores only when the file holds marks', () => {
+    const summary = {
+      newTracks: 2,
+      reusedTracks: 0,
+      needsAccessTracks: 0,
+      loops: 1,
+      playlists: 1,
+      composites: 0,
+      sheetMusic: 0,
+      folders: 1,
+      alreadyImported: 0,
+    };
+    const markedTile = (markedScores: number) =>
+      buildImportPreviewTiles(
+        { summary },
+        { entries: 0, details: 0 },
+        markedScores,
+      ).tiles.find(({ label }) => label.startsWith('marked'));
+
+    assert.equal(markedTile(0), undefined);
+    assert.deepEqual(markedTile(1), { label: 'marked score', value: 1 });
+  });
+});
+
 describe('files whose access was not checked', () => {
   it('says to connect Drive when there is no session', () => {
     assert.equal(

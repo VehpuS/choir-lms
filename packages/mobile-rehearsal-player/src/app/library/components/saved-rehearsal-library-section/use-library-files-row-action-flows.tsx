@@ -12,6 +12,7 @@ import type { useRehearsalLibraryController } from '../../saved-rehearsal-librar
 import type { UseLibraryFilesResult } from '../../saved-rehearsal-library/use-library-files';
 import { CompositePlaylistPicker } from '../../composite/list/composite-playlist-picker';
 import { resolveCompositeOfflineMenuActions } from '../../composite/list/composite-offline-menu';
+import { requestLibrarySheetMusic } from '../../sheet-music/saved/library-sheet-music-requests';
 import { buildRemoveSheetMusicConfirmation } from '../../sheet-music/saved/remove-sheet-music-copy';
 import { resolveSheetMusicOfflineActions } from '../../sheet-music/saved/sheet-music-offline-menu';
 import { useLibrarySelectionServices } from '../../selection/library-selection-services';
@@ -236,6 +237,13 @@ export const useLibraryFilesRowActionFlows = ({
         },
         onRemoveLoop,
         onRemovePlaylist,
+        onAddSheetMusicToTracks({ source }) {
+          requestLibrarySheetMusic({
+            kind: 'add-to-tracks',
+            onNote: acknowledge,
+            source,
+          });
+        },
         onRemoveSheetMusic(sheetMusic) {
           confirmationFlow.requestConfirmation({
             content: buildRemoveSheetMusicConfirmation(sheetMusic),

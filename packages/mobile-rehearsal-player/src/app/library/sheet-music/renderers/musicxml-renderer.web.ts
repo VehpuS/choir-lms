@@ -11,10 +11,17 @@ import {
 } from '@org/audio-library-models';
 
 import {
+  buildScoreStaves,
+  createScoreMarksMap,
+  fillBarEdges,
+  type ScoreStaff,
+} from '../marks/placing/score-marks-map';
+import {
   computeBarScrollLeft,
   readBarOffsets,
   type MeasureRow,
 } from './bar-offsets';
+import { createLayoutListeners } from './layout-listeners';
 import { resolveVisibilityFlags } from './part-visibility';
 import { tagScoreNoteheads } from './score-note-tags';
 import {
@@ -71,7 +78,7 @@ type OsmdModule = {
 
 // The slice of a DOM element used to measure the drawing.
 type DrawnSvg = {
-  getBoundingClientRect(): { height: number };
+  getBoundingClientRect(): { height: number; width: number };
   style: { display: string };
 };
 type Measurable = { querySelector(selector: string): DrawnSvg | null };
@@ -80,6 +87,8 @@ type StageBuilder = {
 };
 
 const DEFAULT_ZOOM = 1;
+// The score's own drawing; the marks over it are drawings in the same element.
+const SCORE_SVG_SELECTOR = 'svg[id^="osmdSvgPage"]';
 // OpenSheetMusicDisplay lays out in units of ten pixels at zoom 1.
 const UNIT_PX = 10;
 // Where a long score is drawn before its runs are copied into the strip: laid
@@ -90,7 +99,7 @@ const STAGE_STYLE =
 // An inline SVG sits on its line's baseline, which leaves a few pixels under it
 // that make a score fitted exactly to the height scroll vertically.
 const removeBaselineGap = (container: Measurable) => {
-  const svg = container.querySelector('svg');
+  const svg = container.querySelector(SCORE_SVG_SELECTOR);
 
   if (svg) {
     svg.style.display = 'block';
@@ -100,31 +109,28 @@ const removeBaselineGap = (container: Measurable) => {
 // Where each drawn staff sits, matched to the part it belongs to, from the
 // last drawing. Positions do not depend on the zoom or on which run of a long
 // score was drawn last, so this holds until the part selection changes.
-const readStaffBands = (
+const readStaves = (
   osmd: OsmdInstance,
   visibleParts: readonly ScorePart[],
-): StaffBand[] => {
-  const lines = osmd.GraphicSheet.MusicPages[0]?.MusicSystems[0]?.StaffLines;
+): { bands: StaffBand[]; staves: ScoreStaff[] } => {
+  const lines = (
+    osmd.GraphicSheet.MusicPages[0]?.MusicSystems[0]?.StaffLines ?? []
+  ).map((line) => ({
+    height: line.StaffHeight * UNIT_PX,
+    y: line.PositionAndShape.AbsolutePosition.y * UNIT_PX,
+  }));
   const shown = osmd.Sheet.Instruments.filter(({ Visible }) => Visible);
-  const names = lines
-    ? flattenStaffNames(
-        visibleParts.map(({ name }, index) => ({
-          name,
-          staffCount: shown[index]?.Staves.length ?? 0,
-        })),
-        lines.length,
-      )
-    : undefined;
+  const parts = visibleParts.map(({ id, name }, index) => ({
+    id,
+    name,
+    staffCount: shown[index]?.Staves.length ?? 0,
+  }));
+  const names = flattenStaffNames(parts, lines.length);
 
-  return lines && names
-    ? buildStaffBands(
-        lines.map((line) => ({
-          height: line.StaffHeight * UNIT_PX,
-          y: line.PositionAndShape.AbsolutePosition.y * UNIT_PX,
-        })),
-        names,
-      )
-    : [];
+  return {
+    bands: names ? buildStaffBands(lines, names) : [],
+    staves: buildScoreStaves(lines, parts),
+  };
 };
 
 const failed = (reason: 'invalid-score'): ScoreRenderResult => ({
@@ -214,6 +220,7 @@ export const createMusicXmlRenderer =
               strip = createSegmentedStrip({
                 afterRender: tagNotes,
                 host: container as StripHost,
+                onLayout: layout.notify,
                 osmd,
                 stage,
                 totalBars,
@@ -231,7 +238,11 @@ export const createMusicXmlRenderer =
             );
           }
 
-          staffBands = readStaffBands(osmd, resolved.visible);
+          const read = readStaves(osmd, resolved.visible);
+
+          staffBands = read.bands;
+          staves = read.staves;
+          layout.notify();
 
           return resolved;
         };
@@ -240,6 +251,12 @@ export const createMusicXmlRenderer =
         // Where each bar starts in a single drawing, in pixels at zoom 1.
         let barOffsets = new Map<number, number>();
         let staffBands: StaffBand[] = [];
+        let staves: ScoreStaff[] = [];
+        const layout = createLayoutListeners();
+        const measureDrawing = () =>
+          (container as Measurable)
+            .querySelector(SCORE_SVG_SELECTOR)
+            ?.getBoundingClientRect();
 
         osmd.zoom = zoom;
         let resolved = draw(selection);
@@ -276,10 +293,39 @@ export const createMusicXmlRenderer =
               return strip.naturalHeight();
             }
 
-            const svg = (container as Measurable).querySelector('svg');
-
-            return svg ? svg.getBoundingClientRect().height / osmd.zoom : 0;
+            return (measureDrawing()?.height ?? 0) / osmd.zoom;
           },
+          marksMap() {
+            const currentZoom = osmd.zoom;
+
+            if (strip) {
+              const barEdges = strip.barEdges();
+
+              return createScoreMarksMap({
+                barEdges,
+                height: strip.naturalHeight() * currentZoom,
+                staves,
+                width: barEdges[barEdges.length - 1] ?? 0,
+                zoom: currentZoom,
+              });
+            }
+
+            const size = measureDrawing() ?? { height: 0, width: 0 };
+
+            return createScoreMarksMap({
+              barEdges: fillBarEdges({
+                barCount: totalBars,
+                firstBar: 1,
+                offsets: barOffsets,
+                width: size.width / currentZoom,
+              }).map((edge) => edge * currentZoom),
+              height: size.height,
+              staves,
+              width: size.width,
+              zoom: currentZoom,
+            });
+          },
+          onLayoutChange: layout.onLayoutChange,
           parts: parts as readonly ScorePart[],
           get resolved() {
             return resolved;
@@ -309,6 +355,7 @@ export const createMusicXmlRenderer =
             osmd.render();
             tagNotes();
             removeBaselineGap(container as Measurable);
+            layout.notify();
           },
         };
 

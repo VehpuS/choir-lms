@@ -77,6 +77,16 @@ import { TrashIcon } from 'phosphor-react-native/src/icons/Trash';
 import { ToolboxIcon } from 'phosphor-react-native/src/icons/Toolbox';
 import { UserCircleIcon } from 'phosphor-react-native/src/icons/UserCircle';
 import { WaveformIcon } from 'phosphor-react-native/src/icons/Waveform';
+import { ArrowUUpLeftIcon } from 'phosphor-react-native/src/icons/ArrowUUpLeft';
+import { ArrowUUpRightIcon } from 'phosphor-react-native/src/icons/ArrowUUpRight';
+import { ChatCircleTextIcon } from 'phosphor-react-native/src/icons/ChatCircleText';
+import { CursorIcon } from 'phosphor-react-native/src/icons/Cursor';
+import { EraserIcon } from 'phosphor-react-native/src/icons/Eraser';
+import { EyeSlashIcon } from 'phosphor-react-native/src/icons/EyeSlash';
+import { EyeIcon } from 'phosphor-react-native/src/icons/Eye';
+import { HighlighterIcon } from 'phosphor-react-native/src/icons/Highlighter';
+import { PencilLineIcon } from 'phosphor-react-native/src/icons/PencilLine';
+import { TextTIcon } from 'phosphor-react-native/src/icons/TextT';
 import { XIcon } from 'phosphor-react-native/src/icons/X';
 import { XCircleIcon } from 'phosphor-react-native/src/icons/XCircle';
 
@@ -167,6 +177,16 @@ const PHOSPHOR_COMPONENTS: Record<PhosphorGlyph, Icon> = {
   Waveform: WaveformIcon,
   X: XIcon,
   XCircle: XCircleIcon,
+  ArrowUUpLeft: ArrowUUpLeftIcon,
+  ArrowUUpRight: ArrowUUpRightIcon,
+  ChatCircleText: ChatCircleTextIcon,
+  Cursor: CursorIcon,
+  Eraser: EraserIcon,
+  EyeSlash: EyeSlashIcon,
+  Eye: EyeIcon,
+  Highlighter: HighlighterIcon,
+  PencilLine: PencilLineIcon,
+  TextT: TextTIcon,
 };
 
 export type AppIconProps = {

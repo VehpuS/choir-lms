@@ -1,6 +1,8 @@
 import {
   sheetMusicLocationKey,
+  toSheetMusicAddition,
   type NamedLoop,
+  type SheetMusicAddition,
 } from '@org/audio-library-models';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Linking, Platform } from 'react-native';
@@ -14,6 +16,7 @@ import {
   type useSourceSheetMusic,
 } from '../hooks/use-source-sheet-music';
 import { suggestSheetMusicQuery } from '../sheet-music-search-terms';
+import { getMarksStore } from '../marks/store/marks-store-instance';
 import { SheetMusicViewer } from '../viewer';
 import { isViewableSource, resolveExternalUrl } from '../viewer/model';
 import {
@@ -32,6 +35,7 @@ import {
   useComposites,
 } from '../../composite/store/composite-store-instance';
 import { resolveCompositeSheetMusicOps } from '../../composite/content/composite-sheet-music-ops';
+import { LibraryScorePickerSheet } from '../attach/library-score-picker-sheet';
 import { DriveSheetMusicPickerSheet } from '../drive-picker/drive-sheet-music-picker-sheet';
 import { SheetMusicManagerSheet } from './sheet-music-manager-sheet';
 import { resolveSheetMusicViewTarget } from './view-request-model';
@@ -127,7 +131,7 @@ export const SheetMusicHost = ({
   const [viewerSourceId, setViewerSourceId] = useState<string | null>(null);
   // Opened straight on one source: no manager under the viewer.
   const [isViewerOnly, setIsViewerOnly] = useState(false);
-  const [isPickingFromDrive, setIsPickingFromDrive] = useState(false);
+  const [picking, setPicking] = useState<'drive' | 'library' | null>(null);
   // Remounting the manager after a Drive pick returns it to the list.
   const [managerKey, setManagerKey] = useState(0);
   const [saveTarget, setSaveTarget] = useState<SaveTarget | null>(null);
@@ -275,7 +279,19 @@ export const SheetMusicHost = ({
     setSaveTarget(null);
     setViewerSourceId(null);
     setIsViewerOnly(false);
-    setIsPickingFromDrive(false);
+    setPicking(null);
+  };
+
+  /** Adds what a picker returned and goes back to the list; false when it failed. */
+  const addPicked = async (addition: SheetMusicAddition): Promise<boolean> => {
+    const wasAdded = await ops.add(addition);
+
+    if (wasAdded) {
+      setPicking(null);
+      setManagerKey((key) => key + 1);
+    }
+
+    return wasAdded;
   };
 
   const linkSavedFile = async (
@@ -284,11 +300,26 @@ export const SheetMusicHost = ({
     if (saveTarget?.kind === 'link') {
       const { sourceId } = saveTarget;
 
-      if (!sourcesRef.current?.some(({ id }) => id === sourceId)) {
+      const replaced = sourcesRef.current?.find(({ id }) => id === sourceId);
+
+      if (!replaced) {
         return 'source-removed';
       }
 
-      if (!(await ops.replaceWithDrive(sourceId, file))) {
+      // The link will open another file. The marks made on the first go there
+      // before it does, so the score never opens without them.
+      const hasMarks = await getMarksStore()
+        .copy(replaced.location, {
+          fileId: file.fileId,
+          kind: 'drive',
+          name: file.name,
+        })
+        .then(
+          () => true,
+          () => false,
+        );
+
+      if (!hasMarks || !(await ops.replaceWithDrive(sourceId, file))) {
         return 'failed';
       }
 
@@ -325,9 +356,10 @@ export const SheetMusicHost = ({
               ? () => setSaveTarget({ kind: 'device' })
               : undefined
           }
-          onChooseDrive={() => {
-            setIsPickingFromDrive(true);
-          }}
+          onChooseDrive={() => setPicking('drive')}
+          onChooseLibrary={
+            savedSheetMusic.length > 0 ? () => setPicking('library') : undefined
+          }
           combined={
             compositeView
               ? {
@@ -371,23 +403,22 @@ export const SheetMusicHost = ({
           suggestedQuery={suggestSheetMusicQuery(owner.name)}
         />
       )}
-      {isPickingFromDrive ? (
+      {picking === 'library' ? (
+        <LibraryScorePickerSheet
+          existingSources={sources}
+          onClose={() => setPicking(null)}
+          onPick={(source) => addPicked(toSheetMusicAddition(source))}
+          ownerName={owner.name}
+          placement={library.files}
+          saved={savedSheetMusic}
+        />
+      ) : null}
+      {picking === 'drive' ? (
         <DriveSheetMusicPickerSheet
           existingSources={sources}
           accessToken={authorization.authState.accessToken}
-          onClose={() => {
-            setIsPickingFromDrive(false);
-          }}
-          onPick={async (file) => {
-            const wasAdded = await ops.add(createDriveAddition(file));
-
-            if (wasAdded) {
-              setIsPickingFromDrive(false);
-              setManagerKey((key) => key + 1);
-            }
-
-            return wasAdded;
-          }}
+          onClose={() => setPicking(null)}
+          onPick={(file) => addPicked(createDriveAddition(file))}
           onReconnectDrive={authorization.startAuthorization}
         />
       ) : null}

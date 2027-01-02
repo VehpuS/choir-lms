@@ -7,6 +7,7 @@ Your library, lyrics and recordings are kept in your browser. The app has no ser
 ## What stays on your device
 
 - Your library: tracks, loops, markers, playlists, tags, lyrics and settings, in the browser's own storage.
+- Your marks on sheet music: drawings, highlights, text notes and comments. They are never written into the score file.
 - Audio you keep offline, and your recordings. The microphone is used only while you detect pitch or record, and the sound is processed on the device.
 - The key Google gives the app when you sign in. It works for about an hour. `Forget session` in the account menu deletes it.
 - A debug log, if you turn it on. It holds no audio and no track names, and leaves the device only when you copy or download it.
@@ -18,7 +19,7 @@ Your library, lyrics and recordings are kept in your browser. The app has no ser
 - The first covers all of your Drive, because browsing folders and files shared with you needs it. The app uses it to list and search the folders you browse, to load the audio, scores and library files you choose, and to check that the files in your library can still be opened.
 - Requests go straight from your browser to Google. Nothing passes through a server of this app.
 - It writes to your Drive only for things you start or turn on: backups, shares, exported recordings and mixes, sheet music you save, and tracks you add from the device.
-- A backup or a share file holds the names, loops, markers, playlists, lyrics and links in it, and your Google name and email address, so that whoever imports it knows who it is from. Recordings are added only if you choose them. You decide in Drive who can open the file.
+- A backup or a share file holds the names, loops, markers, playlists, lyrics and links in it, and your Google name and email address, so that whoever imports it knows who it is from. A backup also holds your marks on sheet music; a share holds them only if you choose that. Recordings are added only if you choose them. You decide in Drive who can open the file.
 - You can take the permissions back at any time at https://myaccount.google.com/permissions.
 
 ## Other services, only when you use them

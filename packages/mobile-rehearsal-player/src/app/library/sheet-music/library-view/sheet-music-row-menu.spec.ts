@@ -56,6 +56,7 @@ const menuFor = (target: SheetMusicLibraryRow, canMutateLibrary = true) => {
         onPress: () => calls.push(`keep ${id}`),
       },
     ],
+    onAddToTracks: ({ key }) => calls.push(`attach ${key}`),
     onCopyToLibrary: ({ key }) => calls.push(`copy ${key}`),
     onMove: ({ id }) => calls.push(`move ${id}`),
     onRemove: ({ id }) => calls.push(`remove ${id}`),
@@ -82,12 +83,19 @@ describe('resolveSheetMusicRowMenu', () => {
 
     assert.deepEqual(
       actions.map(({ label }) => label),
-      ['Rename', 'Move to folder', 'Keep offline', 'Remove from library'],
+      [
+        'Rename',
+        'Move to folder',
+        'Add to tracks',
+        'Keep offline',
+        'Remove from library',
+      ],
     );
     actions.forEach(({ onPress }) => onPress());
     assert.deepEqual(calls, [
       'rename sm-1',
       'move sm-1',
+      'attach drive:f-1',
       'keep sm-1',
       'remove sm-1',
     ]);
@@ -98,10 +106,10 @@ describe('resolveSheetMusicRowMenu', () => {
 
     assert.deepEqual(
       actions.map(({ label }) => label),
-      ['Copy to library', 'Manage on its track'],
+      ['Copy to library', 'Add to other tracks', 'Manage on its track'],
     );
     assert.deepEqual(
-      collectRequests(() => actions[1]?.onPress()),
+      collectRequests(() => actions[2]?.onPress()),
       [{ action: 'sheet-music', id: 't-1', kind: 'track' }],
     );
   });
@@ -110,11 +118,11 @@ describe('resolveSheetMusicRowMenu', () => {
     const { actions } = menuFor(row({ owners: [track, composite] }));
 
     assert.deepEqual(
-      actions.slice(1).map(({ label }) => label),
+      actions.slice(2).map(({ label }) => label),
       ['Manage on Alto', 'Manage on Kyrie mix'],
     );
     assert.deepEqual(
-      collectRequests(() => actions[2]?.onPress()),
+      collectRequests(() => actions[3]?.onPress()),
       [{ action: 'composite-sheet-music', id: 'c-1', kind: 'track' }],
     );
   });
@@ -122,7 +130,7 @@ describe('resolveSheetMusicRowMenu', () => {
   it('keeps writes off while the library cannot be changed', () => {
     assert.deepEqual(
       menuFor(savedRow, false).actions.map(({ disabled }) => disabled),
-      [true, true, undefined, true],
+      [true, true, true, undefined, true],
     );
   });
 });
