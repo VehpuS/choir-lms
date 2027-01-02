@@ -42,6 +42,7 @@ type ViewerBodyProps = {
   jump: GoToJump | undefined;
   /** The marks over the document, once they were read. */
   marks: MarksSurface | undefined;
+  onCopyOpener: SheetMusicSurfaceProps['onCopyOpener'];
   onFailed: (reason: ViewerFailureReason) => void;
   onFailureAction: (action: ViewerFailureAction) => void;
   onFitZoom: (zoom: number) => void;
@@ -76,6 +77,7 @@ export const ViewerBody = ({
   isCompact,
   jump,
   marks,
+  onCopyOpener,
   onFailed,
   onFailureAction,
   onFitZoom,
@@ -122,6 +124,7 @@ export const ViewerBody = ({
           jump={jump}
           marks={marks}
           key={`${source.id}:${source.format}`}
+          onCopyOpener={onCopyOpener}
           onFailed={onFailed}
           onFitZoom={onFitZoom}
           onPageChange={onPageChange}

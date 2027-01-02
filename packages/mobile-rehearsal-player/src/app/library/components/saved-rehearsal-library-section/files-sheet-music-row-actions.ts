@@ -1,4 +1,6 @@
 import type { LibraryFilesRow } from '../../saved-rehearsal-library/library-files-model';
+import { SAVE_COPY_LABEL } from '../../sheet-music/marked-copy/marked-copy-model';
+import { isViewableSource } from '../../sheet-music/viewer/model';
 import type { OptionsMenuAction } from '../options-menu-sheet/model';
 import { attachRowActionSections } from '../options-menu-sheet/row-action-sections';
 import type { ResolveFilesRowMenuActionsBaseOptions } from './files-row-actions-model';
@@ -18,10 +20,12 @@ export const resolveSheetMusicFileMenuActions = (
     | 'onMoveFileNode'
     | 'onRemoveSheetMusic'
     | 'onRenameFileNode'
+    | 'onSaveSheetMusicCopy'
   >,
   row: Extract<LibraryFilesRow, { kind: 'sheet-music' }>,
 ): OptionsMenuAction[] => {
   const disabled = !options.canMutateLibrary || options.isSavedLibraryMutating;
+  const { onSaveSheetMusicCopy } = options;
   const idPrefix = `sheet-music:${row.fileLink.id}`;
 
   const removeAction: OptionsMenuAction = {
@@ -65,6 +69,17 @@ export const resolveSheetMusicFileMenuActions = (
       },
     ]),
     ...options.getSheetMusicOfflineActions(row.sheetMusic),
+    ...(onSaveSheetMusicCopy && isViewableSource(row.sheetMusic.source)
+      ? attachRowActionSections([
+          {
+            id: `${idPrefix}:save-copy`,
+            label: SAVE_COPY_LABEL,
+            onPress: () => {
+              onSaveSheetMusicCopy(row.sheetMusic);
+            },
+          },
+        ])
+      : []),
     ...attachRowActionSections([removeAction]),
   ];
 };

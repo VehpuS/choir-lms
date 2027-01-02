@@ -10,10 +10,9 @@ import { OutlinedActionButton } from '../../../../components/outlined-action-but
 import { appTheme } from '../../../../utils/theme';
 import { BottomSheetSurface } from '../../../components/bottom-sheet-surface';
 import { OptionsMenuSheet } from '../../../components/options-menu-sheet';
-import type {
-  MarksSession,
-  MarksSheetState,
-} from '../session/use-marks-session';
+import { SAVE_COPY_LABEL } from '../../marked-copy/marked-copy-model';
+import type { MarksSession } from '../session/use-marks-session';
+import type { MarksSheetState } from '../session/use-marks-sheet';
 
 const TEXT_COPY = {
   comment: {
@@ -134,9 +133,44 @@ const CommentSheet = ({
   </BottomSheetSurface>
 );
 
-const MarksMenuSheet = ({ session }: { session: MarksSession }) => (
+type MarksSheetsProps = {
+  /** Opens the list of comments, wherever this document has its jumps. */
+  onOpenComments: (() => void) | undefined;
+  /** Opens `Save a copy with marks`; undefined where no copy can be made. */
+  onSaveCopy: (() => void) | undefined;
+  session: MarksSession;
+};
+
+const MarksMenuSheet = ({
+  onOpenComments,
+  onSaveCopy,
+  session,
+}: MarksSheetsProps) => (
   <OptionsMenuSheet
     actions={[
+      {
+        disabled: session.comments.length === 0 || !onOpenComments,
+        icon: 'comment-text',
+        id: 'comments',
+        label: 'All comments',
+        meta: `${session.comments.length}`,
+        onPress: () => {
+          session.closeSheet();
+          onOpenComments?.();
+        },
+      },
+      ...(onSaveCopy
+        ? [
+            {
+              id: 'save-copy',
+              label: SAVE_COPY_LABEL,
+              onPress: () => {
+                session.closeSheet();
+                onSaveCopy();
+              },
+            },
+          ]
+        : []),
       {
         id: 'hide',
         label: session.isHidden
@@ -163,7 +197,11 @@ const MarksMenuSheet = ({ session }: { session: MarksSession }) => (
 );
 
 /** Whatever the marks have open over the score. */
-export const MarksSheets = ({ session }: { session: MarksSession }) => {
+export const MarksSheets = ({
+  onOpenComments,
+  onSaveCopy,
+  session,
+}: MarksSheetsProps) => {
   const { sheet } = session;
 
   if (!sheet) {
@@ -171,7 +209,13 @@ export const MarksSheets = ({ session }: { session: MarksSession }) => {
   }
 
   if (sheet.kind === 'menu') {
-    return <MarksMenuSheet session={session} />;
+    return (
+      <MarksMenuSheet
+        onOpenComments={onOpenComments}
+        onSaveCopy={onSaveCopy}
+        session={session}
+      />
+    );
   }
 
   return sheet.kind === 'read' ? (

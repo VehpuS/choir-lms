@@ -13,8 +13,11 @@ import { darkScrollbarStyle } from '../../../../components/dark-scrollbar';
 import { OutlinedActionButton } from '../../../../components/outlined-action-button';
 import { SurfaceIconButton } from '../../../../components/surface-icon-button';
 import { appTheme } from '../../../../utils/theme';
+import { CommentRows } from '../../marks/comments/comment-rows';
+import type { CommentRow } from '../../marks/comments/comment-rows-model';
 import {
   GO_TO_BAR_LABEL,
+  GO_TO_COMMENTS_TITLE,
   GO_TO_MARKS_TITLE,
   GO_TO_PARTS_TITLE,
   GO_TO_TITLE,
@@ -25,7 +28,9 @@ import {
 
 type GoToDrawerProps = {
   bars: ScoreBars;
+  comments: readonly CommentRow[];
   onClose: () => void;
+  onComment: (row: CommentRow) => void;
   onJump: (barIndex: number) => void;
   /** The parts being shown, in the order their staves are drawn. */
   visibleParts: readonly ScorePart[];
@@ -33,12 +38,14 @@ type GoToDrawerProps = {
 
 /**
  * A drawer over the left of the score: a bar number to go to, the rehearsal
- * marks as a tap-to-jump list, and the part names in staff order. It takes no
+ * marks and the comments as tap-to-jump lists, and the part names in staff order. It takes no
  * room while the singer reads and closes itself on a jump.
  */
 export const GoToDrawer = ({
   bars,
+  comments,
   onClose,
+  onComment,
   onJump,
   visibleParts,
 }: GoToDrawerProps) => {
@@ -118,6 +125,13 @@ export const GoToDrawer = ({
                   <Text style={styles.detail}>{row.detail}</Text>
                 </Pressable>
               ))}
+            </>
+          ) : null}
+
+          {comments.length > 0 ? (
+            <>
+              <Text style={styles.sectionTitle}>{GO_TO_COMMENTS_TITLE}</Text>
+              <CommentRows onChoose={onComment} rows={comments} />
             </>
           ) : null}
 

@@ -32,10 +32,10 @@ Status: Moshe approved the mock and the plan on 2027-01-01 ("Build it"), after a
 
 ## Parked
 
-- A PDF or picture of the score with its marks.
-- A list of all comments in a score, with a jump to each.
-- Selecting several marks at once; straight lines and ready-made symbols (breath, accents).
-- Marks that sync between devices without a backup.
+Settled with the user on 2027-01-02:
+
+- Straight lines and symbols, several marks at once, a list of comments, and a PDF or picture with the marks: planned in `sheet-music-marks-more`.
+- Marks that sync between devices without a backup: dropped. "Not something we need for this app at the moment", outside this feature, and a library backup carries marks already.
 
 ## Risks
 

@@ -1,14 +1,18 @@
 import type { PdfLayout } from '@org/audio-library-models';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 
+import type { CommentRow } from '../marks/comments/comment-rows-model';
 import type { PdfPageState } from '../pdf-layout/pdf-page-controls-model';
 import type { PdfRendering } from '../renderers/sheet-music-renderer';
 import { GoToPageSheet } from './go-to-page-sheet';
 
 type GoToPageControlOptions = {
+  comments: readonly CommentRow[];
   layout: PdfLayout;
   /** Called when the sheet closes, whether a page was chosen or not. */
   onClosed?: () => void;
+  /** Shows a comment; its page is already being turned to. */
+  onComment: (row: CommentRow) => void;
   /** Moves the viewer to a page (0-based). */
   onGo: (page: number) => void;
   /** Where the PDF is; the sheet cannot open before it reports a page. */
@@ -22,8 +26,10 @@ type GoToPageControlOptions = {
  * viewer already holds.
  */
 export const useGoToPageControl = ({
+  comments,
   layout,
   onClosed,
+  onComment,
   onGo,
   state,
 }: GoToPageControlOptions): {
@@ -48,12 +54,19 @@ export const useGoToPageControl = ({
     [],
   );
 
+  const go = (page: number) => {
+    setIsOpen(false);
+    onGo(page);
+    onClosed?.();
+  };
+
   return {
     onThumbnailDrawer,
     open: hasPages ? () => setIsOpen(true) : undefined,
     sheet:
       isOpen && state ? (
         <GoToPageSheet
+          comments={comments}
           currentPage={state.page}
           drawThumbnail={draw}
           lastPageInView={state.lastPage}
@@ -62,11 +75,11 @@ export const useGoToPageControl = ({
             setIsOpen(false);
             onClosed?.();
           }}
-          onGo={(page) => {
-            setIsOpen(false);
-            onGo(page);
-            onClosed?.();
+          onComment={(row) => {
+            go(row.page ?? state.page);
+            onComment(row);
           }}
+          onGo={go}
           pageCount={state.pageCount}
         />
       ) : null,

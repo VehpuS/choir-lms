@@ -1,4 +1,4 @@
-import type { SheetMusicMarkKind } from '@org/audio-library-models';
+import type { MarkStyleKey } from '@org/audio-library-models';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -13,8 +13,10 @@ import { colorPresetsOf } from '../preferences/marks-preferences';
 import { AnyColorInput } from './any-color-input';
 
 type MarkColorRowProps = {
-  color: string;
-  kind: SheetMusicMarkKind;
+  /** Undefined where the selected marks differ. */
+  color: string | undefined;
+  /** Whose presets these are. */
+  styleKey: MarkStyleKey;
   /** A preset was tapped, or the picker passes over a color (`drag`). */
   onChange: (color: string, phase: 'drag' | 'step') => void;
   onPickerDone: () => void;
@@ -25,14 +27,15 @@ type MarkColorRowProps = {
 /** Five colors one tap away, and any other from the browser's picker. */
 export const MarkColorRow = ({
   color,
-  kind,
   onChange,
   onPickerDone,
   pickedColor,
+  styleKey,
 }: MarkColorRowProps) => {
   const [isPickerFocused, setIsPickerFocused] = useState(false);
-  const presets = colorPresetsOf(kind);
-  const isOwnColor = !presets.some((preset) => preset.color === color);
+  const presets = colorPresetsOf(styleKey);
+  const isOwnColor =
+    color !== undefined && !presets.some((preset) => preset.color === color);
   const ownColor = isOwnColor ? color : pickedColor;
 
   return (
@@ -84,7 +87,9 @@ export const MarkColorRow = ({
           </View>
         </View>
         <AnyColorInput
-          color={ownColor ?? color}
+          color={
+            ownColor ?? color ?? presets[0]?.color ?? appTheme.colors.accent
+          }
           onChange={(next) => onChange(next, 'drag')}
           onDone={onPickerDone}
           onFocusChange={setIsPickerFocused}

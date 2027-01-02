@@ -1,4 +1,10 @@
-import type { CommentMark, StrokeMark, TextMark } from './sheet-music-marks.ts';
+import type {
+  CommentMark,
+  LineMark,
+  StrokeMark,
+  SymbolMark,
+  TextMark,
+} from './sheet-music-marks.ts';
 
 const MARKED_AT = '2027-01-02T00:00:00.000Z';
 
@@ -40,5 +46,34 @@ export const buildCommentMark = (
   createdAt: MARKED_AT,
   kind: 'comment',
   text: 'Keep the vowel tall',
+  ...overrides,
+});
+
+export const buildLineMark = (overrides: Partial<LineMark> = {}): LineMark => ({
+  id: 'mark-line',
+  anchor: { kind: 'staff', partId: 'P1', staff: 0 },
+  color: '#1e8e3e',
+  createdAt: MARKED_AT,
+  kind: 'line',
+  points: [
+    [1, 6],
+    [2.5, 6],
+  ],
+  shape: 'line',
+  width: 3,
+  ...overrides,
+});
+
+export const buildSymbolMark = (
+  overrides: Partial<SymbolMark> = {},
+): SymbolMark => ({
+  id: 'mark-symbol',
+  anchor: { kind: 'staff', partId: 'P1', staff: 0 },
+  at: [1.9, -1.5],
+  color: '#d92d20',
+  createdAt: MARKED_AT,
+  kind: 'symbol',
+  size: 18,
+  symbol: 'breath',
   ...overrides,
 });

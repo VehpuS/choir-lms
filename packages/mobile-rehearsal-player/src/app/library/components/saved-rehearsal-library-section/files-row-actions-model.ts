@@ -64,6 +64,8 @@ export type ResolveFilesRowMenuActionsBaseOptions = {
   onRemoveLoop: (loop: NamedLoop) => void;
   onRemovePlaylist: (playlistId: string) => void;
   onAddSheetMusicToTracks: (sheetMusic: LibrarySheetMusic) => void;
+  /** `Save a copy with marks`; absent where no copy can be made. */
+  onSaveSheetMusicCopy?: (sheetMusic: LibrarySheetMusic) => void;
   onRemoveSheetMusic: (sheetMusic: LibrarySheetMusic) => void;
   onShowSourceInAdd: (sourceId: string) => void;
   onViewTrackLoops: (sourceId: string) => void;

@@ -19,22 +19,30 @@ export const createSheetMusicMarkId = (): string => {
     .slice(2, 8)}`;
 };
 
-/** False once a file holds as many marks as it can. */
-export const canAddSheetMusicMark = (marks: readonly SheetMusicMark[]) =>
-  marks.length < MAX_MARKS_PER_FILE;
-
-export const addSheetMusicMark = (
+/** False where a file has no room for this many more marks. */
+export const canAddSheetMusicMarks = (
   marks: readonly SheetMusicMark[],
-  mark: SheetMusicMark,
-): SheetMusicMark[] =>
-  canAddSheetMusicMark(marks) ? [...marks, mark] : [...marks];
+  count = 1,
+) => marks.length + count <= MAX_MARKS_PER_FILE;
 
-/** Puts a changed mark in the place of the one with its id. */
-export const replaceSheetMusicMark = (
+/** All of them or, where they do not fit, none. */
+export const addSheetMusicMarks = (
   marks: readonly SheetMusicMark[],
-  mark: SheetMusicMark,
+  added: readonly SheetMusicMark[],
 ): SheetMusicMark[] =>
-  marks.map((existing) => (existing.id === mark.id ? mark : existing));
+  canAddSheetMusicMarks(marks, added.length)
+    ? [...marks, ...added]
+    : [...marks];
+
+/** Puts each changed mark in the place of the one with its id. */
+export const replaceSheetMusicMarks = (
+  marks: readonly SheetMusicMark[],
+  changed: readonly SheetMusicMark[],
+): SheetMusicMark[] => {
+  const byId = new Map(changed.map((mark) => [mark.id, mark]));
+
+  return marks.map((mark) => byId.get(mark.id) ?? mark);
+};
 
 export const removeSheetMusicMarks = (
   marks: readonly SheetMusicMark[],

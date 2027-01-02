@@ -4,7 +4,7 @@ import type {
   SheetMusicMark,
 } from '@org/audio-library-models';
 
-import type { MarksTool } from '../marks-tools';
+import type { MarkShape, MarksTool } from '../marks-tools';
 
 /** What the drawn document shows of the marks, and what a press on it does. */
 export type MarksSurfaceState = {
@@ -13,17 +13,23 @@ export type MarksSurfaceState = {
   isAnnotating: boolean;
   /** A sheet or menu is open, so the keyboard belongs to it. */
   isBusy: boolean;
+  /** `Select` takes several marks: a tap adds or drops one, a drag draws a box. */
+  isSelectingSeveral: boolean;
   marks: readonly SheetMusicMark[];
-  selectedId: string | undefined;
+  /** A mark to scroll to and circle for a moment; a new `token` asks again. */
+  pointedOut?: { id: string; token: number };
+  selectedIds: readonly string[];
+  /** What `shape` puts on the score. */
+  shape: MarkShape;
   size: number;
   tool: MarksTool;
 };
 
 export type MarksSurfaceEvents = {
-  /** A stroke was finished. */
+  /** A stroke, line or symbol was finished. */
   onAdd: (mark: SheetMusicMark) => void;
-  /** The selected mark was moved or resized. */
-  onChange: (mark: SheetMusicMark) => void;
+  /** The selected marks were moved, or the one was resized; one step. */
+  onChange: (marks: readonly SheetMusicMark[]) => void;
   onErase: (ids: ReadonlySet<string>) => void;
   /** A comment pin was tapped while reading. */
   onOpenComment: (id: string) => void;
@@ -33,7 +39,8 @@ export type MarksSurfaceEvents = {
     place: { anchor: MarkAnchor; at: MarkPoint },
   ) => void;
   onRedo: () => void;
-  onSelect: (id: string | undefined) => void;
+  /** These are selected from now on, in place of the ones before. */
+  onSelect: (ids: readonly string[]) => void;
   onUndo: () => void;
 };
 

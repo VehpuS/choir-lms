@@ -15,7 +15,7 @@ Connecting Google Drive is invite-only for now: Google signs in only the account
 - Plays tracks and loops in playlists and a queue, with repeat and shuffle.
 - Changes speed without changing pitch, and pitch without changing speed (Drive audio).
 - Shows lyrics and sheet music (PDF, MusicXML, MIDI) while a track plays.
-- Takes marks on sheet music: highlights, drawing, text notes and comments, kept on the device beside the score.
+- Takes marks on sheet music: highlights, drawing, lines, hairpins, breath marks, accents, text notes and comments, kept on the device beside the score.
 - Keeps scores in the library on their own, and opens them with the piano and pitch detection and no track.
 - Combines one track per voice into a mix where each voice can be muted or made louder.
 - Has a piano, pitch detection and recording over a track, for practising.
@@ -26,7 +26,7 @@ Connecting Google Drive is invite-only for now: Google signs in only the account
 - There is no server, no API and no account of its own: everything happens in the browser tab.
 - The library lives in one browser. Another browser, or an agent in a browser of its own, sees an empty one.
 - Speed works for YouTube videos in the steps YouTube offers. Pitch, the waveform, recording and offline use do not work for them.
-- PDF scores are shown as pages. Parts can be chosen only in MusicXML and MIDI files. Marks on sheet music are not written into the score file, and do not sync between devices except through a backup.
+- PDF scores are shown as pages. Parts can be chosen only in MusicXML and MIDI files. Marks on sheet music are not written into the score file (a saved copy with marks is a new file, made of pictures of the pages), and do not sync between devices except through a backup.
 - Nothing is downloaded from YouTube or Spotify.
 - The iOS and Android apps are not published. The web app can be added to the home screen.
 

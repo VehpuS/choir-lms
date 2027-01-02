@@ -2,14 +2,14 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import {
-  addSheetMusicMark,
+  addSheetMusicMarks,
   changeMarks,
   continueChange,
   createMarkHistory,
   createSheetMusicMarkId,
   redoMarks,
   removeSheetMusicMarks,
-  replaceSheetMusicMark,
+  replaceSheetMusicMarks,
   thinStroke,
   undoMarks,
 } from './sheet-music-mark-edits.ts';
@@ -24,13 +24,13 @@ const text = buildTextMark();
 
 describe('mark edits', () => {
   it('adds, replaces in place and removes', () => {
-    const marks = addSheetMusicMark([pen], text);
+    const marks = addSheetMusicMarks([pen], [text]);
 
     assert.deepEqual(marks, [pen, text]);
 
     const blue = { ...pen, color: '#1f5fd6' };
 
-    assert.deepEqual(replaceSheetMusicMark(marks, blue), [blue, text]);
+    assert.deepEqual(replaceSheetMusicMarks(marks, [blue]), [blue, text]);
     assert.deepEqual(removeSheetMusicMarks(marks, new Set([pen.id])), [text]);
   });
 
@@ -39,7 +39,12 @@ describe('mark edits', () => {
       buildTextMark({ id: `${index}` }),
     );
 
-    assert.equal(addSheetMusicMark(full, pen).length, MAX_MARKS_PER_FILE);
+    assert.equal(addSheetMusicMarks(full, [pen]).length, MAX_MARKS_PER_FILE);
+    // Half of a copied passage would be worse than none.
+    assert.equal(
+      addSheetMusicMarks(full.slice(1), [pen, text]).length,
+      MAX_MARKS_PER_FILE - 1,
+    );
   });
 
   it('makes a new id each time', () => {

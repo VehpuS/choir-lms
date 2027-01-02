@@ -3,7 +3,9 @@ import { describe, it } from 'node:test';
 
 import {
   buildCommentMark,
+  buildLineMark,
   buildStrokeMark,
+  buildSymbolMark,
   buildTextMark,
 } from '../mark-test-fixtures.js';
 import { createPageMarksMap } from '../placing/page-marks-map.js';
@@ -88,6 +90,31 @@ describe('drawMarks', () => {
     assert.ok(!draw({ marks }).includes('role="button"'));
   });
 
+  it('draws hairpins open at their loud end, and symbols at their size', () => {
+    const hairpin = (shape: 'crescendo' | 'diminuendo') =>
+      draw({
+        marks: [
+          buildLineMark({
+            anchor: ON_PAGE,
+            points: [
+              [0.1, 0.5],
+              [0.5, 0.5],
+            ],
+            shape,
+            width: 20,
+          }),
+        ],
+      });
+
+    assert.ok(hairpin('crescendo').includes('M200 190L40 200L200 210'));
+    assert.ok(hairpin('diminuendo').includes('M40 190L200 200L40 210'));
+    assert.ok(
+      draw({
+        marks: [buildSymbolMark({ anchor: ON_PAGE, at: [0.5, 0.5], size: 30 })],
+      }).includes('translate(200 200) scale(30)'),
+    );
+  });
+
   it('leaves out a mark whose place is not shown', () => {
     const elsewhere = buildStrokeMark({ color: '#123456' });
 
@@ -98,14 +125,32 @@ describe('drawMarks', () => {
     const marks = [
       buildTextMark({ anchor: ON_PAGE, id: 'text' }),
       buildCommentMark({ id: 'pin' }),
+      buildLineMark({
+        anchor: ON_PAGE,
+        id: 'line',
+        points: [
+          [0, 0],
+          [1, 1],
+        ],
+      }),
     ];
-    const handles = (selectedId?: string) =>
-      (draw({ marks, selectedId }).match(/<circle/g) ?? []).length;
+    const handles = (...selectedIds: string[]) =>
+      (draw({ hasHandles: true, marks, selectedIds }).match(/<circle/g) ?? [])
+        .length;
 
     assert.ok(!draw({ marks }).includes('stroke-dasharray'));
-    assert.ok(draw({ marks, selectedId: 'pin' }).includes('stroke-dasharray'));
+    assert.ok(
+      draw({ marks, selectedIds: ['pin'] }).includes('stroke-dasharray'),
+    );
     // The pin is a circle itself.
     assert.equal(handles('pin'), 1);
     assert.equal(handles('text'), 2);
+    assert.equal(
+      draw({ marks, selectedIds: ['text', 'line'] }).match(/<circle/g)?.length,
+      1,
+      'several selected marks have frames and no handles',
+    );
+    // One at each end.
+    assert.equal(handles('line'), 3);
   });
 });

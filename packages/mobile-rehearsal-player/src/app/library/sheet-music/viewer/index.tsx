@@ -19,6 +19,8 @@ import {
   resolveExternalUrl,
   type ViewerFailureAction,
 } from './model';
+import { buildCommentRows } from '../marks/comments/comment-rows-model';
+import { useMarkedCopyControl } from '../marked-copy/use-marked-copy-control';
 import { useMarksSession } from '../marks/session/use-marks-session';
 import { buildViewerAnnotation } from '../marks/components/viewer-annotation';
 import { MarksNotices } from '../marks/components/marks-notices';
@@ -77,6 +79,8 @@ type SheetMusicViewerProps = {
   /** The owning track's name. */
   ownerName: string;
   sources: readonly SheetMusicSource[];
+  /** Opens `Save a copy with marks` once the document is drawn. */
+  startsSavingCopy?: boolean;
   /** Said under the title in place of the source's label. */
   subtitle?: string;
 };
@@ -106,6 +110,7 @@ export const SheetMusicViewer = ({
   onTogglePlayback,
   ownerName,
   sources,
+  startsSavingCopy = false,
   subtitle,
 }: SheetMusicViewerProps) => {
   useBestEffortKeepAwake(KEEP_AWAKE_TAG);
@@ -156,12 +161,19 @@ export const SheetMusicViewer = ({
   });
   const info = outcome?.kind === 'ready' ? outcome.info : null;
   const isPdf = state.status === 'loaded' && state.document.format === 'pdf';
+  const marks = useMarksSession(source?.location);
+  const commentRows = useMemo(
+    () => buildCommentRows(marks.comments, info),
+    [info, marks.comments],
+  );
   const { after, focusRequest, returnFocus } = usePageAreaFocus();
   const { goToPage, onViewerWidth, pageSteps, pdfLayout, pdfPages } =
     usePdfViewerControls({
       after,
+      comments: commentRows,
       isPdf,
       onChangePdfLayout,
+      onComment: ({ id }) => marks.pointOut(id),
       returnFocus,
       source,
     });
@@ -174,8 +186,16 @@ export const SheetMusicViewer = ({
     info !== null,
     followsPlayback && !isPlaybackToggleDisabled,
   );
-  const marks = useMarksSession(source?.location);
   const canAnnotate = outcome?.kind === 'ready' && marks.isReady;
+  const markedCopy = useMarkedCopyControl({
+    comments: commentRows,
+    isReady: canAnnotate,
+    marks: marks.marks,
+    onClosed: returnFocus,
+    score: info,
+    startsOpen: startsSavingCopy,
+    title: source?.label ?? ownerName,
+  });
   // Back and Escape leave the annotating mode before the viewer.
   const close = marks.isAnnotating ? marks.finish : onClose;
 
@@ -245,6 +265,7 @@ export const SheetMusicViewer = ({
       focusRequest={focusRequest}
       jump={goTo.jump}
       marks={marks.surface}
+      onCopyOpener={markedCopy.onCopyOpener}
       onFailed={(reason) =>
         setDrawn({
           document: state.status === 'loaded' ? state.document : undefined,
@@ -278,7 +299,20 @@ export const SheetMusicViewer = ({
       zoom={viewerZoom.zoom}
     />
   );
-  const drawer = <ViewerGoToDrawer goTo={goTo} info={info} />;
+  const drawer = (
+    <ViewerGoToDrawer
+      comments={commentRows}
+      goTo={goTo}
+      info={info}
+      onComment={({ hiddenPartKey, id }) => {
+        if (hiddenPartKey) {
+          handleChip(hiddenPartKey);
+        }
+
+        marks.pointOut(id);
+      }}
+    />
+  );
   const toolbar = (orientation: 'column' | 'row') => (
     <ViewerToolbar
       hasLoadedItem={hasLoadedItem}
@@ -341,7 +375,12 @@ export const SheetMusicViewer = ({
           {drawer}
           {pdfLayout.sheet}
           {goToPage.sheet}
-          <MarksSheets session={marks} />
+          <MarksSheets
+            onOpenComments={canGoTo ? goTo.open : goToPage.open}
+            onSaveCopy={markedCopy.open}
+            session={marks}
+          />
+          {markedCopy.sheet}
         </>
       }
       closeButton={closeButton}

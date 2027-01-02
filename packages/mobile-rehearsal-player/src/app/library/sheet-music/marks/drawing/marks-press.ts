@@ -1,30 +1,39 @@
-import {
-  createSheetMusicMarkId,
-  type SheetMusicMark,
-} from '@org/audio-library-models';
+import type { LineMark, SheetMusicMark } from '@org/audio-library-models';
+import { minBy } from 'es-toolkit';
 
-import { finishStroke } from '../placing/finish-stroke';
 import {
+  markAt,
   markBox,
   marksAt,
-  moveMark,
-  scaleMark,
   type MeasureText,
   type PixelBox,
 } from '../placing/mark-geometry';
 import type { MarksMap, PixelPoint } from '../placing/marks-map';
-import type {
-  MarksSurfaceEvents,
-  MarksSurfaceState,
-} from './marks-surface-types';
-import { resizeHandleOf } from './marks-svg';
+import type { MarksSurfaceState } from './marks-surface-types';
+import { handlesOf } from './marks-svg';
 
-/** One press that draws, erases, moves or resizes, from its start to its end. */
+/** One press that draws, erases, selects, moves, resizes or pulls an end, from its start to its end. */
 export type MarksPress =
   | { kind: 'stroke'; pixels: PixelPoint[] }
+  | { from: PixelPoint; kind: 'line'; to: PixelPoint }
   | { erased: Set<string>; from: PixelPoint; kind: 'erase' }
-  | { from: PixelPoint; kind: 'move'; mark: SheetMusicMark; to: PixelPoint }
-  | { box: PixelBox; kind: 'resize'; mark: SheetMusicMark; to: PixelPoint };
+  | {
+      from: PixelPoint;
+      kind: 'move';
+      marks: readonly SheetMusicMark[];
+      /** Less than this is a tap. */
+      slop: number;
+      to: PixelPoint;
+    }
+  | { from: PixelPoint; kind: 'box'; to: PixelPoint }
+  | { box: PixelBox; kind: 'resize'; mark: SheetMusicMark; to: PixelPoint }
+  | {
+      from: PixelPoint;
+      index: number;
+      kind: 'end';
+      mark: LineMark;
+      to: PixelPoint;
+    };
 
 export type MarksPressContext = {
   map: MarksMap;
@@ -38,32 +47,60 @@ const GRAB_PADDING_PX = 8;
 const MIN_STEP_PX = 1.5;
 // A quick rub skips pixels; what lies between two readings is erased too.
 const ERASE_STEP_PX = 6;
-const MIN_MOVE_PX = 3;
+export const MIN_MOVE_PX = 3;
+/** A press that ends this near its start was a tap. */
+export const TAP_SLOP_PX = 8;
 
-const distance = (a: PixelPoint, b: PixelPoint) =>
+export const pressDistance = (a: PixelPoint, b: PixelPoint) =>
   Math.hypot(a.x - b.x, a.y - b.y);
 
-const selectedOf = ({ state }: MarksPressContext) =>
-  state.marks.find(({ id }) => id === state.selectedId);
+/** The selected marks, which only `Select` has hold of. */
+export const selectedMarks = ({ state }: MarksPressContext) =>
+  state.tool === 'select'
+    ? state.marks.filter(({ id }) => state.selectedIds.includes(id))
+    : [];
 
-/** What a press at `spot` takes hold of: the selected mark or its corner. */
+/** One of several selected marks moves them all. */
+const grabGroup = (
+  { map, measure }: MarksPressContext,
+  marks: readonly SheetMusicMark[],
+  spot: PixelPoint,
+): MarksPress | undefined =>
+  markAt(marks, spot, map, measure)
+    ? { from: spot, kind: 'move', marks, slop: TAP_SLOP_PX, to: spot }
+    : undefined;
+
+/** What a press at `spot` takes hold of: the selected mark, its corner or its end. */
 const grab = (
   context: MarksPressContext,
   spot: PixelPoint,
 ): MarksPress | undefined => {
-  const mark =
-    context.state.tool === 'select' ? selectedOf(context) : undefined;
+  const selection = selectedMarks(context);
+
+  if (context.state.isSelectingSeveral || selection.length > 1) {
+    return grabGroup(context, selection, spot);
+  }
+
+  const [mark] = selection;
   const box = mark && markBox(mark, context.map, context.measure);
 
   if (!mark || !box) {
     return undefined;
   }
 
-  if (
-    mark.kind !== 'comment' &&
-    distance(spot, resizeHandleOf(box)) <= HANDLE_REACH_PX
-  ) {
-    return { box, kind: 'resize', mark, to: resizeHandleOf(box) };
+  const handles = handlesOf(mark, box, context.map);
+  const handle = minBy([...handles], (place) => pressDistance(spot, place));
+
+  if (handle && pressDistance(spot, handle) <= HANDLE_REACH_PX) {
+    return mark.kind === 'line'
+      ? {
+          from: handle,
+          index: handles.indexOf(handle),
+          kind: 'end',
+          mark,
+          to: handle,
+        }
+      : { box, kind: 'resize', mark, to: handle };
   }
 
   const isInside =
@@ -72,7 +109,9 @@ const grab = (
     spot.y >= box.y - GRAB_PADDING_PX &&
     spot.y <= box.y + box.height + GRAB_PADDING_PX;
 
-  return isInside ? { from: spot, kind: 'move', mark, to: spot } : undefined;
+  return isInside
+    ? { from: spot, kind: 'move', marks: [mark], slop: MIN_MOVE_PX, to: spot }
+    : undefined;
 };
 
 export const canGrabAt = (
@@ -93,10 +132,14 @@ export const startPress = (
   context: MarksPressContext,
   spot: PixelPoint,
 ): MarksPress | undefined => {
-  const { tool } = context.state;
+  const { isSelectingSeveral, tool } = context.state;
 
   if (tool === 'pen' || tool === 'highlight') {
     return { kind: 'stroke', pixels: [spot] };
+  }
+
+  if (tool === 'shape') {
+    return { from: spot, kind: 'line', to: spot };
   }
 
   if (tool === 'eraser') {
@@ -107,7 +150,10 @@ export const startPress = (
     return { erased, from: spot, kind: 'erase' };
   }
 
-  return grab(context, spot);
+  return (
+    grab(context, spot) ??
+    (isSelectingSeveral ? { from: spot, kind: 'box', to: spot } : undefined)
+  );
 };
 
 export const continuePress = (
@@ -118,7 +164,7 @@ export const continuePress = (
   if (press.kind === 'stroke') {
     const before = press.pixels[press.pixels.length - 1];
 
-    if (!before || distance(before, spot) >= MIN_STEP_PX) {
+    if (!before || pressDistance(before, spot) >= MIN_STEP_PX) {
       press.pixels.push(spot);
     }
 
@@ -128,7 +174,7 @@ export const continuePress = (
   if (press.kind === 'erase') {
     const steps = Math.max(
       1,
-      Math.ceil(distance(press.from, spot) / ERASE_STEP_PX),
+      Math.ceil(pressDistance(press.from, spot) / ERASE_STEP_PX),
     );
 
     for (let step = 1; step <= steps; step += 1) {
@@ -142,82 +188,4 @@ export const continuePress = (
   }
 
   return { ...press, to: spot };
-};
-
-const hasMoved = (press: MarksPress): boolean =>
-  press.kind === 'move'
-    ? distance(press.from, press.to) >= MIN_MOVE_PX
-    : press.kind === 'resize' &&
-      distance(resizeHandleOf(press.box), press.to) >= MIN_MOVE_PX;
-
-/** The grabbed mark where the press has brought it. */
-const changedMark = (
-  { map, measure }: MarksPressContext,
-  press: Extract<MarksPress, { mark: SheetMusicMark }>,
-): SheetMusicMark => {
-  if (press.kind === 'move') {
-    return moveMark(
-      press.mark,
-      { x: press.to.x - press.from.x, y: press.to.y - press.from.y },
-      map,
-      measure,
-    );
-  }
-
-  // How far along the frame's diagonal the corner was pulled.
-  const { height, width, x, y } = press.box;
-  const scale =
-    ((press.to.x - x) * width + (press.to.y - y) * height) /
-    (width * width + height * height);
-
-  return scaleMark(press.mark, scale, map);
-};
-
-/** The marks as they look halfway through a press. */
-export const previewMarks = (
-  context: MarksPressContext,
-  press: MarksPress | undefined,
-): readonly SheetMusicMark[] => {
-  const { marks } = context.state;
-
-  if (press?.kind === 'erase') {
-    return marks.filter(({ id }) => !press.erased.has(id));
-  }
-
-  if (press && 'mark' in press && hasMoved(press)) {
-    const changed = changedMark(context, press);
-
-    return marks.map((mark) => (mark.id === changed.id ? changed : mark));
-  }
-
-  return marks;
-};
-
-/** Says what a finished press did, as one step. */
-export const finishPress = (
-  context: MarksPressContext,
-  press: MarksPress,
-  events: MarksSurfaceEvents,
-): void => {
-  if (press.kind === 'stroke') {
-    const { color, size, tool } = context.state;
-    const stroke = finishStroke(press.pixels, context.map);
-
-    if (stroke && (tool === 'pen' || tool === 'highlight')) {
-      events.onAdd({
-        ...stroke,
-        color,
-        createdAt: new Date().toISOString(),
-        id: createSheetMusicMarkId(),
-        kind: tool,
-        width: size,
-      });
-    }
-  } else if (press.kind === 'erase') {
-    if (press.erased.size > 0) {
-      events.onErase(press.erased);
-    }
-  } else if (hasMoved(press)) {
-    events.onChange(changedMark(context, press));
-  }
 };

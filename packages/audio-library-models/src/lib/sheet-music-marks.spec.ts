@@ -3,7 +3,9 @@ import { describe, it } from 'node:test';
 
 import {
   buildCommentMark,
+  buildLineMark,
   buildStrokeMark,
+  buildSymbolMark,
   buildTextMark,
 } from './sheet-music-marks-fixtures.ts';
 import {
@@ -13,11 +15,13 @@ import {
   countSheetMusicMarks,
   mergeSheetMusicMarks,
   normalizeMarkText,
+} from './sheet-music-marks.ts';
+import {
   parseSheetMusicFileMarks,
   parseSheetMusicFileMarksList,
   parseSheetMusicMark,
   parseSheetMusicMarks,
-} from './sheet-music-marks.ts';
+} from './sheet-music-marks-parser.ts';
 
 const DRIVE = { kind: 'drive', fileId: 'drive-1', name: 'Kyrie.pdf' } as const;
 
@@ -28,6 +32,9 @@ describe('parseSheetMusicMark', () => {
       buildStrokeMark({ kind: 'highlight', width: 18 }),
       buildTextMark(),
       buildCommentMark(),
+      buildLineMark(),
+      buildLineMark({ shape: 'crescendo', width: 14 }),
+      buildSymbolMark(),
     ]) {
       assert.deepEqual(
         parseSheetMusicMark(JSON.parse(JSON.stringify(mark))),
@@ -52,6 +59,10 @@ describe('parseSheetMusicMark', () => {
       { ...buildTextMark(), at: [1] },
       { ...buildTextMark(), text: '   ' },
       { ...buildCommentMark(), text: undefined },
+      { ...buildLineMark(), points: [[1, 0]] },
+      { ...buildLineMark(), shape: 'zigzag' },
+      { ...buildSymbolMark(), symbol: 'fermata' },
+      { ...buildSymbolMark(), size: '18' },
     ]) {
       assert.equal(parseSheetMusicMark(broken), null, JSON.stringify(broken));
     }
@@ -75,6 +86,17 @@ describe('parseSheetMusicMark', () => {
       scribble?.kind === 'pen' && scribble.points.length,
       MAX_MARK_POINTS,
     );
+  });
+
+  it('holds a hairpin to how far one opens, and a line to how thick one is', () => {
+    const widthOf = (shape: 'crescendo' | 'line') => {
+      const mark = parseSheetMusicMark(buildLineMark({ shape, width: 900 }));
+
+      return mark?.kind === 'line' && mark.width;
+    };
+
+    assert.equal(widthOf('line'), MARK_SIZE_RANGES.line.max);
+    assert.equal(widthOf('crescendo'), MARK_SIZE_RANGES.hairpin.max);
   });
 
   it('drops only the unreadable points of a stroke', () => {

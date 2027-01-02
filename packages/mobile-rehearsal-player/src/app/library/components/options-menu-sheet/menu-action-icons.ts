@@ -70,6 +70,7 @@ export const MENU_ACTION_ICONS: Readonly<Record<string, AppIconName>> = {
   Rename: 'pencil-outline',
   'Rename playlist': 'pencil-outline',
   'Get access…': 'open-in-new',
+  'Save a copy with marks': 'content-save-outline',
   'Save as playlist': 'content-save-outline',
   'Share…': 'open-in-new',
   'Save to Drive': 'content-save-outline',

@@ -106,7 +106,7 @@ describe('useMarksSession', () => {
 
     await run((session) => session.start());
     await run((session) => session.chooseTool('select'));
-    await run(() => surfaceOf(result).events.onSelect('line'));
+    await run(() => surfaceOf(result).events.onSelect(['line']));
     await run((session) => session.changeStyle({ color: '#1e8e3e' }));
     await run((session) => session.changeStyle({ size: 5 }, 'drag'));
     await run((session) => session.changeStyle({ size: 8 }, 'drag'));
@@ -141,13 +141,31 @@ describe('useMarksSession', () => {
     assert.equal(surfaceOf(result).state.color, '#aabbcc');
   });
 
+  it('remembers the chosen shape, each with a size of its own', async () => {
+    const { result, run } = await open();
+
+    await run((session) => session.start());
+    await run((session) => session.chooseTool('shape'));
+    await run((session) => session.chooseShape('crescendo'));
+    await run((session) => session.changeStyle({ size: 30 }));
+    assert.deepEqual(
+      [surfaceOf(result).state.shape, surfaceOf(result).state.size],
+      ['crescendo', 30],
+    );
+
+    await run((session) => session.chooseShape('accent'));
+    assert.equal(surfaceOf(result).state.size, 18);
+    await run((session) => session.chooseShape('diminuendo'));
+    assert.equal(surfaceOf(result).state.size, 30);
+  });
+
   it('duplicates and deletes the selected mark', async () => {
     const text = buildTextMark({ id: 'text' });
     const { result, run, stored } = await open([text]);
 
     await run((session) => session.start());
     await run((session) => session.chooseTool('select'));
-    await run(() => surfaceOf(result).events.onSelect('text'));
+    await run(() => surfaceOf(result).events.onSelect(['text']));
     await run((session) => session.duplicateSelected());
     assert.equal((await stored()).length, 2);
     assert.notEqual(result.current.selected?.id, 'text');
@@ -155,6 +173,41 @@ describe('useMarksSession', () => {
     await run((session) => session.deleteSelected());
     assert.deepEqual(await stored(), [text]);
     assert.equal(result.current.selected, undefined);
+  });
+
+  it('changes several marks in one step, each keeping its own size', async () => {
+    const highlight = buildStrokeMark({
+      id: 'highlight',
+      kind: 'highlight',
+      width: 20,
+    });
+    const text = buildTextMark({ id: 'text' });
+    const marks = [LINE, highlight, text];
+    const { result, run, stored } = await open(marks);
+
+    await run((session) => session.start());
+    await run((session) => session.chooseTool('select'));
+    await run(() => surfaceOf(result).events.onSelect(['line', 'highlight']));
+    assert.equal(result.current.isSelectingSeveral, true);
+    assert.equal(result.current.selected, undefined);
+
+    await run((session) => session.changeStyle({ color: '#1e8e3e' }));
+    assert.deepEqual(await stored(), [
+      { ...LINE, color: '#1e8e3e' },
+      { ...highlight, color: '#1e8e3e' },
+      text,
+    ]);
+    await run((session) => session.undo());
+    assert.deepEqual(await stored(), marks);
+
+    await run((session) => session.duplicateSelected());
+    assert.equal((await stored()).length, 5);
+    assert.equal(result.current.selection.length, 2);
+    await run((session) => session.deleteSelected());
+    assert.deepEqual(await stored(), marks);
+
+    await run((session) => session.toggleSeveral());
+    assert.equal(result.current.isSelectingSeveral, false);
   });
 
   it('hides marks only while reading, and removes them all in one step', async () => {
@@ -171,6 +224,22 @@ describe('useMarksSession', () => {
     assert.deepEqual(await stored(), []);
     await run((session) => session.undo());
     assert.deepEqual(await stored(), [LINE]);
+  });
+
+  it('points a comment out, and shows hidden marks for it', async () => {
+    const comment = buildCommentMark({ id: 'pin' });
+    const { result, run } = await open([LINE, comment]);
+
+    assert.deepEqual(result.current.comments, [comment]);
+    await run((session) => session.setHidden(true));
+    await run((session) => session.pointOut('pin'));
+    assert.equal(result.current.isHidden, false);
+    assert.deepEqual(surfaceOf(result).state.pointedOut, {
+      id: 'pin',
+      token: 1,
+    });
+    await run((session) => session.pointOut('pin'));
+    assert.equal(surfaceOf(result).state.pointedOut?.token, 2);
   });
 
   it('says when a mark was not stored, and stores it on another try', async () => {

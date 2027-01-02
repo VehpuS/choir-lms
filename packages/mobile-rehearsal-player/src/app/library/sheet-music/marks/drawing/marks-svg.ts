@@ -10,6 +10,7 @@ import {
   type PixelBox,
 } from '../placing/mark-geometry';
 import type { MarksMap, PixelPoint } from '../placing/marks-map';
+import { drawLineShape, drawSymbol } from '../shapes/shape-svg';
 
 /** Set on the element that holds the marks. */
 export const MARKS_LAYER_ATTRIBUTE = 'data-marks-layer';
@@ -18,7 +19,9 @@ export const MARK_FONT_FAMILY = 'Inter, system-ui, sans-serif';
 export const MARK_FONT_WEIGHT = 600;
 export const RESIZE_HANDLE_RADIUS_PX = 7;
 
-const HIGHLIGHT_OPACITY = 0.55;
+export const HIGHLIGHT_OPACITY = 0.55;
+const RING_RADIUS_PX = COMMENT_PIN_RADIUS_PX + 9;
+const SELECTION_BOX_OPACITY = 0.12;
 const PIN_TOUCH_RADIUS_PX = 22;
 const PIN_ICON_SIZE = 256;
 const PIN_ICON_SCALE = 1.3;
@@ -145,6 +148,29 @@ const drawMark = (
     return drawHighlight(mark.color, mark.width * unit, pixels);
   }
 
+  if (mark.kind === 'line') {
+    const second = pixels[1];
+
+    return second
+      ? drawLineShape({
+          color: escapeMarkup(mark.color),
+          ends: [first, second],
+          shape: mark.shape,
+          unit,
+          width: mark.width,
+        })
+      : '';
+  }
+
+  if (mark.kind === 'symbol') {
+    return drawSymbol({
+      at: first,
+      color: escapeMarkup(mark.color),
+      sizePx: mark.size * unit,
+      symbol: mark.symbol,
+    });
+  }
+
   // The one stroke left is a pen's.
   if ('points' in mark) {
     return drawLine({
@@ -187,16 +213,40 @@ export const drawLiveStroke = (options: {
     ? drawHighlight(options.color, options.widthPx, options.pixels)
     : wrapMarks(options, drawLine({ ...options, cap: 'round' }));
 
+/** A mark still being put down, like a line that follows the finger. */
+export const drawLiveMark = (options: {
+  height: number;
+  map: MarksMap;
+  mark: SheetMusicMark;
+  width: number;
+}): string => wrapMarks(options, drawMark(options.mark, options.map, false));
+
 /** The corner that resizes the selected mark. */
 export const resizeHandleOf = (box: PixelBox): PixelPoint => ({
   x: box.x + box.width,
   y: box.y + box.height,
 });
 
-/** The frame around the selected mark, with its handle where it can be resized. */
+/** Where a selected mark is pulled: a line's two ends, or the corner of its frame. */
+export const handlesOf = (
+  mark: SheetMusicMark,
+  box: PixelBox,
+  map: MarksMap,
+): readonly PixelPoint[] => {
+  if (mark.kind === 'comment') {
+    return [];
+  }
+
+  return mark.kind === 'line'
+    ? (markPixels(mark, map) ?? [])
+    : [resizeHandleOf(box)];
+};
+
+/** The frame around a selected mark; the only one has handles where it can be resized. */
 export const drawSelection = (
   mark: SheetMusicMark,
   map: MarksMap,
+  hasHandles: boolean,
   measure?: MeasureText,
 ): string => {
   const box = markBox(mark, map, measure);
@@ -206,28 +256,67 @@ export const drawSelection = (
   }
 
   const color = appTheme.colors.accentRamp[600];
-  const handle = resizeHandleOf(box);
+  const handles = (hasHandles ? handlesOf(mark, box, map) : []).map(
+    ({ x, y }) =>
+      `<circle cx="${round(x)}" cy="${round(y)}" r="${RESIZE_HANDLE_RADIUS_PX}" fill="${appTheme.colors.paper}" stroke="${color}" stroke-width="2"/>`,
+  );
 
-  return `<rect x="${round(box.x)}" y="${round(box.y)}" width="${round(box.width)}" height="${round(box.height)}" rx="4" fill="none" stroke="${color}" stroke-width="1.5" stroke-dasharray="5 4"/>${
-    mark.kind === 'comment'
-      ? ''
-      : `<circle cx="${round(handle.x)}" cy="${round(handle.y)}" r="${RESIZE_HANDLE_RADIUS_PX}" fill="${appTheme.colors.paper}" stroke="${color}" stroke-width="2"/>`
-  }`;
+  return `<rect x="${round(box.x)}" y="${round(box.y)}" width="${round(box.width)}" height="${round(box.height)}" rx="4" fill="none" stroke="${color}" stroke-width="1.5" stroke-dasharray="5 4"/>${handles.join('')}`;
 };
 
-/** All marks, and the frame of the selected one on top. */
+/** The box dragged around the marks to select. */
+export const drawSelectionBox = (options: {
+  box: PixelBox;
+  height: number;
+  width: number;
+}): string => {
+  const { box } = options;
+  const color = appTheme.colors.accentRamp[600];
+
+  return wrapMarks(
+    options,
+    `<rect x="${round(box.x)}" y="${round(box.y)}" width="${round(box.width)}" height="${round(box.height)}" fill="${color}" fill-opacity="${SELECTION_BOX_OPACITY}" stroke="${color}" stroke-width="1.5"/>`,
+  );
+};
+
+/** A ring around a mark that was jumped to. */
+const drawRing = (mark: SheetMusicMark, map: MarksMap): string => {
+  const first = markPixels(mark, map)?.[0];
+
+  return first
+    ? `<circle cx="${round(first.x)}" cy="${round(first.y)}" r="${RING_RADIUS_PX}" fill="none" stroke="${appTheme.colors.accentRamp[600]}" stroke-width="4"/>`
+    : '';
+};
+
+/** All marks, and the frames of the selected ones on top. */
 export const drawMarks = (options: {
   /** Comment pins open when tapped. */
   canOpenComments: boolean;
+  hasHandles?: boolean;
   height: number;
   map: MarksMap;
   marks: readonly SheetMusicMark[];
   measure?: MeasureText;
-  selectedId?: string;
+  /** The mark with a ring around it. */
+  ringedId?: string;
+  selectedIds?: readonly string[];
   width: number;
 }): string => {
-  const { canOpenComments, map, marks, measure, selectedId } = options;
-  const selected = marks.find(({ id }) => id === selectedId);
+  const {
+    canOpenComments,
+    hasHandles = false,
+    map,
+    marks,
+    measure,
+    ringedId,
+    selectedIds = [],
+  } = options;
+  const frames = marks
+    .filter(({ id }) => selectedIds.includes(id))
+    .map((mark) => drawSelection(mark, map, hasHandles, measure));
+  const rings = marks
+    .filter(({ id }) => id === ringedId)
+    .map((mark) => drawRing(mark, map));
   const [highlights, others] = partition(
     marks,
     ({ kind }) => kind === 'highlight',
@@ -236,8 +325,6 @@ export const drawMarks = (options: {
 
   return `${highlights.map(draw).join('')}${wrapMarks(
     options,
-    `${others.map(draw).join('')}${
-      selected ? drawSelection(selected, map, measure) : ''
-    }`,
+    [...others.map(draw), ...frames, ...rings].join(''),
   )}`;
 };

@@ -2,6 +2,9 @@ import type { Locator, Page } from 'playwright';
 
 import {
   sheetMusicLocationKey,
+  type CommentMark,
+  type MarkAnchor,
+  type MarkPoint,
   type SheetMusicFileMarks,
   type SheetMusicMark,
 } from '@org/audio-library-models';
@@ -48,6 +51,21 @@ export const storeMarks = (page: Page, files: readonly SheetMusicFileMarks[]) =>
       transaction.oncomplete = () => resolve(undefined);
     `),
   );
+
+/** A comment to store; `place` says where it is pinned. */
+export const buildComment = (
+  id: string,
+  text: string,
+  place: { anchor: MarkAnchor; at?: MarkPoint },
+): CommentMark => ({
+  at: [1.5, 0],
+  color: '#1f5fd6',
+  createdAt: '2027-01-02T00:00:00.000Z',
+  id,
+  kind: 'comment',
+  text,
+  ...place,
+});
 
 /** Waits until the one marked file has marks that pass `check`. */
 export const waitForMarks = async (

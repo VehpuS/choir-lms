@@ -65,6 +65,8 @@ export type SavedItemRequest = {
    * full-screen viewer, skipping the manager (stem-sheet-music-shortcut).
    */
   sheetMusicId?: string;
+  /** `library-sheet-music-view` only: open `Save a copy with marks` over it. */
+  savesCopy?: boolean;
 };
 
 /** Everything a menu can ask the Library for over this channel. */

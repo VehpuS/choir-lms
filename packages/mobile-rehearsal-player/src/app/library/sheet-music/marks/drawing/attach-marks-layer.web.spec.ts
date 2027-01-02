@@ -64,20 +64,22 @@ const setUp = (state: Partial<MarksSurfaceState> = {}) => {
   const surface: MarksSurface = {
     events: {
       onAdd: (mark) => log.push(['add', mark.kind]),
-      onChange: (mark) => log.push(['change', mark.id]),
+      onChange: (marks) => log.push(['change', ...marks.map(({ id }) => id)]),
       onErase: (ids) => log.push(['erase', ...ids]),
       onOpenComment: (id) => log.push(['open', id]),
       onPlace: (kind, { at }) => log.push(['place', kind, at]),
       onRedo: () => log.push('redo'),
-      onSelect: (id) => log.push(['select', id]),
+      onSelect: (ids) => log.push(['select', ...ids]),
       onUndo: () => log.push('undo'),
     },
     state: {
       color: '#d92d20',
       isAnnotating: false,
       isBusy: false,
+      isSelectingSeveral: false,
       marks: [LINE],
-      selectedId: undefined,
+      selectedIds: [],
+      shape: 'line',
       size: 3,
       tool: 'pen',
       ...state,
@@ -131,7 +133,7 @@ const setUp = (state: Partial<MarksSurfaceState> = {}) => {
         stopPropagation: () => undefined,
         target: { closest: () => ({ getAttribute: () => id }) },
       }),
-    touch: (type: string, clientX: number, clientY: number) =>
+    touch: (type: string, clientX: number, clientY: number, shiftKey = false) =>
       host.handlers.get(type)?.({
         button: 0,
         clientX,
@@ -139,6 +141,7 @@ const setUp = (state: Partial<MarksSurfaceState> = {}) => {
         pointerId: 1,
         pointerType: 'mouse',
         preventDefault: () => undefined,
+        shiftKey,
       }),
     update: (next: Partial<MarksSurfaceState>) =>
       layer.update({ ...surface, state: { ...surface.state, ...next } }),
@@ -168,6 +171,23 @@ describe('attachMarksLayer', () => {
     assert.deepEqual(log, [['open', 'pin']]);
   });
 
+  it('circles and scrolls to the mark a list jumped to, once per jump', () => {
+    const marks = [buildCommentMark({ at: [0.5, 1.4], id: 'pin' })];
+    const jumped = { marks, pointedOut: { id: 'pin', token: 1 } };
+    const { host, layer, marks: drawn, update } = setUp({ marks });
+    const hasRing = () => drawn.innerHTML.includes('fill="none" stroke=');
+
+    assert.equal(hasRing(), false);
+    update(jumped);
+    assert.equal(hasRing(), true);
+    assert.equal(host.scrollTop, 560 - 150);
+
+    host.scrollTop = 0;
+    update(jumped);
+    assert.equal(host.scrollTop, 0);
+    layer.dispose();
+  });
+
   it('draws with the pen while annotating, and shows the stroke on the way', () => {
     const { live, log, touch, update } = setUp();
 
@@ -181,6 +201,28 @@ describe('attachMarksLayer', () => {
     assert.equal(live.innerHTML, '');
   });
 
+  it('puts a breath mark down with a tap, and draws a hairpin with a drag', () => {
+    const { live, log, touch, update } = setUp({
+      isAnnotating: true,
+      shape: 'breath',
+      tool: 'shape',
+    });
+
+    touch('pointerdown', 100, 200);
+    touch('pointerup', 100, 200);
+    update({ isAnnotating: true, shape: 'crescendo', tool: 'shape' });
+    touch('pointerdown', 40, 200);
+    touch('pointermove', 140, 200);
+    assert.ok(live.innerHTML.includes('L40 200'));
+    touch('pointerup', 140, 200);
+
+    assert.deepEqual(log, [
+      ['add', 'symbol'],
+      ['add', 'line'],
+    ]);
+    assert.equal(live.innerHTML, '');
+  });
+
   it('asks for words where the text tool tapped', () => {
     const { log, touch } = setUp({ isAnnotating: true, tool: 'text' });
 
@@ -188,6 +230,43 @@ describe('attachMarksLayer', () => {
     touch('pointerup', 100, 200);
 
     assert.deepEqual(log, [['place', 'text', [0.25, 0.5]]]);
+  });
+
+  it('draws a box while several are selected, and a Shift tap adds one', () => {
+    const low = buildStrokeMark({
+      ...LINE,
+      id: 'low',
+      points: [
+        [0.25, 0.75],
+        [0.5, 0.75],
+      ],
+    });
+    const { live, log, touch, update } = setUp({
+      isAnnotating: true,
+      marks: [LINE, low],
+      selectedIds: ['line'],
+      tool: 'select',
+    });
+
+    touch('pointerdown', 150, 300, true);
+    touch('pointerup', 150, 300, true);
+    update({
+      isAnnotating: true,
+      isSelectingSeveral: true,
+      marks: [LINE, low],
+      selectedIds: [],
+      tool: 'select',
+    });
+    touch('pointerdown', 50, 250);
+    touch('pointermove', 120, 320);
+    assert.ok(live.innerHTML.includes('width="70" height="70"'));
+    touch('pointerup', 120, 320);
+
+    assert.deepEqual(log, [
+      ['select', 'line', 'low'],
+      ['select', 'low'],
+    ]);
+    assert.equal(live.innerHTML, '');
   });
 
   it('selects by a tap and nudges the selected mark with the keyboard', () => {
@@ -201,20 +280,20 @@ describe('attachMarksLayer', () => {
     touch('pointerdown', 10, 500);
     touch('pointerup', 10, 500);
     pressKey('ArrowLeft');
-    update({ isAnnotating: true, selectedId: 'line', tool: 'select' });
+    update({ isAnnotating: true, selectedIds: ['line'], tool: 'select' });
     pressKey('ArrowLeft');
     pressKey('Delete');
     update({
       isAnnotating: true,
       isBusy: true,
-      selectedId: 'line',
+      selectedIds: ['line'],
       tool: 'select',
     });
     pressKey('Delete');
 
     assert.deepEqual(log, [
       ['select', 'line'],
-      ['select', undefined],
+      ['select'],
       ['change', 'line'],
       ['erase', 'line'],
     ]);

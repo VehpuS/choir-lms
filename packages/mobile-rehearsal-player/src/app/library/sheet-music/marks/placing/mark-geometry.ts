@@ -1,6 +1,7 @@
 import {
   clampMarkSize,
   markSizeRange,
+  markStyleKey,
   roundMarkPoint,
   type MarkAnchor,
   type MarkPoint,
@@ -38,7 +39,7 @@ const pointsOf = (mark: SheetMusicMark): readonly MarkPoint[] =>
 /** A mark's points in the content, or null while it is not shown. */
 export const markPixels = (
   mark: SheetMusicMark,
-  map: MarksMap,
+  map: Pick<MarksMap, 'toPixel'>,
 ): PixelPoint[] | null => {
   const pixels = pointsOf(mark).map((point) => map.toPixel(mark.anchor, point));
 
@@ -71,6 +72,17 @@ export const markBox = (
 
   const unit = map.unitOf(mark.anchor);
 
+  if (mark.kind === 'symbol') {
+    const reach = (mark.size * unit) / 2 + BOX_PADDING_PX;
+
+    return {
+      height: reach * 2,
+      width: reach * 2,
+      x: first.x - reach,
+      y: first.y - reach,
+    };
+  }
+
   if (mark.kind === 'text') {
     const size = mark.size * unit;
 
@@ -101,6 +113,33 @@ export const isInBox = ({ x, y }: PixelPoint, box: PixelBox, padding = 0) =>
   x <= box.x + box.width + padding &&
   y >= box.y - padding &&
   y <= box.y + box.height + padding;
+
+/** The box between two spots, whichever way it was dragged. */
+export const boxBetween = (a: PixelPoint, b: PixelPoint): PixelBox => ({
+  height: Math.abs(a.y - b.y),
+  width: Math.abs(a.x - b.x),
+  x: Math.min(a.x, b.x),
+  y: Math.min(a.y, b.y),
+});
+
+const isOverlapping = (a: PixelBox, b: PixelBox) =>
+  a.x < b.x + b.width &&
+  a.x + a.width > b.x &&
+  a.y < b.y + b.height &&
+  a.y + a.height > b.y;
+
+/** Every shown mark that a box touches. */
+export const marksInBox = (
+  marks: readonly SheetMusicMark[],
+  box: PixelBox,
+  map: MarksMap,
+  measure: MeasureText = estimateTextWidth,
+): SheetMusicMark[] =>
+  marks.filter((mark) => {
+    const frame = markBox(mark, map, measure);
+
+    return frame !== null && isOverlapping(frame, box);
+  });
 
 const distanceToLine = (
   spot: PixelPoint,
@@ -139,7 +178,7 @@ const isTouching = (
     return false;
   }
 
-  if (mark.kind === 'text' || mark.kind === 'comment') {
+  if (!('points' in mark)) {
     return true;
   }
 
@@ -173,12 +212,12 @@ export const markAt = (
 ): SheetMusicMark | undefined => last(marksAt(marks, spot, map, measure));
 
 /** Puts a mark at new spots, held by whatever staff or page is there. */
-const placeAt = (
-  mark: SheetMusicMark,
+export const placeAt = <Mark extends SheetMusicMark>(
+  mark: Mark,
   pixels: readonly PixelPoint[],
   map: MarksMap,
   anchor: MarkAnchor,
-): SheetMusicMark => {
+): Mark => {
   const points = pixels.flatMap((pixel) => {
     const point = map.toPoint(anchor, pixel);
 
@@ -229,7 +268,7 @@ export const moveMark = (
 
 /**
  * Resizes a mark from its top left corner: a stroke's shape, keeping its width,
- * or a text's letters. A comment pin has one size.
+ * a text's letters or a symbol. A comment pin has one size.
  */
 export const scaleMark = (
   mark: SheetMusicMark,
@@ -237,13 +276,13 @@ export const scaleMark = (
   map: MarksMap,
 ): SheetMusicMark => {
   const factor = Math.max(MIN_SCALE, scale);
-  const range = markSizeRange(mark.kind);
+  const range = markSizeRange(markStyleKey(mark));
 
   if (mark.kind === 'comment' || !range) {
     return mark;
   }
 
-  if (mark.kind === 'text') {
+  if (mark.kind === 'text' || mark.kind === 'symbol') {
     return {
       ...mark,
       size: clampMarkSize(Math.round(mark.size * factor), range),

@@ -3,6 +3,7 @@ import type { ScorePart, ScoreRehearsalMark } from '@org/audio-library-models';
 export const GO_TO_TITLE = 'Go to';
 export const GO_TO_BAR_LABEL = 'Bar';
 export const GO_TO_MARKS_TITLE = 'Rehearsal marks';
+export const GO_TO_COMMENTS_TITLE = 'Comments';
 export const GO_TO_PARTS_TITLE = 'Parts, top to bottom';
 export const GO_TO_EMPTY_MESSAGE = 'Enter a bar number.';
 

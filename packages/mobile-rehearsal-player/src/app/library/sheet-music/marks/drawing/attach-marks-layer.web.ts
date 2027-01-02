@@ -1,18 +1,20 @@
-import { isEditableTarget } from '../../viewer/pdf-paging-input';
-import { markAt, moveMark } from '../placing/mark-geometry';
-import type { MarksMap, PixelPoint } from '../placing/marks-map';
+import type { MarksMap } from '../placing/marks-map';
 import { attachMarksInput, type MarksInput } from './attach-marks-input.web';
 import type {
   MarksElement,
   MarksHostElement,
   MarksKeyEvent,
 } from './marks-dom-types';
-import { marksKeyAction } from './marks-keys';
+import {
+  boxOfPress,
+  finishPress,
+  lineOfPress,
+  previewMarks,
+} from './finish-press';
+import { handleMarksKey } from './marks-keys';
 import {
   canGrabAt,
   continuePress,
-  finishPress,
-  previewMarks,
   startPress,
   type MarksPress,
   type MarksPressContext,
@@ -21,10 +23,15 @@ import type { MarksSurface } from './marks-surface-types';
 import {
   MARKS_LAYER_ATTRIBUTE,
   MARK_ID_ATTRIBUTE,
+  drawLiveMark,
   drawLiveStroke,
   drawMarks,
+  drawSelectionBox,
 } from './marks-svg';
+import { tapMarks } from './marks-tap';
+import { createMarkRing } from './mark-ring';
 import { createTextMeasure } from './measure-mark-text.web';
+import { isLineShape } from '../shapes/mark-shapes';
 
 /** What is drawn under the marks: a score or a PDF. */
 export type MarkedDocument = {
@@ -53,8 +60,15 @@ const CURSORS = {
   highlight: 'crosshair',
   pen: 'crosshair',
   select: 'default',
+  shape: 'crosshair',
   text: 'text',
 } as const;
+/** What these draw lies over the marks, which stay as they are meanwhile. */
+const LIVE_PRESSES: ReadonlySet<MarksPress['kind']> = new Set([
+  'box',
+  'line',
+  'stroke',
+]);
 const PIN_SELECTOR = `[${MARK_ID_ATTRIBUTE}]`;
 
 const requestFrame = (callback: () => void): void => {
@@ -121,25 +135,48 @@ export const attachMarksLayer = (options: {
       map: current.map,
       marks: previewMarks(current, press),
       measure,
-      selectedId: state.isAnnotating ? state.selectedId : undefined,
+      ringedId: ring.id(),
+      hasHandles: !state.isSelectingSeveral && state.selectedIds.length === 1,
+      selectedIds: state.isAnnotating ? state.selectedIds : [],
     });
   };
-  const drawLive = () => {
+  const ring = createMarkRing({
+    getMap: () => context().map,
+    getMarks: () => state.marks,
+    host,
+    onChange: draw,
+    requestFrame,
+  });
+  const liveMarkup = (): string => {
     const current = context();
+    const size = sizeOf(current.map);
+    const line = lineOfPress(current, press);
+    const box = boxOfPress(press);
+
+    if (line) {
+      return drawLiveMark({ ...size, map: current.map, mark: line });
+    }
+
+    if (box) {
+      return drawSelectionBox({ ...size, box });
+    }
+
     const [first] = press?.kind === 'stroke' ? press.pixels : [];
     const anchor = first ? current.map.anchorAt(first) : null;
 
+    return press?.kind === 'stroke' && anchor
+      ? drawLiveStroke({
+          ...size,
+          color: state.color,
+          kind: state.tool === 'highlight' ? 'highlight' : 'pen',
+          pixels: press.pixels,
+          widthPx: state.size * current.map.unitOf(anchor),
+        })
+      : '';
+  };
+  const drawLive = () => {
     fit(liveElement);
-    liveElement.innerHTML =
-      press?.kind === 'stroke' && anchor
-        ? drawLiveStroke({
-            ...sizeOf(current.map),
-            color: state.color,
-            kind: state.tool === 'highlight' ? 'highlight' : 'pen',
-            pixels: press.pixels,
-            widthPx: state.size * current.map.unitOf(anchor),
-          })
-        : '';
+    liveElement.innerHTML = liveMarkup();
   };
   // Pointers report more often than the screen redraws.
   const drawSoon = () => {
@@ -155,7 +192,7 @@ export const attachMarksLayer = (options: {
         return;
       }
 
-      if (press.kind === 'stroke') {
+      if (LIVE_PRESSES.has(press.kind)) {
         drawLive();
       } else {
         draw();
@@ -163,58 +200,8 @@ export const attachMarksLayer = (options: {
     });
   };
 
-  const onTap = (spot: PixelPoint) => {
-    const current = context();
-
-    if (state.tool === 'select') {
-      events.onSelect(markAt(state.marks, spot, current.map, measure)?.id);
-
-      return;
-    }
-
-    const anchor = current.map.anchorAt(spot);
-    const at =
-      anchor &&
-      current.map.toPoint(anchor, current.map.keepWithin(anchor, spot));
-
-    if (anchor && at && (state.tool === 'text' || state.tool === 'comment')) {
-      events.onPlace(state.tool, { anchor, at });
-    }
-  };
-
-  const onKeyDown = (event: MarksKeyEvent) => {
-    const selected = state.marks.find(({ id }) => id === state.selectedId);
-
-    if (
-      !state.isAnnotating ||
-      state.isBusy ||
-      isEditableTarget(event.target) ||
-      event.target?.getAttribute?.('role') === 'slider'
-    ) {
-      return;
-    }
-
-    const action = marksKeyAction(event, selected !== undefined);
-
-    if (!action) {
-      return;
-    }
-
-    event.preventDefault();
-    event.stopPropagation();
-
-    if (action.kind === 'undo') {
-      events.onUndo();
-    } else if (action.kind === 'redo') {
-      events.onRedo();
-    } else if (action.kind === 'deselect') {
-      events.onSelect(undefined);
-    } else if (selected && action.kind === 'remove') {
-      events.onErase(new Set([selected.id]));
-    } else if (selected && action.kind === 'nudge') {
-      events.onChange(moveMark(selected, action.by, context().map, measure));
-    }
-  };
+  const onKeyDown = (event: MarksKeyEvent) =>
+    handleMarksKey(event, context, state, events);
 
   const pinIdOf = (event: PinEvent) =>
     event.target.closest(PIN_SELECTOR)?.getAttribute(MARK_ID_ATTRIBUTE);
@@ -240,7 +227,9 @@ export const attachMarksLayer = (options: {
       isDrawing: () =>
         state.tool === 'pen' ||
         state.tool === 'highlight' ||
-        state.tool === 'eraser',
+        state.tool === 'eraser' ||
+        (state.tool === 'shape' && isLineShape(state.shape)) ||
+        (state.tool === 'select' && state.isSelectingSeveral),
       onCancel: () => {
         press = undefined;
         drawLive();
@@ -272,7 +261,7 @@ export const attachMarksLayer = (options: {
         press = startPress(context(), spot);
         drawSoon();
       },
-      onTap,
+      onTap: (spot, isAdding) => tapMarks(context(), spot, isAdding, events),
     });
 
   const applyMode = () => {
@@ -312,6 +301,9 @@ export const attachMarksLayer = (options: {
 
     map = undefined;
     draw();
+
+    // Its part was shown again, or its bars only now have their real width.
+    ring.follow();
   };
   const stopListening = document.onLayoutChange(refit);
 
@@ -321,6 +313,7 @@ export const attachMarksLayer = (options: {
   return {
     dispose() {
       isDisposed = true;
+      ring.dispose();
       stopListening();
       input?.detach();
       page.removeEventListener('keydown', onKeyDown, { capture: true });
@@ -334,18 +327,28 @@ export const attachMarksLayer = (options: {
 
       if (
         before.isAnnotating !== state.isAnnotating ||
-        before.tool !== state.tool
+        before.tool !== state.tool ||
+        before.shape !== state.shape ||
+        before.isSelectingSeveral !== state.isSelectingSeveral
       ) {
         applyMode();
       }
 
       if (
         before.marks !== state.marks ||
-        before.selectedId !== state.selectedId ||
+        before.selectedIds !== state.selectedIds ||
+        before.isSelectingSeveral !== state.isSelectingSeveral ||
         before.isAnnotating !== state.isAnnotating
       ) {
         draw();
         drawLive();
+      }
+
+      if (
+        state.pointedOut &&
+        state.pointedOut.token !== before.pointedOut?.token
+      ) {
+        ring.pointOut(state.pointedOut.id);
       }
     },
   };

@@ -18,6 +18,9 @@ import {
   type MarksLayer,
 } from '../marks/drawing/attach-marks-layer.web';
 import type { MarksHostElement } from '../marks/drawing/marks-dom-types';
+import { createPdfCopySource } from '../marked-copy/pdf-copy-source';
+import { openScoreCopySource } from '../marked-copy/score-copy-source';
+import { barInView } from '../marked-copy/bar-in-view';
 import { syncPdfLayout } from './sync-pdf-layout';
 import { attachPdfPaging, type PagingHost } from './attach-pdf-paging.web';
 import {
@@ -43,6 +46,7 @@ import { useScorePitchMarks } from './use-score-pitch-marks';
 type HostNode = PeekHost & {
   clientHeight: number;
   clientWidth: number;
+  scrollLeft: number;
   style: { overflow: string; scrollbarGutter: string };
 };
 type Live = {
@@ -68,6 +72,7 @@ export const SheetMusicSurface = ({
   initialPage,
   jump,
   marks,
+  onCopyOpener,
   onFailed,
   onFitZoom,
   onRendered,
@@ -87,6 +92,7 @@ export const SheetMusicSurface = ({
   const values = {
     initialPage,
     marks,
+    onCopyOpener,
     onFailed,
     onFitZoom,
     onPageChange,
@@ -178,6 +184,9 @@ export const SheetMusicSurface = ({
 
         latest.current.onViewerWidth?.(host.clientWidth);
         latest.current.onThumbnailDrawer?.(result.rendering.drawThumbnail);
+        latest.current.onCopyOpener?.(async () =>
+          createPdfCopySource(result.rendering),
+        );
         latest.current.onPageChange?.(
           pageStateOf(
             result.rendering.currentPageRange(),
@@ -233,6 +242,14 @@ export const SheetMusicSurface = ({
       if (!isCancelled) {
         reportFit(next, host);
         syncMarks(next, host);
+        latest.current.onCopyOpener?.(() =>
+          openScoreCopySource({
+            currentBar: barInView(result.rendering.marksMap(), host),
+            musicXml: score.musicXml,
+            parts: result.rendering.parts,
+            resolved: result.rendering.resolved,
+          }),
+        );
       }
 
       return isCancelled
@@ -257,6 +274,8 @@ export const SheetMusicSurface = ({
 
     return () => {
       isCancelled = true;
+
+      latest.current.onCopyOpener?.(undefined);
 
       if (next.pdf) {
         latest.current.onThumbnailDrawer?.(undefined);

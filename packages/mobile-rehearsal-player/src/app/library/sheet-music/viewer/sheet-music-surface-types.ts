@@ -11,6 +11,7 @@ import type {
   PdfPageRequest,
   PdfPageState,
 } from '../pdf-layout/pdf-page-controls-model';
+import type { CopyOpener } from '../marked-copy/copy-types';
 import type { GoToJump } from './go-to/use-go-to';
 import type { MarksSurface } from '../marks/drawing/marks-surface-types';
 import type { PdfRendering } from '../renderers/sheet-music-renderer';
@@ -42,6 +43,8 @@ export type SheetMusicSurfaceProps = {
   marks?: MarksSurface;
   /** The latest request to scroll to a bar; each new one scrolls again. */
   jump: GoToJump | undefined;
+  /** The document is drawn and its pages can be copied (`undefined` when it closes). */
+  onCopyOpener?: (opener: CopyOpener | undefined) => void;
   onFailed: (reason: ViewerFailureReason) => void;
   /** The zoom that fits a score's height to the space; not called for a PDF. */
   onFitZoom: (zoom: number) => void;
