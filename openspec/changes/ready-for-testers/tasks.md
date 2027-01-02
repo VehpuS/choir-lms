@@ -2,7 +2,8 @@ Numbers in brackets are the findings in [findings.md](findings.md).
 
 ## 0. Mocks first
 
-- [ ] 0.1 Mock the new states in `mockups/` for Moshe to approve: Add signed out, the sign-in problems, the storage note, the floating messages, the update notice and the crash screen
+- [x] 0.1 Mock the new states in `mockups/ready-for-testers.html`: Add signed out, the sign-in problems, the storage note, the floating messages, the update notice and the crash screen
+- [ ] 0.2 Moshe's answers about those mocks and the open questions, written into `design.md`
 
 ## 1. Connecting Google Drive
 
@@ -19,7 +20,7 @@ Numbers in brackets are the findings in [findings.md](findings.md).
 - [ ] 2.2 [2] Include files owned by others in the `My Drive` search, kept to paths that end in My Drive
 - [ ] 2.3 [7] Library search matches each word on its own, in any order, and ignores accents, in every view that filters by text (`library/search/utils/saved-library-search-view-model.ts`, `library-files-model/build-search-rows.ts`, tags, recordings); each matched word is highlighted
 - [ ] 2.4 [7] Put the cursor in the search field when the person presses a search button in Library or Add (entering Add on its own still does not)
-- [ ] 2.5 Specs, and browser scenarios for a song two folders down in a shared folder and for `seal tenor`
+- [ ] 2.5 Specs, and browser scenarios for a song two folders down in a shared folder and for `evening tenor`
 
 ## 3. Coming back after an hour
 
@@ -51,7 +52,7 @@ Numbers in brackets are the findings in [findings.md](findings.md).
 - [ ] 6.2 [37] One loader for the parts that load on demand: retry once, then `Choir LMS was updated` with `Reload`, or a connection message with `Try again`; the score viewer stops calling this an unreadable file (`library/sheet-music/renderers/`, `viewer/model.ts`, `musicxml-text.ts`, `score-copy-source.web.ts`, `intro-score-tone.ts`, `copy-text.ts`)
 - [ ] 6.3 [37] Say when a new version is out after the app returns to the front, without reloading during playback, a recording, an import or an offline save
 - [ ] 6.4 [10] A crash screen around each tab and around the whole app, with `Reload`, `Report a problem` and a word that the library is safe; keep the small player alive when a tab fails
-- [ ] 6.5 [10] `Report a problem` in Settings, with the version, browser and screen size filled in and nothing from the library (open question 2)
+- [ ] 6.5 [10] `Report a problem` in Settings, with a field for what happened, the version, browser and screen size filled in, nothing from the library, and `Copy report` (open question 2)
 - [ ] 6.6 Browser scenarios: a missing score engine file, and a screen that throws
 
 ## 7. Verify

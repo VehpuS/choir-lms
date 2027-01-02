@@ -1,5 +1,7 @@
 ## Context
 
+Mocks: [protect-saved-library.html](mockups/protect-saved-library.html). The dialog for deleting a song is with the wording choices in [clearer-library.html](../clearer-library/mockups/clearer-library.html).
+
 The library is kept in `localStorage`, one key per collection. `readStoredCollection` (`packages/audio-library-runtime/src/lib/practice-repository-storage.ts`, line 100) removes a collection it cannot parse. The load functions for songs, loops, playlists and recents return an empty list after a failed read. Each open page has its own state and its own save queue.
 
 ## Decisions

@@ -63,4 +63,4 @@ Settings SHALL show the app's version and a `Report a problem` action that fills
 #### Scenario: Reporting from Settings
 
 - **WHEN** a user chooses `Report a problem`
-- **THEN** a prepared report opens with the version and browser filled in, and nothing is sent until the user sends it
+- **THEN** a prepared report opens with the version and browser filled in and room to say what happened, and nothing is sent until the user copies it and sends it

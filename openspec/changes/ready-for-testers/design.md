@@ -1,6 +1,6 @@
 ## Context
 
-Evidence for each finding is in [findings.md](findings.md). Code paths below are under `packages/mobile-rehearsal-player/src/app/` unless they start with `packages/`.
+Evidence for each finding is in [findings.md](findings.md). Mocks: [ready-for-testers.html](mockups/ready-for-testers.html). Code paths below are under `packages/mobile-rehearsal-player/src/app/` unless they start with `packages/`.
 
 ## Decisions
 
@@ -20,7 +20,7 @@ Evidence for each finding is in [findings.md](findings.md). Code paths below are
 Each has a default, so the work can start without an answer.
 
 1. How does someone ask for an invite? Default: `Ask the person who sent you the app`.
-2. Where does `Report a problem` go? Default: a prefilled GitHub issue page, which needs a GitHub account. An email address would reach more testers but puts it in a public web page.
+2. Where does `Report a problem` go? Default: the tester copies the report and sends it to whoever invited them, in the chat they already share. A GitHub issue would collect reports in one list, but it needs an account and anyone can read it.
 3. Should the storage note also suggest a Drive backup every so often? Default: once at the first save, and again after 20 new items without a backup.
 
 ## Risks

@@ -20,7 +20,8 @@ Numbers in brackets are the findings in [findings.md](../ready-for-testers/findi
 
 ## 4. Contrast and text size
 
-- [ ] 4.1 [43] Mock two outline strengths for Moshe to pick
+- [x] 4.1 [43] Mock two outline strengths
+- [ ] 4.6 [43] Moshe picks one, before 4.2
 - [ ] 4.2 [43] Outline tokens for controls at 3:1 or more, with a spec that computes the contrast of the theme's pairs
 - [ ] 4.3 [44] Dimmed rows without opacity on their text (`files-explorer-list.tsx`, line 212, and the rows that copy it), after `ready-for-testers` section 3
 - [ ] 4.4 [45] A type scale that starts at 11 and follows the browser's text size, and the rows that must grow with it

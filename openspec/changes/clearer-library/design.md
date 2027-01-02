@@ -1,5 +1,7 @@
 ## Context
 
+Mocks: [clearer-library.html](mockups/clearer-library.html).
+
 Several of these change what Moshe sees every day, so each screen change starts with a mock, and the words are his to choose. The tables below are suggestions.
 
 ## Decisions

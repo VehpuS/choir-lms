@@ -20,7 +20,7 @@ Library search SHALL find an item when every word of the query is somewhere in t
 
 #### Scenario: Two words that are apart
 
-- **WHEN** a song is named `The Seal Lullaby - Tenor` and the user searches `seal tenor`
+- **WHEN** a song is named `Evening Hymn - Tenor` and the user searches `evening tenor`
 - **THEN** the song is found and both words are highlighted
 
 #### Scenario: Accents

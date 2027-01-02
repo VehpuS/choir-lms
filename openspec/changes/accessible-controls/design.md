@@ -1,5 +1,7 @@
 ## Context
 
+Mocks: [accessible-controls.html](mockups/accessible-controls.html).
+
 Contrast was computed from `utils/theme.ts` (the WCAG AA line is 4.5:1 for text and 3:1 for the parts of a control that one must see):
 
 | Color                      | Against the background | Against a card |

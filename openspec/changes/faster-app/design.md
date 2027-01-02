@@ -1,5 +1,7 @@
 ## Context
 
+Mocks of the two changes that can be seen: [faster-app.html](mockups/faster-app.html).
+
 `use-saved-track-playback/index.ts` (line 42) holds the play position in state at the app's top level and updates it every 500 ms, so each update draws every mounted screen. React Compiler is not on. The library lists are plain views inside one scroll view, so 300 rows are 300 mounted rows.
 
 ## Decisions
