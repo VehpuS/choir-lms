@@ -20,6 +20,7 @@ export const MARK_FONT_WEIGHT = 600;
 export const RESIZE_HANDLE_RADIUS_PX = 7;
 
 const HIGHLIGHT_OPACITY = 0.55;
+const RING_RADIUS_PX = COMMENT_PIN_RADIUS_PX + 9;
 const SELECTION_BOX_OPACITY = 0.12;
 const PIN_TOUCH_RADIUS_PX = 22;
 const PIN_ICON_SIZE = 256;
@@ -278,6 +279,15 @@ export const drawSelectionBox = (options: {
   );
 };
 
+/** A ring around a mark that was jumped to. */
+const drawRing = (mark: SheetMusicMark, map: MarksMap): string => {
+  const first = markPixels(mark, map)?.[0];
+
+  return first
+    ? `<circle cx="${round(first.x)}" cy="${round(first.y)}" r="${RING_RADIUS_PX}" fill="none" stroke="${appTheme.colors.accentRamp[600]}" stroke-width="4"/>`
+    : '';
+};
+
 /** All marks, and the frames of the selected ones on top. */
 export const drawMarks = (options: {
   /** Comment pins open when tapped. */
@@ -287,6 +297,8 @@ export const drawMarks = (options: {
   map: MarksMap;
   marks: readonly SheetMusicMark[];
   measure?: MeasureText;
+  /** The mark with a ring around it. */
+  ringedId?: string;
   selectedIds?: readonly string[];
   width: number;
 }): string => {
@@ -296,11 +308,15 @@ export const drawMarks = (options: {
     map,
     marks,
     measure,
+    ringedId,
     selectedIds = [],
   } = options;
   const frames = marks
     .filter(({ id }) => selectedIds.includes(id))
     .map((mark) => drawSelection(mark, map, hasHandles, measure));
+  const rings = marks
+    .filter(({ id }) => id === ringedId)
+    .map((mark) => drawRing(mark, map));
   const [highlights, others] = partition(
     marks,
     ({ kind }) => kind === 'highlight',
@@ -309,6 +325,6 @@ export const drawMarks = (options: {
 
   return `${highlights.map(draw).join('')}${wrapMarks(
     options,
-    [...others.map(draw), ...frames].join(''),
+    [...others.map(draw), ...frames, ...rings].join(''),
   )}`;
 };

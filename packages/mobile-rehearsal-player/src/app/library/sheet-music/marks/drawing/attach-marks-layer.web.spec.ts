@@ -171,6 +171,23 @@ describe('attachMarksLayer', () => {
     assert.deepEqual(log, [['open', 'pin']]);
   });
 
+  it('circles and scrolls to the mark a list jumped to, once per jump', () => {
+    const marks = [buildCommentMark({ at: [0.5, 1.4], id: 'pin' })];
+    const jumped = { marks, pointedOut: { id: 'pin', token: 1 } };
+    const { host, layer, marks: drawn, update } = setUp({ marks });
+    const hasRing = () => drawn.innerHTML.includes('fill="none" stroke=');
+
+    assert.equal(hasRing(), false);
+    update(jumped);
+    assert.equal(hasRing(), true);
+    assert.equal(host.scrollTop, 560 - 150);
+
+    host.scrollTop = 0;
+    update(jumped);
+    assert.equal(host.scrollTop, 0);
+    layer.dispose();
+  });
+
   it('draws with the pen while annotating, and shows the stroke on the way', () => {
     const { live, log, touch, update } = setUp();
 

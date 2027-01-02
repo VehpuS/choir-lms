@@ -22,8 +22,8 @@ Each section is a batch: validated and committed on its own. Nothing starts befo
 
 ## 3. List of comments
 
-- [ ] 3.1 Rows in order with their place, for scores and PDFs; with specs
-- [ ] 3.2 In the `Go to` drawer, the `Go to page` sheet and the marks menu; the jump, a hidden part, hidden marks, the circle
+- [x] 3.1 Rows in order with their place, for scores and PDFs; with specs
+- [x] 3.2 In the `Go to` drawer, the `Go to page` sheet and the marks menu; the jump, a hidden part, hidden marks, the circle
 - [ ] 3.3 Browser scenario: jump to a comment on a hidden part, and to one on page 3 of a PDF
 
 ## 4. A marked copy of a PDF

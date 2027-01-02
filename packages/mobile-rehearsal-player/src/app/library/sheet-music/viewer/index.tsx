@@ -19,6 +19,7 @@ import {
   resolveExternalUrl,
   type ViewerFailureAction,
 } from './model';
+import { buildCommentRows } from '../marks/comments/comment-rows-model';
 import { useMarksSession } from '../marks/session/use-marks-session';
 import { buildViewerAnnotation } from '../marks/components/viewer-annotation';
 import { MarksNotices } from '../marks/components/marks-notices';
@@ -156,12 +157,19 @@ export const SheetMusicViewer = ({
   });
   const info = outcome?.kind === 'ready' ? outcome.info : null;
   const isPdf = state.status === 'loaded' && state.document.format === 'pdf';
+  const marks = useMarksSession(source?.location);
+  const commentRows = useMemo(
+    () => buildCommentRows(marks.comments, info),
+    [info, marks.comments],
+  );
   const { after, focusRequest, returnFocus } = usePageAreaFocus();
   const { goToPage, onViewerWidth, pageSteps, pdfLayout, pdfPages } =
     usePdfViewerControls({
       after,
+      comments: commentRows,
       isPdf,
       onChangePdfLayout,
+      onComment: ({ id }) => marks.pointOut(id),
       returnFocus,
       source,
     });
@@ -174,7 +182,6 @@ export const SheetMusicViewer = ({
     info !== null,
     followsPlayback && !isPlaybackToggleDisabled,
   );
-  const marks = useMarksSession(source?.location);
   const canAnnotate = outcome?.kind === 'ready' && marks.isReady;
   // Back and Escape leave the annotating mode before the viewer.
   const close = marks.isAnnotating ? marks.finish : onClose;
@@ -278,7 +285,20 @@ export const SheetMusicViewer = ({
       zoom={viewerZoom.zoom}
     />
   );
-  const drawer = <ViewerGoToDrawer goTo={goTo} info={info} />;
+  const drawer = (
+    <ViewerGoToDrawer
+      comments={commentRows}
+      goTo={goTo}
+      info={info}
+      onComment={({ hiddenPartKey, id }) => {
+        if (hiddenPartKey) {
+          handleChip(hiddenPartKey);
+        }
+
+        marks.pointOut(id);
+      }}
+    />
+  );
   const toolbar = (orientation: 'column' | 'row') => (
     <ViewerToolbar
       hasLoadedItem={hasLoadedItem}
@@ -341,7 +361,10 @@ export const SheetMusicViewer = ({
           {drawer}
           {pdfLayout.sheet}
           {goToPage.sheet}
-          <MarksSheets session={marks} />
+          <MarksSheets
+            onOpenComments={canGoTo ? goTo.open : goToPage.open}
+            session={marks}
+          />
         </>
       }
       closeButton={closeButton}

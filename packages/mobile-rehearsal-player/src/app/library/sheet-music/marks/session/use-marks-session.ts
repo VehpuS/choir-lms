@@ -42,8 +42,13 @@ export const useMarksSession = (
   const preferences = useMarksPreferences();
   const [isAnnotating, setIsAnnotating] = useState(false);
   const [tool, setTool] = useState<MarksTool>('pen');
+  const [pointedOut, setPointedOut] = useState<{ id: string; token: number }>();
   const isDragging = useRef(false);
   const { marks } = history;
+  const comments = useMemo(
+    () => marks.filter((mark) => mark.kind === 'comment'),
+    [marks],
+  );
   const selecting = useMarksSelection({ isAnnotating, marks, tool });
   const { isSelectingSeveral, selected, selectedIds, selection } = selecting;
   const { shape } = preferences;
@@ -120,6 +125,7 @@ export const useMarksSession = (
               isBusy: sheet !== undefined,
               isSelectingSeveral,
               marks: visibleMarks,
+              pointedOut,
               selectedIds,
               shape,
               size,
@@ -132,6 +138,7 @@ export const useMarksSession = (
       history.isLoaded,
       isAnnotating,
       isSelectingSeveral,
+      pointedOut,
       selectedIds,
       shape,
       sheet,
@@ -171,6 +178,9 @@ export const useMarksSession = (
     isDragging.current = phase === 'drag';
   };
 
+  const setHidden = (isHidden: boolean) =>
+    updateMarksPreferences((current) => ({ ...current, isHidden }));
+
   return {
     canRedo: history.canRedo,
     canUndo: history.canUndo,
@@ -179,6 +189,7 @@ export const useMarksSession = (
       updateMarksPreferences((current) => ({ ...current, shape: next })),
     chooseTool,
     closeSheet: sheets.close,
+    comments,
     deleteSelected: () => {
       if (hasSelection) {
         remove(new Set(selectedIds));
@@ -225,8 +236,15 @@ export const useMarksSession = (
     /** The one selected mark; undefined while several can be. */
     selected,
     selection,
-    setHidden: (isHidden: boolean) =>
-      updateMarksPreferences((current) => ({ ...current, isHidden })),
+    /** Scrolls to a mark and circles it; hidden marks show again. */
+    pointOut: (id: string) => {
+      if (preferences.isHidden) {
+        setHidden(false);
+      }
+
+      setPointedOut((current) => ({ id, token: (current?.token ?? 0) + 1 }));
+    },
+    setHidden,
     shape,
     sheet,
     start: () => {

@@ -29,6 +29,7 @@ import {
   drawSelectionBox,
 } from './marks-svg';
 import { tapMarks } from './marks-tap';
+import { createMarkRing } from './mark-ring';
 import { createTextMeasure } from './measure-mark-text.web';
 import { isLineShape } from '../shapes/mark-shapes';
 
@@ -134,10 +135,18 @@ export const attachMarksLayer = (options: {
       map: current.map,
       marks: previewMarks(current, press),
       measure,
+      ringedId: ring.id(),
       hasHandles: !state.isSelectingSeveral && state.selectedIds.length === 1,
       selectedIds: state.isAnnotating ? state.selectedIds : [],
     });
   };
+  const ring = createMarkRing({
+    getMap: () => context().map,
+    getMarks: () => state.marks,
+    host,
+    onChange: draw,
+    requestFrame,
+  });
   const liveMarkup = (): string => {
     const current = context();
     const size = sizeOf(current.map);
@@ -292,6 +301,9 @@ export const attachMarksLayer = (options: {
 
     map = undefined;
     draw();
+
+    // Its part was shown again, or its bars only now have their real width.
+    ring.follow();
   };
   const stopListening = document.onLayoutChange(refit);
 
@@ -301,6 +313,7 @@ export const attachMarksLayer = (options: {
   return {
     dispose() {
       isDisposed = true;
+      ring.dispose();
       stopListening();
       input?.detach();
       page.removeEventListener('keydown', onKeyDown, { capture: true });
@@ -329,6 +342,13 @@ export const attachMarksLayer = (options: {
       ) {
         draw();
         drawLive();
+      }
+
+      if (
+        state.pointedOut &&
+        state.pointedOut.token !== before.pointedOut?.token
+      ) {
+        ring.pointOut(state.pointedOut.id);
       }
     },
   };

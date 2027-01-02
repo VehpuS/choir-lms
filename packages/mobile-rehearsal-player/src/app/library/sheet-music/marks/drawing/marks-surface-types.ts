@@ -16,6 +16,8 @@ export type MarksSurfaceState = {
   /** `Select` takes several marks: a tap adds or drops one, a drag draws a box. */
   isSelectingSeveral: boolean;
   marks: readonly SheetMusicMark[];
+  /** A mark to scroll to and circle for a moment; a new `token` asks again. */
+  pointedOut?: { id: string; token: number };
   selectedIds: readonly string[];
   /** What `shape` puts on the score. */
   shape: MarkShape;

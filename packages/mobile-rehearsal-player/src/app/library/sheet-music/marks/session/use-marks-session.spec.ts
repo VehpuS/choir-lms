@@ -226,6 +226,22 @@ describe('useMarksSession', () => {
     assert.deepEqual(await stored(), [LINE]);
   });
 
+  it('points a comment out, and shows hidden marks for it', async () => {
+    const comment = buildCommentMark({ id: 'pin' });
+    const { result, run } = await open([LINE, comment]);
+
+    assert.deepEqual(result.current.comments, [comment]);
+    await run((session) => session.setHidden(true));
+    await run((session) => session.pointOut('pin'));
+    assert.equal(result.current.isHidden, false);
+    assert.deepEqual(surfaceOf(result).state.pointedOut, {
+      id: 'pin',
+      token: 1,
+    });
+    await run((session) => session.pointOut('pin'));
+    assert.equal(surfaceOf(result).state.pointedOut?.token, 2);
+  });
+
   it('says when a mark was not stored, and stores it on another try', async () => {
     const backend = createMemoryMarksBackend();
     const device = { isFull: false };

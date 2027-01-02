@@ -132,9 +132,26 @@ const CommentSheet = ({
   </BottomSheetSurface>
 );
 
-const MarksMenuSheet = ({ session }: { session: MarksSession }) => (
+type MarksSheetsProps = {
+  /** Opens the list of comments, wherever this document has its jumps. */
+  onOpenComments: (() => void) | undefined;
+  session: MarksSession;
+};
+
+const MarksMenuSheet = ({ onOpenComments, session }: MarksSheetsProps) => (
   <OptionsMenuSheet
     actions={[
+      {
+        disabled: session.comments.length === 0 || !onOpenComments,
+        icon: 'comment-text',
+        id: 'comments',
+        label: 'All comments',
+        meta: `${session.comments.length}`,
+        onPress: () => {
+          session.closeSheet();
+          onOpenComments?.();
+        },
+      },
       {
         id: 'hide',
         label: session.isHidden
@@ -161,7 +178,7 @@ const MarksMenuSheet = ({ session }: { session: MarksSession }) => (
 );
 
 /** Whatever the marks have open over the score. */
-export const MarksSheets = ({ session }: { session: MarksSession }) => {
+export const MarksSheets = ({ onOpenComments, session }: MarksSheetsProps) => {
   const { sheet } = session;
 
   if (!sheet) {
@@ -169,7 +186,7 @@ export const MarksSheets = ({ session }: { session: MarksSession }) => {
   }
 
   if (sheet.kind === 'menu') {
-    return <MarksMenuSheet session={session} />;
+    return <MarksMenuSheet onOpenComments={onOpenComments} session={session} />;
   }
 
   return sheet.kind === 'read' ? (

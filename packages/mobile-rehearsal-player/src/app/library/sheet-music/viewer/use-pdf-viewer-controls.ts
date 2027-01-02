@@ -4,6 +4,7 @@ import { useWindowDimensions } from 'react-native';
 
 import { appTheme } from '../../../utils/theme';
 
+import type { CommentRow } from '../marks/comments/comment-rows-model';
 import { useGoToPageControl } from '../go-to-page/use-go-to-page-control';
 import { buildPageSteps } from '../pdf-layout/page-steps';
 import { usePdfLayoutControl } from '../pdf-layout/use-pdf-layout-control';
@@ -18,12 +19,16 @@ import { isSpreadAvailable } from '../renderers/pdf-spread-availability';
  */
 export const usePdfViewerControls = (options: {
   after: (action: () => void) => () => void;
+  /** The comments on the pages, listed in `Go to page`. */
+  comments: readonly CommentRow[];
   isPdf: boolean;
   onChangePdfLayout: (sourceId: string, layout: PdfLayout | null) => void;
+  onComment: (row: CommentRow) => void;
   returnFocus: () => void;
   source: SheetMusicSource | undefined;
 }) => {
-  const { after, isPdf, onChangePdfLayout, returnFocus, source } = options;
+  const { after, comments, isPdf, onChangePdfLayout, onComment } = options;
+  const { returnFocus, source } = options;
   const { width: windowWidth } = useWindowDimensions();
   // The page area's own width, once the surface reports it; until then the
   // window less its margins, so a wide window does not flash Pages first.
@@ -42,8 +47,10 @@ export const usePdfViewerControls = (options: {
     sourceKey: source ? `${source.id}:${source.format}` : undefined,
   });
   const goToPage = useGoToPageControl({
+    comments,
     layout: pdfLayout.layout,
     onClosed: returnFocus,
+    onComment,
     onGo: pdfPages.goTo,
     state: pdfPages.state,
   });
